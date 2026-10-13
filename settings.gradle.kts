@@ -30,3 +30,4 @@ dependencyResolutionManagement {
 rootProject.name = "Adventio"
 
 include(":app")
+include(":core")

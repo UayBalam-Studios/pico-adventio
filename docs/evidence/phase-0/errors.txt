@@ -1,0 +1,58 @@
+﻿# Phase 0 error scan (emulator-5554, since logcat -c before install)
+# Error-level lines from the com.uaybalam.adventio process:
+--------- beginning of main
+10-12 18:38:29.843  3822  3822 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+10-12 18:38:29.845  3822  3822 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+10-12 18:38:29.845  3822  3822 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+10-12 18:38:30.138  3822  3822 E libc    : The property "ro.build.fingerprint" has a value with length 109 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-12 18:38:30.366  3822  3822 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-12 18:38:35.864  3822  3822 E libc    : The property "ro.build.fingerprint" has a value with length 109 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-12 18:38:36.381  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.382  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.382  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.396  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 E SPC-adve21-MetricsManager: onSessionPostCreated, mode:0
+10-12 18:38:36.397  3822  3822 E SPC-adve21-SpatialContext: registerSession sess:131762044908784 ret:1
+10-12 18:38:36.397  3822  3822 E SPC-adve21-MetricsManager: onSessionPreInit:com.uaybalam.adventio-session
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.398  3822  3822 E SPC-adve21-AsyncTaskHandlerRegister: set callback success
+10-12 18:38:36.398  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.398  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.398  3822  3822 E SPC-adve21-MetricsManager: onSessionReady
+10-12 18:38:36.398  3822  3822 E SPC-adve21-SpatialSession: beginSession:com.uaybalam.adventio-instance
+10-12 18:38:36.402  3822  3822 E SPC-adve21-SpatialSession: onSessionBegin: com.uaybalam.adventio-instance
+10-12 18:38:36.402  3822  3822 E SPC-adve21-Global: JobSystem::initInMainThread() can only call one time!
+10-12 18:38:36.403  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.403  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.403  3822  3822 E SPC-adve21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-12 18:38:36.403  3822  3822 E SPC-adve21-MetricsManager: onSessionPostBegin
+10-12 18:38:36.403  3822  3846 E ybalam.adventio: [###][###:174]: set property persist.pxr.log.com.uaybalam.adventio failed.
+10-12 18:38:36.408  3822  3846 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+10-12 18:38:36.410  3822  3846 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-12 18:38:36.414  3822  3822 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-12 18:38:36.563  3822  3822 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-12 18:38:36.621  3822  3883 E MESA    : Failed to open rendernode: No such file or directory
+--------- beginning of system
+10-12 18:38:36.632  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.659  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.699  3822  3822 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-12 18:38:36.707  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.794  3822  3889 E HostConnection: process name: 3889:com.uaybalam.adventio
+10-12 18:38:38.231  3822  3883 E SPC-adve21-MetricsManager: onSessionPostCreated, mode:0
+10-12 18:38:38.231  3822  3883 E SPC-adve21-SpatialContext: registerSession sess:131762044905232 ret:2
+10-12 18:38:38.231  3822  3883 E SPC-adve21-MetricsManager: onSessionPreInit:com.uaybalam.adventio
+10-12 18:38:38.232  3822  3883 E SPC-adve21-MetricsManager: onSessionReady
+10-12 18:38:38.232  3822  3883 E SPC-adve21-SpatialSession: beginSession:com.uaybalam.adventio-instance
+10-12 18:38:38.232  3822  3883 E SPC-adve21-SpatialSession: onSessionBegin: com.uaybalam.adventio-instance
+10-12 18:38:38.233  3822  3883 E SPC-adve21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-12 18:38:38.233  3822  3883 E SPC-adve21-MetricsManager: onSessionPostBegin
+10-12 18:38:38.244  3822  3847 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-12 18:38:38.258  3822  3883 E ybalam.adventio: SurfaceComposerClient linkEntity entityId: 16812327357644821, linkConfigFlags: 1
+
+# FATAL/ANR matches for com.uaybalam.adventio across all buffers: 0

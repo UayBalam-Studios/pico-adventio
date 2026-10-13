@@ -1,0 +1,8 @@
+# Git LFS (PRD D-25): bundled clips, thumbnails and prop models
+app/src/main/assets/video/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/video/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/props/*.glb filter=lfs diff=lfs merge=lfs -text
+
+# Keep the Gradle wrapper scripts runnable on every OS (core.autocrlf is on here)
+gradlew text eol=lf
+*.bat text eol=crlf

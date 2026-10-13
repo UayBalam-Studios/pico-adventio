@@ -1,0 +1,438 @@
+﻿--------- beginning of main
+10-12 18:38:29.425  3822  3822 W Zygote  : Unable to open libbeluga.so: dlopen failed: library "libbeluga.so" not found.
+10-12 18:38:29.448  3822  3822 W nativebridge: Failed to bind-mount /system/etc/cpuinfo.arm64.txt as /proc/cpuinfo: No such file or directory
+10-12 18:38:29.452  3822  3822 I ybalam.adventio: Late-enabling -Xcheck:jni
+10-12 18:38:29.476  3822  3822 I ybalam.adventio: Using CollectorTypeCMC GC.
+10-12 18:38:29.477  3822  3822 W ybalam.adventio: Unexpected CPU variant for x86: x86_64.
+10-12 18:38:29.477  3822  3822 W ybalam.adventio: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+10-12 18:38:29.478  3822  3822 I houdini : [3822] Houdini now in android app mode
+10-12 18:38:29.478  3822  3822 I houdini : [3822] Intel Bridge Technology for Customer Qingdao Chuangjian Weilai Technology Co., Ltd Pico SDK project only, Copyright(C) Intel Corp. 2012-now.
+10-12 18:38:29.478  3822  3822 I houdini : [3822] Use permitted only under a valid commercial software license agreement - all other rights reserved. It will expire on 20270501.
+10-12 18:38:29.478  3822  3822 I houdini : [3822] Initialize library(version: 16.0_pico.com1.0 RELEASE)... successfully.
+--------- beginning of system
+10-12 18:38:29.495  3822  3822 I SysMonitorFwBridge: sISysMonitorFwFactory = android.app.SysMonitorFwFactoryImpl@54c5624
+10-12 18:38:29.504  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:29.501  3822  3822 W re-initialized>: type=1400 audit(0.0:1594): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:29.537  3822  3832 W ActivityThread: bindApplication AppSpatialConfig{mPackageName='com.uaybalam.adventio', mLaunchStyle='null', mEnable2dSpatial=true, mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}, android.app.IApplicationThread$Stub.onTransact:1140 android.app.ActivityThread$ApplicationThread.onTransact:2524 android.os.Binder.execTransactInternal:1435 android.os.Binder.execTransact:1374 <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> 
+10-12 18:38:29.537  3822  3832 I ActivityThread: onBindApplication, appInfo: ApplicationInfo{6c51342 com.uaybalam.adventio}, initDensityDpi: 320
+10-12 18:38:29.538  3822  3832 I Container: registerSpatialContainerStateListener, listener: android.app.SpaceActivityThreadImpl$1@4d37f53, currentList: [Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {c0ab090}]
+10-12 18:38:29.539  3822  3822 I SysFwBridge: sInstance: = android.app.SysFwFactoryImpl@d95218e
+10-12 18:38:29.835  3822  3822 I ybalam.adventio: AssetManager2(0x77d7ade05618) locale list changing from [] to [en-US]
+10-12 18:38:29.843  3822  3822 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+10-12 18:38:29.845  3822  3822 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+10-12 18:38:29.845  3822  3822 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+10-12 18:38:29.919  3822  3822 W ActivityThread: spatialEnabled true, com.uaybalam.adventio, java.lang.reflect.Constructor.newInstance0:-2 java.lang.reflect.Constructor.newInstance:343 android.os.ImplFactory.getImpl:108 android.content.pm.ApplicationInfo.<init>:3098 com.android.internal.pm.parsing.pkg.PackageImpl.toAppInfoWithoutStateWithoutFlags:2652 com.android.internal.pm.parsing.pkg.PackageImpl.toAppInfoWithoutState:3210 com.android.server.pm.parsing.pkg.AndroidPackageUtils.generateAppInfoWithoutState:301 com.android.server.pm.parsing.PackageInfoUtils.generateApplicationInfo:475 com.android.server.pm.parsing.PackageInfoUtils.generateActivityInfo:561 com.android.server.pm.parsing.PackageInfoUtils.generateActivityInfo:544 com.android.server.pm.ComputerEngine.getActivityInfoInternalBody:940 com.android.server.pm.ComputerEngine.getActivityInfoInternal:920 com.android.server.pm.ComputerEngine.getActivityInfo:882 com.android.server.pm.ComputerEngine.queryIntentActivitiesInternal:551 com.android.server.pm.ResolveIntentHelper.resolveIntentInternal:124 com.android.server.pm.PackageManagerInternalBase.resolveIntent:476 com.android.server.wm.ActivityTaskSupervisor.resolveIntent:866 com.android.server.wm.ActivityStarter$Request.resolveActivity:634 com.android.server.wm.ActivityStarter.execute:861 com.android.server.wm.ActivityTaskManagerService.startActivityAsUser:1367 com.android.server.wm.ActivityTaskManagerService.startActivityAsUser:1300 com.android.server.am.ActivityManagerService.startActivityAsUserWithFeature:3588 com.android.server.am.ActivityManagerShellCommand.runStartActivity:871 com.android.server.am.ActivityManagerShellCommand.onCommand:252 com.android.modules.utils.BasicShellCommandHandler.exec:97 
+10-12 18:38:29.919  3822  3822 W ActivityThread: data.appInfo pkg [com.uaybalam.adventio] forceEnable2dSpatialRender [0] appSpatialConfig AppSpatialConfig{mPackageName='com.uaybalam.adventio', mLaunchStyle='null', mEnable2dSpatial=true, mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}
+10-12 18:38:29.919  3822  3822 I HWUI    : #hwui-debug# app: com.uaybalam.adventio sa
+10-12 18:38:29.919  3822  3822 I ActivityThread: sa: true
+10-12 18:38:29.919  3822  3822 I HWUI    : #hwui-debug# set sa
+10-12 18:38:29.919  3822  3822 I ActivityThread: setIsSpatialApp
+10-12 18:38:29.921  3822  3822 I Adventio: EVT app_started
+10-12 18:38:29.924  3822  3822 I SpatialPack: [main] Found PICO OS version: 0.11.24
+10-12 18:38:29.926  3822  3822 I SpatialPack: [main] SpatialSDK Version Name: [6.1.9]
+10-12 18:38:29.930  3822  3822 I SpatialPack: [main] SpatialFoundation Version Name: [6.1.0-alpha.1-mol] CommitID: [7253c5a]
+10-12 18:38:29.936  3822  3822 I SpatialPack: [main] Spatial App attachment V2 enabled: false
+10-12 18:38:29.940  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->containerName:Ljava/lang/String; (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.940  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->tag:Ljava/lang/String; (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.940  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->containerId:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->styleForWindowGroup:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->width:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->height:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->depth:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->resizeType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->resizeRestriction:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->volumeAlignment:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->volumeBasePanelStyle:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->captionBarStyle:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.941  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->scaleType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.948  3822  3822 I SpatialPack_SpatialContainer: [main] registerSpatialContainers
+10-12 18:38:29.953  3822  3822 I SpatialPack_SpatialContainer: [main] default container name YourPlanarWindowContainer
+10-12 18:38:29.986  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->brightness:F (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.986  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->containerType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.992  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->VOLUME_ALIGNMENT_TILTED:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.992  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->VOLUME_ALIGNMENT_GRAVITY:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.993  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_FIXED:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.993  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_DYNAMIC:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.994  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_AUTOMATIC:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:29.995  3822  3822 I SpatialPack_SpatialContainer: [main] SpatialContainerManager registerWindowContainer: YourPlanarWindowContainer
+10-12 18:38:29.995  3822  3822 I SSessionController: [ec-ui]initSpatialSession: pkgName=com.uaybalam.adventio, context=com.uaybalam.adventio.platform.SpatialApplication@40ae343
+10-12 18:38:30.089  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1598): avc:  denied  { read } for  name="overcommit_memory" dev="proc" ino=8933 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:proc_overcommit_memory:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:30.134  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.136  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.137  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.137  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.138  3822  3822 E libc    : The property "ro.build.fingerprint" has a value with length 109 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-12 18:38:30.138  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.138  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.140  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.149  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.149  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.149  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.149  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.149  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.219  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.219  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.228  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.229  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.231  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.231  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.231  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.231  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.232  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.233  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.235  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.236  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.236  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.236  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.236  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.237  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.238  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.255  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.274  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.274  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.274  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.279  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.285  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.285  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.290  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.316  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.316  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.321  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.321  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.321  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.322  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.325  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.325  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.325  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.325  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.325  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.326  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.326  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.326  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.326  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.326  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.327  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.332  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.332  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.341  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.341  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.343  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.343  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.344  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.344  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.344  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.344  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.356  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.359  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.362  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.366  3822  3822 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-12 18:38:30.403  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.404  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.405  3822  3822 W SPC-adve21-SpatialInstance: Init pkg:com.uaybalam.adventio-instance
+10-12 18:38:30.405  3822  3822 I SPC-adve21-JniHelper: jni information setting start...
+10-12 18:38:30.405  3822  3822 I SPC-adve21-JniHelper: JniHelper::initJavaVM(131766876658064), pthread_self() = 131774073611768
+10-12 18:38:30.405  3822  3822 I SPC-adve21-JniHelper: Init class loader suc.
+10-12 18:38:30.405  3822  3822 I SPC-adve21-JniHelper: jni information setting suc.
+10-12 18:38:30.405  3822  3822 I SPC-adve21-AndroidHelper: Apk process name: 
+10-12 18:38:30.406  3822  3822 I SPC-adve21-AndroidHelper: Query android writable path suc, path:/data/user_de/0/com.uaybalam.adventio/files
+10-12 18:38:30.406  3822  3822 I SPC-adve21-AndroidHelper: Query android dpi scale suc, dpi scale:2
+10-12 18:38:30.406  3822  3822 I SPC-adve21-JniHelper: AndroidHelp init finish!
+10-12 18:38:30.406  3822  3822 I SPC-adve21-JniHelper: writable path:/data/user_de/0/com.uaybalam.adventio/files.
+10-12 18:38:30.407  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.412  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.413  3822  3822 I SPC-adve21-LogModule: Init StatisticsFileWriter suc, log file path:/data/user_de/0/com.uaybalam.adventio/files/statistics/spatial_engine_20261012_183830_1.log
+10-12 18:38:30.422  3822  3844 W RmClient: Rm::create() mRm 0x77d75de3e410 serial=1
+10-12 18:38:30.430  3822  3822 I SPC-adve21-DynamicVideoModule: DynlibCreateModule
+10-12 18:38:30.430  3822  3822 I SPC-adve21-DynamicVideoModule: preCreate
+10-12 18:38:30.430  3822  3822 I SPC-adve21-setDynamicVideoModule: Setting dynamic video module
+10-12 18:38:30.430  3822  3822 I SPC-adve21-setDynamicVideoModule: Setting dynamic video module
+10-12 18:38:30.435  3822  3822 I SPC-adve21-DynamicAudioModule: DynlibCreateModule
+10-12 18:38:30.435  3822  3822 I SPC-adve21-DynamicAudioModule: preCreate
+10-12 18:38:30.435  3822  3822 I SPC-adve21-setDynamicAudioModule: Setting dynamic audio module
+10-12 18:38:30.437  3822  3844 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:30.437  3822  3844 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3844
+10-12 18:38:30.437  3822  3847 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:30.439  3822  3822 I SPC-adve21-DynamicVideoModule: initModule
+10-12 18:38:30.439  3822  3822 I SPC-adve21-DynamicAudioModule: initModule
+10-12 18:38:30.442  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.442  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:30.453  3822  3822 I ybalam.adventio: AssetManager2(0x77d7ade12a98) locale list changing from [] to [en-US]
+10-12 18:38:30.455  3822  3847 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3847
+10-12 18:38:30.455  3822  3845 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:30.456  3822  3845 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3845
+10-12 18:38:30.456  3822  3846 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:30.456  3822  3846 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3846
+10-12 18:38:30.461  3822  3822 I SpatialClient: preload:false  Load lib:spatial_client
+10-12 18:38:35.569  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.569  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.570  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.565  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1698): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:35.565  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1699): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:35.565  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1700): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:35.593  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1701): avc:  denied  { read } for  name="overcommit_memory" dev="proc" ino=8933 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:proc_overcommit_memory:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:35.858  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.863  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.863  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.863  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.864  3822  3822 E libc    : The property "ro.build.fingerprint" has a value with length 109 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-12 18:38:35.864  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.866  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.853  3822  3822 W ybalam.adventio: type=1400 audit(0.0:1702): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:35.870  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.879  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.879  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.879  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.879  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:35.879  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.055  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.056  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.115  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.117  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.123  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.124  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.124  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.124  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.129  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.134  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.137  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.139  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.139  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.139  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.141  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.148  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.148  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.152  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.152  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.152  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.152  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.168  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.189  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.189  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.198  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.199  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.199  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.199  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.199  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.199  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.206  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.273  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.273  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.281  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.282  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.282  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.285  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.286  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.287  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.288  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.288  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.289  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.289  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.289  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.289  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.290  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.291  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.291  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.292  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.292  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.295  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.305  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.305  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.323  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.327  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.328  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.333  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.333  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.333  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.334  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.347  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.353  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.365  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.365  3822  3822 I SpatialClient: Create
+10-12 18:38:36.365  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.365  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.370  3822  3847 I SpatialClient: Bind spatial runtime SUCCESS!
+10-12 18:38:36.370  3822  3847 I SpatialClient: Wait for binder
+10-12 18:38:36.372  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.372  3822  3876 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:36.373  3822  3876 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3876
+10-12 18:38:36.373  3822  3878 I SpatialClient: onServiceConnected
+10-12 18:38:36.373  3822  3847 I SpatialClient: Binder received
+10-12 18:38:36.374  3822  3822 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3822
+10-12 18:38:36.376  3822  3877 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:36.376  3822  3877 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3877
+10-12 18:38:36.376  3822  3855 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.377  3822  3847 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.380  3822  3855 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.380  3822  3879 I ybalam.adventio: Thread attached to JVM
+10-12 18:38:36.381  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.381  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.382  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.382  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.382  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.383  3822  3879 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3879
+10-12 18:38:36.383  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.385  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.392  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.395  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.395  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.396  3822  3822 I Container: registerSpatialContainerStateListener, listener: com.pico.spatial.runtime.AppFormBridge$1@a85edb5, currentList: [Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {c0ab090}, Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {8718c4a}]
+10-12 18:38:36.396  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.396  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.397  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.397  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.397  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.397  3822  3822 E SPC-adve21-MetricsManager: onSessionPostCreated, mode:0
+10-12 18:38:36.397  3822  3822 E SPC-adve21-SpatialContext: registerSession sess:131762044908784 ret:1
+10-12 18:38:36.397  3822  3822 E SPC-adve21-MetricsManager: onSessionPreInit:com.uaybalam.adventio-session
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.397  3822  3822 W SPC-adve21-SpatialSession: setExposedComponentTypes, exposedTypesCount = 118
+10-12 18:38:36.398  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.398  3822  3822 E SPC-adve21-AsyncTaskHandlerRegister: set callback success
+10-12 18:38:36.398  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.398  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.398  3822  3822 I ybalam.adventio: registerSpatialSessionCallback
+10-12 18:38:36.398  3822  3822 E SPC-adve21-MetricsManager: onSessionReady
+10-12 18:38:36.398  3822  3822 E SPC-adve21-SpatialSession: beginSession:com.uaybalam.adventio-instance
+10-12 18:38:36.400  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.400  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.401  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.401  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.402  3822  3822 E SPC-adve21-SpatialSession: onSessionBegin: com.uaybalam.adventio-instance
+10-12 18:38:36.402  3822  3822 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3822
+10-12 18:38:36.402  3822  3822 E SPC-adve21-Global: JobSystem::initInMainThread() can only call one time!
+10-12 18:38:36.402  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.402  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.403  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.403  3822  3822 E SPC-adve21-IPCClientService: send async, cb is null
+10-12 18:38:36.403  3822  3822 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:36.403  3822  3822 E SPC-adve21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-12 18:38:36.403  3822  3822 E SPC-adve21-MetricsManager: onSessionPostBegin
+10-12 18:38:36.403  3822  3846 W libc    : Unable to set property "persist.pxr.log.com.uaybalam.adventio" to "5": connection failed: Permission denied
+10-12 18:38:36.403  3822  3846 E ybalam.adventio: [###][###:174]: set property persist.pxr.log.com.uaybalam.adventio failed.
+10-12 18:38:36.403  3822  3846 I ybalam.adventio: [###][###:96]: setPersistModuleLevel Totaltime:153us start:0us get level from memory:64us set level to property:89us 
+10-12 18:38:36.404  3822  3822 I SpatialPack: initializeEngine JNIEnv ptr: 0x77d7dde06b70
+10-12 18:38:36.404  3822  3822 I SpatialPack: Current Spatial Loader SDK version is 6.1.0, commit a2fa365520
+10-12 18:38:36.405  3822  3846 W ybalam.adventio: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+10-12 18:38:36.408  3822  3846 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+10-12 18:38:36.408  3822  3846 I PxrNotificationClient: [###][###:96]: addPxrCallback Totaltime:4262us checkParma:0us checkCache:5us waiteBinder:4256us 
+10-12 18:38:36.410  3822  3846 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-12 18:38:36.414  3822  3822 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-12 18:38:36.439  3822  3822 I SpatialPack: SpatialPackLoader loaded success!
+10-12 18:38:36.439  3822  3822 I SpatialPack: SpatialApp retrieve session result 0
+10-12 18:38:36.536  3822  3822 I Choreographer: Skipped 398 frames!  The application may be doing too much work on its main thread.
+10-12 18:38:36.537  3822  3822 I LifeCycle: handleContainerStateChanged id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, caller (0, pkg=null), local: 
+10-12 18:38:36.537  3822  3822 I SpatialPack_SpatialContainer: [main] onAppContainerCreate: com.spatial.app.BaseWindowContainer@ed75aa2
+10-12 18:38:36.547  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->hasFocus:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:36.548  3822  3822 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerCreate: com.spatial.app.BaseWindowContainer@ed75aa2
+10-12 18:38:36.548  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->isStaged:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:36.548  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->isSighted:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:36.562  3822  3822 I LifeCycle: dispatch container create, info: Info{id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, visible=true, focus=false, type=window_group, cat=none, life=create, size(2160, 1280, 1280), min size(640, 360, 1280), max size(5400, 3600, 1280), density=320, spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, wcStyle=1, rotatable=false, isSighted=true, isStaged=true, resizeType=1, scaleType=1, placementOffset=112, callerContainerId=0, callerPkg=null, createTime=293414, lastActiveTime=293437, baseIntent=Intent { cmp=com.uaybalam.adventio/.platform.LaunchActivity }, launchedFromPid=3819, launchedFromUid=2000, lastActionPid=3819}
+10-12 18:38:36.563  3822  3822 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-12 18:38:36.564  3822  3822 I Java.AppFormBridge: SpatialContainerStateListener onCreate id:3 name:YourPlanarWindowContainer type:1 size:2160,1280,1280
+10-12 18:38:36.568  3822  3822 W Container: space state changed, from [-1] to [0]
+10-12 18:38:36.570  3822  3822 W ActivityThread: notifyAppLaunchStatus com.uaybalam.adventio com.uaybalam.adventio.platform.LaunchActivity
+10-12 18:38:36.575  3822  3883 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+10-12 18:38:36.578  3822  3883 I HWUI    : hwui-debug, RenderThread::threadLoop!!!
+10-12 18:38:36.579  3822  3883 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.adventio, init size: 134217728.
+10-12 18:38:36.580  3822  3883 I ybalam.adventio: Allocator::initialize: mAddress: 0x77d467000000, mSize: 134217728
+10-12 18:38:36.580  3822  3885 W PXR-HWUI: [###][###:167]: #hwui-debug# sf fn missing.
+10-12 18:38:36.580  3822  3885 I PXR-HWUI: [###][###:127]: #hwui-debug# in initialized
+10-12 18:38:36.580  3822  3885 I PXR-HWUI: [###][###:50]: ss init success
+10-12 18:38:36.582  3822  3883 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.adventio, init size: 134217728.
+10-12 18:38:36.582  3822  3883 I ybalam.adventio: Allocator::initialize: mAddress: 0x77d45f000000, mSize: 134217728
+10-12 18:38:36.596  3822  3822 I ybalam.adventio: AssetManager2(0x77d7ade0bd38) locale list changing from [] to [en-US]
+10-12 18:38:36.620  3822  3883 W libc    : Access denied finding property "vendor.mesa.log"
+10-12 18:38:36.621  3822  3883 W libc    : Access denied finding property "vendor.mesa.log.file"
+10-12 18:38:36.621  3822  3883 E MESA    : Failed to open rendernode: No such file or directory
+10-12 18:38:36.632  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.658  3822  3822 W Activity: onCreate com.uaybalam.adventio.platform.LaunchActivity@75df67
+10-12 18:38:36.659  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.665  3822  3822 I Container: getContainerByContext containerId: 3
+10-12 18:38:36.668  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden field Landroid/os/PicoOSBuild;->IS_SPACE_OS:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~wsK_J-P75qiz_8q5MyvLQQ==/com.uaybalam.adventio-cjHJgR132WN5HwpyRqxoiQ==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-12 18:38:36.677  3822  3883 W libc    : Access denied finding property "vendor.mesa.vk.trace.per.submit"
+10-12 18:38:36.677  3822  3883 W libc    : Access denied finding property "vendor.mesa.gallium.print.optio"
+10-12 18:38:36.677  3822  3883 W libc    : Access denied finding property "vendor.mesa.vk.trace.frame"
+10-12 18:38:36.682  3822  3883 I MESA    : host OS is windows.
+10-12 18:38:36.699  3822  3822 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerForeground: com.spatial.app.BaseWindowContainer@ed75aa2
+10-12 18:38:36.699  3822  3822 I LifeCycle: dispatch container foreground, info: Info{id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, visible=true, focus=false, type=window_group, cat=none, life=foreground, size(2160, 1280, 1280), min size(640, 360, 1280), max size(5400, 3600, 1280), density=320, spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, wcStyle=1, rotatable=false, isSighted=true, isStaged=true, resizeType=1, scaleType=1, placementOffset=112, callerContainerId=0, callerPkg=null, createTime=293414, lastActiveTime=293437, baseIntent=Intent { cmp=com.uaybalam.adventio/.platform.LaunchActivity }, launchedFromPid=3819, launchedFromUid=2000, lastActionPid=3819}
+10-12 18:38:36.699  3822  3822 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-12 18:38:36.700  3822  3883 W libc    : Access denied finding property "vendor.mesa.vk.wsi.headless.swa"
+10-12 18:38:36.701  3822  3822 I SpatialContainerImpl: Container(3) state changed to foreground
+10-12 18:38:36.702  3822  3822 W Activity: onResume com.uaybalam.adventio.platform.LaunchActivity@75df67
+10-12 18:38:36.707  3822  3822 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-12 18:38:36.740  3822  3822 W HWUI    : Unknown dataspace 0
+10-12 18:38:36.794  3822  3889 E HostConnection: process name: 3889:com.uaybalam.adventio
+10-12 18:38:37.765  3822  3883 I ybalam.adventio: Allocator::initialize: mAddress: 0x77d459000000, mSize: 67108864
+10-12 18:38:37.778  3822  3822 I InputTransport: TouchBoost: 1
+10-12 18:38:37.781  3822  3883 I PXR-HWUI: [###][###:262]: set wg = 1, st = -1, this = 0x77d81de201a8.
+10-12 18:38:37.784  3822  3822 I ViewRootImpl: updateMaterialBackground materialBackgroundType: 1
+10-12 18:38:37.786  3822  3822 I LifeCycle: handleContainerStateChanged id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, caller (0, pkg=null), local: id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, caller (0, pkg=null)
+10-12 18:38:37.786  3822  3822 I Choreographer: Skipped 64 frames!  The application may be doing too much work on its main thread.
+10-12 18:38:37.957  3822  3826 I ybalam.adventio: Compiler allocated 5380KB to compile void android.view.ViewRootImpl.performTraversals()
+10-12 18:38:38.118  3822  3822 I ybalam.adventio: hiddenapi: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/compose/ui/platform/AndroidComposeView$Companion; (domain=app) using reflection: allowed
+10-12 18:38:38.230  3822  3822 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+10-12 18:38:38.231  3822  3822 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+10-12 18:38:38.231  3822  3883 E SPC-adve21-MetricsManager: onSessionPostCreated, mode:0
+10-12 18:38:38.231  3822  3883 E SPC-adve21-SpatialContext: registerSession sess:131762044905232 ret:2
+10-12 18:38:38.231  3822  3883 E SPC-adve21-MetricsManager: onSessionPreInit:com.uaybalam.adventio
+10-12 18:38:38.232  3822  3883 W SPC-adve21-SpatialSession: setExposedComponentTypes, exposedTypesCount = 118
+10-12 18:38:38.232  3822  3883 I PXR-HWUI: [###][###:164]: #hwui-debug# sr=[6,1,0,a2fa365520,'',2026_08_26_15]
+10-12 18:38:38.232  3822  3883 E SPC-adve21-MetricsManager: onSessionReady
+10-12 18:38:38.232  3822  3883 E SPC-adve21-SpatialSession: beginSession:com.uaybalam.adventio-instance
+10-12 18:38:38.232  3822  3883 E SPC-adve21-SpatialSession: onSessionBegin: com.uaybalam.adventio-instance
+10-12 18:38:38.233  3822  3883 I ybalam.adventio: reportCriticalThreads pid 3822 type 3 event 1 updateType 1 tids 3883
+10-12 18:38:38.233  3822  3883 E SPC-adve21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-12 18:38:38.233  3822  3883 E SPC-adve21-MetricsManager: onSessionPostBegin
+10-12 18:38:38.233  3822  3883 I PXR-HWUI: [###][###:172]: #hwui-debug# start, ret = 0
+10-12 18:38:38.233  3822  3883 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.adventio, init size: 16777216.
+10-12 18:38:38.233  3822  3883 I ybalam.adventio: Allocator::initialize: mAddress: 0x77d458000000, mSize: 16777216
+10-12 18:38:38.233  3822  3847 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:38.233  3822  3847 W SPC-adve21-NotificationService: configuration_changed_callback with configName=spruntime.input has already exist in callback map
+10-12 18:38:38.244  3822  3847 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-12 18:38:38.250  3822  3883 I PXR-HWUI: [###][###:909]: register nqr : 16812327357644812
+10-12 18:38:38.229  3822  3822 W Work[3] : type=1400 audit(0.0:1809): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:38.251  3822  3883 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.adventio, init size: 16777216.
+10-12 18:38:38.251  3822  3883 I ybalam.adventio: Allocator::initialize: mAddress: 0x77d457000000, mSize: 16777216
+10-12 18:38:38.252  3822  3883 I PXR-HWUI: [###][###:933]: SceneReady: NCR=16812327357644814 QR=16812327357644812 FD=135
+10-12 18:38:38.253  3822  3883 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:38.249  3822  3822 W RenderThread: type=1400 audit(0.0:1810): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:38.257  3822  3883 I PXR-HWUI: [###][###:616]: #hwui-debug# sc: 0x77d77de0a450, sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96, fh: 0.
+10-12 18:38:38.257  3822  3883 I PXR-HWUI: [###][###:552]: #hwui-debug# size: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96, w: 2160, h: 1280.
+10-12 18:38:38.257  3822  3883 I PXR-HWUI: [###][###:825]: #hwui-debug# sc: 0x77d77de0a450, sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96.
+10-12 18:38:38.258  3822  3883 I PXR-HWUI: [###][###:771]: sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96, weu: 16812327357644821.
+10-12 18:38:38.258  3822  3883 E ybalam.adventio: SurfaceComposerClient linkEntity entityId: 16812327357644821, linkConfigFlags: 1
+10-12 18:38:38.258  3822  3883 I PXR-HWUI: [###][###:783]: sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96, ngeu: 16812327357644821 enableWideColorSpace[0].
+10-12 18:38:38.258  3822  3883 I PXR-HWUI: [###][###:616]: #hwui-debug# sc: 0x77d77de0a450, sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96, fh: 0.
+10-12 18:38:38.258  3822  3883 I PXR-HWUI: [###][###:825]: #hwui-debug# sc: 0x77d77de0a450, sn: com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96.
+10-12 18:38:38.259  3822  3883 W PXR-HWUI: [###][###:759]: #hwui-debug# window already create.
+10-12 18:38:38.262  3822  3883 I PXR-HWUI: [###][###:309]: Resize com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96: w=2160 h=1280
+10-12 18:38:38.262  3822  3883 I HWUI    : FrameMetric final longest Phase: 11 dur: 373969 frameDur: 485915900
+10-12 18:38:38.263  3822  3883 I PXR-HWUI: [###][###:518]: FirstFramePush WN=com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96 NC=5 FD=138 SZ=765 FR=1
+10-12 18:38:38.263  3822  3883 W libc    : Access denied finding property "ro.debuggable"
+10-12 18:38:38.261  3822  3822 W RenderThread: type=1400 audit(0.0:1811): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=390 scontext=u:r:untrusted_app:s0:c89,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.adventio
+10-12 18:38:38.273  3822  3822 I LifeCycle: handleContainerStateChanged id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, v=true, f=true, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, caller (0, pkg=null), local: id=3, pkg=com.uaybalam.adventio, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2518989729169508, contentId=2518989729169507, caller (0, pkg=null)
+10-12 18:38:38.273  3822  3822 I LifeCycle: dispatch container info changed, 3, com.uaybalam.adventio, Changed info: , focus true
+10-12 18:38:38.273  3822  3822 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerFocusChanged: com.spatial.app.BaseWindowContainer@ed75aa2 hasFocus: true
+10-12 18:38:39.102  3822  3822 I InsetsController: hide(ime(), fromIme=false)
+10-12 18:38:39.103  3822  3822 I ImeTracker: com.uaybalam.adventio:82bbff32: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10-12 18:38:39.103  3822  3822 I InputMethodManager: handleMessage: MSG_SET_ACTIVE true, was false
+10-12 18:38:40.226  3822  3855 I PXR-HWUI: [###][###:894]: FirstFrameRelease(Displayed) WN=com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity#96 NC=5 FD=138 SZ=765 FR=1

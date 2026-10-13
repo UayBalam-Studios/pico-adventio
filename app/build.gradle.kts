@@ -38,9 +38,14 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // Clips, thumbnails and prop models are read straight from the APK.
+        noCompress += listOf("mp4", "jpg", "glb")
+    }
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.spatial.bom))
     implementation(libs.spatial.core)

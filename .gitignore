@@ -1,6 +1,7 @@
 # Gradle files
 .gradle/
 build/
+*/build/
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -32,3 +33,17 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Python tool caches (tools/)
+tools/__pycache__/
+
+# Written by `pico-cli setup --scope local`: machine-specific paths, or re-synced by setup
+.pico/
+.pico-env.json
+.claude/settings.json
+.claude/settings.local.json
+.claude/skills/
+.claude/hooks/
+
+# Phase evidence is always tracked
+!docs/evidence/**
