@@ -24,19 +24,25 @@ Project: Adventio. A choose-your-own-adventure game for PICO OS 6: each scene pl
 | JUnit | 4.13.2 (template); `:core` uses the same |
 | Emulator | AVD `Pico_Emulator_6_1`, bundle 6.1.0 |
 | Headset | PICO OS build and refresh rate: <recorded by the human> |
-| Python | not installed (deferred; see docs/placeholder-assets.md) |
-| ffmpeg / ffprobe | not installed (deferred) |
+| Python | 3.11.13, `python3.11` (installed by `pico-cli setup` through uv; nothing else installed). `python3` in Git Bash is the Windows Store stub |
+| ffmpeg / ffprobe | not installed (deferred). Needed to re-encode the supplied clips (docs/PROGRESS.md, Phase 1) and for `tools/clips.py` |
+| kotlinx-serialization-json | 1.8.1 with the Kotlin serialization plugin 2.1.20 (`:core`, Phase 1) |
 | Git LFS | yes (3.4.0); `git lfs install --local` done; patterns in .gitattributes |
 
-Window size unit: dp. The manifest's `pico.spatial.windowcontainer.defaultsize` is read with `pico.spatial.windowcontainer.defaultsize.unit` = `dp` (template default 1080x640).
+Window size unit: dp. One window (the human's choice in Phase 1, following the mockups): the default container `theater`, `defaultsize` 2640x1460, `resizetype` 2 (ContentSize) with `windowConstraints` on the root (min = max), `worldscaletype` 2 (Fixed), `materialbackground` 0 (the wings stay transparent; the screen region and the console carry their own glass).
 
-Emulator video, per the 6.1 knowledge base ("Understand the differences between the PICO Emulator and the actual device"): the emulator doesn't support 8K or HEVC video. H.264 is not listed, so 720p H.264 is expected to play there. The Phase 1 probe confirms it (D-07, R-02).
+Emulator video (Phase 1 probe, docs/evidence/phase-1/04_probe*.txt): H.264 plays through `CypressMediaPlayer` + `VideoPlayerComponent` on the emulator. Standard MP4/MOV files report their position and duration; fragmented MP4s (`intro.mp4`, `s1.mp4` as supplied) play through but report position 0 and duration 0, so their first frame is never detected and the thumbnail stays up (D-06). `onCompleted` arrives after a clean boot; after hours of uptime the emulator's audio path stalls and only the position-stall fallback ends clips (CypressVideoBackend).
+
+Recorded in Phase 1 (2026-10-12/13, emulator):
+- METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.22 m above the window center. The SpatialView origin is the window center (the 5 cm crate marker shows there).
+- SOURCE_MODE: ASSET_FD (first mode with ok=true; FILE_COPY also works; ASSET_URI isn't documented for CypressMediaPlayer and is skipped). HOLD_MODE: LAST_FRAME (the position stays at the end, 10006 ms of 10006 ms).
+- Loop gap: 206–212 ms with the completion callback; about 620 ms when the stall fallback has to end the clip (it waits END_STALL_MS = 500 ms).
+- PicoTheme type roles: every role is PICO's, scaled by 26/16 for the 2640 dp theater (`AdventioTheme`; PRD body role = 26 sp). PRD role → PicoTheme role: display → displayLarge (65 sp; the Title wordmark is displayLarge × 3), headline → displayMedium (52 sp), title → displaySmall (45.5 sp), body → bodyLarge (26 sp), label → labelLarge (22.75 sp), caption → bodySmall (19.5 sp). Buttons use titleLarge.
+- Memory baseline (debug build, x86_64 emulator, `dumpsys meminfo`): TOTAL PSS 226,223 KB on the Title screen; 244,664 KB 10 s into the probe's loop clip.
+- Cold start to `launch_window_shown`: 6.6–8.4 s on the emulator.
 
 To be recorded later:
-- METERS_PER_DP: <recorded in Phase 1>.
-- Video SOURCE_MODE and HOLD_MODE: <recorded in Phase 1>.
 - TheaterConfig.SCALE and the probe answers (front/behind/lit/hold): <recorded at the start of Phase 2 from the Phase 1 human checks>.
-- PicoTheme type-role mapping: <recorded in Phase 1>.
 - Platform-services SDK and App ID: <recorded in Phase 6>.
 
 Log tag: Adventio
@@ -58,9 +64,10 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 
 **Environment check.** `pico-cli doctor --format json --platform spatial --agent-tool claude-code`. Run it from the repo root: 0.6.0 has no `--project` flag.
 
-**Tools.** Python is `python` (or `py -3`) on Windows, not `python3`.
-- Placeholder props: `python tools/gen_placeholder_props.py --out app/src/main/assets/props` · `python tools/gen_placeholder_props.py --self-test`
-- Clips: `python tools/clips.py shotlist [--self-test]` · `python tools/clips.py probe` · `python tools/clips.py placeholders --story <id> | --companions | --all` · `python tools/clips.py check --all [--report <path>]`
+**Tools.** Python is `python3.11`.
+- Placeholder props: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props` (all 10), then `--unlit --ids pine_tree` for `PH_pine_tree_unlit.glb`, then `--self-test` (expects one documented WARN for `console_pillar`).
+- Clips (needs ffmpeg, not installed yet): `python3.11 tools/clips.py shotlist [--self-test]` · `probe` · `placeholders --story <id> | --companions | --all` · `check --all [--report <path>]`.
+- Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
 
 **Emulator**
 - Health: `pico-cli emulator doctor --format json` · `pico-cli emulator status --format json` · `pico-cli shell getprop sys.boot_completed` (returns `1` when booted)
@@ -77,7 +84,12 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Recording: `pico-cli capture record -o docs\evidence\phase-N\<name>.mp4 -t <seconds>`
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). `pico-cli perf doctor install --all` installs the missing profiler dependencies.
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
-- Debug input (debug builds, from Phase 1): `pico-cli shell am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg '<value>'`. docs/PRD.md writes this as "DBG <cmd> [arg]". Confirm the quoting in Phase 1.
+- Debug input (debug builds): `pico-cli shell "am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg <value>"`. Pass the whole command as one quoted string; values have no spaces. docs/PRD.md writes this as "DBG <cmd> [arg]". Every command logs `debug_cmd cmd arg`.
+  - Phase 1 commands: `route <title|difficulty|companion|genre|story|settings>`, `difficulty <easy|normal|hard>` (selects and advances), `companion <aldric|rook|mara>` (selects and advances), `genre <FANTASY>` (selects and advances), `story <story-id>`, `begin`, `end_story`, `dump_state`, `probe`, `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
+- Emulator quirks (Phase 1):
+  - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`.
+  - HOME doesn't background the window (shared space). `input keyevent KEYCODE_SLEEP` does (`lifecycle state=background`), but the emulator then can't be woken by key events; recover with `pico-cli emulator stop`, then the start command above.
+  - `pico-cli emulator stop` also ends the `--watch` session's restarts; start it again afterwards.
 
 **Desktop Terminal panel.** The Claude desktop app's Terminal panel can't see `%APPDATA%\npm`, so `pico-cli` isn't on its PATH. Run pico-cli from Claude's shell tool or a regular Windows terminal.
 

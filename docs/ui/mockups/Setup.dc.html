@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"><style>body{margin:0}</style></helmet>
+<div style="position:relative;width:1120px;height:630px;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 16px),radial-gradient(ellipse at 50% 0%,#3a3a46,#16161c 75%);display:flex;flex-direction:column">
+
+  <sc-if value="{{ isTitle }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center">
+      <div style="position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center">
+        <div style="position:absolute;inset:16px;transform:rotate(45deg);border-radius:20px;background:linear-gradient(140deg,oklch(0.82 0.13 85),oklch(0.70 0.13 245) 55%,oklch(0.72 0.15 50))"></div>
+        <div style="position:relative;font:800 52px 'Bricolage Grotesque',sans-serif;color:#18171b">A</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font:800 136px/0.95 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em">Adventio</div>
+        <div style="font-size:32px;font-weight:600;color:rgba(255,255,255,.88)">Pick the next scene!</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isPurchase }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:0 120px">
+      <div style="width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center">
+        <svg width="44" height="44" viewBox="0 0 44 44"><rect x="9" y="19" width="26" height="19" rx="4" fill="none" stroke="#fff" stroke-width="3"></rect><path d="M14 19 V14 a8 8 0 0 1 16 0 V19" fill="none" stroke="#fff" stroke-width="3"></path><rect x="20.5" y="25" width="3" height="7" rx="1.5" fill="#fff"></rect></svg>
+      </div>
+      <div style="font:800 48px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;text-wrap:balance">Adventio couldn’t verify your purchase.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isDifficulty }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;gap:24px;padding:44px 40px">
+      <sc-for list="{{ diffs }}" as="d" hint-placeholder-count="3">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:30px 28px;border-radius:32px;background:{{ d.bg }};border:2px solid {{ d.border }};transform:{{ d.lift }};box-shadow:{{ d.shadow }}">
+          <div style="display:flex;gap:7px">
+            <sc-for list="{{ d.pips }}" as="p"><div style="width:16px;height:16px;border-radius:5px;transform:rotate(45deg);background:{{ p }}"></div></sc-for>
+          </div>
+          <div style="font:800 48px/1 'Bricolage Grotesque',sans-serif">{{ d.name }}</div>
+          <div style="font-size:18px;line-height:1.45;color:rgba(255,255,255,.86);text-wrap:pretty">{{ d.blurb }}</div>
+          <div style="flex:1"></div>
+          <div style="display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid rgba(255,255,255,.18);font-size:17px">
+            <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:rgba(255,255,255,.72)">Ability uses</span><span style="font-weight:700">{{ d.uses }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:rgba(255,255,255,.72)">Hints</span><span style="font-weight:700">{{ d.hints }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:rgba(255,255,255,.72)">Time to choose</span><span style="font-weight:700">{{ d.time }}</span></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isCompanion }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;min-height:0;display:flex;gap:24px;padding:34px 36px">
+      <div style="width:330px;flex:none;display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{ comps }}" as="c" hint-placeholder-count="3">
+          <div style="flex:1;display:flex;align-items:center;gap:16px;padding:0 20px;border-radius:26px;background:{{ c.bg }};border:2px solid {{ c.border }}">
+            <div style="width:72px;height:72px;border-radius:50%;flex:none;background:{{ c.grad }};display:flex;align-items:center;justify-content:center;font:800 32px 'Bricolage Grotesque',sans-serif;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)">{{ c.l }}</div>
+            <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+              <span style="font-weight:700;font-size:19px">{{ c.n }}</span>
+              <span style="font-size:15px;color:rgba(255,255,255,.75)">{{ c.ab }}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:26px 28px;border-radius:32px;background:rgba(0,0,0,.22)">
+        <div style="display:flex;gap:20px;align-items:center">
+          <div style="width:124px;height:148px;border-radius:24px;flex:none;box-sizing:border-box;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 10px),linear-gradient(160deg,oklch(0.70 0.10 85),oklch(0.34 0.06 70));display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:500 11px 'JetBrains Mono',monospace;color:rgba(255,255,255,.85)">portrait</div>
+          <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+            <div style="font:800 40px/1 'Bricolage Grotesque',sans-serif">Sir Aldric</div>
+            <div style="font-size:18px;color:rgba(255,255,255,.84)">the Oathbound Knight</div>
+            <div style="display:flex;gap:8px;padding-top:6px;flex-wrap:wrap">
+              <span style="padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-size:14px;font-weight:600">Steady, never lies</span>
+              <span style="padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-size:14px;font-weight:600">Oath-carved shield</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding:16px 20px;border-radius:22px;background:rgba(255,255,255,.08)">
+          <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:700;font-size:20px">Truthsworn</span><span style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);font:500 12px 'JetBrains Mono',monospace;letter-spacing:.08em">REVEAL</span></div>
+          <div style="font-size:17px;line-height:1.45;color:rgba(255,255,255,.88)">Marks the losing card with a warning icon and “Danger”. <strong>1 use per story on Normal.</strong></div>
+        </div>
+        <div style="font-size:17px;line-height:1.55;color:rgba(255,255,255,.82);text-wrap:pretty">He swore never to speak a false word, and the oath swore back. Lies show themselves to him.</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isGenre }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;gap:24px;padding:40px">
+      <sc-for list="{{ genres }}" as="g" hint-placeholder-count="3">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-radius:32px;overflow:hidden;background:rgba(255,255,255,.07);border:2px solid {{ g.border }};transform:{{ g.lift }}">
+          <div style="flex:1;position:relative;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 12px),radial-gradient(circle at 30% 30%,{{ g.c1 }},{{ g.c2 }} 75%);display:flex;align-items:center;justify-content:center">
+            <div style="position:absolute;width:100px;height:100px;transform:rotate(45deg);border:3px solid rgba(255,255,255,.45);border-radius:16px"></div>
+            <div style="font:800 100px/1 'Bricolage Grotesque',sans-serif;color:rgba(255,255,255,.95)">{{ g.l }}</div>
+            <div style="position:absolute;bottom:14px;left:18px;font:500 11px 'JetBrains Mono',monospace;color:rgba(255,255,255,.85)">genre image · placeholder</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:22px 26px 26px">
+            <div style="font:800 34px/1 'Bricolage Grotesque',sans-serif">{{ g.n }}</div>
+            <div style="font-size:18px;color:rgba(255,255,255,.86)">{{ g.tag }}</div>
+            <div style="display:flex;align-items:center;gap:8px;padding-top:8px;font-size:15px;font-weight:600;color:rgba(255,255,255,.84)">
+              <sc-for list="{{ g.pips }}" as="p"><div style="width:12px;height:12px;border-radius:50%;background:{{ p }}"></div></sc-for>
+              <span>{{ g.won }}</span>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStory }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;gap:26px;padding:40px">
+      <sc-for list="{{ stories }}" as="s" hint-placeholder-count="2">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-radius:30px;overflow:hidden;background:rgba(255,255,255,.07);border:2px solid {{ s.border }};transform:{{ s.lift }}">
+          <div style="flex:1;position:relative;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 12px),radial-gradient(circle at {{ s.pos }},{{ s.c1 }},{{ s.c2 }} 80%);display:flex;align-items:center;justify-content:center">
+            <div style="font:800 110px/1 'Bricolage Grotesque',sans-serif;color:rgba(255,255,255,.92)">{{ s.l }}</div>
+            <div style="position:absolute;bottom:12px;left:16px;font:500 11px 'JetBrains Mono',monospace;color:rgba(255,255,255,.85)">story still image</div>
+            <sc-if value="{{ s.won }}"><div style="position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(15,15,20,.65);font-size:14px;font-weight:700"><svg width="14" height="14" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#fff"></circle><path d="M7.5 13.5 L11.5 17 L18.5 9.5" fill="none" stroke="#18171b" stroke-width="3.4" stroke-linecap="round"></path></svg>Won · Hard</div></sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:22px 26px 26px">
+            <div style="font:800 32px/1.05 'Bricolage Grotesque',sans-serif">{{ s.n }}</div>
+            <div style="font-size:18px;line-height:1.45;color:rgba(255,255,255,.86);text-wrap:pretty">{{ s.p }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;min-height:0;display:flex;gap:24px;padding:34px 36px">
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-radius:28px;background:rgba(0,0,0,.22);overflow:hidden">
+        <div style="padding:18px 24px 4px;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.65)">SOUND</div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:12px 24px;border-bottom:1px solid rgba(255,255,255,.08)">
+          <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600"><span>Video volume</span><span style="font-family:'JetBrains Mono',monospace;font-weight:500">70%</span></div>
+          <div style="position:relative;height:44px;display:flex;align-items:center"><div style="position:absolute;left:0;right:0;height:10px;border-radius:5px;background:rgba(255,255,255,.18)"></div><div style="position:absolute;left:0;width:70%;height:10px;border-radius:5px;background:#fff"></div><div style="position:absolute;left:calc(70% - 18px);width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:76px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.08)">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">Sound effects</span><span style="font-size:14px;color:rgba(255,255,255,.68)">Flip, reveal, rescue, win, loss, achievement</span></div>
+          <div style="width:68px;height:40px;border-radius:20px;background:oklch(0.72 0.15 155);position:relative;flex:none"><div style="position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;background:#fff"></div></div>
+        </div>
+        <div style="padding:16px 24px 4px;font:600 13px 'JetBrains Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.65)">COMFORT</div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:10px 24px 16px;border-bottom:1px solid rgba(255,255,255,.08)">
+          <span style="font-size:18px;font-weight:600">Text size</span>
+          <div style="display:flex;padding:5px;border-radius:999px;background:rgba(255,255,255,.08)">
+            <div style="flex:1;height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-weight:600;font-size:17px;color:rgba(255,255,255,.84)">100%</div>
+            <div style="flex:1;height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.22);font-weight:700;font-size:17px">125%</div>
+            <div style="flex:1;height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-weight:600;font-size:17px;color:rgba(255,255,255,.84)">150%</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:72px;padding:0 24px">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">Reduce motion</span><span style="font-size:14px;color:rgba(255,255,255,.68)">Fades instead of card flips</span></div>
+          <div style="width:68px;height:40px;border-radius:20px;background:rgba(255,255,255,.18);position:relative;flex:none"><div style="position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:50%;background:#fff"></div></div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:12px;padding:18px 24px 20px;border-radius:28px;background:rgba(0,0,0,.22)">
+          <div style="font:600 13px 'JetBrains Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.65)">LANGUAGE</div>
+          <div style="display:flex;padding:5px;border-radius:999px;background:rgba(255,255,255,.08)">
+            <div style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.22);font-weight:700;font-size:17px">English</div>
+            <div style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-weight:600;font-size:17px;color:rgba(255,255,255,.84)">简体中文</div>
+          </div>
+          <span style="font-size:14px;color:rgba(255,255,255,.68)">Follows the headset unless you change it here.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:84px;padding:0 24px;border-radius:28px;background:rgba(0,0,0,.22)">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">Reset progress</span><span style="font-size:14px;color:rgba(255,255,255,.68)">Clears stories and stats. Achievements stay.</span></div>
+          <div style="display:flex;align-items:center;height:52px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:600;font-size:16px;color:oklch(0.84 0.11 25)">Reset</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;min-height:72px;padding:0 24px;border-radius:28px;background:rgba(0,0,0,.22);font-size:18px;font-weight:600"><span>About Adventio</span><svg width="12" height="20" viewBox="0 0 12 20"><path d="M3 3 L9 10 L3 17" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.4" stroke-linecap="round"></path></svg></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1120,&quot;height&quot;:630},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;title&quot;,&quot;purchase&quot;,&quot;settings&quot;,&quot;difficulty&quot;,&quot;companion&quot;,&quot;genre&quot;,&quot;story&quot;],&quot;default&quot;:&quot;title&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const sc = this.props.screen ?? 'title';
+    const W = 'rgba(255,255,255,.95)', O = 'rgba(255,255,255,.2)';
+    const sel = s => ({ bg: s ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.07)', border: s ? '#fff' : 'rgba(255,255,255,.1)', lift: s ? 'translateY(-8px)' : 'none', shadow: s ? '0 26px 50px rgba(0,0,0,.35)' : 'none' });
+    const diffs = [
+      { name: 'Easy', blurb: 'Your companion can help twice, and a hint appears in every scene.', uses: '2 per story', hints: 'Every scene', time: 'No limit', pips: [W, O, O] },
+      { name: 'Normal', blurb: 'One ability use. One trap in every scene. The classic telling.', uses: '1 per story', hints: 'None', time: 'No limit', pips: [W, W, O], s: true },
+      { name: 'Hard', blurb: 'The clock is running. Hesitate and a card is picked for you.', uses: '1 per story', hints: 'None', time: '20 seconds', pips: [W, W, W] }
+    ].map(d => ({ ...d, ...sel(d.s) }));
+    const comps = [
+      { n: 'Sir Aldric', l: 'A', ab: 'Truthsworn · Reveal', grad: 'linear-gradient(140deg,oklch(0.82 0.12 85),oklch(0.45 0.09 60))', s: true },
+      { n: 'Rook Alvarez', l: 'R', ab: 'Stunt Double · Guard', grad: 'linear-gradient(140deg,oklch(0.80 0.14 50),oklch(0.45 0.10 35))' },
+      { n: 'Captain Mara Quill', l: 'M', ab: 'Lucky Vector · Gamble', grad: 'linear-gradient(140deg,oklch(0.80 0.10 245),oklch(0.42 0.08 250))' }
+    ].map(c => ({ ...c, ...sel(c.s) }));
+    const genres = [
+      { n: 'Fantasy', l: 'F', tag: 'Old magic, older debts.', c1: 'oklch(0.80 0.13 85)', c2: 'oklch(0.34 0.07 65)', w: 1, s: true },
+      { n: 'Sci-Fi', l: 'S', tag: 'The future is listening.', c1: 'oklch(0.76 0.12 245)', c2: 'oklch(0.30 0.07 255)', w: 0 },
+      { n: 'Action', l: 'A', tag: 'No time to think. Think anyway.', c1: 'oklch(0.78 0.15 50)', c2: 'oklch(0.34 0.08 40)', w: 0 }
+    ].map(g => ({ ...g, ...sel(g.s), won: g.w + ' of 2 won', pips: [0, 1].map(i => i < g.w ? W : O) }));
+    const stories = [
+      { n: 'The Sunlit Grove', l: 'S', p: 'The brightest woods have rules. Break one and the forest keeps you forever.', s: true, pos: '30% 25%', c1: 'oklch(0.84 0.13 100)', c2: 'oklch(0.38 0.08 145)' },
+      { n: "The Glass Wyrm's Pass", l: 'G', p: 'The only road home crosses the lair of a sleeping crystal dragon.', won: true, pos: '70% 20%', c1: 'oklch(0.82 0.08 220)', c2: 'oklch(0.34 0.06 250)' }
+    ].map(s => ({ ...s, ...sel(s.s) }));
+    return {
+      isTitle: sc === 'title', isPurchase: sc === 'purchase', isDifficulty: sc === 'difficulty', isCompanion: sc === 'companion', isGenre: sc === 'genre', isStory: sc === 'story', isSettings: sc === 'settings',
+      diffs, comps, genres, stories
+    };
+  }
+}
+</script>
+</body>
+</html>

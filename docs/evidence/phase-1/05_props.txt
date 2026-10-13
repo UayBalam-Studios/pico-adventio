@@ -1,0 +1,2 @@
+﻿10-13 00:24:58.654 I/Adventio( 4886): EVT meters_per_dp value=0.000800
+10-13 00:24:59.005 I/Adventio( 4886): EVT props_placed run=- count=4 front_allowed=true ms=302

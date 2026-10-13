@@ -40,7 +40,7 @@ android {
     }
     androidResources {
         // Clips, thumbnails and prop models are read straight from the APK.
-        noCompress += listOf("mp4", "jpg", "glb")
+        noCompress += listOf("mp4", "mov", "jpg", "glb")
     }
 }
 

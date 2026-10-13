@@ -1,0 +1,23 @@
+﻿--------- beginning of main
+10-13 00:02:29.411 I/Adventio( 3643): EVT debug_cmd cmd=begin arg=-
+10-13 00:02:29.411 I/Adventio( 3643): EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-13 00:02:29.411 I/Adventio( 3643): EVT lobby_route from=STORY to=RUN
+10-13 00:02:29.422 I/Adventio( 3643): EVT clip_cued clip=fantasy-sunlit-grove/intro loop=true
+10-13 00:02:30.378 I/Adventio( 3643): EVT theater_opened ms=967
+10-13 00:02:30.760 I/Adventio( 3643): EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=1337
+10-13 00:02:48.755 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:02:48.756 I/Adventio( 3643): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-
+10-13 00:03:03.976 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:03:03.976 I/Adventio( 3643): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-
+10-13 00:03:29.008 I/Adventio( 3643): EVT lifecycle container=theater state=background
+10-13 00:03:29.010 I/Adventio( 3643): EVT video_paused reason=SYSTEM
+10-13 00:03:51.792 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:03:51.792 I/Adventio( 3643): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-
+10-13 00:04:21.675 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:04:21.675 I/Adventio( 3643): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-
+10-13 00:04:50.055 I/Adventio( 3643): EVT lifecycle container=theater state=foreground
+10-13 00:04:50.059 I/Adventio( 3643): EVT video_resumed
+10-13 00:04:50.101 I/Adventio( 3643): EVT lifecycle container=theater state=background
+10-13 00:04:50.102 I/Adventio( 3643): EVT video_paused reason=SYSTEM
+10-13 00:04:59.781 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:04:59.782 I/Adventio( 3643): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-

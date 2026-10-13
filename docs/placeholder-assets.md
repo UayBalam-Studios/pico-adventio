@@ -1,6 +1,6 @@
 # Placeholder assets — what each phase needs
 
-Python 3 and ffmpeg aren't installed on the dev machine (deferred on 2026-10-12). The PRD makes every file below with its own tools:
+ffmpeg isn't installed on the dev machine (deferred on 2026-10-12). Python 3.11 was already there (installed by `pico-cli setup` through uv, run as `python3.11`), so the stdlib-only tools run without installing anything. The PRD makes every file below with its own tools:
 
 - `tools/clips.py` (Python 3 + ffmpeg/ffprobe): probe clips, placeholder clips, clip checks.
 - `tools/gen_placeholder_props.py` (Python 3 stdlib only): prop GLBs.
@@ -11,7 +11,7 @@ To supply the files yourself instead, put them at these exact paths with these s
 | Phase | Files | PRD tool | Tool needs |
 | --- | --- | --- | --- |
 | 0 | none | — | — |
-| 1 | 2 probe clips + 2 thumbnails; 10 prop GLBs + 1 unlit pine tree | `clips.py probe`; `gen_placeholder_props.py` | ffmpeg + Python; Python |
+| 1 | Done (2026-10-12). Probe clips: replaced by the supplied Sunlit Grove clips (docs/PROGRESS.md, Phase 1). Props: the 10 GLBs + the unlit pine tree, generated with `python3.11 tools/gen_placeholder_props.py` | `clips.py probe`; `gen_placeholder_props.py` | ffmpeg + Python; Python |
 | 2 | 19 clips + 19 thumbnails (The Sunlit Grove ×14, companions ×5) | `clips.py placeholders` | ffmpeg + Python |
 | 4 | 70 clips + 70 thumbnails (the other 5 stories) | `clips.py placeholders --all` | ffmpeg + Python, plus the 5 story files |
 | 5 | 6 WAV sound effects | `gen_placeholder_audio.py` | Python |
@@ -52,6 +52,8 @@ The video spec is the clip spec above (1280×720 H.264, 24 fps). The audio is a 
 - The Phase 1 prop probe uses `PH_pine_tree.glb`, `PH_pine_tree_unlit.glb` and `PH_cargo_crate.glb`. The other 8 are needed from Phase 2.
 
 Recipes, in normalized units: overall height 1.0; boxes are width × height × depth; "at y" is a part's base height and "at x" its center offset; tilts rotate about the part's base.
+
+One table value doesn't match its recipe: `console_pillar`'s 0.40 × 0.30 body puts its corners at a half-width of 0.25 (0.256 measured), not 0.28. The self-test reports it as a warning. The table value is the larger one, so FR-24's fit rule stays on the safe side (docs/PROGRESS.md, Phase 1).
 
 | File | heightDp | halfWidthFrac | Recipe | Colors |
 | --- | --- | --- | --- | --- |

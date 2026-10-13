@@ -1,0 +1,123 @@
+package com.uaybalam.adventio.ui.windows.theater
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.platform.LengthUnit
+import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
+import com.uaybalam.adventio.config.TheaterConfig
+import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.log.CyLog
+import com.uaybalam.adventio.platform.AdventioApp
+import java.util.Locale
+
+/**
+ * The theater window (one-window design): a full-window SpatialView behind (video panel and props), the
+ * screen region and the console in front (SP-03). [modifier] carries the window scope's `windowConstraints`,
+ * which fixes the window size (`ContentSize`); the wings stay transparent.
+ */
+@Composable
+fun AdventioWindow(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val container = remember(context) { (context.applicationContext as AdventioApp).container }
+    val viewModel = container.theaterViewModel
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val session = remember { TheaterSession(container, scope) }
+    val overlay by session.overlay.collectAsStateWithLifecycle()
+
+    DisposableEffect(session) {
+        viewModel.attach(session)
+        onDispose {
+            viewModel.detach(session)
+            session.dispose()
+        }
+    }
+    WindowLifecycleEffect(onForeground = viewModel::onLifecycle)
+    LaunchedEffect(Unit) { viewModel.onWindowShown() }
+    val storyId = state.story?.storyId
+    LaunchedEffect(storyId) { if (storyId != null) viewModel.onStoryShown() }
+
+    val width = theaterDp(TheaterConfigCore.WINDOW_WIDTH_DP)
+    val height = theaterDp(TheaterConfigCore.WINDOW_HEIGHT_DP)
+    val wing = theaterDp(TheaterConfigCore.WING_WIDTH_DP)
+    val screenWidth = theaterDp(TheaterConfigCore.SCREEN_WIDTH_DP)
+    val screenHeight = theaterDp(TheaterConfigCore.SCREEN_HEIGHT_DP)
+    Box(modifier = modifier.size(width, height)) {
+        TheaterSpatialView(session, Modifier.fillMaxSize())
+        ScreenArea(
+            state = state,
+            overlay = overlay,
+            debug = container.debugHooks.enabled,
+            onEvent = viewModel::onEvent,
+            modifier = Modifier.offset(x = wing).size(screenWidth, screenHeight),
+        )
+        ConsoleArea(
+            state = state,
+            showProbe = container.debugHooks.enabled,
+            onEvent = viewModel::onEvent,
+            modifier =
+                Modifier
+                    .offset(x = wing, y = screenHeight + theaterDp(TheaterConfigCore.CONSOLE_GAP_DP))
+                    .width(screenWidth)
+                    .heightIn(max = theaterDp(TheaterConfigCore.CONSOLE_HEIGHT_DP)),
+        )
+    }
+}
+
+/** Hosts the video panel and the props; records METERS_PER_DP for the whole window (D-22). */
+@Composable
+private fun TheaterSpatialView(session: TheaterSession, modifier: Modifier) {
+    val converter = LocalPhysicalLengthConverter.current
+    val metersPerDp = remember(converter) { converter.dpToLength(METERS_PER_DP_PROBE.dp, LengthUnit.Meters) / METERS_PER_DP_PROBE }
+    SpatialView(
+        modifier = modifier,
+        initial = { content, _ ->
+            CyLog.evt("meters_per_dp", "value" to String.format(Locale.US, "%.6f", metersPerDp))
+            session.onSpatialViewReady(content, metersPerDp)
+        },
+    )
+}
+
+/** Window lifecycle (SP-07): foreground/background feed the SYSTEM pause signal. */
+@Composable
+private fun WindowLifecycleEffect(onForeground: (Boolean) -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    val callback by rememberUpdatedState(onForeground)
+    DisposableEffect(owner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> callback(true)
+                    Lifecycle.Event.ON_STOP -> callback(false)
+                    else -> Unit
+                }
+            }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+}
+
+private fun theaterDp(value: Float): Dp = (value * TheaterConfig.SCALE).dp
+
+/** dpToLength of a large span keeps the per-dp ratio precise. */
+private const val METERS_PER_DP_PROBE = 1000f

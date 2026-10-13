@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#f0eee9;font-family:'Plus Jakarta Sans',system-ui,sans-serif}a{color:#1a1a1a}a:hover{color:#2a78d6}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 system-ui,sans-serif;color:#1a1a1a}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 system-ui,sans-serif;color:rgba(0,0,0,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}.dv-opt:target .dv-oid{background:#2a78d6;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+<section class="dv-turn" id="t3">
+  <div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname">PRD v1.5 — bundled clips, 3 companions, The Sunlit Grove</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:1400px;margin:0 0 36px;font-size:13px;line-height:1.55;color:rgba(0,0,0,.72)">
+    <div><strong style="color:#1a1a1a">One theater window.</strong> Setup and story are states of the same window. The screen shows the pick or the clip; the console always holds navigation and the main action.</div>
+    <div><strong style="color:#1a1a1a">Bundled clips.</strong> Every beat has its own pre-rendered clip. Scene clips loop; danger and rescue play once and hold. A missing clip falls back to the still or genre backdrop, with no error shown.</div>
+    <div><strong style="color:#1a1a1a">Third choices.</strong> One safe option added per scene: wade across the shallow ford, climb the old oak, ask the tree to choose.</div>
+    <div><strong style="color:#1a1a1a">Sunlit Grove props.</strong> Pines beside the screen, lantern posts farther out, rock clusters in front of the lower corners: 6 props from the catalog.</div>
+  </div>
+
+  <div style="font:800 28px 'Bricolage Grotesque',sans-serif;color:#1a1a1a;margin:0 0 18px">Before the story</div>
+  <div class="dv-opts" style="margin-bottom:48px">
+    <sc-for list="{{ setup }}" as="t" hint-placeholder-count="7">
+      <div class="dv-opt" id="{{ t.id }}"><div class="dv-olabel"><a class="dv-oid" href="#{{ t.id }}">{{ t.id }}</a>{{ t.label }}</div>
+        <div class="dv-card" style="width:880px;height:650px;background:radial-gradient(ellipse at 50% 30%,#55504b,#2b2826 75%)">
+          <div style="zoom:.5"><dc-import name="Theater" state="{{ t.s }}" set="grove" hint-size="1760px,1300px"></dc-import></div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="font:800 28px 'Bricolage Grotesque',sans-serif;color:#1a1a1a;margin:0 0 18px">The Sunlit Grove</div>
+  <div class="dv-opts">
+    <sc-for list="{{ story }}" as="t" hint-placeholder-count="11">
+      <div class="dv-opt" id="{{ t.id }}"><div class="dv-olabel"><a class="dv-oid" href="#{{ t.id }}">{{ t.id }}</a>{{ t.label }}</div>
+        <div class="dv-card" style="width:880px;height:650px;background:radial-gradient(ellipse at 50% 30%,#55504b,#2b2826 75%)">
+          <div style="zoom:.5"><dc-import name="Theater" state="{{ t.s }}" set="grove" hint-size="1760px,1300px"></dc-import></div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <p class="dv-next">Try next: "show the Glass Wyrm's Pass prop set" · "reduce-motion versions of the card states" · "Chinese text at 150%"</p>
+</section>
+<section class="dv-turn" id="t2">
+  <div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">One window, PRD v1.2 (live AI video, Drowned Library) — kept in <a href="v2/Adventio Mockups.dc.html">v2/Adventio Mockups</a></span></div>
+</section>
+<section class="dv-turn" id="t1">
+  <div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Separate lobby + theater windows — kept in <a href="v1/Adventio Mockups.dc.html">v1/Adventio Mockups</a></span></div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const A = [['title', 'Title — Play, Resume, Settings, progress'], ['purchase', 'Purchase not verified — Close'], ['settings', 'Settings — language, reset keeps achievements'], ['difficulty', 'Difficulty — Normal selected'], ['companion', 'Companion — three, all available'], ['genre', 'Genre — n of 2 won'], ['story', 'Story — two per genre, Begin story']];
+    const B = [['intro', 'Introduction — companion entrance'], ['choice', 'Scene 1 — card hovered, Use Truthsworn'], ['picked', 'Card flipped — You press on'], ['easy', 'Easy — hint in every scene'], ['losing', 'A losing choice — danger plays 3.5 s'], ['rescue', 'Rook rescues with Stunt Double'], ['hard', 'Hard — 5 s warning, Truthsworn marks Danger'], ['missing', 'Clip missing — genre backdrop, story continues'], ['lost', 'Fade to black — Your story ends here'], ['won', 'You win — achievements earned'], ['paused', 'Paused — Restart awaiting second tap']];
+    const L = 'abcdefghijklmnopqrstuvwxyz';
+    let i = 0;
+    return {
+      setup: A.map(([s, label]) => ({ s, label, id: '3' + L[i++] })),
+      story: B.map(([s, label]) => ({ s, label, id: '3' + L[i++] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

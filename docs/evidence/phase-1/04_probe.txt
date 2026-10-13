@@ -1,0 +1,43 @@
+﻿--------- beginning of main
+10-12 23:58:09.176 I/Adventio( 3643): EVT app_started
+10-12 23:58:16.199 I/Adventio( 3643): EVT lifecycle container=theater state=foreground
+10-12 23:58:16.453 I/Adventio( 3643): EVT launch_window_shown elapsed_ms=7512
+10-12 23:58:16.462 I/Adventio( 3643): EVT meters_per_dp value=0.000800
+10-12 23:58:17.240 I/Adventio( 3643): EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=-0.02
+10-12 23:58:19.284 I/Adventio( 3643): EVT props_placed run=- count=4 front_allowed=true ms=2040
+10-12 23:58:25.131 I/Adventio( 3643): EVT debug_cmd cmd=route arg=difficulty
+10-12 23:58:25.132 I/Adventio( 3643): EVT lobby_route from=TITLE to=DIFFICULTY
+10-12 23:58:28.755 I/Adventio( 3643): EVT debug_cmd cmd=difficulty arg=normal
+10-12 23:58:28.755 I/Adventio( 3643): EVT difficulty_selected id=NORMAL
+10-12 23:58:28.755 I/Adventio( 3643): EVT lobby_route from=DIFFICULTY to=COMPANION
+10-12 23:58:32.690 I/Adventio( 3643): EVT debug_cmd cmd=companion arg=aldric
+10-12 23:58:32.690 I/Adventio( 3643): EVT companion_selected id=aldric
+10-12 23:58:32.691 I/Adventio( 3643): EVT lobby_route from=COMPANION to=GENRE
+10-12 23:58:36.251 I/Adventio( 3643): EVT debug_cmd cmd=genre arg=FANTASY
+10-12 23:58:36.251 I/Adventio( 3643): EVT genre_selected id=FANTASY
+10-12 23:58:36.251 I/Adventio( 3643): EVT lobby_route from=GENRE to=STORY
+10-12 23:58:40.119 I/Adventio( 3643): EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-12 23:58:40.119 I/Adventio( 3643): EVT story_selected id=fantasy-sunlit-grove
+10-12 23:58:45.831 I/Adventio( 3643): EVT debug_cmd cmd=begin arg=-
+10-12 23:58:45.832 I/Adventio( 3643): EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-12 23:58:45.832 I/Adventio( 3643): EVT lobby_route from=STORY to=RUN
+10-12 23:58:45.837 I/Adventio( 3643): EVT clip_cued clip=fantasy-sunlit-grove/intro loop=true
+10-12 23:58:46.091 I/Adventio( 3643): EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=247
+10-12 23:58:46.363 I/Adventio( 3643): EVT theater_opened ms=531
+10-12 23:58:54.250 I/Adventio( 3643): EVT debug_cmd cmd=probe arg=-
+10-12 23:58:54.264 I/Adventio( 3643): EVT probe_mode_skipped mode=ASSET_URI reason=not_documented
+10-12 23:59:05.653 I/Adventio( 3643): EVT video_end via=stall load=1000000
+10-12 23:59:16.447 I/Adventio( 3643): EVT video_end via=stall load=1000000
+10-12 23:59:20.949 I/Adventio( 3643): EVT video_end via=stall load=1000001
+10-12 23:59:21.551 I/Adventio( 3643): EVT probe_video mode=ASSET_FD ok=true prepared_ms=526 first_frame_ms=634 loop_gap_ms=622 completed_via=stall end_position_ms=10006
+10-12 23:59:21.551 I/Adventio( 3643): EVT probe_loop_detail mode=ASSET_FD loop_duration_ms=10006 once_duration_ms=10006 loop_ends=stall@8506/pos=10006,stall@8506/pos=10006 gaps_ms=619,622
+10-12 23:59:33.190 I/Adventio( 3643): EVT video_end via=stall load=1000002
+10-12 23:59:43.901 I/Adventio( 3643): EVT video_end via=stall load=1000002
+10-12 23:59:47.760 I/Adventio( 3643): EVT video_end via=stall load=1000003
+10-12 23:59:48.362 I/Adventio( 3643): EVT probe_video mode=FILE_COPY ok=true prepared_ms=827 first_frame_ms=931 loop_gap_ms=667 completed_via=stall end_position_ms=10006
+10-12 23:59:48.362 I/Adventio( 3643): EVT probe_loop_detail mode=FILE_COPY loop_duration_ms=10006 once_duration_ms=10006 loop_ends=stall@8506/pos=10006,stall@8506/pos=10006 gaps_ms=620,667
+10-12 23:59:55.475 I/Adventio( 3643): EVT probe_format clip=fantasy-sunlit-grove/intro.mp4 ok=false prepared_ms=1108 first_frame_ms=- duration_ms=0 error=-
+10-13 00:00:02.483 I/Adventio( 3643): EVT probe_format clip=fantasy-sunlit-grove/s1.mp4 ok=false prepared_ms=1005 first_frame_ms=- duration_ms=0 error=-
+10-13 00:00:03.598 I/Adventio( 3643): EVT probe_format clip=fantasy-sunlit-grove/s1-a.mov ok=true prepared_ms=999 first_frame_ms=1114 duration_ms=8954 error=-
+10-13 00:00:03.604 I/Adventio( 3643): EVT clip_cued clip=fantasy-sunlit-grove/intro loop=true
+10-13 00:00:03.958 I/Adventio( 3643): EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=353

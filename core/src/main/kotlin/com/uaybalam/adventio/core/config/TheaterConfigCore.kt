@@ -1,0 +1,33 @@
+package com.uaybalam.adventio.core.config
+
+/**
+ * Theater window geometry in dp at SCALE 1.0 (D-18, SP-03). The dp layout's origin is the window's
+ * top-left; SpatialView coordinates are centered on the window, +y up (D-22).
+ */
+object TheaterConfigCore {
+    const val WINDOW_WIDTH_DP = 2640f
+    const val WINDOW_HEIGHT_DP = 1460f
+    const val WING_WIDTH_DP = 520f
+    const val SCREEN_WIDTH_DP = 1600f
+    const val SCREEN_HEIGHT_DP = 900f
+    const val CONSOLE_GAP_DP = 32f
+    const val CONSOLE_HEIGHT_DP = 528f
+    const val VIDEO_CORNER_DP = 24f
+    const val VIDEO_Z_M = -0.02f
+
+    /** Screen center relative to the window center (730 − 450), +y up. */
+    const val SCREEN_CENTER_Y_DP = 280f
+
+    /** Screen bottom edge relative to the window center (730 − 900): the props' ground line. */
+    const val GROUND_LINE_Y_DP = -170f
+}
+
+/** Prop slots around the screen (SP-05): dx from the screen's center line in dp, z in meters. */
+enum class TheaterSlot(val dxDp: Float, val zM: Float) {
+    LEFT_FLANK(-930f, 0.06f),
+    RIGHT_FLANK(930f, 0.06f),
+    LEFT_OUTER(-1120f, -0.12f),
+    RIGHT_OUTER(1120f, -0.12f),
+    LEFT_FRONT(-760f, 0.16f),
+    RIGHT_FRONT(760f, 0.16f),
+}

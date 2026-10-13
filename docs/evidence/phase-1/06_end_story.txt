@@ -1,0 +1,6 @@
+﻿--------- beginning of main
+10-13 00:01:54.047 I/Adventio( 3643): EVT debug_cmd cmd=end_story arg=-
+10-13 00:01:54.049 I/Adventio( 3643): EVT lobby_route from=RUN to=STORY
+10-13 00:01:54.049 I/Adventio( 3643): EVT theater_closed reason=user
+10-13 00:02:09.573 I/Adventio( 3643): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:02:09.573 I/Adventio( 3643): EVT state route=STORY run=- phase=- scene=- clip=- clip_state=Idle props=4 charges=-

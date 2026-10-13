@@ -1,0 +1,26 @@
+﻿
+10-13 00:18:53.456 I/Adventio( 3276): EVT video_end via=callback load=3
+10-13 00:18:57.762 I/ActivityManager(  851): Process com.uaybalam.adventio (pid 3276) has died: fg  TOP 
+10-13 00:20:01.223 I/ActivityManager(  851): Start proc 4011:com.uaybalam.adventio/u0a89 for top-activity 
+{com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity}
+10-13 00:20:01.316 W/ActivityManager(  851): attachApplicationLocked appInfo (false) 
+AppSpatialConfig{mPackageName='com.uaybalam.adventio', mLaunchStyle='null', mEnable2dSpatial=true, 
+mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], 
+mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, 
+mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}
+10-13 00:20:01.557 I/Adventio( 4011): EVT app_started
+10-13 00:20:07.779 I/Adventio( 4011): EVT lifecycle container=theater state=foreground
+10-13 00:20:07.940 I/Adventio( 4011): EVT launch_window_shown elapsed_ms=6601
+10-13 00:20:07.951 I/Adventio( 4011): EVT meters_per_dp value=0.000800
+10-13 00:20:08.065 I/Adventio( 4011): EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=-0.02
+10-13 00:20:08.737 I/Adventio( 4011): EVT props_placed run=- count=4 front_allowed=true ms=667
+10-13 00:20:16.974 I/ActivityManager(  851): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 00:20:16.975 I/ActivityManager(  851): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 00:20:16.975 I/ActivityManager(  851): am broadcast com.uaybalam.adventio.DEBUG from 4108
+10-13 00:20:16.977 I/Adventio( 4011): EVT debug_cmd cmd=dump_state arg=-
+10-13 00:20:16.978 I/Adventio( 4011): EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle props=4 
+charges=-
+
+

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"><style>body{margin:0}</style></helmet>
+<div style="position:relative;width:1760px;height:1300px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;overflow:hidden">
+
+  <sc-if value="{{ isGrove }}" hint-placeholder-val="{{ true }}">
+    <img src="props/grove_lantern_a.png" alt="" style="position:absolute;left:-30px;bottom:700px;width:228px;height:470px;display:block;filter:brightness(.74) saturate(.85) blur(.5px)">
+    <div style="position:absolute;left:-37px;top:199px;width:220px;height:220px;background:radial-gradient(closest-side,rgba(255,200,110,.55),rgba(255,170,70,.18) 55%,transparent)"></div>
+    <img src="props/grove_lantern_a.png" alt="" style="position:absolute;left:1562px;bottom:700px;width:228px;height:470px;display:block;transform:scaleX(-1);filter:brightness(.74) saturate(.85) blur(.5px)">
+    <div style="position:absolute;left:1577px;top:199px;width:220px;height:220px;background:radial-gradient(closest-side,rgba(255,200,110,.55),rgba(255,170,70,.18) 55%,transparent)"></div>
+    <img src="props/wyrm_pine_a.png" alt="" style="position:absolute;left:20px;bottom:640px;width:451px;height:620px;display:block">
+    <img src="props/wyrm_pine_b.png" alt="" style="position:absolute;left:1339px;bottom:640px;width:352px;height:620px;display:block">
+  </sc-if>
+  <sc-if value="{{ isWyrm }}" hint-placeholder-val="{{ false }}">
+    <img src="props/wyrm_pine_b.png" alt="" style="position:absolute;left:-110px;bottom:700px;width:239px;height:420px;display:block;filter:brightness(.62) saturate(.8) blur(.6px)">
+    <img src="props/wyrm_pine_a.png" alt="" style="position:absolute;left:1530px;bottom:700px;width:305px;height:420px;display:block;filter:brightness(.62) saturate(.8) blur(.6px)">
+    <img src="props/wyrm_pine_a.png" alt="" style="position:absolute;left:-60px;bottom:620px;width:465px;height:640px;display:block">
+    <img src="props/wyrm_pine_b.png" alt="" style="position:absolute;left:1420px;bottom:620px;width:364px;height:640px;display:block">
+  </sc-if>
+
+  <div style="position:absolute;left:320px;top:60px;width:1120px;height:630px;border-radius:30px;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 90px rgba(0,0,0,.45)">
+    <sc-if value="{{ showClip }}" hint-placeholder-val="{{ true }}">
+      <div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 16px),linear-gradient(160deg,oklch(0.56 0.10 135),oklch(0.30 0.06 150) 58%,oklch(0.50 0.09 95));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:0 140px;box-sizing:border-box">
+        <span style="font:500 13px 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">{{ clipLabel }}</span>
+        <span style="font:500 17px/1.5 'JetBrains Mono',monospace;color:rgba(255,255,255,.78)">{{ caption }}</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showStill }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;background:radial-gradient(circle at 28% 30%,oklch(0.80 0.13 85),oklch(0.48 0.10 72) 55%,oklch(0.24 0.04 60));display:flex;align-items:center;justify-content:center;gap:48px">
+        <div style="position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center">
+          <div style="position:absolute;width:150px;height:150px;transform:rotate(45deg);border:3px solid rgba(255,255,255,.5);border-radius:14px"></div>
+          <div style="font:800 170px/1 'Bricolage Grotesque',sans-serif;color:rgba(255,255,255,.95)">S</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font:600 15px 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.88)">FANTASY</div>
+          <div style="font:800 58px/1 'Bricolage Grotesque',sans-serif;color:#fff;max-width:480px">The Sunlit Grove</div>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showBlack }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#0d0f0c,#000 70%)"></div>
+    </sc-if>
+    <sc-if value="{{ isSetup }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0"><dc-import name="Setup" screen="{{ setupScreen }}" hint-size="1120px,630px"></dc-import></div>
+    </sc-if>
+    <sc-if value="{{ isPaused }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;background:rgba(8,10,12,.55);display:flex;align-items:center;justify-content:center;gap:14px;font:600 28px 'Plus Jakarta Sans',sans-serif">
+        <svg width="28" height="28" viewBox="0 0 28 28"><rect x="5" y="3" width="6" height="22" rx="2" fill="#fff"></rect><rect x="17" y="3" width="6" height="22" rx="2" fill="#fff"></rect></svg>Paused
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ isGrove }}" hint-placeholder-val="{{ true }}">
+    <img src="props/grove_rocks_left.png" alt="" style="position:absolute;left:35px;bottom:470px;width:330px;height:168px;display:block">
+    <img src="props/grove_rocks_right.png" alt="" style="position:absolute;left:1390px;bottom:470px;width:340px;height:137px;display:block">
+  </sc-if>
+  <sc-if value="{{ isWyrm }}" hint-placeholder-val="{{ false }}">
+    <img src="props/wyrm_front_left.png" alt="" style="position:absolute;left:40px;bottom:465px;width:340px;height:207px;display:block">
+    <img src="props/wyrm_front_right.png" alt="" style="position:absolute;left:1395px;bottom:470px;width:330px;height:146px;display:block">
+  </sc-if>
+
+  <div style="position:absolute;left:380px;top:710px;width:1000px;box-sizing:border-box;padding:28px 36px 30px;border-radius:40px;background:rgba(40,40,48,.52);backdrop-filter:blur(40px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 80px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:18px">
+
+    <sc-if value="{{ isTitleState }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="flex:none;white-space:nowrap;display:flex;align-items:center;gap:10px;height:76px;padding:0 48px;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:23px;box-shadow:0 0 0 7px rgba(255,255,255,.12)"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 2 L16 9 L4 16 Z" fill="#18171b"></path></svg>Play</div>
+          <div style="flex:none;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;height:76px;padding:0 32px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)"><span style="font-weight:600;font-size:20px">Resume</span><span style="font-size:14px;color:rgba(255,255,255,.78)">The Sunlit Grove · Scene 2</span></div>
+          <div style="flex:none;white-space:nowrap;display:flex;align-items:center;height:76px;padding:0 30px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600;font-size:20px">Settings</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-size:17px;font-weight:600"><span>Stories won 1 of 6</span><span style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55)"></span><span>Achievements 2 of 6</span></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isStepState }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:20px">
+        <div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M14 4 L7 11 L14 18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+          <div style="font:800 36px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em">{{ setupTitle }}</div>
+          <div style="font-size:17px;color:rgba(255,255,255,.78)">{{ setupSub }}</div>
+        </div>
+        <div style="flex:1"></div>
+        <div style="display:flex;gap:8px">
+          <sc-for list="{{ stepDots }}" as="s" hint-placeholder-count="4">
+            <sc-if value="{{ s.on }}"><div style="width:30px;height:6px;border-radius:3px;background:#fff"></div></sc-if>
+            <sc-if value="{{ s.off }}"><div style="width:30px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)"></div></sc-if>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;height:72px;padding:0 40px;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:21px;box-shadow:0 0 0 7px rgba(255,255,255,.12);white-space:nowrap">{{ setupCta }}</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isPurchaseState }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:20px">
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+          <div style="font:800 36px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em">Purchase not verified</div>
+          <div style="font-size:17px;color:rgba(255,255,255,.78)">Checked with PICO at launch</div>
+        </div>
+        <div style="flex:1"></div>
+        <div style="display:flex;align-items:center;height:72px;padding:0 48px;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:21px;box-shadow:0 0 0 7px rgba(255,255,255,.12)">Close</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ inStory }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="width:56px;height:56px;border-radius:50%;flex:none;background:{{ compGrad }};display:flex;align-items:center;justify-content:center;font:800 26px 'Bricolage Grotesque',sans-serif;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)">{{ compLetter }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <div style="font-weight:700;font-size:20px;white-space:nowrap">{{ compName }}</div>
+          <div style="font-size:15px;color:rgba(255,255,255,.76);white-space:nowrap">{{ abilityLine }}</div>
+        </div>
+        <sc-if value="{{ abilityReady }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-left:6px;display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-weight:600;font-size:17px;white-space:nowrap">
+            <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="#fff" stroke-width="2"></circle><circle cx="9" cy="9" r="3" fill="#fff"></circle></svg>Use Truthsworn
+          </div>
+        </sc-if>
+        <div style="flex:1"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+          <div style="font-size:15px;font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap">{{ sceneLabel }}</div>
+          <div style="display:flex;gap:6px">
+            <sc-for list="{{ dots }}" as="d" hint-placeholder-count="3">
+              <sc-if value="{{ d.on }}"><div style="width:34px;height:6px;border-radius:3px;background:#fff"></div></sc-if>
+              <sc-if value="{{ d.off }}"><div style="width:34px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)"></div></sc-if>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <sc-if value="{{ isHard }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:10px;height:56px;padding:0 20px 0 12px;border-radius:999px;background:oklch(0.55 0.15 50 / .55);border:1px solid oklch(0.80 0.14 60 / .7)">
+            <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"></circle><circle cx="17" cy="17" r="14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="22 88" transform="rotate(-90 17 17)"></circle></svg>
+            <span style="font:500 20px 'JetBrains Mono',monospace">0:05</span>
+            <span style="font-weight:700;font-size:16px">Hurry</span>
+          </div>
+        </sc-if>
+        <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex:none">
+          <svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5" fill="#fff"></rect><rect x="12" y="2" width="5" height="16" rx="1.5" fill="#fff"></rect></svg>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasHeadline }}" hint-placeholder-val="{{ false }}">
+      <div style="font:800 46px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;text-wrap:balance">{{ headline }}</div>
+    </sc-if>
+    <sc-if value="{{ hasNarration }}" hint-placeholder-val="{{ false }}">
+      <div style="font-size:22px;line-height:1.45;font-weight:500;color:rgba(255,255,255,.95);text-wrap:pretty">{{ narration }}</div>
+    </sc-if>
+    <sc-if value="{{ hasEntrance }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:14px;align-items:center;padding:14px 20px;border-radius:22px;background:rgba(255,255,255,.08)">
+        <div style="width:44px;height:44px;border-radius:50%;flex:none;background:{{ compGrad }};display:flex;align-items:center;justify-content:center;font:800 20px 'Bricolage Grotesque',sans-serif">{{ compLetter }}</div>
+        <div style="font-size:20px;font-weight:600">{{ entrance }}</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasHint }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:oklch(0.80 0.13 85 / .25);border:1px solid oklch(0.86 0.12 85 / .6);font-size:14px;font-weight:700;flex:none"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 L8.6 5.4 L13 7 L8.6 8.6 L7 13 L5.4 8.6 L1 7 L5.4 5.4 Z" fill="#fff"></path></svg>Hint</span>
+        <span style="font-size:19px;font-style:italic;font-weight:500;color:rgba(255,255,255,.92)">{{ hint }}</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:10px;font-size:17px;color:rgba(255,255,255,.86)">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1.5 L17 15.5 H1 Z" fill="oklch(0.72 0.18 25)"></path></svg>{{ note }}
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasCards }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:20px;padding-top:4px">
+        <sc-for list="{{ cards }}" as="c" hint-placeholder-count="3">
+          <sc-if value="{{ c.idle }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:22px 24px;border-radius:28px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);font-size:21px;line-height:1.35;font-weight:600;text-wrap:pretty">{{ c.t }}</div>
+          </sc-if>
+          <sc-if value="{{ c.hover }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:22px 24px;border-radius:28px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.42);transform:translateY(-10px) scale(1.03);box-shadow:0 22px 44px rgba(0,0,0,.38),0 0 0 6px rgba(255,255,255,.06);display:flex;flex-direction:column;justify-content:space-between;font-size:21px;line-height:1.35;font-weight:600">
+              <span style="text-wrap:pretty">{{ c.t }}</span>
+              <span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.78)">Pinch to choose</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ c.danger }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:20px 24px;border-radius:28px;background:oklch(0.40 0.10 25 / .32);border:2px solid oklch(0.70 0.18 25);display:flex;flex-direction:column;justify-content:space-between;font-size:21px;line-height:1.35;font-weight:600">
+              <span style="text-wrap:pretty">{{ c.t }}</span>
+              <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;background:oklch(0.58 0.19 25);font-size:15px;font-weight:700"><svg width="16" height="16" viewBox="0 0 18 18"><path d="M9 1.5 L17 15.5 H1 Z" fill="#fff"></path></svg>Danger</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ c.dim }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:22px 24px;border-radius:28px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:21px;line-height:1.35;font-weight:600;color:rgba(255,255,255,.5)">{{ c.t }}</div>
+          </sc-if>
+          <sc-if value="{{ c.safe }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:20px 24px;border-radius:28px;background:oklch(0.42 0.09 155 / .6);border:2px solid oklch(0.78 0.14 155);display:flex;flex-direction:column;justify-content:space-between">
+              <span style="display:flex;align-items:center;gap:10px;font:800 26px 'Bricolage Grotesque',sans-serif"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#fff"></circle><path d="M7.5 13.5 L11.5 17 L18.5 9.5" fill="none" stroke="oklch(0.42 0.09 155)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>You press on</span>
+              <span style="font-size:16px;color:rgba(255,255,255,.9)">{{ c.t }}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ c.losing }}">
+            <div style="flex:1;min-width:0;height:140px;box-sizing:border-box;padding:20px 24px;border-radius:28px;background:oklch(0.36 0.12 25 / .7);border:2px solid oklch(0.70 0.18 25);display:flex;flex-direction:column;justify-content:space-between">
+              <span style="display:flex;align-items:center;gap:10px;font:800 25px 'Bricolage Grotesque',sans-serif;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 18 18"><path d="M9 1.5 L17 15.5 H1 Z" fill="#fff"></path></svg>A losing choice</span>
+              <span style="font-size:16px;color:rgba(255,255,255,.9)">{{ c.t }}</span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasAchievements }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:16px">
+        <sc-for list="{{ achievements }}" as="a" hint-placeholder-count="2">
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:14px 20px;border-radius:24px;background:oklch(0.80 0.13 85 / .22);border:1px solid oklch(0.86 0.12 85 / .6)">
+            <div style="width:52px;height:52px;flex:none;position:relative;display:flex;align-items:center;justify-content:center">
+              <div style="position:absolute;inset:7px;transform:rotate(45deg);border-radius:9px;background:linear-gradient(140deg,oklch(0.88 0.12 90),oklch(0.60 0.12 70))"></div>
+              <svg style="position:relative" width="20" height="20" viewBox="0 0 14 14"><path d="M7 1 L8.6 5.4 L13 7 L8.6 8.6 L7 13 L5.4 8.6 L1 7 L5.4 5.4 Z" fill="#fff"></path></svg>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+              <div style="font:600 12px 'JetBrains Mono',monospace;letter-spacing:.1em;color:oklch(0.92 0.09 85)">ACHIEVEMENT EARNED</div>
+              <div style="font-weight:700;font-size:20px">{{ a.n }}</div>
+              <div style="font-size:15px;color:rgba(255,255,255,.82)">{{ a.d }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasContinue }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;justify-content:flex-end">
+        <div style="display:flex;align-items:center;height:64px;padding:0 40px;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:20px">Continue</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasButtons }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <sc-for list="{{ buttons }}" as="b" hint-placeholder-count="3">
+          <sc-if value="{{ b.primary }}"><div style="display:flex;align-items:center;height:64px;padding:0 34px;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:19px;white-space:nowrap">{{ b.t }}</div></sc-if>
+          <sc-if value="{{ b.secondary }}"><div style="display:flex;align-items:center;height:64px;padding:0 28px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600;font-size:19px;white-space:nowrap">{{ b.t }}</div></sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPaused }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;border-radius:40px;background:rgba(18,18,24,.74);backdrop-filter:blur(30px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px">
+        <div style="font:800 40px 'Bricolage Grotesque',sans-serif">Paused</div>
+        <div style="display:flex;gap:16px">
+          <div style="display:flex;align-items:center;height:68px;padding:0 40px;white-space:nowrap;border-radius:999px;background:#fff;color:#18171b;font-weight:700;font-size:20px">Resume</div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:68px;padding:0 28px;white-space:nowrap;border-radius:999px;background:oklch(0.55 0.17 25 / .55);border:2px solid oklch(0.72 0.17 25);box-shadow:0 0 0 6px rgba(255,255,255,.06)">
+            <span style="font-weight:700;font-size:19px">Tap again to restart</span>
+            <span style="font-size:13px;color:rgba(255,255,255,.85)">Back to the introduction</span>
+          </div>
+          <div style="display:flex;align-items:center;height:68px;padding:0 30px;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600;font-size:20px">Exit story</div>
+        </div>
+        <div style="font-size:15px;color:rgba(255,255,255,.7)">Video and timer are frozen. Restart and Exit need a second tap.</div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;align-items:center;gap:12px">
+    <div style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.18);backdrop-filter:blur(20px)"></div>
+    <div style="width:150px;height:12px;border-radius:6px;background:rgba(255,255,255,.5)"></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1760,&quot;height&quot;:1300},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;title&quot;,&quot;purchase&quot;,&quot;settings&quot;,&quot;difficulty&quot;,&quot;companion&quot;,&quot;genre&quot;,&quot;story&quot;,&quot;intro&quot;,&quot;choice&quot;,&quot;picked&quot;,&quot;easy&quot;,&quot;losing&quot;,&quot;rescue&quot;,&quot;hard&quot;,&quot;missing&quot;,&quot;lost&quot;,&quot;won&quot;,&quot;paused&quot;],&quot;default&quot;:&quot;title&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;set&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;grove&quot;,&quot;wyrm&quot;],&quot;default&quot;:&quot;grove&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'title';
+    const set = this.props.set ?? 'grove';
+    const S = {
+      1: { n: 'A wide, babbling brook blocks your path. You can cross via a sturdy bridge made of woven sunbeams, or hop across a series of oversized, perfectly flat lily pads. Downstream, the water runs shallow over a pebbled ford.',
+           c: ['Walk across the sunbeam bridge', 'Hop across the giant lily pads', 'Wade across the shallow ford'],
+           hint: '“Nature’s stepping stones often have teeth.”', death: 'The lily pads are actually the open mouths of a giant River-Toad. It swallows you whole in a single, wet gulp.' },
+      2: { n: 'In a sun-drenched clearing, a ring of dancing fairies invites you to join their lively jig. Nearby, a solitary, glowing badger gestures for you to follow it down a root-tangled path. Above you, an old oak lowers a branch like an open hand.',
+           c: ['Climb the old oak', "Join the fairies' lively jig", 'Follow the glowing badger'],
+           hint: '“Never step into a ring that has no end.”', death: 'Fairy dances last for centuries. You dance until your boots wear through and you turn into a hollow, moss-covered log.' },
+      3: { n: "At the forest's edge, a massive tree offers two fruits: a bright, sparkling golden apple and a fuzzy, ordinary-looking blue peach. Its branches creak, as if it would gladly choose for you.",
+           c: ['Eat the ordinary blue peach', 'Ask the tree to choose', 'Take the sparkling golden apple'],
+           hint: '“The forest hides its truest gifts in humble packages.”', death: 'The golden apple is pure, concentrated sunlight. Taking a bite turns you instantly into a beautiful, but inanimate, crystal statue.' }
+    };
+    const INTRO = 'You step into the Sunlit Grove, a vibrant forest where the leaves shimmer like emeralds and the air smells of crushed pine and sweet nectar. But even the brightest woods have rules that must be respected by travelers.';
+    const EPI = 'The juice of the blue peach fills you with a warm, buoyant energy. The giant trees part, revealing a clear, safe path out of the grove, leaving you with a pocketful of stardust and the cheerful song of the forest in your heart.';
+    const K = ['idle', 'hover', 'danger', 'dim', 'safe', 'losing'];
+    const cards = (s, kinds) => S[s].c.map((t, i) => { const o = { t }; K.forEach(k => o[k] = kinds[i] === k); return o; });
+    const dots = n => [1, 2, 3].map(i => ({ on: i <= n, off: i > n }));
+    const B = arr => arr.map((t, i) => ({ t, primary: i === 0, secondary: i !== 0 }));
+    const clip = (name, loops, caption) => ({ clipLabel: 'CLIP · ' + name + (loops ? ' · LOOPS' : ' · PLAYS ONCE, HOLDS LAST FRAME'), caption });
+    const aldric = { compLetter: 'A', compName: 'Sir Aldric', compGrad: 'linear-gradient(140deg,oklch(0.82 0.12 85),oklch(0.45 0.09 60))' };
+    const rook = { compLetter: 'R', compName: 'Rook Alvarez', compGrad: 'linear-gradient(140deg,oklch(0.80 0.14 50),oklch(0.45 0.10 35))' };
+    const mara = { compLetter: 'M', compName: 'Captain Mara Quill', compGrad: 'linear-gradient(140deg,oklch(0.80 0.10 245),oklch(0.42 0.08 250))' };
+    const s1 = clip('grove_scene_1', true, 'steady wide · a babbling brook, a bridge of woven sunbeams, giant flat lily pads, a pebbled ford downstream');
+    const s2 = clip('grove_scene_2', true, 'steady · fairies dance in a ring, a glowing badger waits by the roots, an old oak reaches down');
+    const s3 = clip('grove_scene_3', true, 'steady · a massive tree holds out a sparkling golden apple and a fuzzy blue peach');
+    const C = {
+      intro: { ...aldric, abilityLine: 'Truthsworn · 1 use left', sceneLabel: 'Introduction · Normal', ...clip('aldric_entrance', true, 'slow push-in · Sir Aldric steps out of a shaft of sunlight, shield on his arm'), narration: INTRO, hasEntrance: true, entrance: 'Sir Aldric is with you…', hasContinue: true },
+      choice: { ...aldric, abilityLine: 'Truthsworn · 1 use left', abilityReady: true, sceneLabel: 'Scene 1 of 3 · Normal', dots: dots(1), ...s1, narration: S[1].n, hasCards: true, cards: cards(1, ['idle', 'hover', 'idle']) },
+      picked: { ...aldric, abilityLine: 'Truthsworn · 1 use left', sceneLabel: 'Scene 1 of 3 · Normal', dots: dots(1), ...clip('grove_s1_bridge', true, 'slow tracking · walking the glowing sunbeam bridge over the brook'), narration: S[1].n, hasCards: true, cards: cards(1, ['safe', 'dim', 'dim']) },
+      easy: { ...rook, abilityLine: 'Stunt Double · 2 saves left', sceneLabel: 'Scene 2 of 3 · Easy', dots: dots(2), ...s2, narration: S[2].n, hasHint: true, hint: S[2].hint, hasCards: true, cards: cards(2, ['hover', 'idle', 'idle']) },
+      losing: { ...rook, abilityLine: 'Stunt Double · 1 save left', sceneLabel: 'Scene 2 of 3 · Normal', dots: dots(2), ...clip('grove_s2_jig', false, 'slow · the fairy ring spins on and on as moss creeps over your boots'), narration: S[2].death, hasCards: true, cards: cards(2, ['dim', 'losing', 'dim']) },
+      rescue: { ...rook, abilityLine: 'Stunt Double · 0 saves left', sceneLabel: 'Scene 2 of 3 · Normal', dots: dots(2), ...clip('rook_rescue', false, 'slow · Rook tumbles into the ring and pulls you out by the collar'), narration: 'Or so you thought — Rook Alvarez came to your rescue with Stunt Double.', hasCards: true, cards: cards(2, ['dim', 'losing', 'dim']), hasContinue: true },
+      hard: { ...aldric, abilityLine: 'Truthsworn · used', sceneLabel: 'Scene 3 of 3 · Hard', dots: dots(3), isHard: true, ...s3, narration: S[3].n, hasCards: true, cards: cards(3, ['idle', 'idle', 'danger']) },
+      missing: { ...aldric, abilityLine: 'Truthsworn · 1 use left', abilityReady: true, sceneLabel: 'Scene 3 of 3 · Normal', dots: dots(3), showClip: false, showStill: true, narration: S[3].n, hasCards: true, cards: cards(3, ['idle', 'hover', 'idle']) },
+      lost: { ...mara, abilityLine: 'Lucky Vector · 50/50 missed', sceneLabel: 'Scene 3 of 3 · Normal', dots: dots(3), showClip: false, showBlack: true, hasHeadline: true, headline: 'Your story ends here.', narration: S[3].death, hasNote: true, note: 'A losing choice · Take the sparkling golden apple', hasButtons: true, buttons: B(['Try again', 'Change companion', 'Choose another story', 'Lobby']) },
+      won: { ...rook, abilityLine: 'Stunt Double · 0 saves left', sceneLabel: 'Epilogue · Normal', dots: dots(3), ...clip('grove_epilogue', true, 'slow rise · the giant trees part on a clear path, stardust drifting in the light'), hasHeadline: true, headline: 'You win: The Sunlit Grove', narration: EPI, hasAchievements: true, achievements: [{ n: 'First Win', d: 'Win any story.' }, { n: 'Saved by a Friend', d: 'Get rescued by your companion.' }], hasButtons: true, buttons: B(['Play again', 'Choose another story', 'Lobby']) },
+      paused: { ...aldric, abilityLine: 'Truthsworn · 1 use left', sceneLabel: 'Scene 1 of 3 · Normal', dots: dots(1), isPaused: true, ...s1, narration: S[1].n, hasCards: true, cards: cards(1, ['idle', 'idle', 'idle']) }
+    };
+    const SU = {
+      title: {},
+      purchase: {},
+      settings: { setupTitle: 'Settings', setupSub: 'Saved on this headset', setupCta: 'Done', step: 0 },
+      difficulty: { setupTitle: 'Choose a difficulty', setupSub: 'All three are open from the start', setupCta: 'Continue', step: 1 },
+      companion: { setupTitle: 'Choose a companion', setupSub: 'All three are available from the start', setupCta: 'Choose Sir Aldric', step: 2 },
+      genre: { setupTitle: 'Choose a genre', setupSub: 'Stories won 1 of 6', setupCta: 'Continue', step: 3 },
+      story: { setupTitle: 'Choose a story', setupSub: 'Normal · Sir Aldric · Fantasy', setupCta: 'Begin story', step: 4 }
+    };
+    const off = { showClip: false, showStill: false, showBlack: false, isPaused: false, hasNarration: false, hasEntrance: false, hasHint: false, hasNote: false, hasCards: false, cards: [], hasAchievements: false, achievements: [], hasContinue: false, hasButtons: false, buttons: [], hasHeadline: false, abilityReady: false, isHard: false, dots: dots(0) };
+    const sets = { isGrove: set !== 'wyrm', isWyrm: set === 'wyrm' };
+    if (SU[st]) {
+      const s = SU[st];
+      return { ...off, ...s, ...sets, isSetup: true, setupScreen: st, inStory: false, isTitleState: st === 'title', isPurchaseState: st === 'purchase', isStepState: st !== 'title' && st !== 'purchase',
+        stepDots: s.step ? [1, 2, 3, 4].map(i => ({ on: i <= s.step, off: i > s.step })) : [] };
+    }
+    const v = { ...off, showClip: true, hasNarration: true, ...(C[st] || C.choice) };
+    return { ...v, ...sets, isSetup: false, inStory: true, isTitleState: false, isStepState: false, isPurchaseState: false, stepDots: [] };
+  }
+}
+</script>
+</body>
+</html>

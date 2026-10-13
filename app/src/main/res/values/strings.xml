@@ -1,4 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI strings (UI-14, §6.9). Keys follow §6.9; the wording follows docs/ui/mockups where they differ
+     (see docs/PROGRESS.md, Phase 1). `continue` is a Java keyword, so its key is `continue_action`. -->
 <resources>
     <string name="app_name">Adventio</string>
-    <string name="hello">Hello, Spatial SDK!</string>
+    <string name="logo_letter" translatable="false">A</string>
+
+    <!-- UI-01 Title -->
+    <string name="tagline">Pick the next scene!</string>
+    <string name="play">Play</string>
+    <string name="settings">Settings</string>
+    <string name="stats_line">Stories won %1$d of %2$d · Achievements %3$d of %4$d</string>
+
+    <!-- Console (UI-09) and shared actions -->
+    <string name="back">Back</string>
+    <string name="continue_action">Continue</string>
+    <string name="done">Done</string>
+    <string name="step_dots">Step %1$d of %2$d</string>
+
+    <!-- UI-02 Difficulty -->
+    <string name="difficulty_title">Choose a difficulty</string>
+    <string name="difficulty_subtitle">All three are open from the start</string>
+    <string name="easy">Easy</string>
+    <string name="normal">Normal</string>
+    <string name="hard">Hard</string>
+    <string name="difficulty_blurb_easy">Your companion can help twice, and a hint appears in every scene.</string>
+    <string name="difficulty_blurb_normal">One ability use. One trap in every scene. The classic telling.</string>
+    <string name="difficulty_blurb_hard">The clock is running. Hesitate and a card is picked for you.</string>
+    <string name="rule_ability_uses">Ability uses</string>
+    <string name="rule_hints">Hints</string>
+    <string name="rule_time">Time to choose</string>
+    <plurals name="rule_uses_value">
+        <item quantity="one">%1$d per story</item>
+        <item quantity="other">%1$d per story</item>
+    </plurals>
+    <string name="rule_hints_every_scene">Every scene</string>
+    <string name="rule_hints_none">None</string>
+    <string name="rule_no_timer">No limit</string>
+    <plurals name="rule_timer">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+
+    <!-- UI-03 Companion -->
+    <string name="companion_title">Choose a companion</string>
+    <string name="companion_subtitle">All three are available from the start</string>
+    <string name="choose_companion">Choose %1$s</string>
+    <string name="companion_ability">%1$s · %2$s</string>
+    <string name="carries">Carries %1$s</string>
+    <string name="ability_kind_reveal">Reveal</string>
+    <string name="ability_kind_guard">Guard</string>
+    <string name="ability_kind_gamble">Gamble</string>
+    <plurals name="ability_effect_reveal">
+        <item quantity="one">Marks the losing option. %1$d use per story.</item>
+        <item quantity="other">Marks the losing option. %1$d uses per story.</item>
+    </plurals>
+    <plurals name="ability_effect_guard">
+        <item quantity="one">Saves you from a losing choice. %1$d save per story.</item>
+        <item quantity="other">Saves you from a losing choice. %1$d saves per story.</item>
+    </plurals>
+    <plurals name="ability_effect_gamble">
+        <item quantity="one">On a losing choice, a 50/50 chance to save you. %1$d try per story.</item>
+        <item quantity="other">On a losing choice, a 50/50 chance to save you. %1$d tries per story.</item>
+    </plurals>
+
+    <!-- UI-04 Genre -->
+    <string name="genre_title">Choose a genre</string>
+    <string name="stories_won">Stories won %1$d of %2$d</string>
+    <string name="won_count">%1$d of %2$d won</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <!-- UI-05 Story -->
+    <string name="story_title">Choose a story</string>
+    <string name="story_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="won_on">Won on %1$s</string>
+    <string name="begin_story">Begin story</string>
+
+    <!-- UI-07 Settings -->
+    <string name="settings_subtitle">Saved on this headset</string>
+    <string name="set_section_sound">Sound</string>
+    <string name="set_section_comfort">Comfort</string>
+    <string name="set_video_volume">Video volume</string>
+    <string name="percent">%1$d%%</string>
+    <string name="set_sfx">Sound effects</string>
+    <string name="set_sfx_caption">Flip, reveal, rescue, win, loss, achievement</string>
+    <string name="set_text_size">Text size</string>
+    <string name="set_reduce_motion">Reduce motion</string>
+    <string name="set_reduce_motion_caption">Fades instead of card flips</string>
+    <string name="set_language">Language</string>
+    <string name="set_language_caption">Follows the headset unless you change it here.</string>
+    <string name="lang_system">System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh" translatable="false">简体中文</string>
+    <string name="reset_progress">Reset progress</string>
+    <string name="reset_keeps_achievements">Clears stories and stats. Achievements stay.</string>
+    <string name="reset">Reset</string>
+    <string name="tap_again_reset">Tap again to reset</string>
+    <string name="about">About Adventio</string>
+
+    <!-- Story mode (UI-08, UI-09; Phase 1 probe console) -->
+    <string name="scene_intro">Introduction · %1$s</string>
+    <plurals name="ability_left_reveal">
+        <item quantity="one">%1$s · %2$d use left</item>
+        <item quantity="other">%1$s · %2$d uses left</item>
+    </plurals>
+    <plurals name="ability_left_guard">
+        <item quantity="one">%1$s · %2$d save left</item>
+        <item quantity="other">%1$s · %2$d saves left</item>
+    </plurals>
+    <plurals name="ability_left_gamble">
+        <item quantity="one">%1$s · %2$d try left</item>
+        <item quantity="other">%1$s · %2$d tries left</item>
+    </plurals>
+    <string name="probe_narration">Playback probe. The introduction loops on the screen; Run probe checks both source modes and every supplied clip format.</string>
+    <string name="option_placeholder">Option %1$d</string>
+    <string name="run_probe">Run probe</string>
+    <string name="probe_running">Probe running…</string>
+    <string name="end_story">End story</string>
+    <string name="clip_missing_debug">Clip missing: %1$s</string>
+    <string name="pause">Pause</string>
 </resources>

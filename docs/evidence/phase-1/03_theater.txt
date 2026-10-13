@@ -1,0 +1,9 @@
+﻿--------- beginning of main
+10-12 23:41:26.678 I/Adventio(31267): EVT debug_cmd cmd=begin arg=-
+10-12 23:41:26.678 I/Adventio(31267): EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-12 23:41:26.679 I/Adventio(31267): EVT lobby_route from=STORY to=RUN
+10-12 23:41:26.684 I/Adventio(31267): EVT clip_cued clip=fantasy-sunlit-grove/intro loop=true
+10-12 23:41:27.171 I/Adventio(31267): EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=477
+10-12 23:41:27.286 I/Adventio(31267): EVT theater_opened ms=607
+10-12 23:41:47.030 I/Adventio(31267): EVT debug_cmd cmd=dump_state arg=-
+10-12 23:41:47.030 I/Adventio(31267): EVT state route=RUN run=fantasy-sunlit-grove phase=PROBE scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing props=4 charges=-

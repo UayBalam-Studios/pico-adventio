@@ -1,0 +1,6 @@
+﻿10-13 00:24:51.790 I/Adventio( 4886): EVT app_started
+10-13 00:24:58.417 I/Adventio( 4886): EVT lifecycle container=theater state=foreground
+10-13 00:24:58.641 I/Adventio( 4886): EVT launch_window_shown elapsed_ms=7190
+10-13 00:24:58.654 I/Adventio( 4886): EVT meters_per_dp value=0.000800
+10-13 00:24:58.699 I/Adventio( 4886): EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=-0.02
+10-13 00:24:59.005 I/Adventio( 4886): EVT props_placed run=- count=4 front_allowed=true ms=302

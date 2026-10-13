@@ -1,0 +1,183 @@
+package com.uaybalam.adventio.ui.windows.theater.setup
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
+import com.uaybalam.adventio.R
+import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.run.Difficulty
+import com.uaybalam.adventio.data.content.PreviewCompanion
+import com.uaybalam.adventio.ui.common.CompanionAvatar
+import com.uaybalam.adventio.ui.common.InfoChip
+import com.uaybalam.adventio.ui.common.PlaceholderArt
+import com.uaybalam.adventio.ui.common.SelectableCard
+import com.uaybalam.adventio.ui.common.monogramOf
+import com.uaybalam.adventio.ui.theme.AdventioArt
+
+/** UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). */
+@Composable
+fun CompanionScreen(
+    companions: List<PreviewCompanion>,
+    selectedId: String?,
+    difficulty: Difficulty?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
+    ) {
+        Column(
+            modifier = Modifier.width(UiConfig.COMPANION_COLUMN_WIDTH_DP.dp).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(UiConfig.COMPANION_TILE_GAP_DP.dp),
+        ) {
+            companions.forEach { companion ->
+                SelectableCard(
+                    selected = companion.id == selectedId,
+                    onClick = { onSelect(companion.id) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    CompanionTile(companion)
+                }
+            }
+        }
+        val shown = companions.firstOrNull { it.id == selectedId } ?: companions.firstOrNull()
+        if (shown != null) {
+            CompanionDetail(shown, difficulty ?: Difficulty.NORMAL, Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun CompanionTile(companion: PreviewCompanion) {
+    Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = UiConfig.TILE_PADDING_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.TILE_PADDING_DP.dp),
+    ) {
+        CompanionAvatar(companion.id, UiConfig.COMPANION_AVATAR_DP.dp)
+        Column {
+            Text(
+                text = companion.name,
+                color = PicoTheme.colorScheme.labelPrimary,
+                style = PicoTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.companion_ability, companion.abilityName, abilityKindName(companion.abilityKind)),
+                color = PicoTheme.colorScheme.labelSecondary,
+                style = PicoTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompanionDetail(
+    companion: PreviewCompanion,
+    difficulty: Difficulty,
+    modifier: Modifier = Modifier,
+) {
+    val colors = PicoTheme.colorScheme
+    val panelShape = RoundedCornerShape(UiConfig.PANEL_CORNER_DP.dp)
+    Column(
+        modifier = modifier.clip(panelShape).background(colors.fillTertiary).padding(UiConfig.CARD_PADDING_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.CARD_INNER_GAP_DP.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_PADDING_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlaceholderArt(
+                monogram = monogramOf(companion.id),
+                gradient = AdventioArt.companion(companion.id),
+                modifier =
+                    Modifier
+                        .size(UiConfig.COMPANION_PORTRAIT_WIDTH_DP.dp, UiConfig.COMPANION_PORTRAIT_HEIGHT_DP.dp)
+                        .clip(RoundedCornerShape(UiConfig.PANEL_CORNER_DP.dp)),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
+                Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
+                Text(text = companion.title, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+                Spacer(Modifier.size(UiConfig.CHIP_PADDING_V_DP.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+                    InfoChip(companion.personalityTag)
+                    InfoChip(stringResource(R.string.carries, companion.equipment))
+                }
+            }
+        }
+        AbilityBlock(companion, difficulty)
+        Text(text = companion.backstory, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun AbilityBlock(companion: PreviewCompanion, difficulty: Difficulty) {
+    val colors = PicoTheme.colorScheme
+    val charges = RunConfig.charges(difficulty)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(UiConfig.BLOCK_CORNER_DP.dp))
+                .background(colors.fillSecondary)
+                .padding(UiConfig.BLOCK_PADDING_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_ability),
+                contentDescription = null,
+                modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp),
+                tint = colors.labelPrimary,
+            )
+            Text(text = companion.abilityName, color = colors.labelPrimary, style = PicoTheme.typography.titleLarge)
+            InfoChip(abilityKindName(companion.abilityKind).uppercase(), style = PicoTheme.typography.labelMedium)
+        }
+        Text(text = abilityEffect(companion.abilityKind, charges), color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+fun abilityKindName(kind: AbilityKind): String =
+    stringResource(
+        when (kind) {
+            AbilityKind.REVEAL -> R.string.ability_kind_reveal
+            AbilityKind.GUARD -> R.string.ability_kind_guard
+            AbilityKind.GAMBLE -> R.string.ability_kind_gamble
+        },
+    )
+
+@Composable
+private fun abilityEffect(kind: AbilityKind, charges: Int): String =
+    pluralStringResource(
+        when (kind) {
+            AbilityKind.REVEAL -> R.plurals.ability_effect_reveal
+            AbilityKind.GUARD -> R.plurals.ability_effect_guard
+            AbilityKind.GAMBLE -> R.plurals.ability_effect_gamble
+        },
+        charges,
+        charges,
+    )

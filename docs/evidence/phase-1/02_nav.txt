@@ -1,0 +1,20 @@
+﻿--------- beginning of main
+10-12 23:37:20.750 I/Adventio(31267): EVT debug_cmd cmd=route arg=difficulty
+10-12 23:37:20.752 I/Adventio(31267): EVT lobby_route from=TITLE to=DIFFICULTY
+10-12 23:37:33.045 I/Adventio(31267): EVT debug_cmd cmd=difficulty arg=normal
+10-12 23:37:33.046 I/Adventio(31267): EVT difficulty_selected id=NORMAL
+10-12 23:37:33.046 I/Adventio(31267): EVT lobby_route from=DIFFICULTY to=COMPANION
+10-12 23:37:45.192 I/Adventio(31267): EVT debug_cmd cmd=companion arg=aldric
+10-12 23:37:45.192 I/Adventio(31267): EVT companion_selected id=aldric
+10-12 23:37:45.192 I/Adventio(31267): EVT lobby_route from=COMPANION to=GENRE
+10-12 23:37:57.141 I/Adventio(31267): EVT debug_cmd cmd=genre arg=FANTASY
+10-12 23:37:57.142 I/Adventio(31267): EVT genre_selected id=FANTASY
+10-12 23:37:57.142 I/Adventio(31267): EVT lobby_route from=GENRE to=STORY
+10-12 23:38:02.769 I/Adventio(31267): EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-12 23:38:02.769 I/Adventio(31267): EVT story_selected id=fantasy-sunlit-grove
+10-12 23:38:15.272 I/Adventio(31267): EVT debug_cmd cmd=route arg=settings
+10-12 23:38:15.273 I/Adventio(31267): EVT lobby_route from=STORY to=SETTINGS
+10-12 23:38:27.155 I/Adventio(31267): EVT debug_cmd cmd=route arg=story
+10-12 23:38:27.155 I/Adventio(31267): EVT lobby_route from=SETTINGS to=STORY
+10-12 23:38:31.773 I/Adventio(31267): EVT debug_cmd cmd=dump_state arg=-
+10-12 23:38:31.773 I/Adventio(31267): EVT state route=STORY run=- phase=- scene=- clip=- clip_state=Idle props=4 charges=-

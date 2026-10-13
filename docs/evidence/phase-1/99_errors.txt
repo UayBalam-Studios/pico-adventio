@@ -1,0 +1,44 @@
+﻿Phase 1 error scan — full session (launch, setup navigation, Begin story, probe, End story) on emulator-5554, pid 4886
+FATAL EXCEPTION / ANR / AndroidRuntime crash lines: 0
+StrictMode violations: 0
+Error-level lines from the app process: 186, grouped (count | tag | message with digits as N):
+
+  44 | SPC-adve21-DynamicVideoModule | [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [N] invalid AMediaCodec bu
+  24 | libOpenSLES | frameworks/wilhelm/src/itf/IBufferQueue.cpp:N: pthread_mutex_lock_timeout_np ret
+  16 | SPC-adve21-DynamicVideoModule | [CypressPlayer] Option threads not found.
+  16 | SPC-adve21-IPCClientService | send async, cb is null
+   8 | ybalam.adventio | Failed to query component interface for required system resources: N
+   8 | MediaCodec | Media Quality Service not found.
+   8 | SPC-adve21-DynamicVideoModule | [CypressPlayer] amc: no suitable codec
+   8 | SPC-adve21-NativeVideoPlayerWrapper | unknown state N
+   8 | SPC-adve21-DynamicVideoModule | [CypressPlayer] Option audio_cache_ptr not found.
+   5 | SpatialPack_SceneInspector | [main] entityId = N, component TransformComponent already exists
+   3 | SYS_DEFAULT_LOG | class android.app.ISysMonitorFwFactory$N|IRecoverActions|setCurActivity|SYS_DEFA
+   2 | SPC-adve21-MetricsManager | onSessionPostBegin
+   2 | SPC-adve21-PerfProfiler | perfL: PerfProfiler::OnSessionBegin N
+   2 | SPPackGlue | type check failed: [N][N] has different sizeof p:[N] :e[N] ControllerActionResul
+   2 | SPC-adve21-MetricsManager | onSessionPostCreated, mode:N
+   2 | SpatialPack | [main] There is no change of SpatialContainerInfo!
+   2 | libc | The property "ro.build.fingerprint" has a value with length N that is too large 
+   2 | SPC-adve21-SpatialContext | registerSession sess:N ret:N
+   2 | SPC-adve21-SpatialSession | beginSession:com.uaybalam.adventio-instance
+   2 | SPC-adve21-SpatialSession | onSessionBegin: com.uaybalam.adventio-instance
+   2 | SPC-adve21-MetricsManager | onSessionReady
+   1 | ybalam.adventio | SurfaceComposerClient linkEntity entityId: N, linkConfigFlags: N
+   1 | SPC-adve21-DynamicVideoModule | [CypressPlayer] pause player failed: -N
+   1 | SPC-adve21-DynamicVideoModule | [CypressPlayer] SL_RESULT_BUFFER_INSUFFICIENT
+   1 | SPC-adve21-NativeVideoPlayerWrapper | state N is invalid
+   1 | PXR-HWUI | [###][###:N]: find configname: spruntime.input value is null, please check it!
+   1 | SPC-adve21-AsyncTaskHandlerRegister | set callback success
+   1 | SPC-adve21-Global | JobSystem::initInMainThread() can only call one time!
+   1 | ybalam.adventio | [###][###:N]: set property persist.pxr.log.com.uaybalam.adventio failed.
+   1 | BoostFramework | BoostFramework() : Exception_N = java.lang.ClassNotFoundException: com.qualcomm.
+   1 | BoostFramework | BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qual
+   1 | SPC-adve21-MetricsManager | onSessionPreInit:com.uaybalam.adventio-session
+   1 | PxrNotificationClient | [PxrNotificationClient][###][###:N]: binder status check failed! info: Status(-N
+   1 | HostConnection | process name: N:com.uaybalam.adventio
+   1 | SPC-adve21-BinderConnection | read native window
+   1 | SPC-adve21-MetricsManager | onSessionPreInit:com.uaybalam.adventio
+   1 | PxrConfigServiceClient | [###][###:N]: find configname: spruntime.input value is null, please check it!
+   1 | ashmem | Pinning is deprecated since Android Q. Please use trim or other methods.
+   1 | MESA | Failed to open rendernode: No such file or directory
