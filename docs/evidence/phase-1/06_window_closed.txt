@@ -1,0 +1,81 @@
+﻿
+10-13 17:59:21.005 I/ActivityManager(  839): Start proc 3723:com.uaybalam.adventio/u0a89 for top-activity 
+{com.uaybalam.adventio/com.uaybalam.adventio.platform.LaunchActivity}
+10-13 17:59:21.072 W/ActivityManager(  839): attachApplicationLocked appInfo (false) 
+AppSpatialConfig{mPackageName='com.uaybalam.adventio', mLaunchStyle='null', mEnable2dSpatial=true, 
+mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], 
+mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, 
+mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}
+10-13 17:59:21.563 I/Adventio( 3723): EVT app_started
+10-13 17:59:34.659 I/Adventio( 3723): EVT lifecycle container=theater state=foreground
+10-13 17:59:35.226 I/Adventio( 3723): EVT launch_window_shown elapsed_ms=14104
+10-13 17:59:35.251 I/Adventio( 3723): EVT meters_per_dp value=0.000800
+10-13 17:59:35.407 I/Adventio( 3723): EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=-0.02
+10-13 17:59:35.968 I/Adventio( 3723): EVT props_placed run=- count=4 front_allowed=true ms=555
+10-13 17:59:44.314 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 17:59:44.315 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 17:59:44.315 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3829
+10-13 17:59:44.320 I/Adventio( 3723): EVT debug_cmd cmd=route arg=difficulty
+10-13 17:59:44.322 I/Adventio( 3723): EVT lobby_route from=TITLE to=DIFFICULTY
+10-13 17:59:49.821 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 17:59:49.822 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 17:59:49.823 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3838
+10-13 17:59:49.826 I/Adventio( 3723): EVT debug_cmd cmd=difficulty arg=normal
+10-13 17:59:49.826 I/Adventio( 3723): EVT difficulty_selected id=NORMAL
+10-13 17:59:49.826 I/Adventio( 3723): EVT lobby_route from=DIFFICULTY to=COMPANION
+10-13 17:59:55.634 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 17:59:55.635 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 17:59:55.635 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3850
+10-13 17:59:55.637 I/Adventio( 3723): EVT debug_cmd cmd=companion arg=aldric
+10-13 17:59:55.638 I/Adventio( 3723): EVT companion_selected id=aldric
+10-13 17:59:55.638 I/Adventio( 3723): EVT lobby_route from=COMPANION to=GENRE
+10-13 18:00:00.913 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 18:00:00.914 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 18:00:00.914 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3865
+10-13 18:00:00.917 I/Adventio( 3723): EVT debug_cmd cmd=genre arg=FANTASY
+10-13 18:00:00.918 I/Adventio( 3723): EVT genre_selected id=FANTASY
+10-13 18:00:00.918 I/Adventio( 3723): EVT lobby_route from=GENRE to=STORY
+10-13 18:00:06.205 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 18:00:06.206 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 18:00:06.206 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3878
+10-13 18:00:06.208 I/Adventio( 3723): EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-13 18:00:06.209 I/Adventio( 3723): EVT story_selected id=fantasy-sunlit-grove
+10-13 18:00:12.036 I/ActivityManager(  839): Broadcasting: Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }
+10-13 18:00:12.037 I/ActivityManager(  839): Enqueued broadcast Intent { act=com.uaybalam.adventio.DEBUG flg=0x400000 
+pkg=com.uaybalam.adventio (has extras) }: 0
+10-13 18:00:12.037 I/ActivityManager(  839): am broadcast com.uaybalam.adventio.DEBUG from 3890
+10-13 18:00:12.040 I/Adventio( 3723): EVT debug_cmd cmd=begin arg=-
+10-13 18:00:12.040 I/Adventio( 3723): EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric 
+difficulty=NORMAL
+10-13 18:00:12.042 I/Adventio( 3723): EVT lobby_route from=STORY to=RUN
+10-13 18:00:12.243 I/Adventio( 3723): EVT clip_cued clip=fantasy-sunlit-grove/intro loop=true
+10-13 18:00:12.252 I/Adventio( 3723): EVT theater_opened ms=211
+10-13 18:00:13.022 I/Adventio( 3723): EVT video_size w=1920 h=1080 load=1
+10-13 18:00:13.494 I/Adventio( 3723): EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=1235
+10-13 18:00:33.139 I/Adventio( 3723): EVT video_end via=callback load=1
+10-13 18:00:33.230 I/Adventio( 3723): EVT lifecycle container=theater state=background
+10-13 18:00:33.234 I/Adventio( 3723): EVT video_paused reason=SYSTEM
+10-13 18:00:33.341 I/Adventio( 3723): EVT lobby_route from=RUN to=STORY
+10-13 18:00:33.341 I/Adventio( 3723): EVT theater_closed reason=window_closed
+10-13 18:00:33.408 I/ActivityManager(  839): Killing 3723:com.uaybalam.adventio/u0a89 PRSmt{40b4560 p:0 rp:3723 t:null 
+sa:905 usps:19 sps:19 kt:0 fs:0 inSfile:false freezeBlockFlags:0 pendingInstallProviderCount:0 fm:INVALID} (adj 905): 
+remove task
+
+
+
+10-13 18:01:13.814 I/Adventio( 4057): EVT app_started
+10-13 18:01:25.486 I/Adventio( 4057): EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 
+props=0 charges=-
+
+

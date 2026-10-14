@@ -47,6 +47,11 @@ class TheaterViewModel(private val container: AppContainer) {
         if (this.session === session) this.session = null
     }
 
+    /** The window was closed with its system control (SP-07): the story is abandoned and setup returns to Story. */
+    fun onWindowClosed(session: TheaterSession) {
+        if (this.session === session && _state.value.story != null) endStory(reason = REASON_WINDOW_CLOSED)
+    }
+
     fun onWindowShown() {
         if (windowShownLogged) return
         windowShownLogged = true
@@ -79,7 +84,7 @@ class TheaterViewModel(private val container: AppContainer) {
             is TheaterEvent.SelectGenre -> selectGenre(event.genreId)
             is TheaterEvent.SelectStory -> selectStory(event.storyId)
             TheaterEvent.BeginStory -> beginStory()
-            TheaterEvent.EndStory -> endStory(reason = "user")
+            TheaterEvent.EndStory -> endStory(reason = REASON_USER)
             TheaterEvent.RunProbe -> runProbe()
             is TheaterEvent.SetVideoVolume -> setVideoVolume(event.volume)
             TheaterEvent.CommitVideoVolume -> settingChanged("video_volume", _state.value.settings.videoVolume)
@@ -227,7 +232,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
             "story" -> if (selectStory(arg)) goTo(LobbyRoute.STORY)
             "begin" -> beginStory()
-            "end_story" -> endStory(reason = "user")
+            "end_story" -> endStory(reason = REASON_USER)
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -293,5 +298,7 @@ class TheaterViewModel(private val container: AppContainer) {
 
     private companion object {
         const val PAUSE_SYSTEM = "SYSTEM"
+        const val REASON_USER = "user"
+        const val REASON_WINDOW_CLOSED = "window_closed"
     }
 }

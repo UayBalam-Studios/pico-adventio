@@ -1,5 +1,8 @@
 package com.uaybalam.adventio.ui.windows.theater
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -48,6 +51,8 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     DisposableEffect(session) {
         viewModel.attach(session)
         onDispose {
+            // A configuration change recreates the window and resumes the story; anything else is a close.
+            if (context.findActivity()?.isChangingConfigurations != true) viewModel.onWindowClosed(session)
             viewModel.detach(session)
             session.dispose()
         }
@@ -118,6 +123,13 @@ private fun WindowLifecycleEffect(onForeground: (Boolean) -> Unit) {
 }
 
 private fun theaterDp(value: Float): Dp = (value * TheaterConfig.SCALE).dp
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 /** dpToLength of a large span keeps the per-dp ratio precise. */
 private const val METERS_PER_DP_PROBE = 1000f

@@ -126,6 +126,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | Props | `props_placed count=4`: lit pine at LEFT_FRONT in front of the screen's left edge, pines at RIGHT_OUTER (behind the plane) and RIGHT_FLANK (unlit), 5 cm crate at the window center | 05_props.txt, 01_title.png |
 | Poster backend | DBG `video_backend poster` + relaunch: no video panel, the thumbnail stays up, the story runs. Switched back to `cypress` afterwards | 05_poster_backend.txt |
 | End story | `lobby_route RUN→STORY`, `theater_closed reason=user`, clip idle | 06_end_story.txt, 06_end_story.png |
+| Window closed during a story | `am stack remove <task>` (what the system close control does): `lifecycle state=background`, `video_paused reason=SYSTEM`, `lobby_route RUN→STORY`, `theater_closed reason=window_closed`; the process then ends, and the next launch starts at Title | 06_window_closed.txt |
 | Lifecycle | HOME has no effect on the window (shared space). Display sleep: `lifecycle state=background` + `video_paused reason=SYSTEM`. Relaunch: `foreground` + `video_resumed`, then `background` again because the emulator was still asleep (F4) | 07_lifecycle.txt |
 | Process death | `run-as … kill -9` during a run: `has died: fg TOP`. The system didn't restore the window within 40 s. Relaunch → `app_started`, `launch_window_shown`, `route=TITLE run=-` (the run is lost, as SP-07 says for Phases 1–2), no crash | 08_process_death.txt, 08_after_process_death.png |
 | Memory baseline | TOTAL PSS 226,223 KB (Title) and 244,664 KB (10 s into the loop clip): +18 MB, within PERF-07's +120 MB | meminfo_title.txt, meminfo_loop.txt |
@@ -148,7 +149,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 - **P1-D1. One window instead of two** (D-03, SP-01, SP-02, §5.4; the human's decision). Consequences:
   - The default container is the theater (`theater`, 2640×1460 dp, ContentSize, WorldScale.Fixed, glass off). There is no LobbyWindow and no `WindowContainer(id = "theater")` opened through the navigator, so there is no RunSetup bundle (SP-02).
   - FR-01's NOW_PLAYING route becomes RUN, the story mode of the same window. UI-06 Now Playing doesn't exist, and `domain/RunRegistry` isn't needed, so it wasn't created.
-  - SP-07 and F6: "Lobby closed while the theater is open" can't happen; closing the window ends the app. The window's lifecycle is the default container's (`LaunchActivity`).
+  - SP-07 and F6: "Lobby closed while the theater is open" can't happen. Closing the window during a story abandons it (`theater_closed reason=window_closed`, setup back to Story), and the process ends, so the next launch starts at Title. The window's lifecycle is the default container's (`LaunchActivity`); a configuration change keeps the story.
   - FR-11 (Phase 2): "Change companion", "Choose another story" and "Lobby" will rebuild the setup stack in the same window (`LobbyNav.runEnded`) instead of closing a theater window.
   - File layout: the PRD's `ui/windows/lobby/*` and `TheaterWindow.kt` became `ui/windows/theater/{AdventioWindow,TheaterViewModel,TheaterSession,ScreenArea,ConsoleArea}.kt` and `setup/*Screen.kt`. `PreviewContent` lives in `data/content/`.
 - **P1-D2. The setup flow and copy follow the mockups.**
@@ -214,5 +215,5 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 
   Give the answers at the start of Phase 2. DBG `probe_result front=<0|1>,behind=<0|1>,lit=<0|1>,hold=<0|1>` replays them in the app.
 - [ ] The origin marker sits at the window's center and looks about 5 cm tall (checks METERS_PER_DP and D-22).
-- [ ] Take the headset off and put it back on during a story: the clip pauses and resumes. Close the window with its system control and record what happens (expected: the app closes, and the next launch starts at Title).
+- [ ] Take the headset off and put it back on during a story: the clip pauses and resumes. Close the window with its system control during a story and record what happens (expected: `theater_closed reason=window_closed`, the app closes, and the next launch starts at Title).
 - [ ] With Claude, record the headset memory baseline and the perf-gate numbers in CLAUDE.md.
