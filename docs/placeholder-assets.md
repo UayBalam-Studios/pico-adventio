@@ -13,7 +13,7 @@ To supply the files yourself instead, put them at these exact paths with these s
 | 0 | none | — | — |
 | 1 | Done (2026-10-12). Probe clips: replaced by the supplied Sunlit Grove clips (docs/PROGRESS.md, Phase 1). Props: the 10 GLBs + the unlit pine tree, generated with `python3.11 tools/gen_placeholder_props.py` | `clips.py probe`; `gen_placeholder_props.py` | ffmpeg + Python; Python |
 | 2 | 19 clips + 19 thumbnails (The Sunlit Grove ×14, companions ×5) | `clips.py placeholders` | ffmpeg + Python |
-| 4 | 70 clips + 70 thumbnails (the other 5 stories) | `clips.py placeholders --all` | ffmpeg + Python, plus the 5 story files |
+| 4 | 70 clips + 70 thumbnails (the other 5 stories). Thumbnails done early (2026-10-14): 70 labeled `PH_` stills from `tools/gen_placeholder_stills.ps1`, as for the Sunlit Grove's missing clips. The 70 videos are still needed | `clips.py placeholders --all` | ffmpeg + Python |
 | 5 | 6 WAV sound effects | `gen_placeholder_audio.py` | Python |
 
 Checks that also need the tools: `clips.py shotlist --self-test` (Python, Phase 2) and `clips.py check` (ffprobe, Phase 2 and later).
@@ -91,7 +91,7 @@ One table value doesn't match its recipe: `console_pillar`'s 0.40 × 0.30 body p
 - Same 14 names per story: `intro`, `s1`–`s3`, `s1-a` … `s3-c`, `epilogue`.
 - Same beats and lengths as the Sunlit Grove: DANGER (once, 4 s) for the losing option of each scene, SAFE (loop, 6 s) for the other two.
 - Each story uses its genre's accent.
-- The story files for these five are Claude's drafts in docs/content/stories/ (2026-10-14). Their shot briefs match the v1.4 shot list.
+- The story files for these five are Claude's drafts in docs/content/stories/ (2026-10-14). Their shot briefs match the v1.4 shot list. They are in the app with labeled `PH_` stills, so only the videos are missing.
 
 | Story id | Genre | Losing options |
 | --- | --- | --- |

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "draft": "Claude draft (2026-10-14), not the validated file. Id, title, losing options and props from PRD section 6.4; logline from the Product PRD's pitch; shot-brief fields (anchor, setting.video, scenes[].video, options[].video, epilogue.video) verbatim from the v1.4 shot list. Drafted: intro, situations, hints, option texts, outcomes, epilogue text, setting.audio and prop yaws. Replace with the validated file unchanged.",
+  "id": "action-night-express",
+  "genre": "ACTION",
+  "title": "The Night Express",
+  "logline": "The brakes are gone, the bridge is out, and you're at the wrong end of the train.",
+  "setting": {
+    "intro": "The Night Express is racing along the moonlit cliffs with sparks flying from its wheels, and something is badly wrong. The brakes are gone, the bridge over the canyon is out, and you're in the very last carriage. The locomotive is a long way up front, and so is the only way to stop it.",
+    "anchor": "a speeding passenger train at night on a mountain railway, sparks from the wheels, moonlit cliffs",
+    "video": "a long passenger train races along a moonlit cliffside railway, sparks flying from its wheels",
+    "audio": "Wheels clattering over rails, wind roaring past the windows, the squeal of sparks and a long, distant whistle."
+  },
+  "props": [
+    {
+      "asset": "lantern_post",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "lantern_post",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": 20
+    },
+    {
+      "asset": "oil_barrel",
+      "slot": "LEFT_FRONT",
+      "yawDeg": 0
+    },
+    {
+      "asset": "cargo_crate",
+      "slot": "RIGHT_FRONT",
+      "yawDeg": -25
+    },
+    {
+      "asset": "rock_cluster",
+      "slot": "LEFT_OUTER",
+      "yawDeg": 30
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "RIGHT_OUTER",
+      "yawDeg": -15
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "situation": "The last carriage sways and rattles as the train picks up speed. The aisle ahead is packed with sleepy passengers, a hatch in the ceiling opens onto the roof, and through the coupling door, the next carriage clanks along on an old iron hitch.",
+      "video": "the swaying interior of a crowded night train carriage with a roof hatch and a coupling door",
+      "hint": "“Never trust your weight to old iron.”",
+      "options": [
+        {
+          "id": "s1-a",
+          "text": "Push through the crowded carriages",
+          "losing": false,
+          "outcome": "You squeeze past sleepy passengers, toppled suitcases and one very offended poodle, carriage after carriage, always toward the front.",
+          "video": "pushing through a crowded swaying train carriage past startled passengers"
+        },
+        {
+          "id": "s1-b",
+          "text": "Climb out through the roof hatch",
+          "losing": false,
+          "outcome": "You haul yourself up through the hatch into the roaring wind. The whole moonlit train stretches out ahead of you, and you start crawling toward the front.",
+          "video": "climbing onto the roof of a speeding train under a moonlit sky"
+        },
+        {
+          "id": "s1-c",
+          "text": "Step across on the coupling",
+          "losing": true,
+          "outcome": "You step out onto the coupling just as the old iron hitch snaps open. The front of the train pulls away into the dark, and your carriage rolls slowly to a stop, miles from anywhere.",
+          "video": "a train coupling releases and the front of the train pulls away into the dark"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "situation": "Halfway along, the only way forward is over the roof. The wind howls, the train swings around a bend, and a dark tunnel mouth comes rushing straight at you. There's a narrow gap down between the carriages, and a ladder on the next one, just ahead.",
+      "video": "a dark tunnel mouth rushes toward the roof of a speeding train",
+      "hint": "“When the tunnel comes, get low, not far.”",
+      "options": [
+        {
+          "id": "s2-a",
+          "text": "Throw yourself flat on the roof",
+          "losing": false,
+          "outcome": "You throw yourself flat. The tunnel ceiling roars past just above your back, close enough to feel, and then you're out under the moon again.",
+          "video": "the tunnel ceiling roars past just above the roof of a speeding train"
+        },
+        {
+          "id": "s2-b",
+          "text": "Drop into the gap between the carriages",
+          "losing": false,
+          "outcome": "You drop into the gap and hold on tight. The tunnel thunders around you, black and deafening, until the train bursts back out into the moonlight.",
+          "video": "holding on in the narrow gap between two rattling train carriages inside a tunnel"
+        },
+        {
+          "id": "s2-c",
+          "text": "Sprint for the ladder on the next carriage",
+          "losing": true,
+          "outcome": "You sprint for the ladder. It sways closer and closer, but the tunnel mouth is faster, and in a heartbeat it fills the whole sky.",
+          "video": "a ladder on the next carriage sways closer as a tunnel mouth fills the frame"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "situation": "You drop into the locomotive cab, and there's no one at the controls. Brass levers glow under the gauges, the track rushes ahead, and far off in the headlight, the bridge simply ends. Within reach: a red emergency brake cord, a sand lever and a reverse lever.",
+      "video": "the brass controls of an old locomotive cab glow under gauges as the track rushes ahead",
+      "hint": "“If the brakes are gone, so is the brake cord.”",
+      "options": [
+        {
+          "id": "s3-a",
+          "text": "Pull the emergency brake cord",
+          "losing": true,
+          "outcome": "You yank the emergency cord. It comes away in your hand, loose and useless, and the broken bridge rushes up to meet the headlight.",
+          "video": "a red brake cord dangles loose as a broken bridge appears ahead in the headlight"
+        },
+        {
+          "id": "s3-b",
+          "text": "Pour sand on the rails for grip",
+          "losing": false,
+          "outcome": "Sand pours onto the gleaming rails. The wheels bite, sparks fly in great showers, and the whole train shudders as it slows, and slows, and stops.",
+          "video": "sand pours onto gleaming rails as the train wheels throw showers of sparks"
+        },
+        {
+          "id": "s3-c",
+          "text": "Throw the engine into reverse",
+          "losing": false,
+          "outcome": "You haul the reverse lever all the way back. The wheels shriek and spin, and the train grinds to a halt with its headlight shining into empty air, right at the edge of the broken bridge.",
+          "video": "a locomotive headlight shines into empty air at the edge of a broken bridge"
+        }
+      ]
+    }
+  ],
+  "epilogue": {
+    "text": "Dawn breaks over the canyon. The Night Express rests at the very edge of the broken bridge, and one by one the passengers climb down to stare at the drop, and then at you. The conductor shakes your hand and gives you a golden ticket: free rides, for life.",
+    "video": "dawn breaks over a canyon as a stopped train rests at the edge of a broken bridge"
+  }
+}

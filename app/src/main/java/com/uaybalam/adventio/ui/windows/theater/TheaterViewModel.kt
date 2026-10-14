@@ -157,14 +157,14 @@ class TheaterViewModel(private val container: AppContainer) {
                     genres =
                         bundle.genres.map { genre ->
                             val stories = bundle.storiesFor(genre.id)
-                            GenreUi(genre, enabled = stories.isNotEmpty(), won = stories.count { it.id in progress.completed }, total = STORIES_PER_GENRE)
+                            GenreUi(genre, enabled = stories.isNotEmpty(), won = stories.count { it.id in progress.completed }, total = stories.size)
                         },
                     stories =
                         bundle.stories.map { story ->
                             val thumbnail = if (clipsReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
                             StoryCardUi(story, thumbnail, progress.completed[story.id]?.best)
                         },
-                    storiesTotal = bundle.genres.size * STORIES_PER_GENRE,
+                    storiesTotal = bundle.stories.size,
                 )
             }
         _state.update {
@@ -481,6 +481,3 @@ class TheaterViewModel(private val container: AppContainer) {
 private const val REASON_USER = "user"
 private const val REASON_END = "end"
 private const val REASON_WINDOW_CLOSED = "window_closed"
-
-/** Every genre ships two stories (§6.4), whichever are installed now: "n of 2 won" and "Stories won n of 6". */
-private const val STORIES_PER_GENRE = 2

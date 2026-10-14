@@ -1,0 +1,7 @@
+# dumpsys meminfo com.uaybalam.adventio, debug build, emulator-5554 (up 8.5 hours), 2026-10-14. Sizes in KB.
+# The first line was written by the evidence script; the others are the same command's App Summary lines, run by hand afterwards.
+11:37  right after the five stories (Genre screen)   TOTAL PSS 340316  TOTAL RSS 565624
+11:39  Title, same process                           TOTAL PSS 346124  Java Heap 17372  Native Heap 35732  Private Other 63816  System 46304
+11:42  after one more Red Dust Relay run             TOTAL PSS 347188  Java Heap 17304  Native Heap 36112  Private Other 63956  System 46936
+11:44  after another Red Dust Relay run              TOTAL PSS 347034  Java Heap 17140  Native Heap 36132  Private Other 63908  System 47078
+11:45  fresh launch, Title (new process)             TOTAL PSS 328234  Java Heap 13688  Native Heap 34144  Private Other 56368  System 43622

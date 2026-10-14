@@ -1,0 +1,2 @@
+# pico-cli shell "logcat -b events -d -s am_anr am_crash", 2026-10-14 11:37, after the five stories: no events on this boot.
+# The same filter returns 50 am_proc_start lines, so it does read the events buffer.

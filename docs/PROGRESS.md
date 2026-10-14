@@ -8,7 +8,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
 | 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); the other five stories drafted on 2026-10-14; waiting for the human's review and device steps |
 | 3 — Progress, achievements, settings & resume | Not started |
-| 4 — All content, clips & Chinese | Not started |
+| 4 — All content, clips & Chinese | Started early (2026-10-14): the five drafted stories are playable with labeled stills (task 1 and part of task 4); the rest waits for Phase 3 |
 | 5 — Polish, performance & accessibility | Not started |
 | 6 — Platform services & store readiness | Not started |
 
@@ -409,9 +409,43 @@ Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` 
 | FR-21 with the app's code: a temporary `:core` test, deleted after the run, decoded the files with `ContentCodec` and ran `ContentValidator.story` and `PropPlanner.plan` | 6 stories, 0 errors, no duplicate ids. 84 story clip ids, 89 with the companions'. All 6 props of every story are placed; the outer fits are 0.81–1.00, as for the Sunlit Grove | validator.txt |
 | PRD §6.4, lengths and shot briefs (a Python check) | Losing options and props as in §6.4. Every field is within its FR-21 limit. The 70 rebuilt briefs equal the v1.4 rows. The longest brief is 347 characters, the PRD's figure. No deny-list word appears, even in the player-facing text | check_stories.txt |
 
-### Not done (Phase 4)
-- The drafts aren't in `app/src/main/assets/content/` yet, so the app still offers only The Sunlit Grove. Phase 4 task 1 copies them; the stills or clips, ClipCompletenessTest's pending ids and the Chinese overlays follow in the same phase.
-- The v1.5 `docs/video/shotlist.csv` is still missing. `tools/clips.py shotlist` can regenerate it from docs/content/ once the tool exists.
+### In the app (2026-10-14)
+The human asked to make the drafts playable now instead of in Phase 4. This pulls Phase 4 task 1 and part of task 4 forward.
+- **Content:** the five files are copied unchanged into `app/src/main/assets/content/stories/`. `content_loaded` reports 6 stories, 0 skipped.
+- **Stills:** `tools/gen_placeholder_stills.ps1` wrote 70 labeled `PH_` stills (the genre accent at 60%), so every beat has a picture. The story cards show each story's intro still.
+- **Genres:** Sci-Fi and Action turn on by themselves, because a genre is enabled once it has stories.
+- **Totals (task 4):** the genre counts ("n of 2 won") and the Title's "Stories won n of 6" now take their totals from the loaded content. `STORIES_PER_GENRE` is gone.
+- **ClipCompletenessTest:** a `PENDING_STORIES` set lists the five stories, none of which has a clip yet. The test still fails as soon as any clip lands, so the lists stay accurate.
+- **Checks:** build, `testDebugUnitTest` and `:core:test` pass (95 + 1 tests); `ContentValidatorTest.realFiles_pass` now covers all six stories. Lint: 0 errors, 38 warnings. No Compose code changed, so the design-style verifier wasn't rerun.
+
+### Emulator verification (emulator-5554, 2026-10-14) — docs/evidence/phase-2/stories/
+| Step | Result | Files |
+| --- | --- | --- |
+| Launch | `content_loaded genres=3 companions=3 stories=6 skipped=0`; `clips_indexed final=5 ph=0 missing=84` (the 84 ids show their stills) | stories_run.txt |
+| Genre and story screens | All three genres are enabled, each "0 of 2 won". Sci-Fi lists Arcology Nine and Red Dust Relay; Action lists Avalanche Run and The Night Express | 01_genres.png, 02_scifi_stories.png, 03_action_stories.png |
+| Red Dust Relay, Sir Aldric, Normal | REVEAL marks the beacon card; three safe picks; `run_won`, `story_completed first=true` | 04_red_dust_s1_reveal.png, 05_red_dust_won.png |
+| Arcology Nine, Captain Mara Quill, Normal | Scene 2 with the mirrored light posts, the antenna masts, the console pillar and the crate; won | 06_arcology_s2.png |
+| The Night Express, Rook Alvarez, Normal | Losing pick `s2-c` → `rescue kind=GUARD result=saved` with Rook's line; won | 07_night_express_rescue.png |
+| Avalanche Run, Sir Aldric, Normal | Losing pick `s1-c` → `run_lost`; fade to black under "Your story ends here" | 08_avalanche_lost.png |
+| The Glass Wyrm's Pass, Sir Aldric, Easy | `hint_shown` in all three scenes; won | 09_wyrm_s1_easy_hint.png |
+| Afterwards | Title "Stories won 4 of 6"; genres Fantasy 1 of 2, Sci-Fi 2 of 2, Action 1 of 2 | 10_title_after.png, 11_genres_after.png |
+| Props | Every run logs `props_placed count=6`; the outer pines and rocks are fitted at 0.81–0.93, as for the Sunlit Grove | stories_run.txt |
+| Error scan | 0 FATAL, 0 ANR, 0 StrictMode in the app session; no `am_anr` or `am_crash` events on this boot. The only errors are 2 `BoostFramework` lines from the platform at process start, also in the earlier Phase 2 logs | 99_app_session.txt, 98_anr_crash_events.txt |
+| Memory (debug build) | TOTAL PSS 340,316 KB right after the five stories and 346,124 KB two minutes later; 347,188 and 347,034 KB after two more runs, so nothing grows per run. A fresh launch (Title) is already at 328,234 KB, about 100 MB above Phase 1's Title baseline, on this emulator, which had been up for 8.5 hours. PERF-07 is measured in Phase 5 | 97_meminfo.txt |
+
+### Findings
+- **F13. A long DBG run needs per-story log dumps.**
+  - The emulator's main log buffer is 2 MiB, and the system fills it within a few minutes. A single dump at the end of a 12-minute run only covered its last 5 minutes.
+  - In that first pass, the second run was Avalanche Run with Sir Aldric, not Arcology Nine with Captain Mara Quill as the DBG commands asked. It was then won with the picks meant for Arcology Nine. Its log had already rotated out, so the cause is unknown.
+  - DBG commands run in order, and only a tap can select a story the commands didn't name, so input in the emulator window is the likely cause. The run in this table dumped the log after every story and checked each `run_started` line; all five matched.
+
+### Still Phase 4
+- The clips: the human's 2K clips, or `tools/clips.py` placeholders once ffmpeg is allowed. Also the art (task 3), the DBG autoplay (task 5), the Chinese UI and content (tasks 6 and 7), and the v1.5 `docs/video/shotlist.csv`.
 
 ### Inputs needed
 - The human's review of the five drafts (or the validated files), especially the tone of the Action losses.
+
+### Human device checklist (PICO Space Pro) — the five new stories
+- [ ] Play one Sci-Fi and one Action story end to end. Check that the longer situations (up to 260 characters) fit the console at 100% and 150% text size.
+- [ ] Props: each story's six props stand clear of the screen and the console. In The Glass Wyrm's Pass, check whether the front rocks hide the short flank crystals as much as on the emulator.
+- [ ] Story cards: the labeled intro stills are cropped to the card (the clip id is cut off). This is expected until the clips arrive.
