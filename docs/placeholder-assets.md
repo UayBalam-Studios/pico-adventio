@@ -91,7 +91,7 @@ One table value doesn't match its recipe: `console_pillar`'s 0.40 × 0.30 body p
 - Same 14 names per story: `intro`, `s1`–`s3`, `s1-a` … `s3-c`, `epilogue`.
 - Same beats and lengths as the Sunlit Grove: DANGER (once, 4 s) for the losing option of each scene, SAFE (loop, 6 s) for the other two.
 - Each story uses its genre's accent.
-- The story files for these five aren't in the repo yet.
+- The story files for these five are Claude's drafts in docs/content/stories/ (2026-10-14). Their shot briefs match the v1.4 shot list.
 
 | Story id | Genre | Losing options |
 | --- | --- | --- |

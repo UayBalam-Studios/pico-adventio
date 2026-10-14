@@ -1,0 +1,18 @@
+# Story drafts check (2026-10-14): docs/content/stories/*.json against FR-21 limits, PRD section 6.4 (losing options, props) and the v1.4 shot list (Downloads/shotlist.csv): each story's 14 briefs rebuilt with the section 6.5 template must equal the v1.4 rows; deny-list scan of the brief fields and of the player-facing text.
+checked 6 story files
+  longest title            21 /  40  fantasy-glass-wyrm.title
+  longest logline          81 / 110  action-night-express.logline
+  longest setting.intro   286 / 320  action-night-express.setting.intro
+  longest setting.anchor  121 / 140  scifi-arcology-nine.setting.anchor
+  longest setting.video   115 / 170  fantasy-sunlit-grove.setting.video
+  longest setting.audio   128 / 140  action-avalanche-run.setting.audio
+  longest situation       262 / 300  fantasy-glass-wyrm.s2.situation
+  longest scene.video     130 / 170  fantasy-sunlit-grove.s1.video
+  longest hint             60 / 130  scifi-arcology-nine.s1.hint
+  longest option.text      42 /  48  action-night-express.s2-c.text
+  longest option.outcome  216 / 260  scifi-red-dust.s1-c.outcome
+  longest option.video     97 / 170  fantasy-sunlit-grove.s2-c.video
+  longest epilogue.text   271 / 320  fantasy-glass-wyrm.epilogue.text
+  longest epilogue.video  109 / 170  fantasy-sunlit-grove.epilogue.video
+  longest brief 347 characters (scifi-arcology-nine/s2)
+OK

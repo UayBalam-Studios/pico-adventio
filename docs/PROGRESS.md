@@ -6,7 +6,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | --- | --- |
 | 0 — Environment & scaffold | Done on the emulator (2026-10-12); human device steps pending |
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
-| 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); waiting for the human's review and device steps |
+| 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); the other five stories drafted on 2026-10-14; waiting for the human's review and device steps |
 | 3 — Progress, achievements, settings & resume | Not started |
 | 4 — All content, clips & Chinese | Not started |
 | 5 — Polish, performance & accessibility | Not started |
@@ -320,7 +320,7 @@ Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` 
 
 ### Inputs needed
 - **Before Phase 3:** the human's review of the drafted `genres.json` and `companions.json` (or the validated files), and the headset answers below.
-- **Still open:** the other 5 stories and the v1.5 `docs/video/shotlist.csv`; the 2K clips (14 ids still need video, and `intro.mp4`/`s1.mp4` need a plain MP4 container so their first frame is detected); the PRD revision for the 2K clip spec and for clip audio.
+- **Still open:** the other 5 stories (drafted on 2026-10-14, see "Story drafts" below) and the v1.5 `docs/video/shotlist.csv`; the 2K clips (14 ids still need video, and `intro.mp4`/`s1.mp4` need a plain MP4 container so their first frame is detected); the PRD revision for the 2K clip spec and for clip audio.
 
 ### Human device checklist (PICO Space Pro) — Phase 2, one window
 - [ ] Play The Sunlit Grove with each companion on Normal. Every beat shows its clip or labeled still inside the screen frame, with no gap or overlap at the edges.
@@ -377,3 +377,41 @@ Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` 
 
 ### Deviations
 - **P2-D13. Option cards have 44 dp corners** (UI-10: 16 dp), following the mockups.
+
+## Story drafts — the other five stories (2026-10-14)
+
+### Human decision (2026-10-14)
+- Draft the remaining stories before Phase 3.
+
+### Done
+- `docs/content/stories/`: `fantasy-glass-wyrm`, `scifi-red-dust`, `scifi-arcology-nine`, `action-night-express` and `action-avalanche-run`. Each has a top-level `"draft"` note, which the decoder ignores, like `genres.json` and `companions.json`. The human's validated files replace them unchanged.
+- Sources:
+  - Ids, titles, losing options and props: PRD §6.4.
+  - Loglines: the Product PRD's pitches (section 8).
+  - Shot-brief fields (`anchor`, `setting.video`, `scenes[].video`, `options[].video`, `epilogue.video`): word for word from the v1.4 shot list (Downloads/shotlist.csv). v1.5 only swapped the Drowned Library for the Sunlit Grove, so those rows are the validated briefs for these five stories, and clips made from that shot list fit the drafts. All 70 rows rebuild exactly with §6.5's brief template.
+  - Red Dust Relay's scene 2 says "the uplink is down" (PRD v1.4 change log).
+- Drafted by Claude:
+  - Intros, situations, hints, option texts, outcomes and epilogue texts.
+  - `setting.audio`, which is never played (clip audio is off), and the prop yaws.
+  - Two names: Nine, Arcology Nine's AI; Avalanche Run's ranger is "she".
+- Writing rules followed:
+  - Each situation introduces all three choices.
+  - Each scene follows from any choice in the scene before it, including after a rescue.
+  - Each hint warns off the losing card without naming it.
+- Tone:
+  - Fantasy and Sci-Fi losses end in a fairy-tale or comic way, like the Sunlit Grove's: sealed in an ice cave, a figurine in the dragon's hoard, locked in by the tower's AI, stuck waist-deep in Mars dust.
+  - Action losses stop at the moment of danger (the tunnel mouth, the broken bridge, the wall of snow), so the rescue line reads as the next beat.
+  - Nothing is graphic.
+
+### Checks — docs/evidence/phase-2/stories/
+| Check | Result | File |
+| --- | --- | --- |
+| FR-21 with the app's code: a temporary `:core` test, deleted after the run, decoded the files with `ContentCodec` and ran `ContentValidator.story` and `PropPlanner.plan` | 6 stories, 0 errors, no duplicate ids. 84 story clip ids, 89 with the companions'. All 6 props of every story are placed; the outer fits are 0.81–1.00, as for the Sunlit Grove | validator.txt |
+| PRD §6.4, lengths and shot briefs (a Python check) | Losing options and props as in §6.4. Every field is within its FR-21 limit. The 70 rebuilt briefs equal the v1.4 rows. The longest brief is 347 characters, the PRD's figure. No deny-list word appears, even in the player-facing text | check_stories.txt |
+
+### Not done (Phase 4)
+- The drafts aren't in `app/src/main/assets/content/` yet, so the app still offers only The Sunlit Grove. Phase 4 task 1 copies them; the stills or clips, ClipCompletenessTest's pending ids and the Chinese overlays follow in the same phase.
+- The v1.5 `docs/video/shotlist.csv` is still missing. `tools/clips.py shotlist` can regenerate it from docs/content/ once the tool exists.
+
+### Inputs needed
+- The human's review of the five drafts (or the validated files), especially the tone of the Action losses.

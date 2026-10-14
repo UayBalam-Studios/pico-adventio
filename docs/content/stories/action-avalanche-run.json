@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "draft": "Claude draft (2026-10-14), not the validated file. Id, title, losing options and props from PRD section 6.4; logline from the Product PRD's pitch; shot-brief fields (anchor, setting.video, scenes[].video, options[].video, epilogue.video) verbatim from the v1.4 shot list. Drafted: intro, situations, hints, option texts, outcomes, epilogue text, setting.audio and prop yaws. Replace with the validated file unchanged.",
+  "id": "action-avalanche-run",
+  "genre": "ACTION",
+  "title": "Avalanche Run",
+  "logline": "The mountain is about to come down. Your skis had better be faster.",
+  "setting": {
+    "intro": "The spring sun has turned the snow heavy and restless, and the ski patrol has closed the mountain. But one ranger never came back down, and her radio only crackles. You click into your skis at the lodge. High above, the whole slope groans.",
+    "anchor": "a steep snowy mountain slope above an alpine ski lodge, powder snow blowing in bright sunlight",
+    "video": "powder snow blows across a steep sunlit slope high above a small alpine ski lodge",
+    "audio": "Wind whistling over the snow, skis hissing on powder, the clank of a distant chairlift and a deep, low rumble from the mountain."
+  },
+  "props": [
+    {
+      "asset": "pine_tree",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": 30
+    },
+    {
+      "asset": "road_barrier",
+      "slot": "LEFT_FRONT",
+      "yawDeg": 10
+    },
+    {
+      "asset": "rock_cluster",
+      "slot": "RIGHT_FRONT",
+      "yawDeg": -25
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "LEFT_OUTER",
+      "yawDeg": -20
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "RIGHT_OUTER",
+      "yawDeg": 15
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "situation": "The ranger's last call came from just below the peak. The old chairlift is still running, a patrol snowmobile waits at the foot of a trail through the pines, and straight ahead, a wide open bowl of fresh snow leads right up under the summit.",
+      "video": "a running chairlift, a snowmobile trail through pine trees and a wide open snowy bowl under the peak",
+      "hint": "“Wide open snow is the mountain's trapdoor.”",
+      "options": [
+        {
+          "id": "s1-a",
+          "text": "Ride the chairlift to the top",
+          "losing": false,
+          "outcome": "The old chairlift creaks and sways, but it carries you up over the snowy pines all the way to the high station.",
+          "video": "a chairlift glides over snowy pine trees toward a high mountain station"
+        },
+        {
+          "id": "s1-b",
+          "text": "Take the snowmobile up the trail",
+          "losing": false,
+          "outcome": "The snowmobile roars up the trail, weaving between the pines, and bursts out into bright sunlight just below the summit ridge.",
+          "video": "a snowmobile weaves between snowy pine trees and bursts into bright sunlight"
+        },
+        {
+          "id": "s1-c",
+          "text": "Climb straight up the open bowl",
+          "losing": true,
+          "outcome": "Halfway up the bowl, there's a sound like a giant snapping a branch. A long crack splits the snow across the slope, and the whole bowl begins to slide, with you on it.",
+          "video": "a long crack splits the snow across an open bowl and the slope begins to slide"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "situation": "Just below the peak, you find her: the ranger in the red jacket is waving from a ledge inside a deep blue crevasse. A thin snow bridge spans the gap above her, a sturdy pine stands at the edge, and you've brought a rope.",
+      "video": "a ranger in a red jacket waves from a ledge inside a blue crevasse spanned by a thin snow bridge",
+      "hint": "“A bridge made of snow holds snow, not skiers.”",
+      "options": [
+        {
+          "id": "s2-a",
+          "text": "Drop her the rope and dig in",
+          "losing": false,
+          "outcome": "You drop her the rope, dig your skis into the snow and pull with everything you've got. She climbs out over the edge, grinning, and thumps you on the shoulder.",
+          "video": "a rope drops into a blue crevasse and a ranger in a red jacket climbs out"
+        },
+        {
+          "id": "s2-b",
+          "text": "Loop the rope around the pine first",
+          "losing": false,
+          "outcome": "You loop the rope twice around the pine and toss her the end. It pulls taut and holds firm, and the ranger climbs over the edge into the sunshine.",
+          "video": "a rope looped around a pine tree pulls taut as a ranger climbs over the crevasse edge"
+        },
+        {
+          "id": "s2-c",
+          "text": "Cross the snow bridge to reach her",
+          "losing": true,
+          "outcome": "You step out onto the snow bridge. It sags under your boots with a soft crunch, and a crack runs straight down the middle, right between your feet.",
+          "video": "a thin snow bridge over a blue crevasse sags and cracks down the middle"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "situation": "Then the mountain lets go. A huge wall of white snow thunders down from the peak, straight at you and the ranger. You could race it straight downhill, cut hard across the slope into the pines, or tuck in behind a giant boulder.",
+      "video": "a huge wall of white snow thunders down the mountain toward the slope below",
+      "hint": "“Nobody outruns an avalanche. Step out of its way.”",
+      "options": [
+        {
+          "id": "s3-a",
+          "text": "Race it straight downhill",
+          "losing": true,
+          "outcome": "You point your skis straight downhill and go. You're fast, faster than you've ever been, but the wall of snow is faster, and the roar closes in all around you.",
+          "video": "skiing straight downhill as a towering wall of snow closes in"
+        },
+        {
+          "id": "s3-b",
+          "text": "Cut across the slope into the pines",
+          "losing": false,
+          "outcome": "You carve hard across the slope and duck into the pines. The avalanche rushes past behind you in a cloud of white thunder, and then everything goes quiet.",
+          "video": "skiing hard across a slope into pine trees as an avalanche rushes past"
+        },
+        {
+          "id": "s3-c",
+          "text": "Tuck in behind the giant boulder",
+          "losing": false,
+          "outcome": "You tuck in tight behind the boulder. The river of snow splits around it on both sides, roaring past for one long moment, and then it's gone.",
+          "video": "a river of snow splits around a giant boulder on the mountainside"
+        }
+      ]
+    }
+  ],
+  "epilogue": {
+    "text": "When the snow settles, the slope below is smooth and brand new. You and the ranger ski down it side by side through the golden light, all the way to the lodge, where the windows glow warm and someone has already put the hot chocolate on.",
+    "video": "two skiers glide toward a warm glowing ski lodge as the snow settles in golden light"
+  }
+}

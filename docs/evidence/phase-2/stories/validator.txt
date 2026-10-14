@@ -1,0 +1,8 @@
+# Kotlin check (2026-10-14T17:13:46.245Z): a temporary :core test decoded docs/content/stories/*.json with ContentCodec, ran ContentValidator.story (FR-21) and PropPlanner.plan (front allowed, behind not, METERS_PER_DP 0.0008, SCALE 1.0), then was deleted. Result: 1 test, 0 failures.
+story action-avalanche-run genre=ACTION scenes=3 losing=[s1-c, s2-c, s3-a] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 0.81, 0.81] errors=[]
+story action-night-express genre=ACTION scenes=3 losing=[s1-c, s2-c, s3-a] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 0.93, 0.81] errors=[]
+story fantasy-glass-wyrm genre=FANTASY scenes=3 losing=[s1-c, s2-b, s3-c] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 0.81, 0.81] errors=[]
+story fantasy-sunlit-grove genre=FANTASY scenes=3 losing=[s1-b, s2-c, s3-a] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 0.93, 0.81] errors=[]
+story scifi-arcology-nine genre=SCIFI scenes=3 losing=[s1-a, s2-a, s3-a] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 1.00, 1.00] errors=[]
+story scifi-red-dust genre=SCIFI scenes=3 losing=[s1-c, s2-b, s3-c] clips=14 props=6 fits=[1.00, 1.00, 1.00, 1.00, 0.93, 1.00] errors=[]
+duplicate ids=[] total clip ids=84

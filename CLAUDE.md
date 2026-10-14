@@ -118,7 +118,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Project-specific:
   - The app has no network code; only the Phase 6 platform-services SDK talks to PICO.
   - Content in `assets/content/` is copied from docs/content/ and only edited to fix a validation failure (logged).
-  - `docs/content/genres.json` and `companions.json` are Claude's drafts (flagged `"draft"`) until the human's validated files replace them unchanged.
+  - `docs/content/genres.json`, `companions.json` and the five stories other than `fantasy-sunlit-grove` are Claude's drafts (flagged `"draft"`) until the human's validated files replace them unchanged. The stories' shot-brief fields are word for word from the v1.4 shot list; keep them that way when editing a draft's text.
   - Clip names and lengths come from docs/video/shotlist.csv. Final clips replace `PH_` clips under the same names and must pass `tools/clips.py check`.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.
   - Clip audio is never played (the human's decision, 2026-10-13).
