@@ -5,7 +5,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | Phase | Status |
 | --- | --- |
 | 0 — Environment & scaffold | Done on the emulator (2026-10-12); human device steps pending |
-| 1 — Spatial shell & playback probe | Done on the emulator (2026-10-13); human device steps pending; two supplied clips need re-exporting (F1) |
+| 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
 | 2 — Core vertical slice (placeholder clips) | Not started |
 | 3 — Progress, achievements, settings & resume | Not started |
 | 4 — All content, clips & Chinese | Not started |
@@ -100,6 +100,10 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 - **One window, as in the mockups.** Setup and story are states of the same theater window: the screen region shows the pick or the clip, and the console under it always holds navigation and the main action. This replaces the PRD's LobbyWindow + TheaterWindow (see P1-D1).
 - **Mockups:** exported from claude.ai as the free "Project archive" into docs/ui/mockups/ (not the standalone HTML export, which uses Claude usage).
 - **Content:** the human supplied the first Sunlit Grove clips and thumbnails in `content/` and allowed moving and renaming them.
+- **Phase 1 closed as is (2026-10-13)**, with the deviations below. If Phase 2 hits a roadblock, the plan gets readjusted then.
+- **Final clips will be 2K**, supplied by the human. §6.5's final-clip spec (1280×720, ≤ 2.0 Mbps) isn't the target, so it needs a PRD revision (also PERF-08's size budget and `tools/clips.py check`). ffmpeg stays deferred, and task 7 (`tools/clips.py probe`, `PH_probe_*`) stays substituted by the supplied clips.
+- **Clip audio won't be played.** This needs a PRD revision too: §6.5's audio line, AUD-01, and the Video volume setting (FR-23, UI-07).
+- **The intro plays fine** in the probe (the human's check). The clip is usable; only its first-frame detection fails (F1).
 
 ### Done
 - **Assets.** The supplied files moved to `app/src/main/assets/video/fantasy-sunlit-grove/` as `intro.mp4`, `s1.mp4`, `s1-a.mov` (sunbeam bridge), `s1-b.mp4` (lily pads, the losing option) and `s1-c.mp4` (shallow ford). Each has a 640×360 q85 `.jpg` thumbnail made from the supplied stills with .NET `System.Drawing`. The original stills are in `design/source/fantasy-sunlit-grove/` (LFS). `content/` was removed.
@@ -168,12 +172,12 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 - **P1-D10. The PICO design-to-app package-layout checker isn't applied**; the PRD's layout wins. The design-style verifier runs with `--no-design-colors` because the PRD allows no custom palette. Art colors are annotated tokens in `ui/theme/AdventioArt.kt`.
 
 ### Findings
-- **F1. Two supplied clips don't meet §6.5 and never show on the panel.**
+- **F1. Fragmented MP4s play, but their first frame is never detected.**
   - `intro.mp4` and `s1.mp4` are fragmented MP4s (924 and 1,231 `moof` boxes, an empty `moov`, duration 0 in the header) at 1920×1080, H.264 Main@4.0.
-  - The player plays them through (`onCompleted` every ~12.3 s), but `getCurrentPosition()` stays 0. So the first frame is never detected, and the thumbnail stays up as a still (D-06).
-  - As a result, Begin story shows the intro thumbnail, not the intro video.
-  - Fix: re-export them as §6.5 MP4s: moov first, H.264 High 1280×720, 24 fps, a keyframe at least every 48 frames, ≤ 2.0 Mbps video, AAC-LC 48 kHz stereo at 96 kbps, target length ±0.5 s.
-- **F2. Every supplied clip is off-spec in some way.**
+  - They play through: the human confirmed the intro looks fine in the probe, where no overlay covers the panel, and `onCompleted` arrives every ~12.3 s. But `getCurrentPosition()` stays 0, so `FirstFrame` never fires.
+  - In story mode the thumbnail therefore stays on top of the playing intro as a still (D-06). Left as is (the human's decision).
+  - When the 2K clips arrive, check whether they're fragmented. If they are, Phase 2 needs a first-frame signal other than the playback position, or the files need a plain (non-fragmented) MP4 container.
+- **F2. The supplied clips differ from §6.5**, whose resolution and bitrate the human is replacing with a 2K target:
 
   | File | Container | Video | Keyframes | Length (target) | Size |
   | --- | --- | --- | --- | --- | --- |
@@ -183,7 +187,8 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
   | s1-b.mp4 | MP4 | 1280×720 High@3.1, 24 fps + AAC | 0 s and 7.5 s | 10.0 s (4 s) | 11.9 MB |
   | s1-c.mp4 | MP4 | 1280×720 High@3.1, 24 fps + AAC | 0 s only | 10.0 s (6 s) | 8.3 MB |
 
-  Together they make the debug APK 91.5 MB (Phase 0: 32.8 MB). At the spec's 2.2 Mbps, a 6 s clip is about 1.7 MB.
+  - Together they make the debug APK 91.5 MB (Phase 0: 32.8 MB). 2K clips will be larger, so PERF-08's 150 MB clip budget needs revisiting with the PRD revision.
+  - Whatever the resolution, a keyframe every 1–2 s keeps seeks precise; with the current files a seek lands at 0 s or 7.5 s (P1-D6).
 - **F3. `onCompleted` is unreliable on a long-running emulator.** After a clean boot, every clip end arrives by callback. After hours of uptime the emulator's audio path stalls (OpenSL ES `pthread_mutex_lock_timeout_np returned 110`, SpatialAudioHelper start/stop churn), and neither a callback nor an error arrives at the end. P1-D7 covers it.
 - **F4. Emulator lifecycle.** HOME doesn't background a shared-space window. `KEYCODE_SLEEP` backgrounds it (`Pause(SYSTEM)`, as SP-07 says), but the PICO emulator then can't be woken by key events (`mWakefulness=Asleep` stays). The emulator had to be restarted (`pico-cli emulator stop`, then the `--watch` start command). After process death the system didn't restore the window; the next launch starts at Title.
 - **F5. PRD §6.6 table vs recipe.** `console_pillar`'s halfWidthFrac is 0.28 in the table, but its recipe measures 0.256 (the corners of the 0.40 × 0.30 body). The self-test reports it as a warning. The table value is the larger one, so FR-24's fit rule stays safe. A PRD revision should set 0.26, or make the body 0.40 × 0.40 (0.283).
@@ -198,8 +203,9 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 
 ### Inputs needed
 - **Before Phase 2**
-  - Re-exported `intro` and `s1` (ideally all five clips) to the §6.5 spec (F1, F2), or approval to install ffmpeg so Claude can re-encode them.
   - Still open from Phase 0: `docs/content/genres.json`, `companions.json`, the other 5 stories, and the v1.5 `docs/video/shotlist.csv`.
+  - The PRD revision for the 2K clip spec and for clip audio (decisions above), or the human's go-ahead to treat both as Phase 2 deviations.
+- **When ready:** the 2K clips (they replace the files in `app/src/main/assets/video/fantasy-sunlit-grove/` under the same names).
 - **Hardware:** a PICO Space Pro or remote testing for the checklist below.
 
 ### Human device checklist (PICO Space Pro) — Phase 1, one window
