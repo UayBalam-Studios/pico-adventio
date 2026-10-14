@@ -54,16 +54,11 @@ class ClipController(
         scope.launch { backend.events.collect { submit(it.toInput()) } }
     }
 
-    fun cue(cue: ClipCue, media: ClipMedia) {
-        CyLog.evt("clip_cued", "clip" to cue.clipId, "loop" to cue.loop)
-        submit(PlaybackInput.Cue(cue, media))
-    }
+    fun cue(cue: ClipCue, media: ClipMedia) = submit(PlaybackInput.Cue(cue, media))
 
     fun pause(reason: String) = submit(PlaybackInput.Pause(reason))
 
     fun resume(reason: String) = submit(PlaybackInput.Resume(reason))
-
-    fun setVolume(volume: Float) = backend.setVolume(volume)
 
     /** Forgets the current clip without touching the player, so the probe can borrow it. */
     fun detach() {

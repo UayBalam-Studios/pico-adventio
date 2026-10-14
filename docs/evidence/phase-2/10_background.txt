@@ -1,0 +1,15 @@
+﻿10-13 21:07:59.801 22496 22496 I Adventio: EVT debug_cmd cmd=background arg=-
+10-13 21:07:59.803 22496 22496 I Adventio: EVT run_paused run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 reason=SYSTEM
+10-13 21:07:59.804 22496 22496 I Adventio: EVT video_paused reason=SYSTEM
+10-13 21:08:06.734 22496 22496 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-13 21:08:06.735 22496 22496 I Adventio: EVT state route=RUN run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 phase=SAFE scene=0 clip=fantasy-sunlit-grove/s1-a clip_state=Playing clip_pos_ms=8848 props=6 charges=1
+10-13 21:08:11.323 22496 22496 I Adventio: EVT debug_cmd cmd=foreground arg=-
+10-13 21:08:11.323 22496 22496 I Adventio: EVT run_resumed run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 reason=SYSTEM
+10-13 21:08:11.326 22496 22496 I Adventio: EVT video_resumed
+10-13 21:08:11.989 22496 22496 I Adventio: EVT video_end via=stall load=30
+10-13 21:08:12.106 22496 22496 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=626
+10-13 21:08:18.033 22496 22496 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-13 21:08:18.033 22496 22496 I Adventio: EVT state route=RUN run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 phase=SAFE scene=0 clip=fantasy-sunlit-grove/s1-a clip_state=Playing clip_pos_ms=5988 props=6 charges=1
+10-13 21:08:21.559 22496 22496 I Adventio: EVT video_end via=stall load=30
+10-13 21:08:21.715 22496 22496 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=668
+10-13 21:08:22.236 22496 22496 I Adventio: EVT debug_cmd cmd=hide_clip arg=none

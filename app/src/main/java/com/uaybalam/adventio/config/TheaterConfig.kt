@@ -2,20 +2,39 @@ package com.uaybalam.adventio.config
 
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 
-/** Tunables of the theater window (D-18, SP-03, SP-05). */
+/** Tunables of the theater window (D-18, SP-03, SP-05, TECH-08). */
 object TheaterConfig {
     /** One factor for the whole window; the manifest's defaultsize must match (2640x1460 × SCALE). */
     const val SCALE = 1.0f
     const val VIDEO_Z_M = TheaterConfigCore.VIDEO_Z_M
-    const val PROP_FADE_MS = 400L
 
-    /** From the Phase 1 probe answers (R-05, R-06); both default to true until the device check. */
+    /**
+     * Where the panel goes when content behind the window plane is hidden: 1 mm in front of the plane, so it
+     * never fights the window's own surface. The screen overlays float above it (UiConfig.OVERLAY_Z_DP).
+     */
+    const val VIDEO_PLANE_Z_M = 0.001f
+
+    /** SortAsUIElementComponent bias for the video panel: negative draws it before (under) the 2D UI. */
+    const val VIDEO_SORT_BIAS_M = -0.05f
+    const val PROP_FADE_MS = 400L
+    const val PROP_CACHE_MAX = 8
+
+    /**
+     * From the Phase 1 probe answers (R-05, R-06). The headset checks haven't run yet, so both keep the PRD's
+     * default (true); see docs/PROGRESS.md.
+     */
     const val FRONT_ALLOWED = true
     const val LIT_PROPS = true
 
-    /** Placeholder GLBs are 1.0 m tall with the pivot at the bottom center (§6.6). */
-    const val PROP_NOMINAL_HEIGHT_M = 1.0f
-    const val PROBE_MARKER_HEIGHT_M = 0.05f
+    /**
+     * Whether 3D content behind the window plane shows. On the emulator it doesn't (Phase 2: with the
+     * SpatialView on the window plane, the two outer props at z −0.12 vanished), so the outer slots use
+     * PropPlanner's in-front fallback until the headset's "behind" answer says otherwise.
+     */
+    const val BEHIND_ALLOWED = false
+
+    /** SP-04's VIDEO_Z_M, or the window plane when [BEHIND_ALLOWED] is false. */
+    fun videoZ(): Float = if (BEHIND_ALLOWED) VIDEO_Z_M else VIDEO_PLANE_Z_M
 
     fun windowWidthDp(): Float = TheaterConfigCore.WINDOW_WIDTH_DP * SCALE
 

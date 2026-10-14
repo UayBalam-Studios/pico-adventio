@@ -1,0 +1,18 @@
+﻿10-13 21:09:05.795 22496 22496 I Adventio: EVT debug_cmd cmd=exit_story arg=-
+10-13 21:09:05.795 22496 22496 I Adventio: EVT run_phase run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 from=SAFE to=ABANDONED scene=0
+10-13 21:09:05.795 22496 22496 I Adventio: EVT run_abandoned run=b1016af1-46e1-4f99-ba7c-c5fefe6467c4 reason=user
+10-13 21:09:05.804 22496 22496 I Adventio: EVT lobby_route from=RUN to=STORY
+10-13 21:09:05.804 22496 22496 I Adventio: EVT theater_closed reason=user
+10-13 21:09:10.866 22496 22496 I Adventio: EVT debug_cmd cmd=complete_story arg=fantasy-sunlit-grove
+10-13 21:09:10.867 22496 22496 I Adventio: EVT story_completed id=fantasy-sunlit-grove first=true difficulty=NORMAL
+10-13 21:09:10.867 22496 22496 I Adventio: EVT achievement_unlocked id=FIRST_WIN run=-
+10-13 21:09:16.316 22496 22496 I Adventio: EVT debug_cmd cmd=route arg=title
+10-13 21:09:16.316 22496 22496 I Adventio: EVT lobby_route from=STORY to=TITLE
+10-13 21:09:32.436 22496 22496 I Adventio: EVT debug_cmd cmd=route arg=companion
+10-13 21:09:32.437 22496 22496 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+10-13 21:09:48.857 22496 22496 I Adventio: EVT debug_cmd cmd=route arg=genre
+10-13 21:09:48.857 22496 22496 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-13 21:10:05.014 22496 22496 I Adventio: EVT debug_cmd cmd=route arg=story
+10-13 21:10:05.014 22496 22496 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-13 21:10:21.757 22496 22496 I Adventio: EVT debug_cmd cmd=route arg=settings
+10-13 21:10:21.757 22496 22496 I Adventio: EVT lobby_route from=STORY to=SETTINGS

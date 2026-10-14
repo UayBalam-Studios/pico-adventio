@@ -15,4 +15,8 @@ class DebugHooksImpl : DebugHooks {
     override fun setVideoBackend(context: Context, value: String) = Unit
 
     override fun recordProbeResult(context: Context, answers: String) = Unit
+
+    override fun hiddenClip(context: Context): String? = null
+
+    override fun setHiddenClip(context: Context, clipId: String?) = Unit
 }

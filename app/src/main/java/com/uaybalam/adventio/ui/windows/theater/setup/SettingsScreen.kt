@@ -24,30 +24,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.HorizontalDivider
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.SegmentControl
 import com.pico.spatial.ui.design.SegmentItem
-import com.pico.spatial.ui.design.Slider
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.ui.common.TwoTapButton
 import com.uaybalam.adventio.ui.windows.theater.SettingsUi
 import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
 import kotlin.math.roundToInt
 
 /**
- * UI-07. Phase 1 keeps every value in memory and logs `settings_changed`; Phase 3 persists them,
- * Phase 4 applies Language and Phase 5 applies Text size, Reduce motion and Sound effects.
+ * UI-07. Values stay in memory and log `settings_changed`; Phase 3 persists them, Phase 4 applies Language
+ * and Phase 5 applies Text size, Reduce motion and Sound effects. Clip audio is never played, so there is no
+ * Video volume (docs/PROGRESS.md, Phase 2).
  */
 @Composable
 fun SettingsScreen(
     settings: SettingsUi,
+    resetArmed: Boolean,
     onEvent: (TheaterEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,8 +57,6 @@ fun SettingsScreen(
     ) {
         SettingsPanel(Modifier.weight(1f).fillMaxHeight()) {
             SectionHeader(stringResource(R.string.set_section_sound))
-            VolumeRow(settings.videoVolume, onEvent)
-            RowDivider()
             ToggleRow(
                 title = stringResource(R.string.set_sfx),
                 caption = stringResource(R.string.set_sfx_caption),
@@ -97,7 +95,7 @@ fun SettingsScreen(
                 Caption(stringResource(R.string.set_language_caption))
             }
             SettingsPanel(Modifier.fillMaxWidth()) {
-                ResetRow(armed = settings.resetArmed, onReset = { onEvent(TheaterEvent.ResetProgress) })
+                ResetRow(armed = resetArmed, onReset = { onEvent(TheaterEvent.ResetProgress) })
             }
             SettingsPanel(Modifier.fillMaxWidth()) {
                 AboutRow()
@@ -154,28 +152,6 @@ private fun RowDivider() {
         modifier = Modifier.padding(vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         color = PicoTheme.colorScheme.dividerLine,
     )
-}
-
-@Composable
-private fun VolumeRow(volume: Int, onEvent: (TheaterEvent) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp)) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.set_video_volume),
-                color = PicoTheme.colorScheme.labelPrimary,
-                style = PicoTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Text(text = stringResource(R.string.percent, volume), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodyLarge)
-        }
-        Slider(
-            value = volume.toFloat(),
-            onValueChange = { onEvent(TheaterEvent.SetVideoVolume(it.roundToInt())) },
-            valueRange = 0f..100f,
-            onValueChangeFinished = { onEvent(TheaterEvent.CommitVideoVolume) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = UiConfig.MIN_TARGET_DP.dp),
-        )
-    }
 }
 
 /** A whole-row switch target (SP-08: at least 56 dp); the Switch inside works on its own too. */
@@ -246,18 +222,14 @@ private fun ResetRow(armed: Boolean, onReset: () -> Unit) {
             Text(text = stringResource(R.string.reset_progress), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge)
             Text(text = stringResource(R.string.reset_keeps_achievements), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodySmall)
         }
-        Button(
+        TwoTapButton(
+            text = stringResource(R.string.reset),
+            armedText = stringResource(R.string.tap_again_reset),
+            armed = armed,
             onClick = onReset,
-            size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET_DP.dp),
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = if (armed) PicoTheme.colorScheme.error else PicoTheme.colorScheme.fillSecondary,
-                    contentColor = if (armed) PicoTheme.colorScheme.labelPrimaryLight else PicoTheme.colorScheme.error,
-                ),
-        ) {
-            // design-style: inherited-content-color Button
-            Text(text = stringResource(if (armed) R.string.tap_again_reset else R.string.reset), style = PicoTheme.typography.bodyLarge)
-        }
+            destructiveText = true,
+            height = UiConfig.MIN_TARGET_DP.dp,
+        )
     }
 }
 

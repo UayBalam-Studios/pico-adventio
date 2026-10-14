@@ -20,6 +20,15 @@ class TheaterGeometryTest {
     }
 
     @Test
+    fun videoPanel_onThePlane_keepsSizeAndHeight() {
+        val behind = TheaterGeometry.videoPanel(metersPerDp, 1f)
+        val plane = TheaterGeometry.videoPanel(metersPerDp, 1f, zM = 0f)
+        assertEquals(0f, plane.center.z, 0f)
+        assertEquals(behind.center.y, plane.center.y, 0f)
+        assertEquals(behind.widthM, plane.widthM, 0f)
+    }
+
+    @Test
     fun videoPanel_fillsTheScreenRegion() {
         val panel = TheaterGeometry.videoPanel(metersPerDp, 1f)
         assertEquals(1.600f, panel.widthM, EPS)

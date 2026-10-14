@@ -25,6 +25,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.foundation.layout.DepthAlignment
+import com.pico.spatial.ui.foundation.layout.alignDepth
+import com.pico.spatial.ui.foundation.layout.requiredDepth
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.uaybalam.adventio.config.TheaterConfig
@@ -51,7 +54,7 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     DisposableEffect(session) {
         viewModel.attach(session)
         onDispose {
-            // A configuration change recreates the window and resumes the story; anything else is a close.
+            // A configuration change recreates the window and keeps the run; anything else is a close.
             if (context.findActivity()?.isChangingConfigurations != true) viewModel.onWindowClosed(session)
             viewModel.detach(session)
             session.dispose()
@@ -59,7 +62,7 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     }
     WindowLifecycleEffect(onForeground = viewModel::onLifecycle)
     LaunchedEffect(Unit) { viewModel.onWindowShown() }
-    val storyId = state.story?.storyId
+    val storyId = state.story?.header?.storyId
     LaunchedEffect(storyId) { if (storyId != null) viewModel.onStoryShown() }
 
     val width = theaterDp(TheaterConfigCore.WINDOW_WIDTH_DP)
@@ -78,7 +81,6 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
         )
         ConsoleArea(
             state = state,
-            showProbe = container.debugHooks.enabled,
             onEvent = viewModel::onEvent,
             modifier =
                 Modifier
@@ -89,18 +91,25 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     }
 }
 
-/** Hosts the video panel and the props; records METERS_PER_DP for the whole window (D-22). */
+/**
+ * Hosts the video panel and the props; records METERS_PER_DP for the whole window (D-22). A SpatialView's
+ * origin sits at the center of its depth box, half the window depth in front of the 2D content (6.1 knowledge
+ * base, "Depth and layout"). Zero depth, aligned to the back, puts the origin on the window plane, where
+ * SP-04 and SP-05 measure z from: the panel then lines up with the screen region and sits behind its overlays.
+ */
 @Composable
 private fun TheaterSpatialView(session: TheaterSession, modifier: Modifier) {
     val converter = LocalPhysicalLengthConverter.current
     val metersPerDp = remember(converter) { converter.dpToLength(METERS_PER_DP_PROBE.dp, LengthUnit.Meters) / METERS_PER_DP_PROBE }
-    SpatialView(
-        modifier = modifier,
-        initial = { content, _ ->
-            CyLog.evt("meters_per_dp", "value" to String.format(Locale.US, "%.6f", metersPerDp))
-            session.onSpatialViewReady(content, metersPerDp)
-        },
-    )
+    Box(modifier = modifier.alignDepth(DepthAlignment.DepthBack)) {
+        SpatialView(
+            modifier = Modifier.fillMaxSize().requiredDepth(0.dp),
+            initial = { content, _ ->
+                CyLog.evt("meters_per_dp", "value" to String.format(Locale.US, "%.6f", metersPerDp))
+                session.onSpatialViewReady(content, metersPerDp)
+            },
+        )
+    }
 }
 
 /** Window lifecycle (SP-07): foreground/background feed the SYSTEM pause signal. */

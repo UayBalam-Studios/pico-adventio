@@ -1,0 +1,195 @@
+package com.uaybalam.adventio.ui.windows.theater.story
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.LocalDisableAlpha
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import com.uaybalam.adventio.R
+import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.run.CardFace
+import com.uaybalam.adventio.core.run.CardUi
+
+/**
+ * An option card (UI-10): the option text on the front; hover, click and haptics while choosing; the REVEAL
+ * mark (warning icon, "Danger" and an error border, never color alone); a 900 ms rotationY flip to the back
+ * face, "You press on" or "A losing choice" (FR-10); 40% opacity for the cards not chosen.
+ */
+@Composable
+fun OptionCard(
+    card: CardUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    val colors = PicoTheme.colorScheme
+    val shape = RoundedCornerShape(UiConfig.OPTION_CARD_CORNER_DP.dp)
+    val flipped = card.face != CardFace.FRONT
+    val rotation by animateFloatAsState(
+        targetValue = if (flipped) HALF_TURN else 0f,
+        animationSpec = tween(durationMillis = RunConfig.FLIP_MS.toInt()),
+        label = "flip",
+    )
+    val showBack = rotation > QUARTER_TURN
+    val disabledAlpha = LocalDisableAlpha.current
+    val alpha =
+        when {
+            card.dimmed -> UiConfig.OPTION_DIMMED_ALPHA
+            flipped || card.enabled -> 1f
+            else -> disabledAlpha
+        }
+    val accent: Color? =
+        when {
+            showBack && card.face == CardFace.SAFE -> colors.passable
+            showBack && card.face == CardFace.LOSING -> colors.error
+            !showBack && card.marked -> colors.error
+            else -> null
+        }
+    Box(
+        modifier =
+            modifier
+                .height(UiConfig.OPTION_CARD_HEIGHT_DP.dp)
+                .graphicsLayer {
+                    this.alpha = alpha
+                    rotationY = rotation
+                    cameraDistance = UiConfig.FLIP_CAMERA_DISTANCE * density
+                }
+                .clip(shape)
+                .background(accent?.copy(alpha = UiConfig.TINT_ALPHA) ?: colors.fillTertiary)
+                .border(
+                    width = if (accent != null) UiConfig.OPTION_MARK_BORDER_DP.dp else 1.dp,
+                    color = accent ?: colors.dividerLine,
+                    shape = shape,
+                )
+                .spatialHoverEffect(enabled = card.enabled)
+                .clickable(enabled = card.enabled, interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
+                .controllerHapticFeedback(interactionSource = interactionSource)
+                .padding(UiConfig.OPTION_CARD_PADDING_DP.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (showBack) {
+            // The back face is drawn mirrored once more so it reads left to right after the half turn.
+            BackFace(card, Modifier.graphicsLayer { rotationY = HALF_TURN })
+        } else {
+            FrontFace(card)
+        }
+    }
+}
+
+@Composable
+private fun FrontFace(card: CardUi) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+    ) {
+        Text(
+            text = card.text,
+            color = PicoTheme.colorScheme.labelPrimary,
+            style = PicoTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            maxLines = if (card.marked) UiConfig.OPTION_TEXT_MAX_LINES - 1 else UiConfig.OPTION_TEXT_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (card.marked) DangerMark()
+    }
+}
+
+/** REVEAL's mark: warning icon + "Danger" on an error pill (UI-10). */
+@Composable
+private fun DangerMark() {
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(percent = 50))
+                .background(PicoTheme.colorScheme.error)
+                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_warning),
+            contentDescription = null,
+            modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp),
+            tint = PicoTheme.colorScheme.labelPrimaryLight,
+        )
+        Text(
+            text = stringResource(R.string.danger),
+            color = PicoTheme.colorScheme.labelPrimaryLight,
+            style = PicoTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun BackFace(card: CardUi, modifier: Modifier) {
+    val safe = card.face == CardFace.SAFE
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+            FaceIcon(painterResource(if (safe) R.drawable.ic_check else R.drawable.ic_warning))
+            Text(
+                text = stringResource(if (safe) R.string.you_press_on else R.string.losing_choice),
+                color = PicoTheme.colorScheme.labelPrimary,
+                style = PicoTheme.typography.displaySmall,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = card.text,
+            color = PicoTheme.colorScheme.labelSecondary,
+            style = PicoTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FaceIcon(painter: Painter) {
+    Icon(
+        painter = painter,
+        contentDescription = null,
+        modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp),
+        tint = PicoTheme.colorScheme.labelPrimary,
+    )
+}
+
+private const val HALF_TURN = 180f
+private const val QUARTER_TURN = 90f

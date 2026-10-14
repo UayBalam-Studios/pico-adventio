@@ -1,0 +1,24 @@
+﻿10-13 21:15:14.715 24719 24719 I Adventio: EVT debug_cmd cmd=seed arg=4242
+10-13 21:15:18.246 24719 24719 I Adventio: EVT debug_cmd cmd=difficulty arg=normal
+10-13 21:15:18.247 24719 24719 I Adventio: EVT difficulty_selected id=NORMAL
+10-13 21:15:18.247 24719 24719 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+10-13 21:15:22.208 24719 24719 I Adventio: EVT debug_cmd cmd=companion arg=aldric
+10-13 21:15:22.209 24719 24719 I Adventio: EVT companion_selected id=aldric
+10-13 21:15:22.209 24719 24719 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-13 21:15:26.070 24719 24719 I Adventio: EVT debug_cmd cmd=genre arg=FANTASY
+10-13 21:15:26.070 24719 24719 I Adventio: EVT genre_selected id=FANTASY
+10-13 21:15:26.070 24719 24719 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-13 21:15:30.024 24719 24719 I Adventio: EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-13 21:15:30.025 24719 24719 I Adventio: EVT story_selected id=fantasy-sunlit-grove
+10-13 21:15:33.608 24719 24719 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-13 21:15:33.609 24719 24719 I Adventio: EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-13 21:15:33.609 24719 24719 I Adventio: EVT lobby_route from=STORY to=RUN
+10-13 21:15:33.627 24719 24719 I Adventio: EVT run_started run=2b562bde-c39b-414d-86ed-83319930236b story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL seed=4242
+10-13 21:15:33.627 24719 24719 I Adventio: EVT run_phase run=2b562bde-c39b-414d-86ed-83319930236b from=IDLE to=INTRO scene=-
+10-13 21:15:33.628 24719 24719 I Adventio: EVT clip_cued run=2b562bde-c39b-414d-86ed-83319930236b beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-13 21:15:33.746 24719 24719 I Adventio: EVT video_size w=1920 h=1080 load=1
+10-13 21:15:33.910 24719 24719 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=272
+10-13 21:15:34.440 24719 24719 I Adventio: EVT theater_opened ms=830
+10-13 21:15:35.187 24719 24719 I Adventio: EVT prop_scaled_to_fit asset=rock_cluster slot=LEFT_OUTER fit=0.93
+10-13 21:15:36.175 24719 24719 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=RIGHT_OUTER fit=0.81
+10-13 21:15:36.180 24719 24719 I Adventio: EVT props_placed run=2b562bde-c39b-414d-86ed-83319930236b count=6 front_allowed=true behind_allowed=false instancing=clone ms=2545

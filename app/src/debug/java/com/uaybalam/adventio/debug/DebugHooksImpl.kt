@@ -36,4 +36,13 @@ class DebugHooksImpl : DebugHooks {
     override fun recordProbeResult(context: Context, answers: String) {
         DebugSettings.permitDiskReads { DebugSettings.prefs(context) }.edit { putString(DebugSettings.KEY_PROBE_RESULT, answers) }
     }
+
+    override fun hiddenClip(context: Context): String? =
+        DebugSettings.permitDiskReads { DebugSettings.prefs(context).getString(DebugSettings.KEY_HIDDEN_CLIP, null) }
+
+    override fun setHiddenClip(context: Context, clipId: String?) {
+        DebugSettings.permitDiskReads { DebugSettings.prefs(context) }.edit {
+            if (clipId == null) remove(DebugSettings.KEY_HIDDEN_CLIP) else putString(DebugSettings.KEY_HIDDEN_CLIP, clipId)
+        }
+    }
 }

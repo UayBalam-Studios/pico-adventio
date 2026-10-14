@@ -1,0 +1,11 @@
+﻿10-13 21:16:00.311 24719 24719 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-13 21:16:00.311 24719 24719 I Adventio: EVT run_phase run=2b562bde-c39b-414d-86ed-83319930236b from=INTRO to=COMPANION scene=-
+10-13 21:16:00.312 24719 24719 I Adventio: EVT clip_cued run=2b562bde-c39b-414d-86ed-83319930236b beat=COMPANION clip=companions/aldric/presentation loop=true
+10-13 21:16:00.315 24719 24719 I Adventio: EVT clip_missing clip=companions/aldric/presentation
+10-13 21:16:16.272 24719 24719 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-13 21:16:16.273 24719 24719 I Adventio: EVT run_phase run=2b562bde-c39b-414d-86ed-83319930236b from=COMPANION to=PRESENT scene=0
+10-13 21:16:16.273 24719 24719 I Adventio: EVT clip_cued run=2b562bde-c39b-414d-86ed-83319930236b beat=SCENARIO clip=fantasy-sunlit-grove/s1 loop=true
+10-13 21:16:16.448 24719 24719 I Adventio: EVT options_shown run=2b562bde-c39b-414d-86ed-83319930236b scene=0 order=s1-c,s1-b,s1-a
+10-13 21:16:16.548 24719 24719 I Adventio: EVT video_size w=1920 h=1080 load=3
+10-13 21:16:16.683 24719 24719 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/s1 ms=409
+10-13 21:16:18.774 24719 24719 I Adventio: EVT run_phase run=2b562bde-c39b-414d-86ed-83319930236b from=PRESENT to=CHOOSE scene=0

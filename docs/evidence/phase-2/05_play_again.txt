@@ -1,0 +1,7 @@
+﻿10-13 21:18:37.055 24719 24719 I Adventio: EVT debug_cmd cmd=results arg=play_again
+10-13 21:18:37.056 24719 24719 I Adventio: EVT run_restarted old=2b562bde-c39b-414d-86ed-83319930236b new=0ad83118-b5d9-4fc3-9627-11bf6f154cb7
+10-13 21:18:37.057 24719 24719 I Adventio: EVT run_started run=0ad83118-b5d9-4fc3-9627-11bf6f154cb7 story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL seed=377403364
+10-13 21:18:37.057 24719 24719 I Adventio: EVT run_phase run=0ad83118-b5d9-4fc3-9627-11bf6f154cb7 from=IDLE to=INTRO scene=-
+10-13 21:18:37.057 24719 24719 I Adventio: EVT clip_cued run=0ad83118-b5d9-4fc3-9627-11bf6f154cb7 beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-13 21:18:37.314 24719 24719 I Adventio: EVT video_size w=1920 h=1080 load=10
+10-13 21:18:37.456 24719 24719 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=398

@@ -16,7 +16,10 @@ object VideoConfig {
     /** A position within END_EPSILON_MS of the duration that stops moving for END_STALL_MS is the clip's end. */
     const val END_EPSILON_MS = 150L
     const val END_STALL_MS = 500L
-    const val DEFAULT_VOLUME = 0.8f
+
+    /** Clip audio is never played (the human's decision, 2026-10-13; AUD-01 needs a PRD revision). */
+    const val CLIP_AUDIO = false
+    const val CLIP_VOLUME = 0f
 
     const val BACKEND_CYPRESS = "cypress"
     const val BACKEND_POSTER = "poster"

@@ -1,0 +1,208 @@
+package com.uaybalam.adventio.core.run
+
+import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.director.Beat
+import com.uaybalam.adventio.core.log.Evt
+
+/** One run's fixed inputs (FR-04). [seed] is in 0..2_147_483_647; [runNumber] counts runs in this app session. */
+data class RunSetup(
+    val runId: String,
+    val storyId: String,
+    val companionId: String,
+    val difficulty: Difficulty,
+    val seed: Long,
+    val runNumber: Int,
+)
+
+/** Why the run is paused (FR-06, FR-12): USER from the pause menu, SYSTEM from the window lifecycle. */
+enum class PauseReason { USER, SYSTEM }
+
+/** Run phases (FR-06); [label] is the PRD's name, used in `run_phase` events. Scenes are 0-based. */
+sealed interface RunPhase {
+    val label: String
+    val scene: Int? get() = null
+
+    data object Idle : RunPhase {
+        override val label = "IDLE"
+    }
+
+    data object Intro : RunPhase {
+        override val label = "INTRO"
+    }
+
+    /** The companion's presentation beat (the PRD's COMPANION phase). */
+    data object Meeting : RunPhase {
+        override val label = "COMPANION"
+    }
+
+    data class Present(override val scene: Int) : RunPhase {
+        override val label = "PRESENT"
+    }
+
+    data class Choose(override val scene: Int) : RunPhase {
+        override val label = "CHOOSE"
+    }
+
+    data class Flip(override val scene: Int, val optionId: String) : RunPhase {
+        override val label = "FLIP"
+    }
+
+    data class Safe(override val scene: Int, val optionId: String) : RunPhase {
+        override val label = "SAFE"
+    }
+
+    data class Danger(override val scene: Int, val optionId: String) : RunPhase {
+        override val label = "DANGER"
+    }
+
+    data class Rescue(override val scene: Int) : RunPhase {
+        override val label = "RESCUE"
+    }
+
+    data object Epilogue : RunPhase {
+        override val label = "EPILOGUE"
+    }
+
+    data object Won : RunPhase {
+        override val label = "WON"
+    }
+
+    /** [gambleFailed]: a GAMBLE rescue was rolled and lost, so the console adds the fail line. */
+    data class Lost(override val scene: Int, val optionId: String, val gambleFailed: Boolean) : RunPhase {
+        override val label = "LOST"
+    }
+
+    data class Abandoned(val reason: String) : RunPhase {
+        override val label = "ABANDONED"
+    }
+}
+
+/** Run inputs (FR-06). Time is always passed in, so the engine stays pure. */
+sealed interface RunAction {
+    val nowMs: Long
+    val label: String
+
+    data class Start(override val nowMs: Long) : RunAction {
+        override val label = "start"
+    }
+
+    data class Tick(override val nowMs: Long) : RunAction {
+        override val label = "tick"
+    }
+
+    data class Continue(override val nowMs: Long) : RunAction {
+        override val label = "continue"
+    }
+
+    data class Choose(val optionId: String, override val nowMs: Long) : RunAction {
+        override val label = "choose"
+    }
+
+    data class UseAbility(override val nowMs: Long) : RunAction {
+        override val label = "ability"
+    }
+
+    data class Pause(val reason: PauseReason, override val nowMs: Long) : RunAction {
+        override val label = "pause"
+    }
+
+    data class Resume(val reason: PauseReason, override val nowMs: Long) : RunAction {
+        override val label = "resume"
+    }
+
+    /** Abandons the run: `reason` is `user` (Exit story) or `window_closed`. */
+    data class Exit(val reason: String, override val nowMs: Long) : RunAction {
+        override val label = "exit"
+    }
+}
+
+/** Run outputs (FR-06); the app's StoryDirector executes them. */
+sealed interface RunEffect {
+    data class Cue(val beat: Beat) : RunEffect
+
+    /** The next deadline (an automatic transition, the Hard timeout, or when Continue becomes allowed). */
+    data class ScheduleTick(val atMs: Long) : RunEffect
+
+    data object CancelTick : RunEffect
+
+    data class Rescue(val kind: AbilityKind, val saved: Boolean) : RunEffect
+
+    data class Log(val evt: Evt) : RunEffect
+
+    data class Finished(val won: Boolean, val scene: Int?) : RunEffect
+
+    /** The run became paused; the video pauses with it (FR-12). */
+    data class PauseMedia(val reason: PauseReason) : RunEffect
+
+    data object ResumeMedia : RunEffect
+}
+
+/** One scene as the engine needs it: option ids in content order, the losing one, and whether it has a hint. */
+data class SceneScript(val optionIds: List<String>, val losingId: String, val hasHint: Boolean)
+
+/** The static facts of a run, from the story, the companion's ability and the difficulty (FR-03, FR-08). */
+data class RunScript(
+    val scenes: List<SceneScript>,
+    val abilityKind: AbilityKind,
+    val charges: Int,
+    val hints: Boolean,
+    val decisionMs: Long?,
+    val gambleWinChance: Double,
+) {
+    companion object {
+        fun of(story: Story, abilityKind: AbilityKind, difficulty: Difficulty): RunScript =
+            RunScript(
+                scenes =
+                    story.scenes.map { scene ->
+                        SceneScript(
+                            optionIds = scene.options.map { it.id },
+                            losingId = scene.options.first { it.losing }.id,
+                            hasHint = scene.hint.isNotBlank(),
+                        )
+                    },
+                abilityKind = abilityKind,
+                charges = AbilityRules.charges(difficulty),
+                hints = AbilityRules.hintsShown(difficulty),
+                decisionMs = RunConfig.decisionMs(difficulty),
+                gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
+            )
+    }
+}
+
+/**
+ * The run's whole state (FR-06), immutable. [phaseAtMs] and [deadlineAtMs] shift forward by the paused time
+ * when the last pause reason clears. [order] is each scene's shown option order (FR-05, FR-07).
+ */
+data class RunState(
+    val setup: RunSetup,
+    val script: RunScript,
+    val phase: RunPhase = RunPhase.Idle,
+    val phaseAtMs: Long = 0L,
+    val deadlineAtMs: Long? = null,
+    val startedAtMs: Long = 0L,
+    val order: List<List<String>> = emptyList(),
+    val chosen: Map<Int, String> = emptyMap(),
+    val charges: Int = script.charges,
+    val revealed: Set<Int> = emptySet(),
+    val hinted: Set<Int> = emptySet(),
+    val pauses: Set<PauseReason> = emptySet(),
+    val pausedAtMs: Long? = null,
+    val pausedTotalMs: Long = 0L,
+    val rngState: Long = Rng.seeded(setup.seed).state,
+    val rngDraws: Int = 0,
+) {
+    val paused: Boolean get() = pauses.isNotEmpty()
+
+    val finished: Boolean get() = phase is RunPhase.Won || phase is RunPhase.Lost || phase is RunPhase.Abandoned
+
+    fun isLosing(scene: Int, optionId: String): Boolean = script.scenes[scene].losingId == optionId
+
+    companion object {
+        fun initial(setup: RunSetup, script: RunScript): RunState = RunState(setup = setup, script = script)
+    }
+}
+
+/** A reducer step: the new state and what to do about it. */
+data class RunStep(val state: RunState, val effects: List<RunEffect>)

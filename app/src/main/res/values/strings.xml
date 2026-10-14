@@ -47,6 +47,7 @@
     <string name="choose_companion">Choose %1$s</string>
     <string name="companion_ability">%1$s · %2$s</string>
     <string name="carries">Carries %1$s</string>
+    <string name="personality_line">%1$s — %2$s</string>
     <string name="ability_kind_reveal">Reveal</string>
     <string name="ability_kind_guard">Guard</string>
     <string name="ability_kind_gamble">Gamble</string>
@@ -79,7 +80,6 @@
     <string name="settings_subtitle">Saved on this headset</string>
     <string name="set_section_sound">Sound</string>
     <string name="set_section_comfort">Comfort</string>
-    <string name="set_video_volume">Video volume</string>
     <string name="percent">%1$d%%</string>
     <string name="set_sfx">Sound effects</string>
     <string name="set_sfx_caption">Flip, reveal, rescue, win, loss, achievement</string>
@@ -97,8 +97,38 @@
     <string name="tap_again_reset">Tap again to reset</string>
     <string name="about">About Adventio</string>
 
-    <!-- Story mode (UI-08, UI-09; Phase 1 probe console) -->
-    <string name="scene_intro">Introduction · %1$s</string>
+    <!-- Story mode (UI-08 to UI-12) -->
+    <string name="introduction">Introduction</string>
+    <string name="scene_n">Scene %1$d of %2$d</string>
+    <string name="epilogue">Epilogue</string>
+    <string name="story_progress">%1$s · %2$s</string>
+    <string name="companion_entrance">%1$s is with you…</string>
+    <string name="hint">Hint</string>
+    <string name="use_ability">Use %1$s (%2$d left)</string>
+    <string name="hurry">Hurry</string>
+    <string name="countdown">%1$d:%2$02d</string>
+    <string name="danger">Danger</string>
+    <string name="you_press_on">You press on</string>
+    <string name="losing_choice">A losing choice</string>
+    <string name="losing_choice_note">A losing choice · %1$s</string>
+    <string name="rescue_line">Or so you thought — %1$s came to your rescue with %2$s.</string>
+    <string name="paused">Paused</string>
+    <string name="paused_caption">Video and timer are frozen. Restart and Exit need a second tap.</string>
+    <string name="resume">Resume</string>
+    <string name="restart_story">Restart story</string>
+    <string name="tap_again_restart">Tap again to restart</string>
+    <string name="restart_caption">Back to the introduction</string>
+    <string name="exit_story">Exit story</string>
+    <string name="tap_again_exit">Tap again to exit</string>
+    <string name="you_won">You win: %1$s</string>
+    <string name="story_ends">Your story ends here</string>
+    <string name="play_again">Play again</string>
+    <string name="try_again">Try again</string>
+    <string name="change_companion">Change companion</string>
+    <string name="another_story">Choose another story</string>
+    <string name="lobby">Lobby</string>
+    <string name="achievement_unlocked">Achievement unlocked: %1$s</string>
+    <string name="more_achievements">+%1$d more</string>
     <plurals name="ability_left_reveal">
         <item quantity="one">%1$s · %2$d use left</item>
         <item quantity="other">%1$s · %2$d uses left</item>
@@ -111,11 +141,24 @@
         <item quantity="one">%1$s · %2$d try left</item>
         <item quantity="other">%1$s · %2$d tries left</item>
     </plurals>
-    <string name="probe_narration">Playback probe. The introduction loops on the screen; Run probe checks both source modes and every supplied clip format.</string>
-    <string name="option_placeholder">Option %1$d</string>
-    <string name="run_probe">Run probe</string>
-    <string name="probe_running">Probe running…</string>
-    <string name="end_story">End story</string>
     <string name="clip_missing_debug">Clip missing: %1$s</string>
     <string name="pause">Pause</string>
+
+    <!-- Achievements (§6.11) -->
+    <string name="ach_first_win_title">First Win</string>
+    <string name="ach_first_win_desc">Win any story.</string>
+    <string name="ach_rescued_title">Saved by a Friend</string>
+    <string name="ach_rescued_desc">Get rescued by your companion.</string>
+    <string name="ach_lucky_break_title">Lucky Break</string>
+    <string name="ach_lucky_break_desc">Win a 50/50 rescue.</string>
+    <string name="ach_hard_win_title">Steel Nerves</string>
+    <string name="ach_hard_win_desc">Win a story on Hard.</string>
+    <string name="ach_full_party_title">Full Party</string>
+    <string name="ach_full_party_desc">Win a story with each companion.</string>
+    <string name="ach_every_path_title">Every Path</string>
+    <string name="ach_every_path_desc">Win all six stories.</string>
+
+    <!-- Content (FR-20) -->
+    <string name="content_loading">Loading stories…</string>
+    <string name="content_failed">Content couldn\'t be loaded. Reinstall the app.</string>
 </resources>

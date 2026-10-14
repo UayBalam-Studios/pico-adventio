@@ -2,10 +2,22 @@ package com.uaybalam.adventio.core.config
 
 import com.uaybalam.adventio.core.run.Difficulty
 
-/** Difficulty rules (FR-03). Phase 2 adds the run timings (FR-06). */
+/** Difficulty rules (FR-03) and the run engine's timings (FR-06). */
 object RunConfig {
     const val DECISION_MS = 20_000L
     const val GAMBLE_WIN_CHANCE = 0.5
+
+    const val INTRO_MIN_MS = 4_000L
+    const val BEAT_MIN_MS = 2_500L
+    const val PRESENT_MS = 2_500L
+    const val FLIP_MS = 900L
+    const val DANGER_MS = 3_500L
+    const val EPILOGUE_MIN_MS = 4_000L
+
+    /** The Hard countdown switches to its warning style at this many milliseconds left (FR-09). */
+    const val TIMER_WARNING_MS = 5_000L
+
+    const val SCENES = 3
 
     fun charges(difficulty: Difficulty): Int = if (difficulty == Difficulty.EASY) 2 else 1
 

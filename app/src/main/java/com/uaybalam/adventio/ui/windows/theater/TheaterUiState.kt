@@ -1,20 +1,21 @@
 package com.uaybalam.adventio.ui.windows.theater
 
+import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.Companion
+import com.uaybalam.adventio.core.content.Genre
+import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbySelection
+import com.uaybalam.adventio.core.progress.AchievementId
 import com.uaybalam.adventio.core.run.Difficulty
-import com.uaybalam.adventio.data.content.PreviewCompanion
-import com.uaybalam.adventio.data.content.PreviewGenre
-import com.uaybalam.adventio.data.content.PreviewStory
+import com.uaybalam.adventio.core.run.RunUi
 
-/** Settings shown in UI-07. Phase 1 keeps them in memory; Phase 3 persists them. */
+/** Settings shown in UI-07. Phase 2 keeps them in memory; Phase 3 persists them. Clip audio is never played. */
 data class SettingsUi(
-    val videoVolume: Int = 80,
     val soundEffects: Boolean = true,
     val textScale: Float = 1f,
     val reduceMotion: Boolean = false,
     val language: String = LANGUAGE_SYSTEM,
-    val resetArmed: Boolean = false,
 ) {
     companion object {
         const val LANGUAGE_SYSTEM = "system"
@@ -24,45 +25,69 @@ data class SettingsUi(
     }
 }
 
-/** The story mode of the theater window. Phase 1 shows the probe console here. */
-data class StoryUi(
+enum class ContentStatus { LOADING, READY, FAILED }
+
+data class GenreUi(val genre: Genre, val enabled: Boolean, val won: Int, val total: Int)
+
+/** A story card (UI-05): the intro thumbnail from the ClipLibrary and the "Won on" badge from progress. */
+data class StoryCardUi(val story: Story, val thumbnail: String?, val wonOn: Difficulty?)
+
+/** What the setup screens show, from the loaded content, the clip library and progress. */
+data class SetupCatalog(
+    val companions: List<Companion> = emptyList(),
+    val genres: List<GenreUi> = emptyList(),
+    val stories: List<StoryCardUi> = emptyList(),
+    val storiesTotal: Int = 0,
+    val achievementsTotal: Int = AchievementId.entries.size,
+) {
+    fun companion(id: String?): Companion? = companions.firstOrNull { it.id == id }
+
+    fun genre(id: String?): Genre? = genres.firstOrNull { it.genre.id == id }?.genre
+
+    fun story(id: String?): StoryCardUi? = stories.firstOrNull { it.story.id == id }
+
+    fun storiesFor(genreId: String?): List<StoryCardUi> = stories.filter { it.story.genre == genreId }
+}
+
+/** The run's fixed facts (UI-08, UI-09); a restart is a new [runId]. */
+data class StoryHeader(
+    val runId: String,
     val storyId: String,
     val storyTitle: String,
     val genreId: String,
+    val genreAccent: String?,
     val companionId: String,
+    val companionName: String,
+    val abilityName: String,
+    val abilityKind: AbilityKind,
     val difficulty: Difficulty,
-    val probeRunning: Boolean = false,
-    val probeStatus: String? = null,
 )
 
-data class GenreUi(val genre: PreviewGenre, val enabled: Boolean, val won: Int, val total: Int)
+/** The pause menu (UI-11): Restart and Exit need a second tap within CONFIRM_ARM_MS. */
+data class PauseMenuUi(val restartArmed: Boolean = false, val exitArmed: Boolean = false)
 
-/** What the setup screens can show; Phase 1 builds it from PreviewContent, Phase 2 from the content files. */
-data class SetupCatalog(
-    val companions: List<PreviewCompanion> = emptyList(),
-    val genres: List<GenreUi> = emptyList(),
-    val stories: List<PreviewStory> = emptyList(),
-    val storiesTotal: Int = 0,
-    val achievementsTotal: Int = 0,
-) {
-    fun companion(id: String?): PreviewCompanion? = companions.firstOrNull { it.id == id }
-
-    fun genre(id: String?): PreviewGenre? = genres.firstOrNull { it.genre.id == id }?.genre
-
-    fun story(id: String?): PreviewStory? = stories.firstOrNull { it.id == id }
-
-    fun storiesFor(genreId: String?): List<PreviewStory> = stories.filter { it.genreId == genreId }
-}
+/** Story mode of the theater window. */
+data class StoryUi(
+    val header: StoryHeader,
+    val run: RunUi,
+    val earned: List<AchievementId> = emptyList(),
+    val pauseMenu: PauseMenuUi = PauseMenuUi(),
+)
 
 data class TheaterUiState(
+    val contentStatus: ContentStatus = ContentStatus.LOADING,
     val catalog: SetupCatalog = SetupCatalog(),
     val nav: LobbyNav = LobbyNav(),
     val selection: LobbySelection = LobbySelection(),
     val settings: SettingsUi = SettingsUi(),
+    val resetArmed: Boolean = false,
     val story: StoryUi? = null,
     val storiesWon: Int = 0,
     val achievementsEarned: Int = 0,
 )
+
+/** The Results buttons (FR-11, UI-12). */
+enum class ResultAction { PLAY_AGAIN, TRY_AGAIN, CHANGE_COMPANION, CHANGE_STORY, LOBBY }
 
 sealed interface TheaterEvent {
     data object Play : TheaterEvent
@@ -84,15 +109,24 @@ sealed interface TheaterEvent {
 
     data object BeginStory : TheaterEvent
 
-    data object EndStory : TheaterEvent
+    // Story mode (FR-06–FR-12).
+    data object ContinueRun : TheaterEvent
 
-    data object RunProbe : TheaterEvent
+    data class ChooseOption(val optionId: String) : TheaterEvent
 
-    data class SetVideoVolume(val volume: Int) : TheaterEvent
+    data object UseAbility : TheaterEvent
 
-    /** The slider was released; logs `settings_changed` once per drag. */
-    data object CommitVideoVolume : TheaterEvent
+    data object PauseRun : TheaterEvent
 
+    data object ResumeRun : TheaterEvent
+
+    data object RestartStory : TheaterEvent
+
+    data object ExitStory : TheaterEvent
+
+    data class Result(val action: ResultAction) : TheaterEvent
+
+    // Settings (UI-07).
     data class SetSoundEffects(val on: Boolean) : TheaterEvent
 
     data class SetTextScale(val scale: Float) : TheaterEvent

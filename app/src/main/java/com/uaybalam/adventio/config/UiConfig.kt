@@ -63,6 +63,11 @@ object UiConfig {
     // UI-08 Screen overlays.
     const val TITLE_CHIP_MS = 4_000L
     const val TITLE_CHIP_FADE_MS = 400
+    const val PAUSED_DIM_ALPHA = 0.5f
+
+    /** The story overlays float this far in front of the window plane, above the video panel (6.4 mm at 0.0008 m/dp). */
+    const val OVERLAY_Z_DP = 8
+    const val PAUSED_ICON_DP = 40
 
     // UI-09 Console.
     const val CONSOLE_PADDING_DP = 24
@@ -73,9 +78,36 @@ object UiConfig {
     const val STEP_DOT_WIDTH_DP = 40
     const val STEP_DOT_HEIGHT_DP = 8
     const val STEP_DOT_GAP_DP = 10
+    const val STORY_ROW_GAP_DP = 16
+    const val CHARGE_PIP_DP = 12
+    const val CHARGE_PIP_GAP_DP = 6
+    const val ABILITY_CHIP_HEIGHT_DP = 56
+    const val TIMER_RING_DP = 36
+    const val ENTRANCE_AVATAR_DP = 44
+    const val NARRATION_MAX_LINES = 4
+    const val NOTE_ICON_DP = 24
+    const val TINT_ALPHA = 0.25f
 
-    // UI-10 Option card (Phase 1 shows disabled placeholders).
+    // UI-10 Option card.
     const val OPTION_CARD_GAP_DP = 24
     const val OPTION_CARD_CORNER_DP = 16
-    const val PROBE_CARD_HEIGHT_DP = 120
+    const val OPTION_CARD_HEIGHT_DP = 200
+    const val OPTION_CARD_PADDING_DP = 24
+    const val OPTION_TEXT_MAX_LINES = 3
+    const val OPTION_DIMMED_ALPHA = 0.4f
+    const val OPTION_MARK_BORDER_DP = 3
+    const val FLIP_CAMERA_DISTANCE = 16f
+
+    // UI-11 Pause menu (over the console, as in the mockups).
+    const val PAUSE_MENU_GAP_DP = 28
+    const val PAUSE_MENU_MIN_HEIGHT_DP = 280
+
+    // UI-12 Results and UI-16 achievement banners.
+    const val BANNER_HEIGHT_DP = 96
+    const val BANNER_ICON_DP = 40
+    const val BANNER_MAX = 3
+
+    // UI-13 Placeholder art: the genre glyph behind the monogram.
+    const val GLYPH_ALPHA = 0.25f
+    const val GLYPH_FRACTION = 0.6f
 }

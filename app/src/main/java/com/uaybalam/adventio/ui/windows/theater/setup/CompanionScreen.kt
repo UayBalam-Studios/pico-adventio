@@ -30,7 +30,7 @@ import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.run.Difficulty
-import com.uaybalam.adventio.data.content.PreviewCompanion
+import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.ui.common.CompanionAvatar
 import com.uaybalam.adventio.ui.common.InfoChip
 import com.uaybalam.adventio.ui.common.PlaceholderArt
@@ -41,7 +41,7 @@ import com.uaybalam.adventio.ui.theme.AdventioArt
 /** UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). */
 @Composable
 fun CompanionScreen(
-    companions: List<PreviewCompanion>,
+    companions: List<Companion>,
     selectedId: String?,
     difficulty: Difficulty?,
     onSelect: (String) -> Unit,
@@ -73,7 +73,7 @@ fun CompanionScreen(
 }
 
 @Composable
-private fun CompanionTile(companion: PreviewCompanion) {
+private fun CompanionTile(companion: Companion) {
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = UiConfig.TILE_PADDING_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -89,7 +89,7 @@ private fun CompanionTile(companion: PreviewCompanion) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(R.string.companion_ability, companion.abilityName, abilityKindName(companion.abilityKind)),
+                text = stringResource(R.string.companion_ability, companion.ability.name, abilityKindName(companion.kind)),
                 color = PicoTheme.colorScheme.labelSecondary,
                 style = PicoTheme.typography.bodyMedium,
             )
@@ -99,7 +99,7 @@ private fun CompanionTile(companion: PreviewCompanion) {
 
 @Composable
 private fun CompanionDetail(
-    companion: PreviewCompanion,
+    companion: Companion,
     difficulty: Difficulty,
     modifier: Modifier = Modifier,
 ) {
@@ -122,9 +122,10 @@ private fun CompanionDetail(
                 Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
                 Text(text = companion.title, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 Spacer(Modifier.size(UiConfig.CHIP_PADDING_V_DP.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
-                    InfoChip(companion.personalityTag)
-                    InfoChip(stringResource(R.string.carries, companion.equipment))
+                // Stacked: side by side, the longer lines don't fit the detail pane.
+                Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
+                    InfoChip(stringResource(R.string.personality_line, companion.personality.tag, companion.personality.line))
+                    InfoChip(stringResource(R.string.carries, companion.equipment.name))
                 }
             }
         }
@@ -134,7 +135,7 @@ private fun CompanionDetail(
 }
 
 @Composable
-private fun AbilityBlock(companion: PreviewCompanion, difficulty: Difficulty) {
+private fun AbilityBlock(companion: Companion, difficulty: Difficulty) {
     val colors = PicoTheme.colorScheme
     val charges = RunConfig.charges(difficulty)
     Column(
@@ -153,10 +154,10 @@ private fun AbilityBlock(companion: PreviewCompanion, difficulty: Difficulty) {
                 modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp),
                 tint = colors.labelPrimary,
             )
-            Text(text = companion.abilityName, color = colors.labelPrimary, style = PicoTheme.typography.titleLarge)
-            InfoChip(abilityKindName(companion.abilityKind).uppercase(), style = PicoTheme.typography.labelMedium)
+            Text(text = companion.ability.name, color = colors.labelPrimary, style = PicoTheme.typography.titleLarge)
+            InfoChip(abilityKindName(companion.kind).uppercase(), style = PicoTheme.typography.labelMedium)
         }
-        Text(text = abilityEffect(companion.abilityKind, charges), color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge)
+        Text(text = abilityEffect(companion.kind, charges), color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge)
     }
 }
 
@@ -181,3 +182,6 @@ private fun abilityEffect(kind: AbilityKind, charges: Int): String =
         charges,
         charges,
     )
+
+/** Loaded content is validated (FR-21), so every companion's ability kind parses. */
+private val Companion.kind: AbilityKind get() = requireNotNull(ability.abilityKind)

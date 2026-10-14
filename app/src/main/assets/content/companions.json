@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "draft": "Claude draft (2026-10-13), not the validated file. Ids, names, titles, abilities and equipment from PRD section 6.3; Sir Aldric's backstory and line from docs/ui/mockups; visual, equipment.visual and videoCue from the v1.4 shot-list briefs. Placeholder copy: every presentation, Rook's and Mara's backstory and personality line, rescueLine and failLine. Replace with the validated companions.json unchanged.",
+  "companions": [
+    {
+      "id": "aldric",
+      "name": "Sir Aldric",
+      "title": "the Oathbound Knight",
+      "backstory": "He swore never to speak a false word, and the oath swore back. Lies show themselves to him.",
+      "personality": {
+        "tag": "Honorable",
+        "line": "Steady, never lies."
+      },
+      "equipment": {
+        "name": "a tower-painted shield",
+        "visual": "a round shield painted with a white tower"
+      },
+      "visual": "A knight in dented silver armor with a faded blue tabard",
+      "presentation": "Sir Aldric steps out of a shaft of sunlight, shield on his arm. \"Lead on,\" he says. \"I will tell you only what is true.\"",
+      "ability": {
+        "kind": "REVEAL",
+        "name": "Truthsworn"
+      }
+    },
+    {
+      "id": "rook",
+      "name": "Rook Alvarez",
+      "title": "the Stuntman",
+      "backstory": "A film stuntman who has taken every fall a script could invent. He walks away from all of them, and he means to make sure you do too.",
+      "personality": {
+        "tag": "Fearless",
+        "line": "Jumps first, asks questions on the way down."
+      },
+      "equipment": {
+        "name": "a coil of climbing rope",
+        "visual": "a coil of bright orange climbing rope over his shoulder"
+      },
+      "visual": "A scarred stuntman in a padded red racing jacket and fingerless gloves",
+      "presentation": "Rook Alvarez drops from a low branch and lands in a crouch, grinning. \"Wherever this goes, I've fallen off worse.\"",
+      "ability": {
+        "kind": "GUARD",
+        "name": "Stunt Double",
+        "rescueLine": "He tackles you clear at the last second and rolls you both to safety. \"Told you. I've fallen off worse.\"",
+        "videoCue": "leaping across the frame and rolling to his feet"
+      }
+    },
+    {
+      "id": "mara",
+      "name": "Captain Mara Quill",
+      "title": "the Smuggler Pilot",
+      "backstory": "She flies by a compass whose needle never stops spinning. It has never been wrong once it finally settles, and she isn't about to start doubting it now.",
+      "personality": {
+        "tag": "Cocky",
+        "line": "Always one lucky break ahead of trouble."
+      },
+      "equipment": {
+        "name": "a dented brass compass",
+        "visual": "a dented brass compass with a needle that never stops spinning"
+      },
+      "visual": "A smuggler pilot in a weathered flight suit and a cropped silver jacket with short dark hair",
+      "presentation": "Captain Mara Quill flips her brass compass open and watches the needle spin. \"Lucky us,\" she says. \"Let's find some trouble.\"",
+      "ability": {
+        "kind": "GAMBLE",
+        "name": "Lucky Vector",
+        "rescueLine": "Her compass needle snaps still, and she yanks you out of harm's way. \"Never doubt the needle.\"",
+        "failLine": "The needle spins and spins. For once, her luck runs out.",
+        "videoCue": "reaching into the frame with an outstretched hand"
+      }
+    }
+  ]
+}

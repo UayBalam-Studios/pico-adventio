@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "props": [
+    {
+      "id": "pine_tree",
+      "heightDp": 760,
+      "halfWidthFrac": 0.3,
+      "file": "pine_tree.glb",
+      "ph": "PH_pine_tree.glb"
+    },
+    {
+      "id": "rock_cluster",
+      "heightDp": 180,
+      "halfWidthFrac": 1.1,
+      "file": "rock_cluster.glb",
+      "ph": "PH_rock_cluster.glb"
+    },
+    {
+      "id": "crystal_cluster",
+      "heightDp": 300,
+      "halfWidthFrac": 0.26,
+      "file": "crystal_cluster.glb",
+      "ph": "PH_crystal_cluster.glb"
+    },
+    {
+      "id": "console_pillar",
+      "heightDp": 420,
+      "halfWidthFrac": 0.28,
+      "file": "console_pillar.glb",
+      "ph": "PH_console_pillar.glb"
+    },
+    {
+      "id": "antenna_mast",
+      "heightDp": 860,
+      "halfWidthFrac": 0.2,
+      "file": "antenna_mast.glb",
+      "ph": "PH_antenna_mast.glb"
+    },
+    {
+      "id": "cargo_crate",
+      "heightDp": 240,
+      "halfWidthFrac": 0.83,
+      "file": "cargo_crate.glb",
+      "ph": "PH_cargo_crate.glb"
+    },
+    {
+      "id": "light_post",
+      "heightDp": 780,
+      "halfWidthFrac": 0.09,
+      "file": "light_post.glb",
+      "ph": "PH_light_post.glb"
+    },
+    {
+      "id": "oil_barrel",
+      "heightDp": 260,
+      "halfWidthFrac": 0.34,
+      "file": "oil_barrel.glb",
+      "ph": "PH_oil_barrel.glb"
+    },
+    {
+      "id": "road_barrier",
+      "heightDp": 220,
+      "halfWidthFrac": 1.0,
+      "file": "road_barrier.glb",
+      "ph": "PH_road_barrier.glb"
+    },
+    {
+      "id": "lantern_post",
+      "heightDp": 720,
+      "halfWidthFrac": 0.1,
+      "file": "lantern_post.glb",
+      "ph": "PH_lantern_post.glb"
+    }
+  ]
+}

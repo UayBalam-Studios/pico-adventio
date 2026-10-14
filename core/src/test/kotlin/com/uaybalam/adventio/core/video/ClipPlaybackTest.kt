@@ -137,6 +137,17 @@ class ClipPlaybackTest {
     }
 
     @Test
+    fun sameMissingClipWithFadeToBlack_fadesTheStill() {
+        val still = ClipMedia(null, thumb)
+        val shown = reduce(PlaybackState(), Cue(onceCue, still)).state
+        val step = reduce(shown, Cue(onceCue.copy(fadeToBlackMs = 2_000L), still))
+        assertTrue(step.commands.isEmpty())
+        assertEquals(listOf(Black(1f, 2_000L)), step.overlays)
+        assertTrue(step.events.isEmpty())
+        assertEquals(Failed(FailReason.MISSING), step.state.phase)
+    }
+
+    @Test
     fun sameClipWithFadeToBlack_onlyFades() {
         val step = reduce(playing(onceCue), Cue(onceCue.copy(fadeToBlackMs = 2_000L), media))
         assertTrue(step.commands.isEmpty())

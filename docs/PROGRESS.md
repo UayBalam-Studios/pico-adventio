@@ -6,7 +6,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | --- | --- |
 | 0 — Environment & scaffold | Done on the emulator (2026-10-12); human device steps pending |
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
-| 2 — Core vertical slice (placeholder clips) | Not started |
+| 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; waiting for the human's review and device steps |
 | 3 — Progress, achievements, settings & resume | Not started |
 | 4 — All content, clips & Chinese | Not started |
 | 5 — Polish, performance & accessibility | Not started |
@@ -176,6 +176,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
   - `intro.mp4` and `s1.mp4` are fragmented MP4s (924 and 1,231 `moof` boxes, an empty `moov`, duration 0 in the header) at 1920×1080, H.264 Main@4.0.
   - They play through: the human confirmed the intro looks fine in the probe, where no overlay covers the panel, and `onCompleted` arrives every ~12.3 s. But `getCurrentPosition()` stays 0, so `FirstFrame` never fires.
   - In story mode the thumbnail therefore stays on top of the playing intro as a still (D-06). Left as is (the human's decision).
+  - Correction (Phase 2, F8): in Phase 1 the panel actually drew over the screen region's overlays, so the playing intro showed, not its thumbnail. Since Phase 2 the overlays are on top and the intro does show as its thumbnail.
   - When the 2K clips arrive, check whether they're fragmented. If they are, Phase 2 needs a first-frame signal other than the playback position, or the files need a plain (non-fragmented) MP4 container.
 - **F2. The supplied clips differ from §6.5**, whose resolution and bitrate the human is replacing with a 2K target:
 
@@ -223,3 +224,110 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 - [ ] The origin marker sits at the window's center and looks about 5 cm tall (checks METERS_PER_DP and D-22).
 - [ ] Take the headset off and put it back on during a story: the clip pauses and resumes. Close the window with its system control during a story and record what happens (expected: `theater_closed reason=window_closed`, the app closes, and the next launch starts at Title).
 - [ ] With Claude, record the headset memory baseline and the perf-gate numbers in CLAUDE.md.
+
+## Phase 2 — Core vertical slice (2026-10-13)
+
+### Human decisions
+- **One window** (from Phase 1). Begin story, Restart, Play again and Try again run inside the open window; Results and Exit story route the same window back into setup.
+- **Content: draft now, swap later.** Claude drafted `docs/content/genres.json` and `companions.json`. Each has a top-level `"draft"` note, which the decoder ignores. The human's validated files replace them unchanged.
+- **Missing clips: labeled stills** (`PH_<name>.jpg`) until the 2K clips arrive. No ffmpeg.
+- **Props: only during a story.**
+- **Clip audio: removed.** The player always runs at volume 0, and the Video volume setting is gone.
+
+### Done
+- **Content** (`docs/content/` → `app/src/main/assets/content/`, copied unchanged):
+  - `genres.json`: FANTASY, SCIFI and ACTION. Names and taglines come from the mockups; `style` from the v1.4 shotlist's brief prefixes; `accent` is the mockup gold, blue and orange.
+  - `companions.json`: Sir Aldric (REVEAL, Truthsworn), Rook Alvarez (GUARD, Stunt Double) and Captain Mara Quill (GAMBLE, Lucky Vector), per §6.3. Rook's and Mara's backstory, presentation, rescue and fail lines are drafts.
+  - `props/catalog.json` (§6.6), written by `tools/gen_placeholder_props.py --catalog`.
+  - All files pass FR-21.
+- **Labeled stills.** New `tools/gen_placeholder_stills.ps1` (PowerShell + .NET `System.Drawing`, built into Windows) wrote 14 `PH_<name>.jpg` files (640×360, q85): Sunlit Grove `s2`, `s3`, `s2-a…c`, `s3-a…c` and `epilogue`; the companions' `presentation`, plus `rescue` for Rook and Mara. Each still shows the genre accent at 60% brightness (companions `#7A6FB0`), a "PH" tag, the clip id (shrunk to fit) and "{BEAT} · loop|once · {target}s".
+- **`:core`** (pure Kotlin, test-first):
+  - `content/`: models, `ContentCodec`, `ContentValidator` (every FR-21 rule; lengths in code points), `ClipIds` and `ContentBundle`; `config/ContentLimits`.
+  - `run/`: `Rng` (FR-05 xorshift64*), `RunModel` (RunSetup, RunPhase, RunAction, RunEffect, RunState), `RunEngine` (FR-06–FR-10, FR-12), `AbilityRules` and the `RunUi` projection. `RunConfig` gains the FR-06 timings.
+  - `director/Director` (FR-15), `progress/` (ProgressReducer FR-13, AchievementPolicy FR-14, `config/AchievementConfig`) and `props/PropPlanner` (FR-24).
+- **App:**
+  - `data/content/AssetContentRepository` (FR-20; `content_loaded`, `story_invalid`, `content_failed`).
+  - `data/video/ClipLibrary` (FR-16): `.mp4` > `.mov` > `PH_.mp4`, `.jpg` > `PH_.jpg`, `clips_indexed`, DBG `hide_clip`.
+  - `data/progress/InMemoryProgressStore` and `domain/ProgressRepository` (`story_completed`, `achievement_unlocked`).
+  - `domain/StoryDirector` (one per run: effects → Director → `TheaterSession.cue`, Main-thread ticks, the Hard countdown refreshed every 250 ms).
+  - `ecs/PropRenderer`: loads off Main, caches up to 8 templates and clones repeats (`instancing=clone`), sets transforms through the entity's existing `TransformComponent` (K7 gone), fades in over 400 ms with `OpacityControllerComponent`. `PropProbe` and the origin marker are gone (K8).
+  - `TheaterViewModel` orchestrates the run; `PreviewContent` is deleted.
+- **UI** (docs/ui/mockups/Theater.dc.html story states):
+  - Story console: companion chip with charge pips; "Introduction / Scene n of 3 / Epilogue · {difficulty}" with three pips; the REVEAL `ButtonChip` "Use {ability} ({n} left)"; the Hard countdown chip (a draining `CircularProgressIndicator`, m:ss, "Hurry" at ≤ 5 s); a Pause `IconButton`; narration (scrolls when long) with Continue at its end; entrance, rescue, hint and notice rows; and the cards.
+  - New composables: `OptionCard` (UI-10: 900 ms rotationY flip, the Danger mark with icon + label + error border, 40% for the cards not chosen), `PauseMenu` (UI-11), Results (UI-12), `AchievementBanners` (UI-16) and `ui/common/TwoTapButton` (also Settings → Reset).
+  - Screen region: the paused dim (UI-08), and the title chip on every new run.
+  - Setup on real content: the companion detail ("{tag} — {line}", "Carries {equipment}", §6.3 effect text); genre cards with the content accent and the `ic_genre_{fantasy,scifi,action}` glyph at 25% (UI-13); story cards with the intro thumbnail and "Won on {difficulty}"; Play waits for the content (a spinner, or "Content couldn't be loaded").
+  - Settings: no Video volume.
+- **Debug commands** (§5.7, Phase 2 rows; the list is in CLAUDE.md): `seed`, `continue`, `choose`, `ability`, `pause`/`resume`, `background`/`foreground`, `restart`, `exit_story`, `results`, `hide_clip`, `complete_story`, `reset_progress`, and a fuller `dump_state`.
+- **Tests:** 102 `:core` tests pass (Phase 1: 38): RunEngineTest 22, ClipPlaybackTest 18, ContentValidatorTest 10, LobbyNavTest 8, ProgressReducerTest 6, AchievementPolicyTest 5, PropPlannerTest 5, TheaterGeometryTest 4, RngTest 4, AbilityRulesTest 4, ContentCodecTest 3, ConfirmArmTest 3, EvtFormatTest 3, ClipCompletenessTest 2, DirectorTest 2, LobbySelectionTest 2, CoreSmokeTest 1. `:app` keeps the template's ExampleUnitTest.
+- **GambleSeeds** (Mara on Normal, picking scene 1's losing option `s1-b`): **win = 1, loss = 4**.
+- **Checks:** `:app:assembleDebug`, `:app:compileReleaseKotlin`, `testDebugUnitTest` and `:core:test` are green. Lint: 0 errors, 39 warnings (template leftovers, the PRD strings that lint calls plural candidates, the debug receiver). Design-style verifier: PASS, 0 errors, 0 warnings. Props self-test: 11 files, 0 failures. `catalog.json` matches the generator.
+
+### Emulator verification (emulator-5554, 2026-10-13) — docs/evidence/phase-2/
+| Step | Result | Files |
+| --- | --- | --- |
+| 00 Launch | `content_loaded genres=3 companions=3 stories=1 skipped=0`, `clips_indexed final=5 ph=0 missing=14` (the 14 stills), `video_panel_created … z_m=0.00`, Title with live stats | 00_launch.txt, 00_title.png |
+| 01 Begin story | `seed 4242` … `begin` → `run_started … seed=4242`, `clip_cued beat=SETTING`, `props_placed count=6 front_allowed=true behind_allowed=false instancing=clone` | 01_begin.txt, 01_begin.png |
+| 02 Continue ×2 | INTRO → COMPANION (Aldric's labeled still and "Sir Aldric is with you…") → PRESENT → CHOOSE, `options_shown scene=0 order=s1-c,s1-b,s1-a` | 02_continue.txt, 02_companion.png, 02_choose.png |
+| 03 REVEAL | `ability_used kind=REVEAL scene=0 charges_left=0`; the lily pads card shows the Danger mark; the chip drops to "(0 left)", disabled | 03_reveal.txt, 03_reveal.png |
+| 04 Safe path | s1-a (the real `.mov`: `clip_first_frame`), s2-a, s3-b, EPILOGUE (stills) → `run_won`, `story_completed first=true difficulty=NORMAL`, `achievement_unlocked FIRST_WIN`; Results: "You win: The Sunlit Grove", the banner, Play again / Choose another story / Lobby | 04_safe_path.txt, 04_safe_s1.png, 04_epilogue.png, 04_results_won.png |
+| 05 Play again | `run_restarted old new`, a new SecureRandom seed, props kept (no second `props_placed`), the title chip again, Continue disabled for INTRO's 4 s | 05_play_again.txt, 05_play_again.png |
+| 06 GUARD rescue, then a loss | Rook: s2-c → DANGER → `rescue kind=GUARD result=saved`, `achievement_unlocked RESCUED`, RESCUE ("Or so you thought — …" plus Rook's line); s3-a → `run_phase DANGER→LOST`, `clip_cued beat=LOSS` (same clip), fade to black, `run_lost scene=2` | 06_guard_rescue_loss.txt, 06_danger.png, 06_rescue.png, 06_lost_faded.png |
+| 07 GAMBLE | Mara, seed 1: `rescue kind=GAMBLE result=saved`, `LUCKY_BREAK`. Seed 4: `result=failed`, `run_lost scene=0`; Results show her fail line and "A losing choice · Hop across the giant lily pads". Change companion routes to COMPANION | 07_gamble.txt, 07_gamble_saved.png, 07_gamble_failed.png |
+| 08 Hard timeout | The countdown chip, "0:05 Hurry" in the warning style, then `choice_made scene=0 option=s1-a losing=false by=timeout` | 08_hard_timeout.txt, 08_countdown.png, 08_hurry.png |
+| 09 Hidden clip | `hide_clip fantasy-sunlit-grove/s1` → `clip_missing clip=fantasy-sunlit-grove/s1`, its thumbnail as the still, the debug chip; the run continues. `hide_clip none` afterwards | 09_hide_clip.txt, 09_hidden_clip.png |
+| 10 Pause and lifecycle | DBG `pause`: the console's pause menu and the screen's dim over the paused video. `background` → `run_paused reason=SYSTEM`, `video_paused reason=SYSTEM`; `foreground` → `run_resumed reason=SYSTEM`, `video_resumed`; `dump_state` before and after | 10_background.txt, 10_paused_video.png |
+| 11 Setup on content | Title "Stories won 1 of 6 · Achievements 3 of 6"; companion detail; genre cards with accents and glyphs ("1 of 2 won", Coming soon); story card with "Won on Normal"; Settings without Video volume | 11_setup.txt, 11_title_stats.png, 11_companion.png, 11_genre.png, 11_story.png, 11_settings.png |
+| 12 Easy | `hint_shown scene=0`: the "Hint" pill and the italic hint above the cards; two charge pips, "Use Truthsworn (2 left)" | 12_easy_hint.txt, 12_easy_hint.png |
+| Memory | TOTAL PSS 257,024 KB after a full story (Phase 1: 226,223 on the Title, 244,664 in the loop clip): within PERF-07's +120 MB | meminfo_after_story.txt |
+| Error scan | One uninterrupted session (a win, a GUARD rescue, a loss, a pause): 0 FATAL, 0 ANR, 0 StrictMode, empty crash buffer. 162 error-level lines, all SDK or system (CypressPlayer codec messages, OpenSL ES, IPC), none from Adventio; no "TransformComponent already exists" | 99_app_session.txt, 99_crash_buffer.txt |
+
+Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` (the dim hidden behind the panel) and `f10_before_fade_fix_lost.png` (no fade on a still).
+
+### Deviations
+- **P2-D1. One window** (P1-D1). `RunSetup` is built in the view model; there is no window bundle, no RunRegistry and no Now Playing. FR-11's "close the theater" routes become `LobbyNav.runEnded(COMPANION | STORY | TITLE)`; Exit story returns to STORY.
+- **P2-D2. Drafted content.** `genres.json` and `companions.json` are Claude's drafts, flagged `"draft"`. Rook's and Mara's copy is placeholder writing.
+- **P2-D3. Labeled stills instead of `PH_` videos** (the human's decision), and `tools/clips.py` stays deferred (it needs ffmpeg, the v1.5 shotlist and all six stories). ClipCompletenessTest requires a thumbnail for every expected id and keeps the 14 ids without video on a pending list, which the 2K clips will empty.
+- **P2-D4. `.mov` accepted.** ClipLibrary prefers `.mp4`, then `.mov`, then `PH_.mp4`.
+- **P2-D5. Clip audio muted, Video volume removed** (the human's decision; AUD-01, FR-23, UI-07 need the PRD revision).
+- **P2-D6. Layout follows the mockups:** Continue sits at the end of the narration row (UI-09 puts it in the action row); achievement banners are side by side (UI-16 stacks them); the pause menu covers the console (UI-11: a 560×360 popup).
+- **P2-D7. The SpatialView sits on the window plane** (F8). Its 3D origin now matches D-22, SP-04 and SP-05.
+- **P2-D8. Nothing behind the window plane** (F9). `TheaterConfig.BEHIND_ALLOWED = false`:
+  - The video panel sits 1 mm in front of the plane (`VIDEO_PLANE_Z_M`) instead of SP-04's −0.02 m.
+  - The outer prop slots stand at +0.02 m instead of SP-05's −0.12 m (`PropPlanner`'s new `behindAllowed` fallback, still behind the flanks at +0.06).
+  - The screen overlays float 8 dp (6.4 mm) in front of the plane with `Modifier.offset(z)`, and the panel carries `SortAsUIElementComponent(−0.05)`, so UI-08's overlays always draw over the video.
+  - The headset's "behind" answer can restore SP-04's and SP-05's values.
+- **P2-D9. The loss fade also covers stills** (FR-17). Phase 1's ClipPlayback faded only a playing clip; a LOSS cue on a clip that is showing its still (missing or failed) now fades too, without a second `clip_missing`.
+- **P2-D10. Text on dark scrims uses `labelPrimaryLight`** (the title, clip-missing and Won chips, the paused dim and the genre backdrop). The adaptive `labelPrimary` turns dark in bright rooms (P1-D3).
+- **P2-D11. Probe defaults used:** front allowed, lit props, hold on the last frame, SCALE 1.0, because the headset checks haven't run. "Behind" uses the emulator's answer (F9). The intro shows as its thumbnail (F1).
+- **P2-D12. DBG `complete_story`** records the win with the current selection's companion and difficulty (Aldric and Normal when none).
+
+### Findings
+- **F8. A SpatialView's 3D origin isn't on the window plane by default.**
+  - The 6.1 knowledge base ("Depth and layout") puts it at the center of the view's depth box, half the window depth in front of the 2D content.
+  - In Phase 1 the panel therefore floated well in front of the screen region. It looked about 17% larger, and it covered every UI-08 overlay: thumbnail, stills, black fade, chips.
+  - `Box(Modifier.alignDepth(DepthAlignment.DepthBack)) { SpatialView(Modifier.requiredDepth(0.dp)) }` (the knowledge base's method 1 for video players) puts the origin on the plane. The panel now lines up with the screen region exactly.
+- **F9. On the emulator, 3D content behind the window plane doesn't render.** Both the panel at −0.02 m and the outer props at −0.12 m vanished. A panel exactly on the plane z-fought the 2D dim (stripes), hence the 1 mm offset and the floating overlays (P2-D8).
+- **F10. The loss fade didn't apply to a still** (P2-D9). It's fixed, with a ClipPlayback test.
+- **F11. Emulator timings, for reference** (the perf gate is headset-only): the `.mov`'s first frame arrives in 0.4–1.5 s; the fragmented `intro.mp4` and `s1.mp4` still never report one (F1). `theater_opened` 230–1140 ms; `launch_window_shown` 7.6–8.3 s. On a long-running emulator the stall fallback ends the clips (F3).
+
+### Known issues
+- **K7, K8:** resolved (transforms go through the existing component; PropProbe and the origin marker are gone).
+- **K9:** still open (the `probe_result` prefs).
+- **K10.** In debug builds the "Clip missing" chip stays above the loss's black fade.
+- **K11.** Progress lives in memory until Phase 3: stopping the app forgets wins and achievements.
+- **K12.** The two-tap Restart, Exit and Reset run only by hand: `input tap` can't drive the spatial window, and the DBG `restart`, `exit_story` and `reset_progress` skip the arm.
+
+### Inputs needed
+- **Before Phase 3:** the human's review of the drafted `genres.json` and `companions.json` (or the validated files), and the headset answers below.
+- **Still open:** the other 5 stories and the v1.5 `docs/video/shotlist.csv`; the 2K clips (14 ids still need video, and `intro.mp4`/`s1.mp4` need a plain MP4 container so their first frame is detected); the PRD revision for the 2K clip spec and for clip audio.
+
+### Human device checklist (PICO Space Pro) — Phase 2, one window
+- [ ] Play The Sunlit Grove with each companion on Normal. Every beat shows its clip or labeled still inside the screen frame, with no gap or overlap at the edges.
+- [ ] Cards: hover lifts, a pinch chooses, the flip reads well. Easy shows hints; Hard counts down and warns at 5 s.
+- [ ] Aldric's REVEAL marks the losing card (icon, "Danger", red border). Rook's GUARD saves once. Mara's 50/50 is sometimes saved, sometimes not.
+- [ ] A loss fades the screen to black under "Your story ends here". Results' buttons go where they say (Try again / Play again restart in place).
+- [ ] Pause: the menu covers the console and the screen dims. Resume works; Restart and Exit need a second tap within 3 s.
+- [ ] Take the headset off and put it back on during a story: the run pauses and resumes.
+- [ ] Props: are all six visible? The outer rock and pine now stand just in front of the plane. Record whether content behind the plane shows on the headset (`probe_result … behind=<0|1>`); if it does, SP-04's and SP-05's depths can come back.
+- [ ] The Phase 1 answers still open (SCALE, front, lit, hold).

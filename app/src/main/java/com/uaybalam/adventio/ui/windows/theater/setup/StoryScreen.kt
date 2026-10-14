@@ -1,30 +1,43 @@
 package com.uaybalam.adventio.ui.windows.theater.setup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
-import com.uaybalam.adventio.data.content.PreviewStory
+import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.common.PlaceholderArt
 import com.uaybalam.adventio.ui.common.SelectableCard
+import com.uaybalam.adventio.ui.common.genreGlyph
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.windows.theater.StoryCardUi
 
-/** UI-05: the selected genre's stories, each with its intro thumbnail or placeholder art. */
+/** UI-05: the selected genre's stories, each with its intro thumbnail (or placeholder art) and "Won on". */
 @Composable
 fun StoryScreen(
-    stories: List<PreviewStory>,
+    stories: List<StoryCardUi>,
+    accent: String?,
     selectedId: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -33,15 +46,23 @@ fun StoryScreen(
         modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
     ) {
-        stories.forEach { story ->
+        stories.forEach { card ->
+            val story = card.story
             SelectableCard(
                 selected = story.id == selectedId,
                 onClick = { onSelect(story.id) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
-                val art = Modifier.fillMaxWidth().weight(1f)
-                AssetImage(assetPath = story.thumbnailAsset, modifier = art) {
-                    PlaceholderArt(monogram = monogramOf(story.title), gradient = AdventioArt.story(story.id, story.genreId), modifier = art)
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    AssetImage(assetPath = card.thumbnail, modifier = Modifier.fillMaxSize()) {
+                        PlaceholderArt(
+                            monogram = monogramOf(story.title),
+                            gradient = AdventioArt.story(story.id, story.genre, accent),
+                            modifier = Modifier.fillMaxSize(),
+                            glyph = genreGlyph(story.genre),
+                        )
+                    }
+                    card.wonOn?.let { WonBadge(it, Modifier.align(Alignment.TopStart)) }
                 }
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(UiConfig.CARD_PADDING_DP.dp),
@@ -58,5 +79,32 @@ fun StoryScreen(
                 }
             }
         }
+    }
+}
+
+/** "Won on {difficulty}" with a check icon, on a scrim over the art (UI-05, Setup.dc.html). */
+@Composable
+private fun WonBadge(difficulty: Difficulty, modifier: Modifier) {
+    Row(
+        modifier =
+            modifier
+                .padding(UiConfig.OVERLAY_CHIP_MARGIN_DP.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(AdventioArt.Scrim)
+                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_check),
+            contentDescription = null,
+            modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp),
+            tint = PicoTheme.colorScheme.labelPrimaryLight,
+        )
+        Text(
+            text = stringResource(R.string.won_on, difficultyName(difficulty)),
+            color = PicoTheme.colorScheme.labelPrimaryLight,
+            style = PicoTheme.typography.labelLarge,
+        )
     }
 }

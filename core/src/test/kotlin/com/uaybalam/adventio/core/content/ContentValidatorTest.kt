@@ -1,0 +1,82 @@
+package com.uaybalam.adventio.core.content
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** FR-21 over the real files, plus one broken copy of the real story or companions per rule (the PRD's fixtures). */
+class ContentValidatorTest {
+    private val story = TestContent.sunlitGrove
+    private val genreIds = TestContent.genres.map { it.id }.toSet()
+    private val catalog = TestContent.catalog
+
+    private fun storyErrors(broken: Story): List<ValidationError> = ContentValidator.story(broken, genreIds, catalog)
+
+    private fun assertRejected(errors: List<ValidationError>, fragment: String) {
+        assertTrue("expected an error containing \"$fragment\", got $errors", errors.any { fragment in it.toString() })
+    }
+
+    private fun withScene(index: Int, transform: (Scene) -> Scene): Story =
+        story.copy(scenes = story.scenes.mapIndexed { i, scene -> if (i == index) transform(scene) else scene })
+
+    @Test
+    fun realFiles_pass() {
+        assertEquals(emptyList<ValidationError>(), ContentValidator.genres(TestContent.genres))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.companions(TestContent.companions))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(catalog))
+        TestContent.stories.forEach { assertEquals(it.id, emptyList<ValidationError>(), storyErrors(it)) }
+        assertEquals(emptyList<String>(), ContentValidator.duplicateStoryIds(TestContent.stories))
+    }
+
+    @Test
+    fun twoLosingOptions_fail() {
+        val broken = withScene(0) { scene -> scene.copy(options = scene.options.map { it.copy(losing = it.id != "s1-c") }) }
+        assertRejected(storyErrors(broken), "2 losing options")
+    }
+
+    @Test
+    fun fourOptions_fail() {
+        val broken = withScene(0) { scene -> scene.copy(options = scene.options + scene.options.last().copy(id = "s1-d", losing = false)) }
+        assertRejected(storyErrors(broken), "4 options")
+    }
+
+    @Test
+    fun title41Characters_fails() {
+        assertRejected(storyErrors(story.copy(title = "x".repeat(41))), "title: 41 characters")
+    }
+
+    @Test
+    fun unknownAsset_fails() {
+        val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(asset = "castle") else prop })
+        assertRejected(storyErrors(broken), "unknown asset castle")
+    }
+
+    @Test
+    fun duplicateSlot_fails() {
+        val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 1) prop.copy(slot = story.props[0].slot) else prop })
+        assertRejected(storyErrors(broken), "duplicate slot LEFT_FLANK")
+    }
+
+    @Test
+    fun gambleWithoutFailLine_fails() {
+        val broken = TestContent.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(failLine = null)) else it }
+        assertRejected(ContentValidator.companions(broken), "mara.ability.failLine")
+    }
+
+    @Test
+    fun unknownAbilityKind_fails() {
+        val broken = TestContent.companions.map { if (it.id == "rook") it.copy(ability = it.ability.copy(kind = "WHISPER")) else it }
+        assertRejected(ContentValidator.companions(broken), "unknown kind WHISPER")
+    }
+
+    @Test
+    fun sceneIdS4_fails() {
+        assertRejected(storyErrors(withScene(2) { it.copy(id = "s4") }), "scene ids must be s1, s2, s3")
+    }
+
+    @Test
+    fun optionIdFromAnotherScene_fails() {
+        val broken = withScene(0) { scene -> scene.copy(options = scene.options.map { if (it.id == "s1-a") it.copy(id = "x1-a") else it }) }
+        assertRejected(storyErrors(broken), "option id x1-a does not start with s1-")
+    }
+}

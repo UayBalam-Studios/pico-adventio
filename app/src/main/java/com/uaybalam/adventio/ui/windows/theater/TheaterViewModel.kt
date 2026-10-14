@@ -4,52 +4,85 @@ import android.os.Process
 import android.os.SystemClock
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.config.VideoConfig
+import com.uaybalam.adventio.core.config.AchievementConfig
+import com.uaybalam.adventio.core.content.ClipIds
+import com.uaybalam.adventio.core.content.Companion
+import com.uaybalam.adventio.core.content.ContentBundle
+import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbyRoute
+import com.uaybalam.adventio.core.progress.Progress
 import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
-import com.uaybalam.adventio.data.content.PreviewContent
+import com.uaybalam.adventio.core.run.PauseReason
+import com.uaybalam.adventio.core.run.RunSetup
+import com.uaybalam.adventio.data.content.ContentState
+import com.uaybalam.adventio.domain.StoryDirector
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import com.uaybalam.adventio.platform.DebugCommand
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
- * State holder of the one theater window (one-window design). Setup routes and story mode live in the
- * same state; UI intents and debug commands go through the same paths (TECH-03).
+ * State holder of the one theater window (one-window design): the setup routes and story mode. A run is a
+ * [StoryDirector]; Begin story, Restart and Play again create one in place, and Results, Exit story and a
+ * window close leave story mode back into setup. UI intents and debug commands take the same paths (TECH-03).
  */
 class TheaterViewModel(private val container: AppContainer) {
-    private val content: PreviewContent = container.previewContent
     private val scope = container.appScope
-    private val _state = MutableStateFlow(TheaterUiState(catalog = buildCatalog()))
+    private val clock = container.clock
+    private val content = container.contentRepository
+    private val clips = container.clipLibrary
+    private val progress = container.progressRepository
+
+    private val _state = MutableStateFlow(TheaterUiState())
     val state: StateFlow<TheaterUiState> = _state.asStateFlow()
 
     private var session: TheaterSession? = null
+    private var director: StoryDirector? = null
+    private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
+    private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
+    private val exitArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
+    private var forcedSeed: Long? = null
+    private var runNumber = 0
     private var openRequestedAtMs: Long? = null
     private var windowShownLogged = false
+    private var clipsReported = false
 
     init {
         scope.launch { container.debugCommands.collect(::onDebugCommand) }
+        scope.launch {
+            combine(content.state, progress.progress, clips.ready) { contentState, progress, clipsReady ->
+                Triple(contentState, progress, clipsReady)
+            }.collect { (contentState, progress, clipsReady) -> refreshCatalog(contentState, progress, clipsReady) }
+        }
     }
 
     fun attach(session: TheaterSession) {
         this.session = session
-        _state.value.story?.let { session.startStory(it.storyId) }
+        val run = director ?: return
+        session.enterStory(run.story, requireNotNull(bundle()).catalog, run.setup.runId)
+        run.attach(session)
     }
 
     fun detach(session: TheaterSession) {
-        if (this.session === session) this.session = null
+        if (this.session !== session) return
+        director?.detach(session)
+        this.session = null
     }
 
-    /** The window was closed with its system control (SP-07): the story is abandoned and setup returns to Story. */
+    /** The window was closed with its system control (SP-07): the run is abandoned and setup returns to Story. */
     fun onWindowClosed(session: TheaterSession) {
-        if (this.session === session && _state.value.story != null) endStory(reason = REASON_WINDOW_CLOSED)
+        if (this.session === session && director != null) abandon(REASON_WINDOW_CLOSED)
     }
 
     fun onWindowShown() {
@@ -61,13 +94,15 @@ class TheaterViewModel(private val container: AppContainer) {
     fun onStoryShown() {
         val requestedAt = openRequestedAtMs ?: return
         openRequestedAtMs = null
-        CyLog.evt("theater_opened", "ms" to container.clock() - requestedAt)
+        CyLog.evt("theater_opened", "ms" to clock() - requestedAt)
     }
 
+    /** Window lifecycle (SP-07, FR-12): background and foreground feed the SYSTEM pause reason. */
     fun onLifecycle(foreground: Boolean) {
         CyLog.evt("lifecycle", "container" to "theater", "state" to if (foreground) "foreground" else "background")
-        if (_state.value.story == null) return
-        if (foreground) session?.resume(PAUSE_SYSTEM) else session?.pause(PAUSE_SYSTEM)
+        val run = director ?: return
+        if (run.finished) return
+        if (foreground) run.resume(PauseReason.SYSTEM) else run.pause(PauseReason.SYSTEM)
     }
 
     fun onEvent(event: TheaterEvent) {
@@ -84,16 +119,61 @@ class TheaterViewModel(private val container: AppContainer) {
             is TheaterEvent.SelectGenre -> selectGenre(event.genreId)
             is TheaterEvent.SelectStory -> selectStory(event.storyId)
             TheaterEvent.BeginStory -> beginStory()
-            TheaterEvent.EndStory -> endStory(reason = REASON_USER)
-            TheaterEvent.RunProbe -> runProbe()
-            is TheaterEvent.SetVideoVolume -> setVideoVolume(event.volume)
-            TheaterEvent.CommitVideoVolume -> settingChanged("video_volume", _state.value.settings.videoVolume)
+            TheaterEvent.ContinueRun -> director?.continueRun()
+            is TheaterEvent.ChooseOption -> director?.choose(event.optionId)
+            TheaterEvent.UseAbility -> director?.useAbility()
+            TheaterEvent.PauseRun -> director?.pause(PauseReason.USER)
+            TheaterEvent.ResumeRun -> {
+                disarmPauseMenu()
+                director?.resume(PauseReason.USER)
+            }
+            TheaterEvent.RestartStory -> if (twoTap(restartArm) { copy(restartArmed = it) }) restart()
+            TheaterEvent.ExitStory -> if (twoTap(exitArm) { copy(exitArmed = it) }) abandon(REASON_USER)
+            is TheaterEvent.Result -> result(event.action)
             is TheaterEvent.SetSoundEffects -> updateSetting("sfx", event.on) { it.copy(soundEffects = event.on) }
             is TheaterEvent.SetTextScale -> updateSetting("text_scale", event.scale) { it.copy(textScale = event.scale) }
             is TheaterEvent.SetReduceMotion -> updateSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
             is TheaterEvent.SetLanguage ->
                 if (_state.value.story == null) updateSetting("language", event.tag) { it.copy(language = event.tag) }
             TheaterEvent.ResetProgress -> resetProgress()
+        }
+    }
+
+    private fun bundle(): ContentBundle? = (content.state.value as? ContentState.Ready)?.bundle
+
+    private fun refreshCatalog(contentState: ContentState, progress: Progress, clipsReady: Boolean) {
+        val bundle = (contentState as? ContentState.Ready)?.bundle
+        val status =
+            when {
+                contentState is ContentState.Failed -> ContentStatus.FAILED
+                bundle != null && clipsReady -> ContentStatus.READY
+                else -> ContentStatus.LOADING
+            }
+        val catalog =
+            if (bundle == null) {
+                SetupCatalog()
+            } else {
+                SetupCatalog(
+                    companions = bundle.companions,
+                    genres =
+                        bundle.genres.map { genre ->
+                            val stories = bundle.storiesFor(genre.id)
+                            GenreUi(genre, enabled = stories.isNotEmpty(), won = stories.count { it.id in progress.completed }, total = STORIES_PER_GENRE)
+                        },
+                    stories =
+                        bundle.stories.map { story ->
+                            val thumbnail = if (clipsReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
+                            StoryCardUi(story, thumbnail, progress.completed[story.id]?.best)
+                        },
+                    storiesTotal = AchievementConfig.EVERY_PATH.size,
+                )
+            }
+        _state.update {
+            it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.completed.size, achievementsEarned = progress.achievements.size)
+        }
+        if (bundle != null && clipsReady && !clipsReported) {
+            clipsReported = true
+            clips.report(bundle.stories.flatMap(ClipIds::story) + bundle.companions.flatMap(ClipIds::companion))
         }
     }
 
@@ -117,7 +197,7 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     private fun selectCompanion(companionId: String): Boolean {
-        if (content.companion(companionId) == null) return false
+        if (_state.value.catalog.companion(companionId) == null) return false
         _state.update { it.copy(selection = it.selection.withCompanion(companionId)) }
         CyLog.evt("companion_selected", "id" to companionId)
         return true
@@ -131,72 +211,141 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     private fun selectStory(storyId: String): Boolean {
-        val story = content.story(storyId) ?: return false
-        _state.update { it.copy(selection = it.selection.withStory(story.id, story.genreId)) }
+        val story = bundle()?.story(storyId) ?: return false
+        _state.update { it.copy(selection = it.selection.withStory(story.id, story.genre)) }
         CyLog.evt("story_selected", "id" to story.id)
         return true
     }
 
     private fun beginStory() {
         val s = _state.value
-        val selection = s.selection
-        if (s.story != null || !selection.beginEnabled()) return
-        val story = content.story(selection.storyId) ?: return
-        val companionId = selection.companionId ?: return
-        val difficulty = selection.difficulty ?: return
-        CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companionId, "difficulty" to difficulty.name)
-        openRequestedAtMs = container.clock()
-        _state.update { it.copy(story = StoryUi(story.id, story.title, story.genreId, companionId, difficulty)) }
+        if (s.story != null || s.contentStatus != ContentStatus.READY || !s.selection.beginEnabled()) return
+        val bundle = bundle() ?: return
+        val story = bundle.story(s.selection.storyId) ?: return
+        val companion = bundle.companion(s.selection.companionId) ?: return
+        val difficulty = s.selection.difficulty ?: return
+        CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to difficulty.name)
+        openRequestedAtMs = clock()
         navigate { runStarted() }
-        session?.startStory(story.id)
+        startRun(story, companion, difficulty, previousRunId = null)
     }
 
-    private fun endStory(reason: String) {
-        if (_state.value.story == null) return
-        session?.endStory()
+    /** A new run of [story] in the open window (Begin story, Restart story, Play again, Try again). */
+    private fun startRun(
+        story: Story,
+        companion: Companion,
+        difficulty: Difficulty,
+        previousRunId: String?,
+    ) {
+        directorJob?.cancel()
+        director?.dispose()
+        val setup = RunSetup(UUID.randomUUID().toString(), story.id, companion.id, difficulty, forcedSeed ?: container.newSeed(), ++runNumber)
+        forcedSeed = null
+        val run = StoryDirector(setup, story, companion, scope, clock, progress, clips, container.debugHooks.enabled)
+        director = run
+        previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
+        restartArm.reset()
+        exitArm.reset()
+        val header =
+            StoryHeader(
+                runId = setup.runId,
+                storyId = story.id,
+                storyTitle = story.title,
+                genreId = story.genre,
+                genreAccent = bundle()?.genre(story.genre)?.accent,
+                companionId = companion.id,
+                companionName = companion.name,
+                abilityName = companion.ability.name,
+                abilityKind = requireNotNull(companion.ability.abilityKind),
+                difficulty = difficulty,
+            )
+        _state.update { it.copy(story = StoryUi(header, run.ui.value)) }
+        directorJob =
+            scope.launch {
+                combine(run.ui, run.earned) { ui, earned -> ui to earned }.collect { (ui, earned) ->
+                    _state.update { s -> s.story?.let { s.copy(story = it.copy(run = ui, earned = earned)) } ?: s }
+                }
+            }
+        session?.let { window ->
+            window.enterStory(story, requireNotNull(bundle()).catalog, setup.runId)
+            run.attach(window)
+        }
+        run.start()
+    }
+
+    private fun restart() {
+        val run = director ?: return
+        startRun(run.story, run.companion, run.setup.difficulty, previousRunId = run.setup.runId)
+    }
+
+    /** FR-11 Results routing, in the one window. */
+    private fun result(action: ResultAction) {
+        if (director?.finished != true) return
+        when (action) {
+            ResultAction.PLAY_AGAIN, ResultAction.TRY_AGAIN -> restart()
+            ResultAction.CHANGE_COMPANION -> leaveStory(LobbyRoute.COMPANION, REASON_END)
+            ResultAction.CHANGE_STORY -> leaveStory(LobbyRoute.STORY, REASON_END)
+            ResultAction.LOBBY -> leaveStory(LobbyRoute.TITLE, REASON_END)
+        }
+    }
+
+    /** Exit story or a closed window: `run_abandoned`, then setup at Story (FR-12, SP-07). */
+    private fun abandon(reason: String) {
+        val run = director ?: return
+        if (!run.finished) run.exit(reason)
+        leaveStory(LobbyRoute.STORY, reason)
+    }
+
+    private fun leaveStory(target: LobbyRoute, reason: String) {
+        directorJob?.cancel()
+        director?.dispose()
+        director = null
+        session?.leaveStory()
         _state.update { it.copy(story = null) }
-        navigate { runEnded(LobbyRoute.STORY) }
+        navigate { runEnded(target) }
         CyLog.evt("theater_closed", "reason" to reason)
     }
 
-    private fun runProbe() {
-        val story = _state.value.story
-        val session = session
-        if (story == null || session == null) {
-            CyLog.evt("probe_skipped", "reason" to if (story == null) "not_in_story" else "no_window")
-            return
+    /** Two-tap confirmation (FR-12, UI-11): true on the confirming tap; the armed label clears after the window. */
+    private fun twoTap(arm: ConfirmArm, set: PauseMenuUi.(Boolean) -> PauseMenuUi): Boolean {
+        val confirmed = arm.tap(clock())
+        updatePauseMenu { it.set(!confirmed) }
+        if (!confirmed) {
+            scope.launch {
+                delay(UiConfig.CONFIRM_ARM_MS)
+                if (!arm.isArmed(clock())) updatePauseMenu { it.set(false) }
+            }
         }
-        if (story.probeRunning) return
-        updateStory { it.copy(probeRunning = true, probeStatus = null) }
-        scope.launch {
-            val results = session.runProbe { status -> updateStory { it.copy(probeStatus = status) } }
-            val summary = results.joinToString(" · ") { "${it.mode.name} ${if (it.ok) "ok" else "failed"}" }
-            updateStory { it.copy(probeRunning = false, probeStatus = summary) }
-        }
+        return confirmed
     }
 
-    private fun setVideoVolume(volume: Int) {
-        val clamped = volume.coerceIn(0, 100)
-        _state.update { it.copy(settings = it.settings.copy(videoVolume = clamped)) }
-        session?.setVolume(clamped / 100f)
+    private fun disarmPauseMenu() {
+        restartArm.reset()
+        exitArm.reset()
+        updatePauseMenu { PauseMenuUi() }
+    }
+
+    private fun updatePauseMenu(transform: (PauseMenuUi) -> PauseMenuUi) {
+        _state.update { s -> s.story?.let { s.copy(story = it.copy(pauseMenu = transform(it.pauseMenu))) } ?: s }
     }
 
     private fun resetProgress() {
-        if (resetArm.tap(container.clock())) {
-            _state.update { it.copy(settings = it.settings.copy(resetArmed = false)) }
+        if (resetArm.tap(clock())) {
+            _state.update { it.copy(resetArmed = false) }
+            progress.reset()
             settingChanged("reset_progress", 1)
         } else {
-            _state.update { it.copy(settings = it.settings.copy(resetArmed = true)) }
+            _state.update { it.copy(resetArmed = true) }
             scope.launch {
                 delay(UiConfig.CONFIRM_ARM_MS)
-                if (!resetArm.isArmed(container.clock())) _state.update { it.copy(settings = it.settings.copy(resetArmed = false)) }
+                if (!resetArm.isArmed(clock())) _state.update { it.copy(resetArmed = false) }
             }
         }
     }
 
     private fun disarmReset() {
         resetArm.reset()
-        _state.update { it.copy(settings = it.settings.copy(resetArmed = false)) }
+        _state.update { it.copy(resetArmed = false) }
     }
 
     private fun updateSetting(key: String, value: Any, transform: (SettingsUi) -> SettingsUi) {
@@ -206,10 +355,6 @@ class TheaterViewModel(private val container: AppContainer) {
 
     private fun settingChanged(key: String, value: Any) {
         CyLog.evt("settings_changed", "key" to key, "value" to value)
-    }
-
-    private fun updateStory(transform: (StoryUi) -> StoryUi) {
-        _state.update { s -> s.story?.let { s.copy(story = transform(it)) } ?: s }
     }
 
     private fun navigate(transform: LobbyNav.() -> LobbyNav) {
@@ -222,7 +367,7 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
-    // Debug commands (§5.7, Phase 1 rows) behave like the UI intents.
+    // Debug commands (§5.7, Phase 1 and Phase 2 rows) behave like the UI intents.
     private fun onDebugCommand(command: DebugCommand) {
         val arg = command.arg?.trim().orEmpty()
         when (command.cmd.trim().lowercase()) {
@@ -232,7 +377,23 @@ class TheaterViewModel(private val container: AppContainer) {
             "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
             "story" -> if (selectStory(arg)) goTo(LobbyRoute.STORY)
             "begin" -> beginStory()
-            "end_story" -> endStory(reason = REASON_USER)
+            "seed" -> arg.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.let { forcedSeed = it }
+            "continue" -> director?.continueRun()
+            "choose" -> director?.let { run -> (arg.toIntOrNull()?.let(run::optionAt) ?: arg).let(run::choose) }
+            "ability" -> director?.useAbility()
+            "pause" -> director?.pause(PauseReason.USER)
+            "resume" -> director?.resume(PauseReason.USER)
+            "background" -> director?.pause(PauseReason.SYSTEM)
+            "foreground" -> director?.resume(PauseReason.SYSTEM)
+            "restart" -> restart()
+            "end_story", "exit_story" -> abandon(REASON_USER)
+            "results" -> resultAction(arg)?.let(::result)
+            "hide_clip" -> hideClip(arg)
+            "complete_story" -> completeStory(arg)
+            "reset_progress" -> {
+                progress.reset()
+                settingChanged("reset_progress", 1)
+            }
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -256,20 +417,57 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    private fun resultAction(arg: String): ResultAction? =
+        when (arg.lowercase()) {
+            "play_again" -> ResultAction.PLAY_AGAIN
+            "try_again" -> ResultAction.TRY_AGAIN
+            "change_companion" -> ResultAction.CHANGE_COMPANION
+            "change_story" -> ResultAction.CHANGE_STORY
+            "lobby" -> ResultAction.LOBBY
+            else -> null
+        }
+
+    private fun hideClip(arg: String) {
+        val clipId = arg.takeUnless { it.isBlank() || it.equals("none", ignoreCase = true) }
+        clips.hiddenClip = clipId
+        container.debugHooks.setHiddenClip(container.app, clipId)
+    }
+
+    private fun completeStory(storyId: String) {
+        val bundle = bundle() ?: return
+        if (bundle.story(storyId) == null) return
+        val selection = _state.value.selection
+        val companionId = selection.companionId ?: bundle.companions.first().id
+        progress.recordWin(storyId, companionId, selection.difficulty ?: Difficulty.NORMAL)
+    }
+
     private fun dumpState() {
         val s = _state.value
+        val run = director
         CyLog.evt(
             "state",
             "route" to s.nav.current.name,
-            "run" to s.story?.storyId,
-            "phase" to if (s.story != null) "PROBE" else null,
-            "scene" to null,
-            "clip" to session?.clipId,
+            "run" to run?.setup?.runId,
+            "phase" to run?.phase?.label,
+            "scene" to run?.phase?.scene,
+            "clip" to run?.currentClipId,
             "clip_state" to session?.clipState,
             "clip_pos_ms" to session?.clipPositionMs,
             "props" to session?.propsPlaced,
-            "charges" to null,
+            "charges" to run?.charges,
         )
+    }
+
+    private fun runProbe() {
+        val window = session
+        if (window == null) {
+            CyLog.evt("probe_skipped", "reason" to "no_window")
+            return
+        }
+        scope.launch {
+            window.runProbe { }
+            director?.recue()
+        }
     }
 
     private fun probeResult(answers: String) {
@@ -283,22 +481,11 @@ class TheaterViewModel(private val container: AppContainer) {
             "hold_ok" to values["hold"],
         )
     }
-
-    private fun buildCatalog(): SetupCatalog =
-        SetupCatalog(
-            companions = content.companions,
-            genres =
-                content.genres.map { genre ->
-                    GenreUi(genre, enabled = content.storiesFor(genre.id).isNotEmpty(), won = 0, total = content.storiesPerGenre)
-                },
-            stories = content.stories,
-            storiesTotal = content.storiesTotal,
-            achievementsTotal = content.achievementsTotal,
-        )
-
-    private companion object {
-        const val PAUSE_SYSTEM = "SYSTEM"
-        const val REASON_USER = "user"
-        const val REASON_WINDOW_CLOSED = "window_closed"
-    }
 }
+
+private const val REASON_USER = "user"
+private const val REASON_END = "end"
+private const val REASON_WINDOW_CLOSED = "window_closed"
+
+/** "n of 2 won" (§6.4): every genre ships two stories, whichever are installed now. */
+private const val STORIES_PER_GENRE = 2

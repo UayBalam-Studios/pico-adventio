@@ -23,4 +23,9 @@ interface DebugHooks {
 
     /** Stores the human's probe answers ("front=1,behind=1,lit=1,hold=1"). */
     fun recordProbeResult(context: Context, answers: String)
+
+    /** The clip DBG `hide_clip` hides from the ClipLibrary (persisted), or null. */
+    fun hiddenClip(context: Context): String?
+
+    fun setHiddenClip(context: Context, clipId: String?)
 }

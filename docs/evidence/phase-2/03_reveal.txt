@@ -1,0 +1,2 @@
+﻿10-13 21:16:41.845 24719 24719 I Adventio: EVT debug_cmd cmd=ability arg=-
+10-13 21:16:41.846 24719 24719 I Adventio: EVT ability_used run=2b562bde-c39b-414d-86ed-83319930236b kind=REVEAL scene=0 charges_left=0

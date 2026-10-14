@@ -25,6 +25,7 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.ui.common.PlaceholderArt
 import com.uaybalam.adventio.ui.common.SelectableCard
+import com.uaybalam.adventio.ui.common.genreGlyph
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.windows.theater.GenreUi
@@ -50,8 +51,9 @@ fun GenreScreen(
             ) {
                 PlaceholderArt(
                     monogram = monogramOf(item.genre.name),
-                    gradient = AdventioArt.genre(item.genre.id),
+                    gradient = AdventioArt.genre(item.genre.id, item.genre.accent),
                     modifier = Modifier.fillMaxWidth().weight(1f),
+                    glyph = genreGlyph(item.genre.id),
                 )
                 GenreCaption(item)
             }

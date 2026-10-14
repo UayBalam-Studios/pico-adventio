@@ -21,3 +21,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }
+
+// Content, prop and clip tests read the real app assets (FR-21, ClipCompletenessTest).
+tasks.test {
+    val assets = rootProject.file("app/src/main/assets")
+    mapOf("contentDir" to "content", "propsDir" to "props", "videoDir" to "video").forEach { (property, folder) ->
+        val dir = assets.resolve(folder)
+        systemProperty(property, dir.absolutePath)
+        inputs.dir(dir).withPropertyName(property).withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}

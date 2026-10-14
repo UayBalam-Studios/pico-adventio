@@ -1,0 +1,7 @@
+﻿10-13 21:14:47.095 24719 24719 I Adventio: EVT app_started
+10-13 21:14:47.352 24719 24739 I Adventio: EVT content_loaded genres=3 companions=3 stories=1 skipped=0 ms=147
+10-13 21:14:53.772 24719 24719 I Adventio: EVT clips_indexed final=5 ph=0 missing=14 ms=77
+10-13 21:14:54.057 24719 24719 I Adventio: EVT lifecycle container=theater state=foreground
+10-13 21:14:54.437 24719 24719 I Adventio: EVT launch_window_shown elapsed_ms=7578
+10-13 21:14:54.448 24719 24719 I Adventio: EVT meters_per_dp value=0.000800
+10-13 21:14:55.163 24719 24719 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00

@@ -35,9 +35,10 @@ object ClipPlayback {
     private fun cue(state: PlaybackState, input: PlaybackInput.Cue, nowMs: Long): PlaybackStep {
         val cue = input.cue
         val current = state.cue
-        val active = state.phase is Preparing || state.phase is Playing || state.phase is Holding
-        if (active && current != null && current.clipId == cue.clipId) {
-            // Never reload the clip that is already showing; the loss only adds its fade (FR-15).
+        // A failed clip still shows its thumbnail (or the labeled still), so it counts as showing too.
+        val showing = state.phase is Preparing || state.phase is Playing || state.phase is Holding || state.phase is Failed
+        if (showing && current != null && current.clipId == cue.clipId) {
+            // Never reload the clip that is already showing; the loss only adds its fade (FR-15, FR-17).
             val overlays = if (cue.fadeToBlackMs > 0) listOf(OverlayCommand.Black(1f, cue.fadeToBlackMs)) else emptyList()
             return PlaybackStep(state.copy(cue = current.copy(fadeToBlackMs = cue.fadeToBlackMs)), overlays = overlays)
         }

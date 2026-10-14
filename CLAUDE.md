@@ -34,15 +34,21 @@ Window size unit: dp. One window (the human's choice in Phase 1, following the m
 Emulator video (Phase 1 probe, docs/evidence/phase-1/04_probe*.txt): H.264 plays through `CypressMediaPlayer` + `VideoPlayerComponent` on the emulator. Standard MP4/MOV files report their position and duration; fragmented MP4s (`intro.mp4`, `s1.mp4` as supplied) play through but report position 0 and duration 0, so their first frame is never detected and the thumbnail stays up (D-06). `onCompleted` arrives after a clean boot; after hours of uptime the emulator's audio path stalls and only the position-stall fallback ends clips (CypressVideoBackend).
 
 Recorded in Phase 1 (2026-10-12/13, emulator):
-- METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.22 m above the window center. The SpatialView origin is the window center (the 5 cm crate marker shows there).
+- METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.22 m above the window center. The SpatialView origin is the window center in x and y (the 5 cm crate marker showed there); in depth, see Phase 2.
 - SOURCE_MODE: ASSET_FD (first mode with ok=true; FILE_COPY also works; ASSET_URI isn't documented for CypressMediaPlayer and is skipped). HOLD_MODE: LAST_FRAME (the position stays at the end, 10006 ms of 10006 ms).
 - Loop gap: 206–212 ms with the completion callback; about 620 ms when the stall fallback has to end the clip (it waits END_STALL_MS = 500 ms).
 - PicoTheme type roles: every role is PICO's, scaled by 26/16 for the 2640 dp theater (`AdventioTheme`; PRD body role = 26 sp). PRD role → PicoTheme role: display → displayLarge (65 sp; the Title wordmark is displayLarge × 3), headline → displayMedium (52 sp), title → displaySmall (45.5 sp), body → bodyLarge (26 sp), label → labelLarge (22.75 sp), caption → bodySmall (19.5 sp). Buttons use titleLarge.
 - Memory baseline (debug build, x86_64 emulator, `dumpsys meminfo`): TOTAL PSS 226,223 KB on the Title screen; 244,664 KB 10 s into the probe's loop clip.
 - Cold start to `launch_window_shown`: 6.6–8.4 s on the emulator.
 
+Recorded in Phase 2 (2026-10-13, emulator):
+- SpatialView depth: by default a SpatialView's 3D origin sits at the center of its depth box, half the window depth in front of the 2D content (6.1 knowledge base, "Depth and layout"). `AdventioWindow` wraps it as `Box(Modifier.alignDepth(DepthAlignment.DepthBack)) { SpatialView(Modifier.requiredDepth(0.dp)) }`, so z = 0 is the window plane (D-22).
+- Content behind the window plane doesn't render on the emulator, so `TheaterConfig.BEHIND_ALLOWED = false`: the video panel sits 1 mm in front of the plane, the outer prop slots at +0.02 m (`PropPlanner`'s behind fallback), the screen overlays float 8 dp in front with `Modifier.offset(z)`, and the panel carries `SortAsUIElementComponent(-0.05)`. The headset's "behind" answer decides whether SP-04's −0.02 m and SP-05's −0.12 m come back.
+- GambleSeeds (Mara, Normal, picking `s1-b`): win = 1, loss = 4.
+- Memory after a full story (debug build, emulator): TOTAL PSS 257,024 KB.
+
 To be recorded later:
-- TheaterConfig.SCALE and the probe answers (front/behind/lit/hold): <recorded at the start of Phase 2 from the Phase 1 human checks>.
+- TheaterConfig.SCALE and the probe answers (front/behind/lit/hold): <from the human's headset checks>. Phase 2 runs on SCALE 1.0, front=1, lit=1, hold=1, and behind=0 from the emulator.
 - Platform-services SDK and App ID: <recorded in Phase 6>.
 
 Log tag: Adventio
@@ -66,6 +72,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 
 **Tools.** Python is `python3.11`.
 - Placeholder props: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props` (all 10), then `--unlit --ids pine_tree` for `PH_pine_tree_unlit.glb`, then `--self-test` (expects one documented WARN for `console_pillar`).
+- Props catalog: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props --catalog app/src/main/assets/props/catalog.json` (§6.6, from the same recipe table).
+- Labeled stills for clips without video (Phase 2): `powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen_placeholder_stills.ps1` writes `PH_<name>.jpg` for every expected clip id that has neither a video nor a thumbnail; `-Force` rewrites existing stills.
 - Clips (needs ffmpeg, not installed yet): `python3.11 tools/clips.py shotlist [--self-test]` · `probe` · `placeholders --story <id> | --companions | --all` · `check --all [--report <path>]`.
 - Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
 
@@ -85,7 +93,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). `pico-cli perf doctor install --all` installs the missing profiler dependencies.
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds): `pico-cli shell "am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg <value>"`. Pass the whole command as one quoted string; values have no spaces. docs/PRD.md writes this as "DBG <cmd> [arg]". Every command logs `debug_cmd cmd arg`.
-  - Phase 1 commands: `route <title|difficulty|companion|genre|story|settings>`, `difficulty <easy|normal|hard>` (selects and advances), `companion <aldric|rook|mara>` (selects and advances), `genre <FANTASY>` (selects and advances), `story <story-id>`, `begin`, `end_story`, `dump_state`, `probe`, `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
+  - Phase 1 commands: `route <title|difficulty|companion|genre|story|settings>`, `difficulty <easy|normal|hard>` (selects and advances), `companion <aldric|rook|mara>` (selects and advances to Genre; use `route companion` to show the companion screen), `genre <FANTASY>` (selects and advances), `story <story-id>`, `begin`, `dump_state`, `probe` (then the current clip is cued again), `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
+  - Phase 2 commands: `seed <n>` (the next run's seed), `continue`, `choose <1|2|3|option-id>` (1–3 = the shown order), `ability`, `pause` / `resume` (USER), `background` / `foreground` (SYSTEM), `restart`, `exit_story` (alias `end_story`), `results <play_again|try_again|change_companion|change_story|lobby>`, `hide_clip <clip-id|none>` (persisted), `complete_story <story-id>`, `reset_progress`. `dump_state` logs route, run, phase, scene, clip, clip_state, clip_pos_ms, props and charges. `restart`, `exit_story` and `reset_progress` skip the two-tap arm.
 - Emulator quirks (Phase 1):
   - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`.
   - HOME doesn't background the window (shared space). `input keyevent KEYCODE_SLEEP` does (`lifecycle state=background`), but the emulator then can't be woken by key events; recover with `pico-cli emulator stop`, then the start command above.
@@ -108,6 +117,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Project-specific:
   - The app has no network code; only the Phase 6 platform-services SDK talks to PICO.
   - Content in `assets/content/` is copied from docs/content/ and only edited to fix a validation failure (logged).
+  - `docs/content/genres.json` and `companions.json` are Claude's drafts (flagged `"draft"`) until the human's validated files replace them unchanged.
   - Clip names and lengths come from docs/video/shotlist.csv. Final clips replace `PH_` clips under the same names and must pass `tools/clips.py check`.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.
   - Clip audio is never played (the human's decision, 2026-10-13).

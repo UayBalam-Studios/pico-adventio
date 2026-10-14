@@ -12,13 +12,18 @@ object TheaterGeometry {
         return Vec3(slot.dxDp * k, TheaterConfigCore.GROUND_LINE_Y_DP * k, slot.zM)
     }
 
-    fun videoPanel(metersPerDp: Float, scale: Float): PanelGeometry {
+    /** [zM] is SP-04's VIDEO_Z_M unless the platform hides content behind the window plane. */
+    fun videoPanel(
+        metersPerDp: Float,
+        scale: Float,
+        zM: Float = TheaterConfigCore.VIDEO_Z_M,
+    ): PanelGeometry {
         val k = metersPerDp * scale
         return PanelGeometry(
             widthM = TheaterConfigCore.SCREEN_WIDTH_DP * k,
             heightM = TheaterConfigCore.SCREEN_HEIGHT_DP * k,
             cornerRadiusM = TheaterConfigCore.VIDEO_CORNER_DP * k,
-            center = Vec3(0f, TheaterConfigCore.SCREEN_CENTER_Y_DP * k, TheaterConfigCore.VIDEO_Z_M),
+            center = Vec3(0f, TheaterConfigCore.SCREEN_CENTER_Y_DP * k, zM),
         )
     }
 }

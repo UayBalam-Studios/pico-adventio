@@ -42,7 +42,7 @@ class CypressVideoBackend(
     private var loadId = 0
     private var hasSource = false
     private var released = false
-    private var volume = VideoConfig.DEFAULT_VOLUME
+    private var volume = VideoConfig.CLIP_VOLUME
     private var durationMs = 0L
     private var pollJob: Job? = null
     private var awaitingFirstFrame = false
@@ -160,8 +160,8 @@ class CypressVideoBackend(
     }
 
     override fun setVolume(volume: Float) {
-        this.volume = volume
-        if (!released && player.valid) player.setVolume(volume)
+        this.volume = if (VideoConfig.CLIP_AUDIO) volume else VideoConfig.CLIP_VOLUME
+        if (!released && player.valid) player.setVolume(this.volume)
     }
 
     override fun positionMs(): Long = if (!released && player.valid) player.getCurrentPosition() else -1L

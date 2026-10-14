@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "draft": "Claude draft (2026-10-13), not the validated file. Names and taglines from docs/ui/mockups; styles from the v1.4 shot-list briefs; accents are the mockups' genre colors. Replace with the validated genres.json unchanged.",
+  "genres": [
+    {
+      "id": "FANTASY",
+      "name": "Fantasy",
+      "tagline": "Old magic, older debts.",
+      "style": "Cinematic high-fantasy film, painterly golden light, rich color",
+      "accent": "#E4B750",
+      "order": 1
+    },
+    {
+      "id": "SCIFI",
+      "name": "Sci-Fi",
+      "tagline": "The future is listening.",
+      "style": "Cinematic science-fiction film, cool blue and magenta light, soft volumetric haze",
+      "accent": "#6BB9F8",
+      "order": 2
+    },
+    {
+      "id": "ACTION",
+      "name": "Action",
+      "tagline": "No time to think. Think anyway.",
+      "style": "Cinematic action film, steady tracking camera, high contrast, warm sodium light",
+      "accent": "#FF9858",
+      "order": 3
+    }
+  ]
+}

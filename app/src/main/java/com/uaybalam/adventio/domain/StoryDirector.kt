@@ -1,0 +1,164 @@
+package com.uaybalam.adventio.domain
+
+import com.uaybalam.adventio.core.content.Companion
+import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.director.Beat
+import com.uaybalam.adventio.core.director.ClipCue
+import com.uaybalam.adventio.core.director.Director
+import com.uaybalam.adventio.core.progress.AchievementId
+import com.uaybalam.adventio.core.run.PauseReason
+import com.uaybalam.adventio.core.run.RunAction
+import com.uaybalam.adventio.core.run.RunEffect
+import com.uaybalam.adventio.core.run.RunEngine
+import com.uaybalam.adventio.core.run.RunPhase
+import com.uaybalam.adventio.core.run.RunScript
+import com.uaybalam.adventio.core.run.RunSetup
+import com.uaybalam.adventio.core.run.RunState
+import com.uaybalam.adventio.core.run.RunUi
+import com.uaybalam.adventio.core.run.RunUiProjection
+import com.uaybalam.adventio.data.video.ClipLibrary
+import com.uaybalam.adventio.log.CyLog
+import com.uaybalam.adventio.ui.windows.theater.TheaterSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Runs one story (TECH-11): feeds actions to the pure RunEngine and executes its effects. Beats go through
+ * the Director to the window's clip player, ticks become Main delays, rescues and finishes update progress
+ * and achievements. It outlives a window recreation: [attach] re-cues the current clip in the new window.
+ * Main thread only.
+ */
+class StoryDirector(
+    val setup: RunSetup,
+    val story: Story,
+    val companion: Companion,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val progress: ProgressRepository,
+    private val clips: ClipLibrary,
+    private val logIgnored: Boolean,
+) {
+    private var state = RunState.initial(setup, RunScript.of(story, requireNotNull(companion.ability.abilityKind), setup.difficulty))
+    private val _ui = MutableStateFlow(project())
+    val ui: StateFlow<RunUi> = _ui.asStateFlow()
+    private val _earned = MutableStateFlow<List<AchievementId>>(emptyList())
+
+    /** Achievements earned during this run, in unlock order (UI-16). */
+    val earned: StateFlow<List<AchievementId>> = _earned.asStateFlow()
+
+    private var session: TheaterSession? = null
+    private var currentCue: ClipCue? = null
+    private var tickJob: Job? = null
+    private var refreshJob: Job? = null
+
+    val phase: RunPhase get() = state.phase
+    val currentClipId: String? get() = currentCue?.clipId
+    val charges: Int get() = state.charges
+    val finished: Boolean get() = state.finished
+
+    fun attach(session: TheaterSession) {
+        this.session = session
+        currentCue?.let { session.cue(it, clips.resolve(it.clipId)) }
+        state.pauses.firstOrNull()?.let { session.pause(it.name) }
+    }
+
+    fun detach(session: TheaterSession) {
+        if (this.session === session) this.session = null
+    }
+
+    /** Plays the current clip again, after the probe borrowed the player. */
+    fun recue() {
+        currentCue?.let { cue -> session?.cue(cue, clips.resolve(cue.clipId)) }
+    }
+
+    fun start() = dispatch(RunAction.Start(clock()))
+
+    fun continueRun() = dispatch(RunAction.Continue(clock()))
+
+    fun choose(optionId: String) = dispatch(RunAction.Choose(optionId, clock()))
+
+    /** DBG `choose 1|2|3`: the option at that position in the shown order of the current scene. */
+    fun optionAt(position: Int): String? = state.phase.scene?.let { state.order.getOrNull(it)?.getOrNull(position - 1) }
+
+    fun useAbility() = dispatch(RunAction.UseAbility(clock()))
+
+    fun pause(reason: PauseReason) = dispatch(RunAction.Pause(reason, clock()))
+
+    fun resume(reason: PauseReason) = dispatch(RunAction.Resume(reason, clock()))
+
+    fun exit(reason: String) = dispatch(RunAction.Exit(reason, clock()))
+
+    fun dispose() {
+        tickJob?.cancel()
+        refreshJob?.cancel()
+    }
+
+    private fun dispatch(action: RunAction) {
+        val step = RunEngine.reduce(state, action)
+        state = step.state
+        step.effects.forEach(::execute)
+        publish()
+    }
+
+    private fun execute(effect: RunEffect) {
+        when (effect) {
+            is RunEffect.Cue -> cue(effect.beat)
+            is RunEffect.ScheduleTick -> schedule(effect.atMs)
+            RunEffect.CancelTick -> tickJob?.cancel()
+            is RunEffect.Rescue -> earn(progress.recordRescue(setup.runId, effect.kind, effect.saved))
+            is RunEffect.Finished -> earn(progress.recordFinished(setup, effect.won))
+            is RunEffect.Log -> if (logIgnored || effect.evt.name != RUN_IGNORED) CyLog.evt(effect.evt)
+            is RunEffect.PauseMedia -> session?.pause(effect.reason.name)
+            RunEffect.ResumeMedia -> session?.resume(RESUME_REASON)
+        }
+    }
+
+    private fun cue(beat: Beat) {
+        val cue = Director.cue(beat, setup.storyId, setup.companionId)
+        CyLog.evt("clip_cued", "run" to setup.runId, "beat" to beat.kind.name, "clip" to cue.clipId, "loop" to cue.loop)
+        currentCue = cue
+        session?.cue(cue, clips.resolve(cue.clipId))
+    }
+
+    private fun schedule(atMs: Long) {
+        tickJob?.cancel()
+        tickJob =
+            scope.launch {
+                delay((atMs - clock()).coerceAtLeast(0L))
+                dispatch(RunAction.Tick(clock()))
+            }
+    }
+
+    private fun earn(unlocked: List<AchievementId>) {
+        if (unlocked.isNotEmpty()) _earned.value = _earned.value + unlocked
+    }
+
+    /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. */
+    private fun publish() {
+        _ui.value = project()
+        val counting = state.phase is RunPhase.Choose && state.deadlineAtMs != null && !state.paused
+        if (counting && refreshJob?.isActive != true) {
+            refreshJob =
+                scope.launch {
+                    while (isActive) {
+                        delay(COUNTDOWN_REFRESH_MS)
+                        _ui.value = project()
+                    }
+                }
+        } else if (!counting) {
+            refreshJob?.cancel()
+        }
+    }
+
+    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock())
+}
+
+private const val RUN_IGNORED = "run_ignored"
+private const val RESUME_REASON = "RUN"
+private const val COUNTDOWN_REFRESH_MS = 250L

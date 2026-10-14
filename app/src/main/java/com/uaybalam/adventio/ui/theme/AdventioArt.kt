@@ -1,6 +1,7 @@
 package com.uaybalam.adventio.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.toColorInt
 
 /** Two-stop gradient for placeholder art. */
 data class ArtGradient(val light: Color, val dark: Color)
@@ -52,9 +53,19 @@ object AdventioArt {
             "fantasy-glass-wyrm" to ArtGradient(Color(0xFF87D1E8), Color(0xFF1E3A56)), // design-style: fixed-figma-color Setup.dc.html still
         )
 
-    fun genre(id: String?): ArtGradient = genres[id] ?: Neutral
+    /**
+     * A genre's gradient (UI-13): the content's accent (`genres.json`, #RRGGBB) on top when it parses; the
+     * bottom stop is the mockup's dark tint for the three known genres, else the backdrop.
+     */
+    fun genre(id: String?, accent: String? = null): ArtGradient {
+        val known = genres[id]
+        val light = accent?.let(::parseAccent) ?: return known ?: Neutral
+        return ArtGradient(light, known?.dark ?: Backdrop)
+    }
 
     fun companion(id: String?): ArtGradient = companions[id] ?: CompanionFallback
 
-    fun story(id: String?, genreId: String?): ArtGradient = stories[id] ?: genre(genreId)
+    fun story(id: String?, genreId: String?, accent: String? = null): ArtGradient = stories[id] ?: genre(genreId, accent)
+
+    private fun parseAccent(value: String): Color? = runCatching { Color(value.toColorInt()) }.getOrNull()
 }
