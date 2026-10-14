@@ -196,7 +196,10 @@ private fun <T> Choices(
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    SegmentControl(modifier = Modifier.fillMaxWidth().padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp)) {
+    SegmentControl(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp),
+        cornerRadius = UiConfig.SEGMENT_CORNER_DP.dp,
+    ) {
         options.forEach { (label, value) ->
             SegmentItem(
                 selected = value == selected,
@@ -220,7 +223,7 @@ private fun ResetRow(armed: Boolean, onReset: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.reset_progress), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge)
-            Text(text = stringResource(R.string.reset_keeps_achievements), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodySmall)
+            Text(text = stringResource(R.string.reset_caption), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodySmall)
         }
         TwoTapButton(
             text = stringResource(R.string.reset),

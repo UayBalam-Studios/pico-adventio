@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,6 +16,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 
 /** The monogram of a title: its first letter, skipping a leading "The " ("The Sunlit Grove" → S). */
 fun monogramOf(text: String): String = text.removePrefix("The ").trim().take(1).uppercase()
@@ -44,7 +44,7 @@ fun InfoChip(
     modifier: Modifier = Modifier,
     style: TextStyle = PicoTheme.typography.labelLarge,
 ) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = AdventioShapes.Pill
     Box(
         modifier =
             modifier

@@ -1,6 +1,5 @@
 package com.uaybalam.adventio.core.run
 
-import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -66,7 +65,7 @@ class RunEngineTest {
         assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.phase)
         assertEquals(RunEffect.Finished(won = false, scene = 0), run.effects.filterIsInstance<RunEffect.Finished>().single())
         assertEquals(BeatKind.LOSS, run.beats.last())
-        assertTrue(run.effects.none { it is RunEffect.Rescue })
+        assertTrue(run.eventsNamed("rescue").isEmpty())
     }
 
     @Test
@@ -90,9 +89,8 @@ class RunEngineTest {
     }
 
     @Test
-    fun rescue_emitsRescueEffect() {
+    fun rescue_logsRescueEvent() {
         val run = RunDriver(companionId = "rook").toFirstChoice().pick("s1-b")
-        assertEquals(listOf(RunEffect.Rescue(AbilityKind.GUARD, saved = true)), run.effects.filterIsInstance<RunEffect.Rescue>())
         val rescue = run.eventsNamed("rescue").single()
         assertEquals("GUARD", fieldOf(rescue, "kind"))
         assertEquals("saved", fieldOf(rescue, "result"))
@@ -103,7 +101,9 @@ class RunEngineTest {
     fun gamble_win_rescues() {
         val run = RunDriver(companionId = "mara", seed = GambleSeeds.seeds.win).toFirstChoice().pick("s1-b")
         assertEquals(RunPhase.Rescue(0), run.phase)
-        assertEquals(listOf(RunEffect.Rescue(AbilityKind.GAMBLE, saved = true)), run.effects.filterIsInstance<RunEffect.Rescue>())
+        val rescue = run.eventsNamed("rescue").single()
+        assertEquals("GAMBLE", fieldOf(rescue, "kind"))
+        assertEquals("saved", fieldOf(rescue, "result"))
     }
 
     @Test

@@ -127,8 +127,6 @@ sealed interface RunEffect {
 
     data object CancelTick : RunEffect
 
-    data class Rescue(val kind: AbilityKind, val saved: Boolean) : RunEffect
-
     data class Log(val evt: Evt) : RunEffect
 
     data class Finished(val won: Boolean, val scene: Int?) : RunEffect

@@ -4,7 +4,6 @@ import android.os.Process
 import android.os.SystemClock
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.config.VideoConfig
-import com.uaybalam.adventio.core.config.AchievementConfig
 import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.ContentBundle
@@ -165,11 +164,11 @@ class TheaterViewModel(private val container: AppContainer) {
                             val thumbnail = if (clipsReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
                             StoryCardUi(story, thumbnail, progress.completed[story.id]?.best)
                         },
-                    storiesTotal = AchievementConfig.EVERY_PATH.size,
+                    storiesTotal = bundle.genres.size * STORIES_PER_GENRE,
                 )
             }
         _state.update {
-            it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.completed.size, achievementsEarned = progress.achievements.size)
+            it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.completed.size)
         }
         if (bundle != null && clipsReady && !clipsReported) {
             clipsReported = true
@@ -262,9 +261,7 @@ class TheaterViewModel(private val container: AppContainer) {
         _state.update { it.copy(story = StoryUi(header, run.ui.value)) }
         directorJob =
             scope.launch {
-                combine(run.ui, run.earned) { ui, earned -> ui to earned }.collect { (ui, earned) ->
-                    _state.update { s -> s.story?.let { s.copy(story = it.copy(run = ui, earned = earned)) } ?: s }
-                }
+                run.ui.collect { ui -> _state.update { s -> s.story?.let { s.copy(story = it.copy(run = ui)) } ?: s } }
             }
         session?.let { window ->
             window.enterStory(story, requireNotNull(bundle()).catalog, setup.runId)
@@ -436,9 +433,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun completeStory(storyId: String) {
         val bundle = bundle() ?: return
         if (bundle.story(storyId) == null) return
-        val selection = _state.value.selection
-        val companionId = selection.companionId ?: bundle.companions.first().id
-        progress.recordWin(storyId, companionId, selection.difficulty ?: Difficulty.NORMAL)
+        progress.recordWin(storyId, _state.value.selection.difficulty ?: Difficulty.NORMAL)
     }
 
     private fun dumpState() {
@@ -487,5 +482,5 @@ private const val REASON_USER = "user"
 private const val REASON_END = "end"
 private const val REASON_WINDOW_CLOSED = "window_closed"
 
-/** "n of 2 won" (§6.4): every genre ships two stories, whichever are installed now. */
+/** Every genre ships two stories (§6.4), whichever are installed now: "n of 2 won" and "Stories won n of 6". */
 private const val STORIES_PER_GENRE = 2

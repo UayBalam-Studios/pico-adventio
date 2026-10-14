@@ -99,6 +99,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`.
   - HOME doesn't background the window (shared space). `input keyevent KEYCODE_SLEEP` does (`lifecycle state=background`), but the emulator then can't be woken by key events; recover with `pico-cli emulator stop`, then the start command above.
   - `pico-cli emulator stop` also ends the `--watch` session's restarts; start it again afterwards.
+  - After a cold boot, wait until `pico-cli shell uptime` shows a load average under about 5 (around 4 minutes) before launching or capturing. During the boot storm PICO's system services ANR, an app launched then gets a "failed to complete startup" ANR whose dialog stays on screen, and screenshots can come back blank white (Phase 2 polish, F12).
 
 **Desktop Terminal panel.** The Claude desktop app's Terminal panel can't see `%APPDATA%\npm`, so `pico-cli` isn't on its PATH. Run pico-cli from Claude's shell tool or a regular Windows terminal.
 
@@ -121,6 +122,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - Clip names and lengths come from docs/video/shotlist.csv. Final clips replace `PH_` clips under the same names and must pass `tools/clips.py check`.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.
   - Clip audio is never played (the human's decision, 2026-10-13).
+  - Achievements are descoped (the human's decision, 2026-10-13): no achievement code, UI, events or PICO reporting. Skip FR-14, FR-27, UI-16, §6.11 and the achievement parts of FR-13, FR-23, UI-01, DATA-03 and the later phases (docs/PROGRESS.md, "Phase 2 polish").
+  - Buttons, chips and segmented controls are pills (`AdventioShapes.Pill`), as in docs/ui/mockups.
   - Video plays only through `ClipController` → `VideoBackend`; never create a second player or panel.
   - Never commit final clips without Git LFS (D-25).
   - Chinese text follows docs/l10n/glossary.md.

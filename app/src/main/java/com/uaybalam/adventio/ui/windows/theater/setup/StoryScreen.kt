@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import com.uaybalam.adventio.ui.common.SelectableCard
 import com.uaybalam.adventio.ui.common.genreGlyph
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.windows.theater.StoryCardUi
 
 /** UI-05: the selected genre's stories, each with its intro thumbnail (or placeholder art) and "Won on". */
@@ -89,7 +89,7 @@ private fun WonBadge(difficulty: Difficulty, modifier: Modifier) {
         modifier =
             modifier
                 .padding(UiConfig.OVERLAY_CHIP_MARGIN_DP.dp)
-                .clip(RoundedCornerShape(percent = 50))
+                .clip(AdventioShapes.Pill)
                 .background(AdventioArt.Scrim)
                 .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -9,7 +9,7 @@
     <string name="tagline">Pick the next scene!</string>
     <string name="play">Play</string>
     <string name="settings">Settings</string>
-    <string name="stats_line">Stories won %1$d of %2$d · Achievements %3$d of %4$d</string>
+    <string name="stats_line">Stories won %1$d of %2$d</string>
 
     <!-- Console (UI-09) and shared actions -->
     <string name="back">Back</string>
@@ -82,7 +82,7 @@
     <string name="set_section_comfort">Comfort</string>
     <string name="percent">%1$d%%</string>
     <string name="set_sfx">Sound effects</string>
-    <string name="set_sfx_caption">Flip, reveal, rescue, win, loss, achievement</string>
+    <string name="set_sfx_caption">Flip, reveal, rescue, win, loss</string>
     <string name="set_text_size">Text size</string>
     <string name="set_reduce_motion">Reduce motion</string>
     <string name="set_reduce_motion_caption">Fades instead of card flips</string>
@@ -92,7 +92,7 @@
     <string name="lang_en">English</string>
     <string name="lang_zh" translatable="false">简体中文</string>
     <string name="reset_progress">Reset progress</string>
-    <string name="reset_keeps_achievements">Clears stories and stats. Achievements stay.</string>
+    <string name="reset_caption">Clears stories and stats.</string>
     <string name="reset">Reset</string>
     <string name="tap_again_reset">Tap again to reset</string>
     <string name="about">About Adventio</string>
@@ -127,8 +127,6 @@
     <string name="change_companion">Change companion</string>
     <string name="another_story">Choose another story</string>
     <string name="lobby">Lobby</string>
-    <string name="achievement_unlocked">Achievement unlocked: %1$s</string>
-    <string name="more_achievements">+%1$d more</string>
     <plurals name="ability_left_reveal">
         <item quantity="one">%1$s · %2$d use left</item>
         <item quantity="other">%1$s · %2$d uses left</item>
@@ -143,20 +141,6 @@
     </plurals>
     <string name="clip_missing_debug">Clip missing: %1$s</string>
     <string name="pause">Pause</string>
-
-    <!-- Achievements (§6.11) -->
-    <string name="ach_first_win_title">First Win</string>
-    <string name="ach_first_win_desc">Win any story.</string>
-    <string name="ach_rescued_title">Saved by a Friend</string>
-    <string name="ach_rescued_desc">Get rescued by your companion.</string>
-    <string name="ach_lucky_break_title">Lucky Break</string>
-    <string name="ach_lucky_break_desc">Win a 50/50 rescue.</string>
-    <string name="ach_hard_win_title">Steel Nerves</string>
-    <string name="ach_hard_win_desc">Win a story on Hard.</string>
-    <string name="ach_full_party_title">Full Party</string>
-    <string name="ach_full_party_desc">Win a story with each companion.</string>
-    <string name="ach_every_path_title">Every Path</string>
-    <string name="ach_every_path_desc">Win all six stories.</string>
 
     <!-- Content (FR-20) -->
     <string name="content_loading">Loading stories…</string>

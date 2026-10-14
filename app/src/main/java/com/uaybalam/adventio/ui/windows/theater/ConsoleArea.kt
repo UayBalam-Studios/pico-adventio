@@ -31,6 +31,7 @@ import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.SecondaryActionButton
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.windows.theater.setup.difficultyName
 import com.uaybalam.adventio.ui.windows.theater.story.StoryConsole
 
@@ -86,7 +87,7 @@ private fun TitleConsole(state: TheaterUiState, onEvent: (TheaterEvent) -> Unit)
         Text(text = stringResource(R.string.content_failed), color = colors.error, style = PicoTheme.typography.labelLarge)
     } else {
         Text(
-            text = stringResource(R.string.stats_line, state.storiesWon, state.catalog.storiesTotal, state.achievementsEarned, state.catalog.achievementsTotal),
+            text = stringResource(R.string.stats_line, state.storiesWon, state.catalog.storiesTotal),
             color = colors.labelSecondary,
             style = PicoTheme.typography.labelLarge,
         )
@@ -179,7 +180,7 @@ private fun StepDots(current: Int) {
                 modifier =
                     Modifier
                         .size(UiConfig.STEP_DOT_WIDTH_DP.dp, UiConfig.STEP_DOT_HEIGHT_DP.dp)
-                        .clip(RoundedCornerShape(percent = 50))
+                        .clip(AdventioShapes.Pill)
                         .background(if (index < current) PicoTheme.colorScheme.labelPrimary else PicoTheme.colorScheme.fillSecondary),
             )
         }

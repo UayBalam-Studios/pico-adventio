@@ -6,7 +6,6 @@ import com.uaybalam.adventio.core.content.Genre
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbySelection
-import com.uaybalam.adventio.core.progress.AchievementId
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.RunUi
 
@@ -38,7 +37,6 @@ data class SetupCatalog(
     val genres: List<GenreUi> = emptyList(),
     val stories: List<StoryCardUi> = emptyList(),
     val storiesTotal: Int = 0,
-    val achievementsTotal: Int = AchievementId.entries.size,
 ) {
     fun companion(id: String?): Companion? = companions.firstOrNull { it.id == id }
 
@@ -70,7 +68,6 @@ data class PauseMenuUi(val restartArmed: Boolean = false, val exitArmed: Boolean
 data class StoryUi(
     val header: StoryHeader,
     val run: RunUi,
-    val earned: List<AchievementId> = emptyList(),
     val pauseMenu: PauseMenuUi = PauseMenuUi(),
 )
 
@@ -83,7 +80,6 @@ data class TheaterUiState(
     val resetArmed: Boolean = false,
     val story: StoryUi? = null,
     val storiesWon: Int = 0,
-    val achievementsEarned: Int = 0,
 )
 
 /** The Results buttons (FR-11, UI-12). */

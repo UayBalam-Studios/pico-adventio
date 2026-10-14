@@ -60,6 +60,9 @@ object UiConfig {
     const val SETTINGS_ROW_MIN_HEIGHT_DP = 104
     const val SEGMENT_HEIGHT_DP = 72
 
+    /** A pill, as in the mockups: (72 dp items + 2 × 4 dp container padding) ÷ 2. */
+    const val SEGMENT_CORNER_DP = 40
+
     // UI-08 Screen overlays.
     const val TITLE_CHIP_MS = 4_000L
     const val TITLE_CHIP_FADE_MS = 400
@@ -90,7 +93,8 @@ object UiConfig {
 
     // UI-10 Option card.
     const val OPTION_CARD_GAP_DP = 24
-    const val OPTION_CARD_CORNER_DP = 16
+    /** The mockups' 28 px cards at the console's mockup-to-dp scale (× 1.6); UI-10 says 16 dp. */
+    const val OPTION_CARD_CORNER_DP = 44
     const val OPTION_CARD_HEIGHT_DP = 200
     const val OPTION_CARD_PADDING_DP = 24
     const val OPTION_TEXT_MAX_LINES = 3
@@ -101,11 +105,6 @@ object UiConfig {
     // UI-11 Pause menu (over the console, as in the mockups).
     const val PAUSE_MENU_GAP_DP = 28
     const val PAUSE_MENU_MIN_HEIGHT_DP = 280
-
-    // UI-12 Results and UI-16 achievement banners.
-    const val BANNER_HEIGHT_DP = 96
-    const val BANNER_ICON_DP = 40
-    const val BANNER_MAX = 3
 
     // UI-13 Placeholder art: the genre glyph behind the monogram.
     const val GLYPH_ALPHA = 0.25f

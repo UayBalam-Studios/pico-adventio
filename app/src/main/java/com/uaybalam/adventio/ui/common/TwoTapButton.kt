@@ -11,6 +11,7 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 
 /**
  * A destructive action that needs a second tap within CONFIRM_ARM_MS (FR-12, FR-23): Restart story, Exit
@@ -44,6 +45,7 @@ fun TwoTapButton(
                         else -> colors.labelPrimary
                     },
             ),
+        shape = AdventioShapes.Pill,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // design-style: inherited-content-color Button

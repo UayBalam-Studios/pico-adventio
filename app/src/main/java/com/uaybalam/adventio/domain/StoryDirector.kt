@@ -5,7 +5,6 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
-import com.uaybalam.adventio.core.progress.AchievementId
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunEffect
@@ -30,8 +29,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Runs one story (TECH-11): feeds actions to the pure RunEngine and executes its effects. Beats go through
- * the Director to the window's clip player, ticks become Main delays, rescues and finishes update progress
- * and achievements. It outlives a window recreation: [attach] re-cues the current clip in the new window.
+ * the Director to the window's clip player, ticks become Main delays, and the finish updates progress. It
+ * outlives a window recreation: [attach] re-cues the current clip in the new window.
  * Main thread only.
  */
 class StoryDirector(
@@ -47,10 +46,6 @@ class StoryDirector(
     private var state = RunState.initial(setup, RunScript.of(story, requireNotNull(companion.ability.abilityKind), setup.difficulty))
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()
-    private val _earned = MutableStateFlow<List<AchievementId>>(emptyList())
-
-    /** Achievements earned during this run, in unlock order (UI-16). */
-    val earned: StateFlow<List<AchievementId>> = _earned.asStateFlow()
 
     private var session: TheaterSession? = null
     private var currentCue: ClipCue? = null
@@ -111,8 +106,7 @@ class StoryDirector(
             is RunEffect.Cue -> cue(effect.beat)
             is RunEffect.ScheduleTick -> schedule(effect.atMs)
             RunEffect.CancelTick -> tickJob?.cancel()
-            is RunEffect.Rescue -> earn(progress.recordRescue(setup.runId, effect.kind, effect.saved))
-            is RunEffect.Finished -> earn(progress.recordFinished(setup, effect.won))
+            is RunEffect.Finished -> progress.recordFinished(setup, effect.won)
             is RunEffect.Log -> if (logIgnored || effect.evt.name != RUN_IGNORED) CyLog.evt(effect.evt)
             is RunEffect.PauseMedia -> session?.pause(effect.reason.name)
             RunEffect.ResumeMedia -> session?.resume(RESUME_REASON)
@@ -133,10 +127,6 @@ class StoryDirector(
                 delay((atMs - clock()).coerceAtLeast(0L))
                 dispatch(RunAction.Tick(clock()))
             }
-    }
-
-    private fun earn(unlocked: List<AchievementId>) {
-        if (unlocked.isNotEmpty()) _earned.value = _earned.value + unlocked
     }
 
     /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. */

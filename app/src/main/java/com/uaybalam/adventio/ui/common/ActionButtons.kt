@@ -14,6 +14,7 @@ import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 
 /** The console's main action (Play, Continue, Begin story…): PICO's primary Button at the theater's size. */
 @Composable
@@ -63,6 +64,7 @@ private fun ActionButton(
                 height = UiConfig.PRIMARY_BUTTON_HEIGHT_DP.dp,
             ),
         colors = colors,
+        shape = AdventioShapes.Pill,
     ) {
         if (icon != null) {
             // design-style: inherited-content-color Button

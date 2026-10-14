@@ -41,6 +41,7 @@ import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.run.CardFace
 import com.uaybalam.adventio.core.run.CardUi
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 
 /**
  * An option card (UI-10): the option text on the front; hover, click and haptics while choosing; the REVEAL
@@ -132,7 +133,7 @@ private fun DangerMark() {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(percent = 50))
+                .clip(AdventioShapes.Pill)
                 .background(PicoTheme.colorScheme.error)
                 .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,

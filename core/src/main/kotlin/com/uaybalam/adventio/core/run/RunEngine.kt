@@ -201,7 +201,6 @@ private class Reduction(var state: RunState) {
             }
         state = state.copy(charges = state.charges - 1)
         log("rescue", "run" to run, "scene" to phase.scene, "kind" to kind.name, "result" to if (saved) "saved" else "failed")
-        effects += RunEffect.Rescue(kind, saved)
         enter(if (saved) RunPhase.Rescue(phase.scene) else RunPhase.Lost(phase.scene, phase.optionId, gambleFailed = true), now)
     }
 

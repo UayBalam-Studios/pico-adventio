@@ -6,7 +6,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | --- | --- |
 | 0 — Environment & scaffold | Done on the emulator (2026-10-12); human device steps pending |
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
-| 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; waiting for the human's review and device steps |
+| 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); waiting for the human's review and device steps |
 | 3 — Progress, achievements, settings & resume | Not started |
 | 4 — All content, clips & Chinese | Not started |
 | 5 — Polish, performance & accessibility | Not started |
@@ -331,3 +331,49 @@ Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` 
 - [ ] Take the headset off and put it back on during a story: the run pauses and resumes.
 - [ ] Props: are all six visible? The outer rock and pine now stand just in front of the plane. Record whether content behind the plane shows on the headset (`probe_result … behind=<0|1>`); if it does, SP-04's and SP-05's depths can come back.
 - [ ] The Phase 1 answers still open (SCALE, front, lit, hold).
+
+## Phase 2 polish — mockup corners, achievements removed (2026-10-14)
+
+### Human decisions (2026-10-13)
+- **Corners follow the mockups.** Every text button is a pill, and so are the Text size and Language segments. The option cards take the mockups' 28 px corners instead of UI-10's 16 dp.
+- **Achievements are descoped**, both in the app and on PICO's platform.
+
+### Done
+- **Corners:**
+  - `ui/theme/AdventioShapes.Pill` (a 50% `RoundedCornerShape`) is now the one pill shape. `ActionButton` and `TwoTapButton` pass it to PICO's `Button` (6.1.9's `Button` takes a `shape`), and the chips and pips use it too.
+  - Settings: `SegmentControl(cornerRadius = 40 dp)`, half the control's height.
+  - Option cards: 44 dp corners (the mockups' 28 px at the console's × 1.6 scale).
+  - The Back and Pause icon buttons, the REVEAL chip and the switches were already round.
+- **Achievements removed:**
+  - `:core`: `AchievementId`, `AchievementPolicy` and `AchievementConfig` are gone. `Progress` keeps runs, wins, losses and the won stories; companion wins, rescues and gamble saves only fed achievements, so they went too. `RunEffect.Rescue` is gone; the `rescue run scene kind result` EVT stays. Reset clears everything.
+  - App: Results has no banners, the Title's stats line reads "Stories won n of 6" (6 = genres × 2 stories), and `achievement_unlocked` is no longer logged. The achievement strings, the trophy icon and the banner constants are deleted.
+- **Tests:** 95 `:core` tests pass. The 5 AchievementPolicyTest cases and the 2 progress tests on rescue counts and companion wins are gone; the reset test now checks that the next win counts as first again.
+- **Checks:** build, release compile, unit tests and lint are green (0 errors, 38 warnings). Design-style verifier: PASS.
+
+### Emulator verification — docs/evidence/phase-2/polish/
+| Step | Result | Files |
+| --- | --- | --- |
+| Title | Pill Play and Settings; the stats line reads "Stories won 0 of 6" | 01_title.png |
+| Settings | Pill Text size and Language segments, pill Reset ("Clears stories and stats."), pill Done; the Sound effects caption no longer lists achievements | 02_settings.png |
+| Setup steps | Pill "Choose Sir Aldric" and "Begin story" | 03_step_companion.png, 04_step_story.png |
+| CHOOSE + REVEAL | 44 dp option cards; the Danger mark clears the corners | 05_choose_reveal.png |
+| SAFE | The flipped "You press on" card and the pill Continue | 06_safe_continue.png |
+| Pause | Pill Resume, Restart story and Exit story | 07_pause_menu.png |
+| Results | Win: "You win: The Sunlit Grove" with pill Play again / Choose another story / Lobby, no banner. Loss: pill Try again / Change companion / Choose another story / Lobby, fade to black | 08_results_won.png, 09_results_lost.png |
+| Back to Title | "Stories won 1 of 6" | 10_title_after.png |
+| Logs | `story_completed id=fantasy-sunlit-grove first=true difficulty=NORMAL`, `run_won`, `run_restarted`, `run_lost`; no `achievement_unlocked` anywhere | polish.txt |
+| Error scan | App session: 0 FATAL, 0 ANR, 0 StrictMode; no `am_anr` on this boot | 99_app_session.txt |
+
+### PRD items now out of scope (achievements)
+- FR-14 (the achievement policy), FR-27 (reporting to PICO), UI-16 (the banners) and §6.11 (the achievement table).
+- The achievement parts of FR-13 (companionWins, rescues, gambleSaves), FR-23 (Reset "keeps achievements"), UI-01 (the stats line's second half) and DATA-03 (the `companionWins`, `rescues`, `gambleSaves`, `achievements` and `achievementsPending` fields).
+- Later phases:
+  - Phase 3: `achievementsPending` in Progress.
+  - Phase 4: "every achievement can be earned", and the EVERY_PATH and FULL_PARTY tests and checks.
+  - Phase 6: AchievementReportQueue, FR-27 reporting, `docs/store/achievements.md`, configuring achievements in the Developer Console, and the "earn First Win in PICO's achievements UI" device step.
+
+### Findings
+- **F12. Right after a cold boot the emulator's system services ANR.** About a minute after boot, `com.pico.spatial.resourceupdater`, `SpatialRuntimeService` (waited 20 s), `com.picovr.settings` and `systemui:decor` all ANR'd, with the CPU saturated (load average around 14). Adventio, launched during that storm, got a "failed to complete startup" ANR. PICO's system UI then kept its "isn't responding" dialog on screen after the app was stopped and relaunched, and several screenshots came back blank white. A clean emulator restart, waiting about 4 minutes for the load to drop, had none of it. Wait after a cold boot before launching or capturing (CLAUDE.md).
+
+### Deviations
+- **P2-D13. Option cards have 44 dp corners** (UI-10: 16 dp), following the mockups.

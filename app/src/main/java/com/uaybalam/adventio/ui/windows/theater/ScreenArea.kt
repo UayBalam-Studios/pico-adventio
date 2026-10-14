@@ -38,6 +38,7 @@ import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.domain.ScreenOverlayState
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.windows.theater.setup.CompanionScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.DifficultyScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.GenreScreen
@@ -208,7 +209,7 @@ private fun OverlayChip(modifier: Modifier, content: @Composable () -> Unit) {
         modifier =
             modifier
                 .padding(UiConfig.OVERLAY_CHIP_MARGIN_DP.dp)
-                .clip(RoundedCornerShape(percent = 50))
+                .clip(AdventioShapes.Pill)
                 .background(AdventioArt.Scrim)
                 .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,

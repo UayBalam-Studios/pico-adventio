@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -48,6 +46,7 @@ import com.uaybalam.adventio.core.run.TimerUi
 import com.uaybalam.adventio.ui.common.CompanionAvatar
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.SecondaryActionButton
+import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.windows.theater.ResultAction
 import com.uaybalam.adventio.ui.windows.theater.StoryHeader
 import com.uaybalam.adventio.ui.windows.theater.StoryUi
@@ -159,7 +158,7 @@ private fun SceneProgress(header: StoryHeader, run: RunUi) {
 @Composable
 private fun CountdownChip(timer: TimerUi, totalMs: Long) {
     val colors = PicoTheme.colorScheme
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = AdventioShapes.Pill
     val seconds = ((timer.remainingMs + MS_PER_SECOND - 1) / MS_PER_SECOND).toInt()
     Row(
         modifier =
@@ -220,7 +219,7 @@ private fun StoryBody(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
     }
 }
 
-/** Results (UI-12, FR-11): the headline, the closing narration, the losing note, banners and the routes. */
+/** Results (UI-12, FR-11): the headline, the closing narration, the losing note and the routes. */
 @Composable
 private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
     val run = story.run
@@ -236,7 +235,6 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
         Narration(run.narration, Modifier.weight(1f, fill = false))
         run.failLine?.let { Notice(it) }
         run.losingChoice?.let { LosingNote(it) }
-        AchievementBanners(story.earned, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             val actions =
                 if (won) {
@@ -287,7 +285,7 @@ private fun EntranceRow(header: StoryHeader) {
 @Composable
 private fun HintRow(hint: String) {
     val colors = PicoTheme.colorScheme
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = AdventioShapes.Pill
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
         Row(
             modifier =
@@ -352,7 +350,7 @@ private fun Pips(
                 modifier =
                     Modifier
                         .size(width.dp, height.dp)
-                        .clip(if (width == height) CircleShape else RoundedCornerShape(percent = 50))
+                        .clip(AdventioShapes.Pill)
                         .background(if (index < filled) PicoTheme.colorScheme.labelPrimary else PicoTheme.colorScheme.fillSecondary),
             )
         }
