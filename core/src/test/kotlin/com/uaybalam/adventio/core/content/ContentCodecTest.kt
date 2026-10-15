@@ -5,12 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContentCodecTest {
+    /** The real files: the content editor changes stories and companions, never genres or the prop catalog. */
     @Test
     fun realAssetFiles_decode() {
         assertEquals(listOf("FANTASY", "SCIFI", "ACTION"), TestContent.genres.sortedBy { it.order }.map { it.id })
-        assertEquals(listOf("aldric", "rook", "mara"), TestContent.companions.map { it.id })
         assertEquals(10, TestContent.catalog.props.size)
-        val story = TestContent.sunlitGrove
+        assertTrue(TestContent.companions.isNotEmpty())
+        assertTrue(TestContent.stories.isNotEmpty())
+    }
+
+    @Test
+    fun fixtureFiles_decode() {
+        assertEquals(listOf("aldric", "rook", "mara"), Fixtures.companions.map { it.id })
+        val story = Fixtures.sunlitGrove
         assertEquals("FANTASY", story.genre)
         assertEquals(listOf("s1", "s2", "s3"), story.scenes.map { it.id })
         assertEquals(6, story.props.size)
@@ -24,9 +31,9 @@ class ContentCodecTest {
 
     @Test
     fun abilityKind_parsesKnownKinds() {
-        assertEquals(AbilityKind.REVEAL, TestContent.companion("aldric").ability.abilityKind)
-        assertEquals(AbilityKind.GUARD, TestContent.companion("rook").ability.abilityKind)
-        assertEquals(AbilityKind.GAMBLE, TestContent.companion("mara").ability.abilityKind)
+        assertEquals(AbilityKind.REVEAL, Fixtures.companion("aldric").ability.abilityKind)
+        assertEquals(AbilityKind.GUARD, Fixtures.companion("rook").ability.abilityKind)
+        assertEquals(AbilityKind.GAMBLE, Fixtures.companion("mara").ability.abilityKind)
         assertTrue(AbilityKind.GAMBLE.rescues && !AbilityKind.REVEAL.rescues)
     }
 }

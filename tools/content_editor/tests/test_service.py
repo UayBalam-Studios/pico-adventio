@@ -1,0 +1,212 @@
+import copy
+import unittest
+from unittest import mock
+
+import config
+import fsops
+import service
+from tests import helpers
+
+
+class ServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.root = helpers.make_root()
+        self.stills = helpers.FakeStills()
+        self.editor = service.Editor(self.root, stills_runner=self.stills)
+        self.editor.sync()  # derived files exist, like in the real repo
+        self.stills.calls = 0
+
+    def tearDown(self):
+        helpers.remove_root(self.root)
+
+    def payload(self):
+        content = self.editor.content()
+        return {
+            "fingerprint": content["fingerprint"],
+            "companionsFile": copy.deepcopy(content["companionsFile"]),
+            "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+            "stories": copy.deepcopy(content["stories"]),
+            "deleted": {"stories": [], "companions": []},
+        }
+
+    def story(self, payload, sid):
+        return next(e["data"] for e in payload["stories"] if e["origin"] == sid)
+
+    def docs(self, rel):
+        return self.root / config.DOCS_CONTENT / rel
+
+    def assets(self, rel):
+        return self.root / config.ASSETS_CONTENT / rel
+
+    def assert_api_error(self, status, code, call):
+        with self.assertRaises(service.ApiError) as caught:
+            call()
+        self.assertEqual((status, code), (caught.exception.status, caught.exception.code), caught.exception.message)
+        return caught.exception
+
+    def test_unchanged_save_writes_nothing(self):
+        result = self.editor.save(self.payload())
+        self.assertEqual([], result["written"])
+        self.assertEqual(0, self.stills.calls)
+
+    def test_edit_writes_docs_and_assets_identically(self):
+        payload = self.payload()
+        self.story(payload, "scifi-red-dust")["title"] = "Red Dust Relay II"
+        dry = self.editor.save(payload, dry_run=True)["plan"]
+        # A title isn't part of any shot brief, so the shot list stays as it is.
+        self.assertEqual(
+            ["docs/content/stories/scifi-red-dust.json", "app/src/main/assets/content/stories/scifi-red-dust.json"],
+            dry["writes"],
+        )
+        self.editor.save(payload)
+        rel = "stories/scifi-red-dust.json"
+        self.assertEqual(self.docs(rel).read_bytes(), self.assets(rel).read_bytes())
+        self.assertEqual("Red Dust Relay II", helpers.load_json(self.docs(rel))["title"])
+        self.assertTrue(self.docs(rel).read_bytes().endswith(b"\n"))
+        self.assertTrue(self.editor.check()[0])
+
+    def test_brief_edit_rewrites_the_shot_list(self):
+        payload = self.payload()
+        self.story(payload, "scifi-red-dust")["scenes"][1]["video"] = "a quiet control room glowing amber"
+        self.assertIn("docs/video/shotlist.csv", self.editor.save(payload)["written"])
+        self.assertIn("A quiet control room glowing amber.", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
+
+    def test_validation_errors_block(self):
+        payload = self.payload()
+        self.story(payload, "scifi-red-dust")["title"] = "x" * 41
+        error = self.assert_api_error(422, "invalid", lambda: self.editor.save(payload))
+        self.assertTrue(any(e["path"].endswith(".title") for e in error.extra["errors"]))
+
+    def test_stale_and_diverged(self):
+        payload = self.payload()
+        genres = self.docs("genres.json")
+        genres.write_bytes(genres.read_bytes() + b" ")
+        self.assert_api_error(409, "stale", lambda: self.editor.save(payload))
+        payload = self.payload()
+        self.assert_api_error(409, "diverged", lambda: self.editor.save(payload))
+        self.editor.sync(mirror=True)
+        self.editor.save(self.payload())
+
+    def test_new_story(self):
+        payload = self.payload()
+        new = copy.deepcopy(self.story(payload, "scifi-red-dust"))
+        new.pop("draft", None)
+        new["id"] = "scifi-new-moon"
+        new["title"] = "New Moon"
+        payload["stories"].append({"origin": None, "data": new})
+        result = self.editor.save(payload)
+        self.assertEqual(1, self.stills.calls)
+        folder = self.root / config.VIDEO_DIR / "scifi-new-moon"
+        self.assertEqual(14, len(list(folder.glob("PH_*.jpg"))))
+        self.assertTrue(self.assets("stories/scifi-new-moon.json").is_file())
+        pending = (self.root / config.PENDING).read_text(encoding="utf-8")
+        self.assertIn("scifi-new-moon/s3-c\n", pending)
+        self.assertIn("docs/video/shotlist.csv", result["written"])
+        self.assertTrue(self.editor.check()[0])
+        # Saving the same new id again is refused.
+        payload = self.payload()
+        payload["stories"].append({"origin": None, "data": copy.deepcopy(new)})
+        self.assert_api_error(409, "exists", lambda: self.editor.save(payload))
+
+    def test_ids_are_locked(self):
+        payload = self.payload()
+        self.story(payload, "scifi-red-dust")["id"] = "scifi-red-dusk"
+        self.assert_api_error(400, "id_changed", lambda: self.editor.save(payload))
+
+    def test_delete_story_moves_media_to_trash(self):
+        final = self.root / config.VIDEO_DIR / "scifi-red-dust" / "s1.mp4"
+        final.write_bytes(helpers.mp4())
+        payload = self.payload()
+        payload["stories"] = [e for e in payload["stories"] if e["origin"] != "scifi-red-dust"]
+        bad = copy.deepcopy(payload)
+        self.assert_api_error(400, "malformed", lambda: self.editor.save(bad))
+        payload["deleted"]["stories"] = ["scifi-red-dust"]
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual("app/src/main/assets/video/scifi-red-dust", plan["trash"][0]["path"])
+        self.assertEqual(15, plan["trash"][0]["files"])
+        result = self.editor.save(payload)
+        self.assertFalse(self.docs("stories/scifi-red-dust.json").exists())
+        self.assertFalse(self.assets("stories/scifi-red-dust.json").exists())
+        self.assertFalse(final.parent.exists())
+        self.assertTrue(any(p.endswith("video/scifi-red-dust") for p in result["trashed"]))
+        self.assertNotIn("scifi-red-dust", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
+        self.assertTrue(self.editor.check()[0])
+
+    def test_guard_to_reveal_trashes_rescue_media(self):
+        folder = self.root / config.VIDEO_DIR / "companions" / "rook"
+        (folder / "rescue.mp4").write_bytes(helpers.mp4(seconds=4))
+        (folder / "rescue.jpg").write_bytes(helpers.jpeg())
+        payload = self.payload()
+        rook = next(c for c in payload["companionsFile"]["companions"] if c["id"] == "rook")
+        rook["ability"] = {"kind": "REVEAL", "name": rook["ability"]["name"]}
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual(
+            {"app/src/main/assets/video/companions/rook/rescue.mp4", "app/src/main/assets/video/companions/rook/rescue.jpg"},
+            {t["path"] for t in plan["trash"]},
+        )
+        self.editor.save(payload)
+        self.assertEqual({"PH_presentation.jpg"}, {p.name for p in folder.iterdir()})
+        self.assertNotIn("companions/rook/rescue", (self.root / config.PENDING).read_text(encoding="utf-8"))
+        self.assertTrue(self.editor.check()[0])
+
+    def test_losing_flip_redraws_two_stills(self):
+        folder = self.root / config.VIDEO_DIR / "scifi-red-dust"
+        before = (folder / "PH_s1-a.jpg").stat().st_mtime_ns
+        payload = self.payload()
+        options = self.story(payload, "scifi-red-dust")["scenes"][0]["options"]
+        options[0]["losing"], options[2]["losing"] = True, False
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual(
+            ["app/src/main/assets/video/scifi-red-dust/PH_s1-a.jpg", "app/src/main/assets/video/scifi-red-dust/PH_s1-c.jpg"],
+            plan["phDeletes"],
+        )
+        self.editor.save(payload)
+        self.assertEqual(1, self.stills.calls)
+        self.assertTrue((folder / "PH_s1-a.jpg").is_file())
+        self.assertNotEqual(before, (folder / "PH_s1-a.jpg").stat().st_mtime_ns)
+
+    def test_new_companion_and_delete_companion(self):
+        payload = self.payload()
+        companion = copy.deepcopy(next(c for c in payload["companionsFile"]["companions"] if c["id"] == "mara"))
+        companion.update(id="zed", name="Zed")
+        companion["ability"]["name"] = "Long Shot"
+        payload["companionsFile"]["companions"].append(companion)
+        payload["companionOrigins"].append(None)
+        self.editor.save(payload)
+        folder = self.root / config.VIDEO_DIR / "companions" / "zed"
+        self.assertEqual({"PH_presentation.jpg", "PH_rescue.jpg"}, {p.name for p in folder.iterdir()})
+        payload = self.payload()
+        keep = [i for i, c in enumerate(payload["companionsFile"]["companions"]) if c["id"] != "zed"]
+        payload["companionsFile"]["companions"] = [payload["companionsFile"]["companions"][i] for i in keep]
+        payload["companionOrigins"] = [payload["companionOrigins"][i] for i in keep]
+        payload["deleted"]["companions"] = ["zed"]
+        self.editor.save(payload)
+        self.assertFalse(folder.exists())
+        self.assertTrue(self.editor.check()[0])
+
+    def test_failed_commit_rolls_back(self):
+        payload = self.payload()
+        self.story(payload, "scifi-red-dust")["title"] = "Changed"
+        docs_before = self.docs("stories/scifi-red-dust.json").read_bytes()
+        real_write = fsops.atomic_write
+        calls = []
+
+        def flaky(path, data):
+            calls.append(path)
+            if len(calls) == 2:
+                raise OSError("disk full")
+            real_write(path, data)
+
+        with mock.patch("fsops.atomic_write", side_effect=flaky):
+            error = self.assert_api_error(500, "commit_failed", lambda: self.editor.save(payload))
+        self.assertTrue(error.extra["rolledBack"])
+        self.assertEqual(docs_before, self.docs("stories/scifi-red-dust.json").read_bytes())
+        self.assertEqual([], self.editor.load().diverged)
+
+    def test_busy_lock(self):
+        with self.editor.writing():
+            self.assert_api_error(423, "busy", lambda: self.editor.save(self.payload()))
+
+
+if __name__ == "__main__":
+    unittest.main()

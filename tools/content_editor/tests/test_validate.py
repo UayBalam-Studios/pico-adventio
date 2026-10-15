@@ -1,0 +1,131 @@
+import copy
+import unittest
+
+import content_io
+import kotlin_facts
+import validate
+from tests import helpers
+
+
+class ValidateTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.facts = kotlin_facts.load(helpers.REPO)
+        content = helpers.FIXTURES / "content"
+        cls.genres = helpers.load_json(content / "genres.json")["genres"]
+        cls.companions_file = helpers.load_json(content / "companions.json")
+        cls.stories = [helpers.load_json(p) for p in sorted((content / "stories").glob("*.json"))]
+        cls.catalog_ids = [p["id"] for p in helpers.load_json(helpers.FIXTURES / "props" / "catalog.json")["props"]]
+        cls.grove = next(i for i, s in enumerate(cls.stories) if s["id"] == "fantasy-sunlit-grove")
+
+    def run_on(self, companions_file=None, stories=None):
+        return validate.validate(
+            companions_file if companions_file is not None else self.companions_file,
+            stories if stories is not None else self.stories,
+            self.genres,
+            self.catalog_ids,
+            self.facts,
+        )
+
+    def broken_story(self, edit):
+        stories = copy.deepcopy(self.stories)
+        edit(stories[self.grove])
+        return self.run_on(stories=stories)
+
+    def broken_companion(self, cid, edit):
+        companions_file = copy.deepcopy(self.companions_file)
+        edit(next(c for c in companions_file["companions"] if c["id"] == cid))
+        return self.run_on(companions_file=companions_file)
+
+    def assert_error(self, report, path_end, fragment):
+        hits = [e for e in report.errors if e["path"].endswith(path_end) and fragment in e["message"]]
+        self.assertTrue(hits, f"no error at …{path_end} containing {fragment!r}: {report.errors}")
+
+    def test_fixtures_pass(self):
+        report = self.run_on()
+        self.assertEqual([], report.errors)
+        self.assertEqual([], report.warnings)
+        self.assertIn(f"stories[{self.grove}].scenes[0].video", report.briefs)
+
+    def test_title_41_characters(self):
+        self.assert_error(self.broken_story(lambda s: s.update(title="x" * 41)), ".title", "41 characters, at most 40")
+
+    def test_code_points_not_utf16_units(self):
+        report = self.broken_story(lambda s: s.update(title="🐉" * 40))
+        self.assertFalse([e for e in report.errors if e["path"].endswith(".title")])
+
+    def test_two_losing_options(self):
+        def edit(s):
+            s["scenes"][0]["options"][2]["losing"] = True
+        self.assert_error(self.broken_story(edit), "scenes[0].options", "2 losing options")
+
+    def test_option_ids_must_be_exact(self):
+        def edit(s):
+            s["scenes"][0]["options"][0]["id"] = "s1-x"
+        self.assert_error(self.broken_story(edit), "scenes[0].options", "s1-a, s1-b, s1-c")
+
+    def test_props(self):
+        self.assert_error(self.broken_story(lambda s: s["props"][0].update(asset="castle")), "props[0].asset", "unknown prop asset")
+        self.assert_error(self.broken_story(lambda s: s["props"][0].update(slot="TOP")), "props[0].slot", "unknown slot")
+        self.assert_error(self.broken_story(lambda s: s["props"][1].update(slot="LEFT_FLANK")), ".props", "two props use the slot LEFT_FLANK")
+        self.assert_error(self.broken_story(lambda s: s["props"][0].update(yawDeg=True)), "props[0].yawDeg", "number")
+        self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "7 props, at most 6")
+
+    def test_text_rules(self):
+        self.assert_error(self.broken_story(lambda s: s.update(logline="  ")), ".logline", "empty")
+        self.assert_error(self.broken_story(lambda s: s.update(logline="two\nlines")), ".logline", "line break")
+        self.assert_error(self.broken_story(lambda s: s.update(genre="HORROR")), ".genre", "must be one of")
+        self.assert_error(self.broken_story(lambda s: s["setting"].pop("audio")), "setting.audio", "missing")
+
+    def test_story_ids(self):
+        self.assert_error(self.broken_story(lambda s: s.update(id="Bad_Id")), ".id", "lowercase")
+        self.assert_error(self.broken_story(lambda s: s.update(id="companions")), ".id", "reserved")
+        stories = copy.deepcopy(self.stories)
+        stories.append(copy.deepcopy(stories[self.grove]))
+        self.assert_error(self.run_on(stories=stories), f"stories[{len(stories) - 1}].id", "another story")
+
+    def test_story_id_prefix_is_a_warning(self):
+        report = self.broken_story(lambda s: s.update(id="grove-of-light"))
+        self.assertEqual([], [e for e in report.errors if e["path"].endswith(".id")])
+        self.assertTrue(any("fantasy-" in w["message"] for w in report.warnings))
+
+    def test_deny_list_in_a_brief_field(self):
+        self.assert_error(self.broken_story(lambda s: s["setting"].update(anchor="a dead forest")), "setting.anchor", "dead")
+
+    def test_ability_rules(self):
+        self.assert_error(self.broken_companion("aldric", lambda c: c["ability"].update(rescueLine="")), "ability.rescueLine", "leave it out")
+        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(failLine="no")), "ability.failLine", "only GAMBLE")
+        self.assert_error(self.broken_companion("mara", lambda c: c["ability"].pop("failLine")), "ability.failLine", "missing")
+        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(kind="WHISPER")), "ability.kind", "must be one of")
+
+    def test_companion_uniqueness_and_minimum(self):
+        self.assert_error(self.broken_companion("rook", lambda c: c.update(name="Sir Aldric")), ".name", "same name")
+        self.assert_error(self.run_on(companions_file={"version": 1, "companions": []}), "companions", "at least one")
+
+    def test_soft_limits_are_warnings(self):
+        companions_file = copy.deepcopy(self.companions_file)
+        for i in range(2):
+            extra = copy.deepcopy(companions_file["companions"][0])
+            extra.update(id=f"extra-{i}", name=f"Extra {i}")
+            extra["ability"]["name"] = f"Power {i}"
+            companions_file["companions"].append(extra)
+        report = self.run_on(companions_file=companions_file)
+        self.assertEqual([], report.errors)
+        self.assertTrue(any("5 companions" in w["message"] for w in report.warnings))
+        stories = [s for s in self.stories if s["genre"] != "ACTION"]
+        report = self.run_on(stories=stories)
+        self.assertTrue(any("ACTION has no stories" in w["message"] for w in report.warnings))
+
+    def test_malformed_input_does_not_crash(self):
+        report = self.run_on(companions_file={"companions": [None, 3, {"ability": "x"}]}, stories=[None, {"scenes": "x", "props": 4}])
+        self.assertTrue(report.errors)
+
+    def test_normalized_story_still_passes(self):
+        story = content_io.normalize(copy.deepcopy(self.stories[self.grove]), content_io.STORY)
+        stories = copy.deepcopy(self.stories)
+        stories[self.grove] = story
+        self.assertEqual([], self.run_on(stories=stories).errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

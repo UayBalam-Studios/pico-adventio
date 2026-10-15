@@ -1,17 +1,17 @@
 package com.uaybalam.adventio.core.run
 
-import com.uaybalam.adventio.core.content.TestContent
+import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.log.Evt
 
-/** Plays a run of the real Sunlit Grove through [RunEngine], collecting every effect, with time under test control. */
+/** Plays a run of the Sunlit Grove fixture through [RunEngine], collecting every effect, with time under test control. */
 class RunDriver(
     companionId: String = "aldric",
     difficulty: Difficulty = Difficulty.NORMAL,
     seed: Long = 4242L,
 ) {
-    val story = TestContent.sunlitGrove
-    val companion = TestContent.companion(companionId)
+    val story = Fixtures.sunlitGrove
+    val companion = Fixtures.companion(companionId)
     var state: RunState =
         RunState.initial(
             RunSetup("run-1", story.id, companionId, difficulty, seed, runNumber = 1),

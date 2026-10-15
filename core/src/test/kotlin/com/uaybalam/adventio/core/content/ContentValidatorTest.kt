@@ -4,11 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** FR-21 over the real files, plus one broken copy of the real story or companions per rule (the PRD's fixtures). */
+/** FR-21 over the real files, plus one broken copy of the fixture story or companions per rule (the PRD's fixtures). */
 class ContentValidatorTest {
-    private val story = TestContent.sunlitGrove
-    private val genreIds = TestContent.genres.map { it.id }.toSet()
-    private val catalog = TestContent.catalog
+    private val story = Fixtures.sunlitGrove
+    private val genreIds = Fixtures.genres.map { it.id }.toSet()
+    private val catalog = Fixtures.catalog
 
     private fun storyErrors(broken: Story): List<ValidationError> = ContentValidator.story(broken, genreIds, catalog)
 
@@ -19,12 +19,14 @@ class ContentValidatorTest {
     private fun withScene(index: Int, transform: (Scene) -> Scene): Story =
         story.copy(scenes = story.scenes.mapIndexed { i, scene -> if (i == index) transform(scene) else scene })
 
+    /** Whatever the content editor wrote must still pass the app's own rules. */
     @Test
     fun realFiles_pass() {
+        val realGenreIds = TestContent.genres.map { it.id }.toSet()
         assertEquals(emptyList<ValidationError>(), ContentValidator.genres(TestContent.genres))
         assertEquals(emptyList<ValidationError>(), ContentValidator.companions(TestContent.companions))
-        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(catalog))
-        TestContent.stories.forEach { assertEquals(it.id, emptyList<ValidationError>(), storyErrors(it)) }
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(TestContent.catalog))
+        TestContent.stories.forEach { assertEquals(it.id, emptyList<ValidationError>(), ContentValidator.story(it, realGenreIds, TestContent.catalog)) }
         assertEquals(emptyList<String>(), ContentValidator.duplicateStoryIds(TestContent.stories))
     }
 
@@ -59,13 +61,13 @@ class ContentValidatorTest {
 
     @Test
     fun gambleWithoutFailLine_fails() {
-        val broken = TestContent.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(failLine = null)) else it }
+        val broken = Fixtures.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(failLine = null)) else it }
         assertRejected(ContentValidator.companions(broken), "mara.ability.failLine")
     }
 
     @Test
     fun unknownAbilityKind_fails() {
-        val broken = TestContent.companions.map { if (it.id == "rook") it.copy(ability = it.ability.copy(kind = "WHISPER")) else it }
+        val broken = Fixtures.companions.map { if (it.id == "rook") it.copy(ability = it.ability.copy(kind = "WHISPER")) else it }
         assertRejected(ContentValidator.companions(broken), "unknown kind WHISPER")
     }
 

@@ -1,0 +1,341 @@
+"""Adventio content editor: a local web page for editing stories, companions and clip media.
+
+    python3.11 -I -B tools/content_editor/serve.py            # serve on http://127.0.0.1:8766 and open the browser
+    python3.11 -I -B tools/content_editor/serve.py --check    # verify content, derived files and clips; exit 1 on problems
+    python3.11 -I -B tools/content_editor/serve.py --sync     # rewrite docs/video/shotlist.csv and pending-clips.txt
+
+Options: --port N, --strict-port (fail instead of trying the next port), --no-browser, --root DIR (another checkout
+or a scratch copy), --mirror (with --sync: copy docs/content over the app's copy).
+The server binds 127.0.0.1 only and checks the Host header, a per-run token and the Origin of every request.
+"""
+import argparse
+import json
+import secrets
+import socket
+import sys
+import threading
+import traceback
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import config  # noqa: E402
+import content_io  # noqa: E402
+import fsops  # noqa: E402
+import service  # noqa: E402
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+TOKEN_PLACEHOLDER = "__EDITOR_TOKEN__"
+MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".json": "application/json; charset=utf-8",
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".jpg": "image/jpeg",
+}
+SECURITY_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; script-src 'self'; style-src 'self'; "
+        "connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    ),
+}
+
+
+class EditorServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second server bind a busy port; exclusive use makes "try the next port" work.
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def make_handler(editor, token, port):
+    allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    allowed_origins = {f"http://{host}" for host in allowed_hosts}
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "AdventioContentEditor"
+
+        def log_message(self, fmt, *args):  # quiet: only errors are printed
+            pass
+
+        # ----- responses -----
+
+        def _headers(self, status, content_type, length, extra=None):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(length))
+            for key, value in SECURITY_HEADERS.items():
+                self.send_header(key, value)
+            for key, value in (extra or {}).items():
+                self.send_header(key, value)
+            self.end_headers()
+
+        def _json(self, status, payload):
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self._headers(status, MIME[".json"], len(data))
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def _error(self, status, message, code="error", **extra):
+            self._json(status, {"error": message, "code": code, **extra})
+
+        # ----- gate -----
+
+        def _gate(self, api):
+            if self.headers.get("Host", "") not in allowed_hosts:
+                self.close_connection = True
+                self._error(403, "wrong Host header (the editor only answers 127.0.0.1 and localhost)", "host")
+                return False
+            origin = self.headers.get("Origin")
+            if self.command == "POST" and origin is not None and origin not in allowed_origins:
+                self.close_connection = True
+                self._error(403, "cross-origin request refused", "origin")
+                return False
+            if api:
+                supplied = self.headers.get("X-Editor-Token", "")
+                if not secrets.compare_digest(supplied, token):
+                    self.close_connection = True
+                    self._error(403, "missing or wrong editor token; reload the page", "token")
+                    return False
+            return True
+
+        def _body_json(self):
+            length = self.headers.get("Content-Length")
+            if length is None:
+                self.close_connection = True
+                raise service.ApiError(411, "length", "Content-Length is required")
+            length = int(length)
+            if length > config.MAX_JSON_BODY:
+                self.close_connection = True
+                raise service.ApiError(413, "too_large", "request too large")
+            raw = self.rfile.read(length)
+            try:
+                return content_io.loads(raw, "request body")
+            except content_io.LoadError as e:
+                raise service.ApiError(400, "malformed", str(e)) from e
+
+        # ----- routes -----
+
+        def do_GET(self):
+            self._route()
+
+        def do_HEAD(self):
+            self._route()
+
+        def do_POST(self):
+            self._route()
+
+        def _route(self):
+            url = urlsplit(self.path)
+            path = unquote(url.path)
+            query = parse_qs(url.query)
+            try:
+                if path.startswith("/api/"):
+                    if not self._gate(api=True):
+                        return
+                    self._api(path, query)
+                elif path.startswith("/media/"):
+                    if not self._gate(api=False):
+                        return
+                    if not secrets.compare_digest((query.get("t") or [""])[0], token):
+                        self._error(403, "missing or wrong editor token", "token")
+                        return
+                    self._media(path[len("/media/") :])
+                else:
+                    if not self._gate(api=False):
+                        return
+                    if self.command == "POST":
+                        self._error(405, "method not allowed")
+                        return
+                    self._static(path)
+            except service.ApiError as e:
+                self._json(e.status, e.to_json())
+            except fsops.FileLocked as e:
+                self._error(423, str(e), "locked_file")
+            except (ConnectionError, BrokenPipeError):
+                pass
+            except Exception as e:  # noqa: BLE001 - keep serving; report the failure to the page
+                traceback.print_exc()
+                self._error(500, f"{e.__class__.__name__}: {e}", "internal")
+
+        def _api(self, path, query):
+            get = self.command in ("GET", "HEAD")
+            if get and path == "/api/content":
+                self._json(200, editor.content())
+            elif get and path == "/api/clips":
+                self._json(200, editor.clips())
+            elif self.command == "POST" and path == "/api/uploads":
+                length = self.headers.get("Content-Length")
+                if length is None:
+                    self.close_connection = True
+                    raise service.ApiError(411, "length", "Content-Length is required")
+                name = unquote(self.headers.get("X-Upload-Name", ""))
+                clip_id = unquote(self.headers.get("X-Clip-Id", "")) or None
+                self._json(201, editor.upload(self.rfile, int(length), name, clip_id))
+            elif self.command == "POST":
+                body = self._body_json()
+                if path == "/api/validate":
+                    self._json(200, editor.validate_payload(body).to_json())
+                elif path == "/api/save":
+                    self._json(200, editor.save(body, dry_run=(query.get("dryRun") or ["0"])[0] == "1"))
+                elif path == "/api/sync":
+                    self._json(200, editor.sync(mirror=bool(body.get("mirror"))))
+                elif path == "/api/uploads/discard":
+                    self._json(200, {"discarded": editor.discard_upload(body.get("uploadId"))})
+                elif path == "/api/clips/apply":
+                    self._json(200, editor.apply_clip(body.get("clipId"), body.get("video"), body.get("thumbnail")))
+                elif path == "/api/clips/remove":
+                    self._json(200, editor.remove_clip(body.get("clipId"), bool(body.get("video")), bool(body.get("thumbnail"))))
+                elif path == "/api/orphans/trash":
+                    self._json(200, editor.trash_orphan(body.get("path")))
+                elif path == "/api/stills":
+                    self._json(200, editor.retry_stills())
+                elif path == "/api/trash/empty":
+                    if body.get("confirm") is not True:
+                        raise service.ApiError(400, "confirm", "confirm must be true")
+                    self._json(200, editor.empty_trash())
+                else:
+                    self._error(404, "unknown API path")
+            else:
+                self._error(404, "unknown API path")
+
+        def _static(self, path):
+            if path in ("", "/"):
+                html = (STATIC_DIR / "index.html").read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, token)
+                data = html.encode("utf-8")
+                self._headers(200, MIME[".html"], len(data))
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
+            if not path.startswith("/static/"):
+                self._error(404, "not found")
+                return
+            target = (STATIC_DIR / path[len("/static/") :]).resolve()
+            if not target.is_relative_to(STATIC_DIR) or not target.is_file() or target.suffix not in MIME:
+                self._error(404, "not found")
+                return
+            data = target.read_bytes()
+            self._headers(200, MIME[target.suffix], len(data))
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def _media(self, relative):
+            base = (editor.root / config.VIDEO_DIR).resolve()
+            target = (base / relative).resolve()
+            if not target.is_relative_to(base) or not target.is_file() or target.suffix.lower() not in (".mp4", ".mov", ".jpg"):
+                self._error(404, "not found")
+                return
+            size = target.stat().st_size
+            start, end = 0, size - 1
+            status = 200
+            requested = self.headers.get("Range")
+            if requested or size > config.MEDIA_RANGE_CAP:
+                status = 206
+                if requested:
+                    try:
+                        unit, _, spec = requested.partition("=")
+                        first, _, last = spec.split(",")[0].strip().partition("-")
+                        if unit.strip() != "bytes":
+                            raise ValueError
+                        if first == "":
+                            start = max(0, size - int(last))
+                        else:
+                            start = int(first)
+                            end = min(int(last), size - 1) if last else size - 1
+                    except ValueError:
+                        start, end = size, -1
+                if start >= size or start > end:
+                    self._headers(416, "text/plain", 0, {"Content-Range": f"bytes */{size}"})
+                    return
+                end = min(end, start + config.MEDIA_RANGE_CAP - 1)
+            length = end - start + 1
+            # Read, close, then send: a handle held while the socket waits would block replacing the file.
+            with open(target, "rb") as f:
+                f.seek(start)
+                data = f.read(length)
+            extra = {"Accept-Ranges": "bytes"}
+            if status == 206:
+                extra["Content-Range"] = f"bytes {start}-{start + len(data) - 1}/{size}"
+            self._headers(status, MIME[target.suffix.lower()], len(data), extra)
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+    return Handler
+
+
+def bind(port, strict):
+    attempts = 1 if strict else config.PORT_ATTEMPTS
+    last = None
+    for candidate in range(port, port + attempts):
+        try:
+            # The handler needs the final port, so it's attached after binding.
+            server = EditorServer((config.HOST, candidate), BaseHTTPRequestHandler)
+            return server, candidate
+        except OSError as e:
+            last = e
+    raise SystemExit(f"no free port in {port}-{port + attempts - 1}: {last}")
+
+
+def main(argv):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Adventio content editor")
+    parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]), help="repo root (default: this checkout)")
+    parser.add_argument("--port", type=int, default=config.DEFAULT_PORT)
+    parser.add_argument("--strict-port", action="store_true", help="fail if the port is taken instead of trying the next")
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--check", action="store_true", help="verify content, derived files and clips, then exit")
+    parser.add_argument("--sync", action="store_true", help="rewrite the shot list and the pending list, then exit")
+    parser.add_argument("--mirror", action="store_true", help="with --sync: copy docs/content over the app's copy")
+    args = parser.parse_args(argv)
+
+    editor = service.Editor(args.root)
+    if args.check:
+        try:
+            ok, lines = editor.check()
+        except service.ApiError as e:
+            print(f"ERROR {e.message}")
+            return 1
+        print("\n".join(lines))
+        print("check passed" if ok else "check FAILED")
+        return 0 if ok else 1
+    if args.sync:
+        result = editor.sync(mirror=args.mirror)
+        print("\n".join(f"wrote {path}" for path in result["written"]) or "everything was up to date")
+        return 0
+
+    token = secrets.token_urlsafe(24)
+    server, port = bind(args.port, args.strict_port)
+    server.RequestHandlerClass = make_handler(editor, token, port)
+    url = f"http://127.0.0.1:{port}/"
+    print(f"Adventio content editor: {url}  (root {editor.root})")
+    print("Press Ctrl+C to stop.")
+    if not args.no_browser:
+        threading.Timer(config.OPEN_BROWSER_DELAY_S, webbrowser.open, [url]).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

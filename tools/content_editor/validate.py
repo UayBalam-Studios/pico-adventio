@@ -1,0 +1,269 @@
+"""Content rules: the app's ContentValidator (FR-21), plus the editor's stricter rules and the shot-brief checks.
+
+Anything the editor accepts must also pass the app. The extra rules only ever reject more: text can't be
+empty or contain line breaks, scene and option ids must be exactly s1..s3 / s1-a..s3-c, ids are slugs, a GUARD
+companion has no failLine. A malformed companions file stops the whole app from loading content, so types are
+checked first. `realFiles_pass` in `:core:test` remains the final word.
+
+Errors and warnings carry index paths into the posted arrays, e.g. `stories[2].scenes[0].options[1].video`.
+"""
+import math
+import re
+from collections import Counter
+
+import config
+import shotlist
+
+_ID = re.compile(config.ID_PATTERN)
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+# Kotlin requires a failLine for this kind (ContentValidator: `abilityKind == AbilityKind.GAMBLE`).
+FAIL_LINE_KIND = "GAMBLE"
+
+
+class Report:
+    def __init__(self):
+        self.errors = []
+        self.warnings = []
+        self.briefs = {}  # field path -> the full brief it produces (live previews)
+
+    def error(self, path, message):
+        self.errors.append({"path": path, "message": message})
+
+    def warn(self, path, message):
+        self.warnings.append({"path": path, "message": message})
+
+    def to_json(self):
+        return {"errors": self.errors, "warnings": self.warnings, "briefs": self.briefs}
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _text(report, path, value, limit=None, required=True):
+    if not isinstance(value, str):
+        report.error(path, "is missing" if value is None else "must be text")
+        return
+    if required and not value.strip():
+        report.error(path, "can't be empty")
+    if _CONTROL.search(value):
+        report.error(path, "contains a line break or another control character")
+    if value != value.strip():
+        report.warn(path, "starts or ends with a space")
+    if limit is not None and len(value) > limit:
+        report.error(path, f"{len(value)} characters, at most {limit}")
+
+
+def _object(report, path, value):
+    if not isinstance(value, dict):
+        report.error(path, "is missing" if value is None else "must be an object")
+        return {}
+    return value
+
+
+def check_id(report, path, value, what):
+    if not isinstance(value, str) or not value:
+        report.error(path, f"the {what} id is missing")
+        return
+    if not _ID.match(value):
+        report.error(path, f"the {what} id must be lowercase letters, digits and single hyphens (like `{what}-name`)")
+    if not config.ID_MIN_LENGTH <= len(value) <= config.ID_MAX_LENGTH:
+        report.error(path, f"the {what} id must be {config.ID_MIN_LENGTH}-{config.ID_MAX_LENGTH} characters")
+    if value in config.RESERVED_IDS:
+        report.error(path, f"`{value}` is reserved (a media folder or a Windows device name)")
+
+
+def _duplicates(values):
+    return {value for value, count in Counter(values).items() if count > 1}
+
+
+def validate_companions(report, companions_file, facts):
+    file = _object(report, "companionsFile", companions_file)
+    companions = file.get("companions")
+    if not isinstance(companions, list):
+        report.error("companions", "the companions list is missing")
+        return []
+    if not companions:
+        report.error("companions", "at least one companion is needed")
+    limits = facts.companion_limits
+    for i, companion in enumerate(companions):
+        base = f"companions[{i}]"
+        c = _object(report, base, companion)
+        check_id(report, f"{base}.id", c.get("id"), "companion")
+        for key in ("name", "title", "backstory", "visual", "presentation"):
+            _text(report, f"{base}.{key}", c.get(key), limits[key])
+        personality = _object(report, f"{base}.personality", c.get("personality"))
+        for key in ("tag", "line"):
+            _text(report, f"{base}.personality.{key}", personality.get(key), limits[f"personality.{key}"])
+        equipment = _object(report, f"{base}.equipment", c.get("equipment"))
+        for key in ("name", "visual"):
+            _text(report, f"{base}.equipment.{key}", equipment.get(key), limits[f"equipment.{key}"])
+        ability = _object(report, f"{base}.ability", c.get("ability"))
+        kind = ability.get("kind")
+        _text(report, f"{base}.ability.name", ability.get("name"), limits["ability.name"])
+        if kind not in facts.kinds:
+            report.error(f"{base}.ability.kind", f"must be one of {', '.join(facts.kinds)}")
+        elif not facts.rescues(kind):
+            for key in ("rescueLine", "failLine", "videoCue"):
+                if key in ability:
+                    report.error(f"{base}.ability.{key}", f"{kind} has no {key}; leave it out")
+        else:
+            for key in ("rescueLine", "videoCue"):
+                _text(report, f"{base}.ability.{key}", ability.get(key), limits[f"ability.{key}"])
+            if kind == FAIL_LINE_KIND:
+                _text(report, f"{base}.ability.failLine", ability.get("failLine"), limits["ability.failLine"])
+            elif "failLine" in ability:
+                report.error(f"{base}.ability.failLine", f"only {FAIL_LINE_KIND} has a failLine")
+    for key, what in (("id", "id"), ("name", "name")):
+        values = [c.get(key) for c in companions if isinstance(c, dict) and isinstance(c.get(key), str)]
+        for dup in _duplicates(values):
+            index = max(i for i, c in enumerate(companions) if isinstance(c, dict) and c.get(key) == dup)
+            report.error(f"companions[{index}].{key}", f"another companion has the same {what}: {dup}")
+    names = [
+        c["ability"].get("name")
+        for c in companions
+        if isinstance(c, dict) and isinstance(c.get("ability"), dict) and isinstance(c["ability"].get("name"), str)
+    ]
+    for dup in _duplicates(names):
+        index = max(
+            i for i, c in enumerate(companions) if isinstance(c, dict) and isinstance(c.get("ability"), dict) and c["ability"].get("name") == dup
+        )
+        report.error(f"companions[{index}].ability.name", f"another companion's ability has the same name: {dup}")
+    if len(companions) > config.SOFT_MAX_COMPANIONS:
+        report.warn(
+            "companions",
+            f"{len(companions)} companions: the lobby stacks them in one column, so past {config.SOFT_MAX_COMPANIONS} "
+            "the tiles get cramped; check the Companion screen",
+        )
+    return companions
+
+
+def validate_story(report, index, story, genre_ids, catalog_ids, facts):
+    base = f"stories[{index}]"
+    s = _object(report, base, story)
+    limits = facts.story_limits
+    check_id(report, f"{base}.id", s.get("id"), "story")
+    genre = s.get("genre")
+    if genre not in genre_ids:
+        report.error(f"{base}.genre", f"must be one of {', '.join(sorted(genre_ids))}")
+    elif isinstance(s.get("id"), str) and not s["id"].startswith(genre.lower() + "-"):
+        report.warn(f"{base}.id", f"story ids usually start with the genre (`{genre.lower()}-`)")
+    for key in ("title", "logline"):
+        _text(report, f"{base}.{key}", s.get(key), limits[key])
+    setting = _object(report, f"{base}.setting", s.get("setting"))
+    for key in ("intro", "anchor", "video", "audio"):
+        _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
+
+    props = s.get("props", [])
+    if not isinstance(props, list):
+        report.error(f"{base}.props", "must be a list")
+        props = []
+    if len(props) > facts.max_props:
+        report.error(f"{base}.props", f"{len(props)} props, at most {facts.max_props}")
+    slots = []
+    for j, prop in enumerate(props):
+        path = f"{base}.props[{j}]"
+        p = _object(report, path, prop)
+        if p.get("asset") not in catalog_ids:
+            report.error(f"{path}.asset", f"unknown prop asset {p.get('asset')!r}")
+        if p.get("slot") not in facts.slots:
+            report.error(f"{path}.slot", f"unknown slot {p.get('slot')!r}")
+        else:
+            slots.append(p["slot"])
+        if "yawDeg" in p and not _is_number(p["yawDeg"]):
+            report.error(f"{path}.yawDeg", "must be a number")
+    for dup in _duplicates(slots):
+        report.error(f"{base}.props", f"two props use the slot {dup}")
+
+    scenes = s.get("scenes")
+    if not isinstance(scenes, list):
+        report.error(f"{base}.scenes", "the scenes are missing")
+        scenes = []
+    scene_ids = [sc.get("id") if isinstance(sc, dict) else None for sc in scenes]
+    if scene_ids != facts.scene_ids:
+        report.error(f"{base}.scenes", f"the scenes must be {', '.join(facts.scene_ids)} in that order")
+    for k, scene in enumerate(scenes):
+        spath = f"{base}.scenes[{k}]"
+        sc = _object(report, spath, scene)
+        for key in ("situation", "video", "hint"):
+            _text(report, f"{spath}.{key}", sc.get(key), limits[f"scene.{key}"])
+        options = sc.get("options")
+        if not isinstance(options, list):
+            report.error(f"{spath}.options", "the options are missing")
+            continue
+        scene_id = sc.get("id") if isinstance(sc.get("id"), str) else f"s{k + 1}"
+        if [o.get("id") if isinstance(o, dict) else None for o in options] != facts.option_ids(scene_id):
+            report.error(f"{spath}.options", f"the options must be {', '.join(facts.option_ids(scene_id))} in that order")
+        losing = 0
+        for j, option in enumerate(options):
+            opath = f"{spath}.options[{j}]"
+            o = _object(report, opath, option)
+            for key in ("text", "outcome", "video"):
+                _text(report, f"{opath}.{key}", o.get(key), limits[f"option.{key}"])
+            if not isinstance(o.get("losing"), bool):
+                report.error(f"{opath}.losing", "must be true or false")
+            elif o["losing"]:
+                losing += 1
+        if losing != 1:
+            report.error(f"{spath}.options", f"{losing} losing options; exactly one card per scene loses")
+    epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
+    for key in ("text", "video"):
+        _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
+
+
+def validate_briefs(report, companions, stories, genres, facts):
+    """PRD §6.5: each brief at most 450 characters, and no deny-list word in any field a brief is built from."""
+    story_index = {}
+    for i, story in enumerate(stories):
+        if isinstance(story, dict) and isinstance(story.get("id"), str):
+            story_index.setdefault(story["id"], i)
+    companion_index = {}
+    for i, companion in enumerate(companions):
+        if isinstance(companion, dict) and isinstance(companion.get("id"), str):
+            companion_index.setdefault(companion["id"], i)
+    reported = set()
+    for row in shotlist.rows_for(companions, stories, genres, facts):
+        if row.owner == "story":
+            owner = f"stories[{story_index.get(row.owner_id, 0)}]"
+        else:
+            owner = f"companions[{companion_index.get(row.owner_id, 0)}]"
+        action = f"{owner}.{row.action_path}"
+        report.briefs.setdefault(action, row.brief)
+        if row.name == "intro":
+            report.briefs.setdefault(f"{owner}.setting.anchor", row.brief)
+        if len(row.brief) > shotlist.MAX_BRIEF:
+            report.error(action, f"the {row.clip_id} shot brief would be {len(row.brief)} characters, at most {shotlist.MAX_BRIEF}")
+        for source, text in row.sources:
+            path = f"{owner}.{source}"
+            words = shotlist.denied_words(text)
+            if words and path not in reported:
+                reported.add(path)
+                report.error(path, f"shot briefs can't use {', '.join(words)} (PRD §6.5 deny-list)")
+
+
+def validate(companions_file, stories, genres, catalog_ids, facts):
+    """Checks a whole model; [stories] is a list of story objects (in the order the UI posted them)."""
+    report = Report()
+    companions = validate_companions(report, companions_file, facts)
+    genre_ids = {g.get("id") for g in genres if isinstance(g, dict)}
+    for i, story in enumerate(stories):
+        validate_story(report, i, story, genre_ids, set(catalog_ids), facts)
+    ids = [s.get("id") for s in stories if isinstance(s, dict) and isinstance(s.get("id"), str)]
+    for dup in _duplicates(ids):
+        index = max(i for i, s in enumerate(stories) if isinstance(s, dict) and s.get("id") == dup)
+        report.error(f"stories[{index}].id", f"another story has the id {dup}")
+    if not stories:
+        report.error("stories", "at least one story is needed")
+    per_genre = Counter(s.get("genre") for s in stories if isinstance(s, dict))
+    for genre in sorted(genre_ids):
+        count = per_genre.get(genre, 0)
+        if count == 0:
+            report.warn("stories", f"{genre} has no stories, so the lobby shows it as Coming soon")
+        elif count > config.SOFT_MAX_STORIES_PER_GENRE:
+            report.warn(
+                "stories",
+                f"{genre} has {count} stories: the Story screen shows them side by side, so past "
+                f"{config.SOFT_MAX_STORIES_PER_GENRE} the cards get narrow; check it",
+            )
+    validate_briefs(report, companions if isinstance(companions, list) else [], stories, genres, facts)
+    return report

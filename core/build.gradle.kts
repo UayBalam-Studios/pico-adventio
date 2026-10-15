@@ -30,4 +30,8 @@ tasks.test {
         systemProperty(property, dir.absolutePath)
         inputs.dir(dir).withPropertyName(property).withPathSensitivity(PathSensitivity.RELATIVE)
     }
+    // The clip ids still waiting for video; the content editor (tools/content_editor) keeps it up to date.
+    val pending = rootProject.file("docs/video/pending-clips.txt")
+    systemProperty("pendingClips", pending.absolutePath)
+    inputs.file(pending).withPropertyName("pendingClips").withPathSensitivity(PathSensitivity.NONE)
 }

@@ -1,0 +1,80 @@
+"""Every tunable number and name of the content editor (CLAUDE.md: tunables live in a config object)."""
+
+# Server. Dreadpick's editor uses 8765, so both tools can run at once.
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8766
+PORT_ATTEMPTS = 20
+OPEN_BROWSER_DELAY_S = 0.4
+
+# Repo paths, relative to the root (--root picks another checkout or a scratch copy).
+DOCS_CONTENT = "docs/content"
+ASSETS_CONTENT = "app/src/main/assets/content"
+STORIES_DIR = "stories"
+GENRES_FILE = "genres.json"
+COMPANIONS_FILE = "companions.json"
+CATALOG = "app/src/main/assets/props/catalog.json"
+VIDEO_DIR = "app/src/main/assets/video"
+COMPANIONS_FOLDER = "companions"
+SHOTLIST = "docs/video/shotlist.csv"
+PENDING = "docs/video/pending-clips.txt"
+STILLS_SCRIPT = "tools/gen_placeholder_stills.ps1"
+WORK_DIR = ".content-editor"
+STAGING_DIR = "staging"
+TRASH_DIR = "trash"
+
+# The app's own definitions, read on every load so the editor can't drift from them.
+CONTENT_LIMITS_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/config/ContentLimits.kt"
+CONTENT_VALIDATOR_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/ContentValidator.kt"
+THEATER_CONFIG_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/config/TheaterConfigCore.kt"
+ABILITY_KIND_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/AbilityKind.kt"
+VIDEO_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/VideoConfig.kt"
+
+# Request and upload limits.
+MAX_JSON_BODY = 8 * 1024 * 1024
+MAX_VIDEO_BYTES = 4 * 1024 ** 3
+MAX_IMAGE_BYTES = 16 * 1024 * 1024
+UPLOAD_CHUNK = 1024 * 1024
+# Each media response reads at most this much, then closes the file (a held handle blocks replace on Windows).
+MEDIA_RANGE_CAP = 2 * 1024 * 1024
+STAGING_MAX_AGE_S = 24 * 3600
+
+# Windows: replace/remove retry while another process (a player, Explorer, antivirus) holds the file.
+LOCK_RETRIES = 8
+LOCK_BACKOFF_S = 0.05
+LOCK_BACKOFF_MAX_S = 0.8
+
+# The placeholder stills script (PowerShell, System.Drawing).
+STILLS_TIMEOUT_S = 300
+
+# Thumbnails (PRD §6.5): the clip's first frame, 640x360 JPEG at quality 85.
+THUMB_WIDTH = 640
+THUMB_HEIGHT = 360
+THUMB_QUALITY = 0.85
+# A video counts as 16:9 when its aspect ratio is within this tolerance.
+ASPECT_TOLERANCE = 0.02
+
+# Ids of stories and companions: a lowercase slug. `companions` is the companion media folder, and Windows
+# can't create files or folders named after its devices.
+ID_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+ID_MIN_LENGTH = 3
+ID_MAX_LENGTH = 40
+RESERVED_IDS = frozenset(
+    ["companions", "con", "prn", "aux", "nul"] + [f"com{i}" for i in range(10)] + [f"lpt{i}" for i in range(10)]
+)
+
+# Soft limits: the lobby lays companions out in one column and a genre's stories in one row.
+SOFT_MAX_COMPANIONS = 4
+SOFT_MAX_STORIES_PER_GENRE = 3
+
+# Clip timing (PRD §6.5): beat -> (loops, target seconds).
+BEAT_TIMING = {
+    "SETTING": (True, 8),
+    "SCENARIO": (True, 6),
+    "SAFE": (True, 6),
+    "DANGER": (False, 4),
+    "EPILOGUE": (True, 8),
+    "PRESENTATION": (True, 6),
+    "RESCUE": (False, 4),
+}
+# Duration within this many seconds of the target counts as on target (info only; final clips may differ).
+DURATION_TOLERANCE_S = 0.5

@@ -34,8 +34,11 @@ google-services.json
 # Android Profiling
 *.hprof
 
-# Python tool caches (tools/)
-tools/__pycache__/
+# Python caches (tools/ and its subfolders)
+__pycache__/
+
+# The content editor's staging uploads and trash (tools/content_editor)
+/.content-editor/
 
 # Written by `pico-cli setup --scope local`: machine-specific paths, or re-synced by setup
 .pico/

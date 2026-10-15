@@ -2,7 +2,10 @@ package com.uaybalam.adventio.core.content
 
 import java.io.File
 
-/** The real app assets, located through the system properties `core/build.gradle.kts` sets for tests. */
+/**
+ * The real app assets, located through the system properties `core/build.gradle.kts` sets for tests. The
+ * content editor (tools/content_editor) changes them; tests that need particular content use [Fixtures].
+ */
 object TestContent {
     val contentDir: File = dir("contentDir")
     val propsDir: File = dir("propsDir")
@@ -15,12 +18,15 @@ object TestContent {
         contentDir.resolve("stories").listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }.map { ContentCodec.story(it.readText()) }
     }
 
-    val sunlitGrove: Story get() = stories.first { it.id == "fantasy-sunlit-grove" }
-
-    fun companion(id: String): Companion = companions.first { it.id == id }
-
-    private fun dir(property: String): File {
-        val path = System.getProperty(property) ?: error("system property $property is not set; run the tests through Gradle")
-        return File(path).also { check(it.isDirectory) { "$property is not a directory: $path" } }
+    /** `docs/video/pending-clips.txt`: the clip ids that have no video yet, one per line; `#` starts a comment. */
+    val pendingClips: Set<String> by lazy {
+        file("pendingClips").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
     }
+
+    private fun dir(property: String): File = path(property).also { check(it.isDirectory) { "$property is not a directory: $it" } }
+
+    private fun file(property: String): File = path(property).also { check(it.isFile) { "$property is not a file: $it" } }
+
+    private fun path(property: String): File =
+        File(System.getProperty(property) ?: error("system property $property is not set; run the tests through Gradle"))
 }

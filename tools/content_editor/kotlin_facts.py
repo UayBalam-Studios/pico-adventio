@@ -1,0 +1,145 @@
+"""Reads the app's own definitions from the Kotlin sources, so the editor's rules can't drift from the app's.
+
+- ContentLimits.kt: the FR-21 length limits and the structure counts.
+- ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
+- TheaterConfigCore.kt: the TheaterSlot names. AbilityKind.kt: the kinds, and which one can't rescue.
+- VideoConfig.kt: the clip paths the debug probe opens directly.
+If a pattern is missing the editor refuses to run instead of guessing.
+"""
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import config
+
+# Field path (as validate.py names it) -> ContentLimits constant.
+STORY_LIMITS = {
+    "title": "STORY_TITLE",
+    "logline": "LOGLINE",
+    "setting.intro": "INTRO",
+    "setting.anchor": "ANCHOR",
+    "setting.video": "SETTING_VIDEO",
+    "setting.audio": "SETTING_AUDIO",
+    "scene.situation": "SITUATION",
+    "scene.video": "SCENE_VIDEO",
+    "scene.hint": "HINT",
+    "option.text": "OPTION_TEXT",
+    "option.outcome": "OUTCOME",
+    "option.video": "OPTION_VIDEO",
+    "epilogue.text": "EPILOGUE_TEXT",
+    "epilogue.video": "EPILOGUE_VIDEO",
+}
+COMPANION_LIMITS = {
+    "name": "COMPANION_NAME",
+    "title": "COMPANION_TITLE",
+    "backstory": "BACKSTORY",
+    "personality.tag": "PERSONALITY_TAG",
+    "personality.line": "PERSONALITY_LINE",
+    "equipment.name": "EQUIPMENT_NAME",
+    "equipment.visual": "EQUIPMENT_VISUAL",
+    "visual": "VISUAL",
+    "presentation": "PRESENTATION",
+    "ability.name": "ABILITY_NAME",
+    "ability.rescueLine": "RESCUE_LINE",
+    "ability.failLine": "FAIL_LINE",
+    "ability.videoCue": "VIDEO_CUE",
+}
+STRUCTURE_LIMITS = ("SCENES_PER_STORY", "OPTIONS_PER_SCENE", "MAX_PROPS")
+
+
+class ParseError(Exception):
+    """A Kotlin source no longer has the shape the editor reads."""
+
+
+@dataclass
+class Facts:
+    story_limits: dict = field(default_factory=dict)
+    companion_limits: dict = field(default_factory=dict)
+    scenes_per_story: int = 0
+    options_per_scene: int = 0
+    max_props: int = 0
+    slots: list = field(default_factory=list)
+    kinds: list = field(default_factory=list)
+    non_rescue_kinds: list = field(default_factory=list)
+    probe_paths: list = field(default_factory=list)
+
+    @property
+    def scene_ids(self):
+        return [f"s{k}" for k in range(1, self.scenes_per_story + 1)]
+
+    def option_ids(self, scene_id):
+        return [f"{scene_id}-{chr(ord('a') + i)}" for i in range(self.options_per_scene)]
+
+    def rescues(self, kind):
+        return kind in self.kinds and kind not in self.non_rescue_kinds
+
+    def to_json(self):
+        return {
+            "storyLimits": self.story_limits,
+            "companionLimits": self.companion_limits,
+            "scenesPerStory": self.scenes_per_story,
+            "optionsPerScene": self.options_per_scene,
+            "maxProps": self.max_props,
+            "slots": self.slots,
+            "kinds": self.kinds,
+            "nonRescueKinds": self.non_rescue_kinds,
+            "probePaths": self.probe_paths,
+            "sceneIds": self.scene_ids,
+        }
+
+
+def _read(root, relative):
+    path = Path(root) / relative
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as e:
+        raise ParseError(f"can't read {relative}: {e}") from e
+
+
+def _enum_entries(text, name, relative):
+    match = re.search(r"enum class " + name + r"\b[^{]*\{(.*?)(?:;|\n\})", text, re.S)
+    if not match:
+        raise ParseError(f"{relative}: enum class {name} not found")
+    entries = re.findall(r"^\s*([A-Z][A-Z0-9_]*)\s*(?:\(|,|$)", match.group(1), re.M)
+    if not entries:
+        raise ParseError(f"{relative}: enum class {name} has no entries the editor can read")
+    return entries
+
+
+def load(root):
+    """Reads every fact from the sources under [root]; raises ParseError when one can't be found."""
+    facts = Facts()
+
+    limits_text = _read(root, config.CONTENT_LIMITS_KT)
+    limits = {name: int(value) for name, value in re.findall(r"const val (\w+)\s*=\s*(\d+)", limits_text)}
+    wanted = set(STORY_LIMITS.values()) | set(COMPANION_LIMITS.values()) | set(STRUCTURE_LIMITS)
+    missing = sorted(wanted - limits.keys())
+    if missing:
+        raise ParseError(f"{config.CONTENT_LIMITS_KT}: missing {', '.join(missing)}")
+    facts.story_limits = {path: limits[name] for path, name in STORY_LIMITS.items()}
+    facts.companion_limits = {path: limits[name] for path, name in COMPANION_LIMITS.items()}
+    facts.scenes_per_story = limits["SCENES_PER_STORY"]
+    facts.options_per_scene = limits["OPTIONS_PER_SCENE"]
+    facts.max_props = limits["MAX_PROPS"]
+
+    validator_text = _read(root, config.CONTENT_VALIDATOR_KT)
+    used = set(re.findall(r"ContentLimits\.(\w+)", validator_text))
+    unknown = sorted(used - wanted)
+    if unknown:
+        raise ParseError(
+            f"{config.CONTENT_VALIDATOR_KT} checks {', '.join(unknown)}, which the editor doesn't know: "
+            "add them to kotlin_facts.py and validate.py"
+        )
+
+    facts.slots = _enum_entries(_read(root, config.THEATER_CONFIG_KT), "TheaterSlot", config.THEATER_CONFIG_KT)
+
+    kinds_text = _read(root, config.ABILITY_KIND_KT)
+    facts.kinds = _enum_entries(kinds_text, "AbilityKind", config.ABILITY_KIND_KT)
+    rescue = re.search(r"val rescues: Boolean get\(\) = this != (\w+)", kinds_text)
+    if not rescue or rescue.group(1) not in facts.kinds:
+        raise ParseError(f"{config.ABILITY_KIND_KT}: the `rescues` rule isn't `this != <KIND>` any more")
+    facts.non_rescue_kinds = [rescue.group(1)]
+
+    video_text = _read(root, config.VIDEO_CONFIG_KT)
+    facts.probe_paths = sorted(set(re.findall(r'"(video/[^"]+)"', video_text)))
+    return facts
