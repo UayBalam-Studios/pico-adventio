@@ -121,22 +121,27 @@ class Transaction:
 
 
 class Trash:
-    """Moves replaced or deleted media into `.content-editor/trash/<time>-<label>/`, keeping their repo paths."""
+    """Moves replaced or deleted media into `.content-editor/trash/<time>-<label>/<path under the video folder>`.
+
+    Paths are kept short: Windows refuses paths over 260 characters, and repos can live deep in a profile folder.
+    """
 
     def __init__(self, root):
         self.root = Path(root)
         self.base = self.root / config.WORK_DIR / config.TRASH_DIR
+        self.video = (self.root / config.VIDEO_DIR).resolve()
 
     def new_batch(self, label):
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in label)[:60]
+        stamp = datetime.now().strftime("%y%m%d-%H%M%S")
+        safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in label)[:24]
         batch = self.base / f"{stamp}-{safe}-{secrets.token_hex(2)}"
         return batch
 
     def move(self, path, batch):
         """Moves a file or folder under [batch]; returns where it went."""
         path = Path(path)
-        relative = path.resolve().relative_to(self.root.resolve())
+        resolved = path.resolve()
+        relative = resolved.relative_to(self.video) if resolved.is_relative_to(self.video) else resolved.relative_to(self.root.resolve())
         dest = batch / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         _retry(lambda: os.replace(path, dest), path)
@@ -158,6 +163,14 @@ class Trash:
         if self.base.is_dir():
             shutil.rmtree(self.base)
         return freed
+
+
+def remove_empty_tree(folder):
+    """Deletes [folder] and its subfolders if they hold no files (what a failed trash move leaves behind)."""
+    folder = Path(folder)
+    if not folder.is_dir() or any(p.is_file() for p in folder.rglob("*")):
+        return
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def clean_stray_temps(folder):

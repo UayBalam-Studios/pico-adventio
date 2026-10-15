@@ -1,4 +1,5 @@
 """The editor's core, shared by the HTTP API (serve.py) and the command line (--check, --sync)."""
+import os
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -139,7 +140,7 @@ class Editor:
         if snap.errors:
             raise ApiError(409, "load_errors", "the content files have problems the editor can't save over", errors=snap.errors)
         if payload.get("fingerprint") != snap.fingerprint:
-            raise ApiError(409, "stale", "the content files changed outside the editor since you loaded them; reload to see the changes")
+            raise ApiError(409, "stale", "The content files changed outside the editor since you loaded them; reload to see the changes.")
         if snap.diverged:
             raise ApiError(409, "diverged", "docs/content and the app's copy differ; sync them first", files=snap.diverged)
 
@@ -340,6 +341,261 @@ class Editor:
             "stills": stills,
             "warnings": warnings,
         }
+
+    # ----- clips -----
+
+    def _row(self, snap, facts, clip_id):
+        for row in self.rows(snap, facts):
+            if row.clip_id == clip_id:
+                return row
+        raise ApiError(404, "unknown_clip", f"{clip_id} isn't a clip of the saved content (save new stories first)")
+
+    def _file_json(self, folder, row, name):
+        if not name:
+            return None
+        try:
+            stat = (folder / name).stat()
+        except OSError:
+            return None
+        return {"name": name, "path": f"{row.folder}/{name}", "final": not name.startswith("PH_"), "size": stat.st_size, "version": str(stat.st_mtime_ns)}
+
+    def _clip_json(self, clip, facts):
+        row = clip.row
+        folder = media.video_root(self.root) / row.folder
+        warnings, info = [], []
+        if clip.status == "no-thumbnail":
+            warnings.append("A video without a thumbnail: nothing covers the screen until the video starts. Add a thumbnail.")
+        if clip.final_video:
+            notes = media.video_notes(self.probes.probe(folder / clip.video), row)
+            warnings += notes[0]
+            info += notes[1]
+        if clip.final_thumbnail:
+            jpg = media.jpeg_info(folder / clip.thumbnail)
+            if jpg and (jpg[0], jpg[1]) != (config.THUMB_WIDTH, config.THUMB_HEIGHT):
+                info.append(f"thumbnail {jpg[0]}x{jpg[1]} (the spec is {config.THUMB_WIDTH}x{config.THUMB_HEIGHT})")
+        for name in clip.shadowed:
+            warnings.append(f"{name} is ignored because {clip.video} wins")
+        for name in clip.wrong_case:
+            warnings.append(f"{name} has the wrong letter case; the app won't find it")
+        warnings += self._probe_path_warnings(facts, row, media.listing(folder))
+        return {
+            "clipId": row.clip_id,
+            "folder": row.folder,
+            "name": row.name,
+            "beat": row.beat,
+            "loop": row.loop,
+            "targetS": row.target_s,
+            "brief": row.brief,
+            "status": clip.status,
+            "video": self._file_json(folder, row, clip.video),
+            "thumbnail": self._file_json(folder, row, clip.thumbnail),
+            "warnings": warnings,
+            "info": info,
+        }
+
+    @staticmethod
+    def _probe_path_warnings(facts, row, names):
+        warnings = []
+        prefix = f"video/{row.folder}/{row.name}."
+        for path in facts.probe_paths:
+            if path.startswith(prefix) and path.rsplit("/", 1)[1] not in names:
+                warnings.append(
+                    f"The debug probe (VideoConfig.kt) opens {path}, which is gone; update VideoConfig.kt (debug builds only)."
+                )
+        return warnings
+
+    def clips(self):
+        facts = self.facts()
+        snap = self.load()
+        rows = self.rows(snap, facts)
+        inventory = media.inventory(self.root, rows)
+        titles = {sid: s.get("title") for sid, s in snap.stories.items()}
+        genres = {sid: s.get("genre") for sid, s in snap.stories.items()}
+        names = {c.get("id"): c.get("name") for c in snap.companions if isinstance(c, dict)}
+        groups = []
+        for clip in inventory.clips:
+            row = clip.row
+            if not groups or (groups[-1]["kind"], groups[-1]["id"]) != (row.owner, row.owner_id):
+                story = row.owner == "story"
+                groups.append(
+                    {
+                        "kind": row.owner,
+                        "id": row.owner_id,
+                        "folder": row.folder,
+                        "title": titles.get(row.owner_id) if story else names.get(row.owner_id),
+                        "genre": genres.get(row.owner_id) if story else None,
+                        "clips": [],
+                    }
+                )
+            groups[-1]["clips"].append(self._clip_json(clip, facts))
+        video_bytes = 0
+        for dirpath, _, files in os.walk(media.video_root(self.root)):
+            for name in files:
+                try:
+                    video_bytes += (Path(dirpath) / name).stat().st_size
+                except OSError:
+                    pass
+        pending = media.pending_bytes(inventory.pending())
+        return {
+            "groups": groups,
+            "orphans": inventory.orphans,
+            "trash": {"path": f"{config.WORK_DIR}/{config.TRASH_DIR}", "bytes": self.trash.size()},
+            "pendingStale": fsops.read_bytes(self.root / config.PENDING) != pending,
+            "pendingCount": len(inventory.pending()),
+            "videoBytes": video_bytes,
+            "thumb": {"width": config.THUMB_WIDTH, "height": config.THUMB_HEIGHT, "quality": config.THUMB_QUALITY},
+        }
+
+    def upload(self, stream, length, name, clip_id=None):
+        """Streams a file into staging; no write lock (staging files belong to this upload only)."""
+        try:
+            record = self.staging.receive(stream, length, name)
+        except ValueError as e:
+            raise ApiError(400 if length <= config.MAX_VIDEO_BYTES else 413, "bad_upload", str(e)) from e
+        if record["kind"] == "video":
+            row = None
+            if clip_id:
+                try:
+                    facts = self.facts()
+                    row = self._row(self.load(), facts, clip_id)
+                except ApiError:
+                    row = None
+            warnings, info = media.video_notes(record["probe"], row)
+            record["notes"] = {"warnings": warnings, "info": info}
+        return record
+
+    def discard_upload(self, upload_id):
+        return self.staging.discard(upload_id)
+
+    def _take(self, upload_id, kind):
+        try:
+            return self.staging.take(upload_id, kind)
+        except KeyError as e:
+            raise ApiError(404, "unknown_upload", str(e)) from e
+        except ValueError as e:
+            raise ApiError(400, "bad_upload", str(e)) from e
+
+    def _move_to_trash(self, folder, names, label):
+        """Moves [names] from [folder] into one trash batch; on any failure puts back what moved and raises 423."""
+        batch = self.trash.new_batch(label)
+        moved = []
+        try:
+            for name in names:
+                moved.append((folder / name, self.trash.move(folder / name, batch)))
+        except (OSError, fsops.FileLocked) as e:
+            self._restore(moved)
+            fsops.remove_empty_tree(batch)
+            raise ApiError(423, "locked_file", str(e)) from e
+        return moved
+
+    @staticmethod
+    def _restore(moved):
+        for original, trashed in reversed(moved):
+            try:
+                fsops.replace(trashed, original)
+            except (OSError, fsops.FileLocked):
+                pass
+
+    def apply_clip(self, clip_id, video_id, thumb_id):
+        with self.writing():
+            facts = self.facts()
+            row = self._row(self.load(), facts, clip_id)
+            if not video_id and not thumb_id:
+                raise ApiError(400, "nothing", "choose a video, a thumbnail or both")
+            folder = media.video_root(self.root) / row.folder
+            names = media.listing(folder)
+            video = self._take(video_id, "video") if video_id else None
+            thumb = self._take(thumb_id, "image") if thumb_id else None
+            if video and video.get("probe", {}).get("lfsPointer"):
+                raise ApiError(400, "bad_upload", "that file is a Git LFS pointer, not a video")
+            if thumb:
+                info = media.jpeg_info(thumb["path"])
+                if not info or not info[2]:
+                    raise ApiError(400, "bad_thumbnail", "the thumbnail isn't a complete JPEG")
+                if (info[0], info[1]) != (config.THUMB_WIDTH, config.THUMB_HEIGHT):
+                    raise ApiError(400, "bad_thumbnail", f"the thumbnail must be {config.THUMB_WIDTH}x{config.THUMB_HEIGHT}, not {info[0]}x{info[1]}")
+            final_jpg_after = bool(thumb) or f"{row.name}.jpg" in names
+            if video and not final_jpg_after:
+                raise ApiError(400, "thumbnail_required", "a new video needs a thumbnail (its first frame); add one")
+            to_trash = []
+            if video:
+                to_trash += [n for n in (f"{row.name}.mp4", f"{row.name}.mov", f"PH_{row.name}.mp4") if n in names]
+            if thumb and f"{row.name}.jpg" in names:
+                to_trash.append(f"{row.name}.jpg")
+            moved = self._move_to_trash(folder, to_trash, row.clip_id.replace("/", "-"))
+            placed = []
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                for item, target in ((video, folder / f"{row.name}{video['ext']}" if video else None), (thumb, folder / f"{row.name}.jpg")):
+                    if item:
+                        fsops.replace(item["path"], target)
+                        placed.append(target)
+            except (OSError, fsops.FileLocked) as e:
+                for path in placed:
+                    try:
+                        fsops.remove(path)
+                    except (OSError, fsops.FileLocked):
+                        pass
+                self._restore(moved)
+                raise ApiError(423, "locked_file", f"couldn't place the new files: {e}") from e
+            for upload_id in (video_id, thumb_id):
+                self.staging.items.pop(upload_id, None)
+            warnings = []
+            if final_jpg_after and f"PH_{row.name}.jpg" in names:
+                try:
+                    fsops.remove(folder / f"PH_{row.name}.jpg")
+                except (OSError, fsops.FileLocked) as e:
+                    warnings.append(f"couldn't delete PH_{row.name}.jpg: {e}")
+            self.write_pending()
+            clip = self._clip_json(media.clip_state(row, media.listing(folder)), facts)
+            return {"clip": clip, "trashed": [t.relative_to(self.root).as_posix() for _, t in moved], "warnings": warnings}
+
+    def remove_clip(self, clip_id, video, thumbnail):
+        with self.writing():
+            facts = self.facts()
+            row = self._row(self.load(), facts, clip_id)
+            folder = media.video_root(self.root) / row.folder
+            names = media.listing(folder)
+            has_final_video = any(f"{row.name}{ext}" in names for ext in media.VIDEO_EXTS)
+            if thumbnail and not video and has_final_video:
+                raise ApiError(400, "thumbnail_required", "removing only the thumbnail would leave the video without one; replace or re-capture it instead")
+            to_trash = []
+            if video:
+                to_trash += [n for n in (f"{row.name}.mp4", f"{row.name}.mov", f"PH_{row.name}.mp4") if n in names]
+            if thumbnail and f"{row.name}.jpg" in names:
+                to_trash.append(f"{row.name}.jpg")
+            if not to_trash:
+                raise ApiError(404, "nothing", "there's no final media to remove")
+            moved = self._move_to_trash(folder, to_trash, row.clip_id.replace("/", "-"))
+            stills = None
+            if not {f"{row.name}.jpg", f"PH_{row.name}.jpg"} & media.listing(folder):
+                stills = self.stills_runner(self.root)
+            self.write_pending()
+            clip = self._clip_json(media.clip_state(row, media.listing(folder)), facts)
+            return {"clip": clip, "trashed": [t.relative_to(self.root).as_posix() for _, t in moved], "stills": stills}
+
+    def trash_orphan(self, path):
+        with self.writing():
+            facts = self.facts()
+            inventory = media.inventory(self.root, self.rows(self.load(), facts))
+            if path not in inventory.orphans:
+                raise ApiError(404, "unknown_orphan", f"{path} isn't an unused media file or folder")
+            batch = self.trash.new_batch("orphan")
+            try:
+                moved = self.trash.move(self.root / path, batch)
+            except (OSError, fsops.FileLocked) as e:
+                raise ApiError(423, "locked_file", str(e)) from e
+            return {"trashed": moved.relative_to(self.root).as_posix()}
+
+    def retry_stills(self):
+        with self.writing():
+            result = self.stills_runner(self.root)
+            self.write_pending()
+            return result
+
+    def empty_trash(self):
+        with self.writing():
+            return {"freedBytes": self.trash.empty()}
 
     # ----- derived files and checks -----
 

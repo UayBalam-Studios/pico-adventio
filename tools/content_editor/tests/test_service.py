@@ -128,7 +128,8 @@ class ServiceTest(unittest.TestCase):
         self.assertFalse(self.docs("stories/scifi-red-dust.json").exists())
         self.assertFalse(self.assets("stories/scifi-red-dust.json").exists())
         self.assertFalse(final.parent.exists())
-        self.assertTrue(any(p.endswith("video/scifi-red-dust") for p in result["trashed"]))
+        # Trash keeps paths short: .content-editor/trash/<batch>/<path under the video folder>.
+        self.assertTrue(any(p.startswith(f"{config.WORK_DIR}/{config.TRASH_DIR}/") and p.endswith("/scifi-red-dust") for p in result["trashed"]))
         self.assertNotIn("scifi-red-dust", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
         self.assertTrue(self.editor.check()[0])
 

@@ -188,7 +188,12 @@ def make_handler(editor, token, port):
                     raise service.ApiError(411, "length", "Content-Length is required")
                 name = unquote(self.headers.get("X-Upload-Name", ""))
                 clip_id = unquote(self.headers.get("X-Clip-Id", "")) or None
-                self._json(201, editor.upload(self.rfile, int(length), name, clip_id))
+                try:
+                    record = editor.upload(self.rfile, int(length), name, clip_id)
+                except service.ApiError:
+                    self.close_connection = True  # the body may be partly unread
+                    raise
+                self._json(201, {k: v for k, v in record.items() if k != "path"})
             elif self.command == "POST":
                 body = self._body_json()
                 if path == "/api/validate":

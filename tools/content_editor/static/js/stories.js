@@ -1,0 +1,433 @@
+// The Stories tab: stories grouped by genre, and an editor for the selected one.
+import { clear, dialog, fields, h, selectField, slug, textField, toast } from "./dom.js";
+import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+const SLOT_LAYOUT = [
+  ["LEFT_OUTER", "RIGHT_OUTER", "Outer"],
+  ["LEFT_FLANK", "RIGHT_FLANK", "Flank"],
+  ["LEFT_FRONT", "RIGHT_FRONT", "Front"],
+];
+const FIELD_LABELS = {
+  id: "Id",
+  genre: "Genre",
+  title: "Title",
+  logline: "Logline",
+  "setting.intro": "Introduction",
+  "setting.anchor": "Anchor brief",
+  "setting.video": "Intro clip brief",
+  "setting.audio": "Ambience note",
+  situation: "Situation",
+  hint: "Hint",
+  video: "Clip brief",
+  text: "Card text",
+  outcome: "Outcome",
+  losing: "Losing",
+  options: "Options",
+  scenes: "Scenes",
+  props: "Props",
+  asset: "Asset",
+  slot: "Slot",
+  yawDeg: "Yaw",
+  "epilogue.text": "Epilogue",
+  "epilogue.video": "Epilogue clip brief",
+  name: "Name",
+  backstory: "Backstory",
+  "personality.tag": "Personality tag",
+  "personality.line": "Personality line",
+  "equipment.name": "Equipment",
+  "equipment.visual": "Equipment brief",
+  visual: "Look brief",
+  presentation: "Entrance line",
+  "ability.kind": "Ability kind",
+  "ability.name": "Ability name",
+  "ability.rescueLine": "Rescue line",
+  "ability.failLine": "Fail line",
+  "ability.videoCue": "Rescue clip brief",
+};
+
+export function storyLabel(entry) {
+  return entry.data.title?.trim() || entry.data.id || "(untitled story)";
+}
+
+/** "stories[2].scenes[0].options[1].outcome" -> "Red Dust Relay › Scene 1 › Option b › Outcome". */
+export function describePath(path) {
+  const parts = [];
+  let rest = path;
+  let m = /^stories\[(\d+)\]\.?/.exec(rest);
+  if (m) {
+    const entry = state.model.stories[Number(m[1])];
+    parts.push(entry ? storyLabel(entry) : `Story ${Number(m[1]) + 1}`);
+    rest = rest.slice(m[0].length);
+  } else if ((m = /^companions\[(\d+)\]\.?/.exec(rest))) {
+    const companion = state.model.companionsFile.companions[Number(m[1])];
+    parts.push(companion?.name?.trim() || companion?.id || `Companion ${Number(m[1]) + 1}`);
+    rest = rest.slice(m[0].length);
+  } else {
+    return path === "companions" ? "Companions" : path === "stories" ? "Stories" : path || "Content";
+  }
+  if ((m = /^scenes\[(\d+)\]\.?/.exec(rest))) {
+    parts.push(`Scene ${Number(m[1]) + 1}`);
+    rest = rest.slice(m[0].length);
+    if ((m = /^options\[(\d+)\]\.?/.exec(rest))) {
+      parts.push(`Option ${LETTERS[Number(m[1])]}`);
+      rest = rest.slice(m[0].length);
+    }
+  } else if ((m = /^props\[(\d+)\]\.?/.exec(rest))) {
+    parts.push(`Prop ${Number(m[1]) + 1}`);
+    rest = rest.slice(m[0].length);
+  }
+  if (rest) parts.push(FIELD_LABELS[rest] || rest);
+  return parts.join(" › ");
+}
+
+/** Selects the story with this id, if there is one (the view falls back to the first story). */
+export function selectStoryById(id) {
+  if (!state.model || !id) return;
+  const found = state.model.stories.find((e) => e.origin === id || e.data.id === id);
+  if (found) state.selectedStory = found;
+}
+
+export function renderStories(view) {
+  if (!state.selectedStory || !state.model.stories.includes(state.selectedStory)) state.selectedStory = state.model.stories[0] || null;
+  view.append(sidebar(), h("div", { class: "content" }, state.selectedStory ? editor(state.selectedStory) : h("p", { class: "empty", text: "No stories yet." })));
+}
+
+function sidebar() {
+  const side = h("aside", { class: "sidebar" }, h("button", { type: "button", class: "btn primary small", text: "+ New story", onclick: () => newStory() }));
+  for (const genre of state.genres) {
+    const entries = state.model.stories
+      .filter((e) => e.data.genre === genre.id)
+      .sort((a, b) => (a.data.id || "").localeCompare(b.data.id || ""));
+    const dot = h("span", { class: "dot" });
+    dot.style.background = genre.accent;
+    side.append(h("div", { class: "group-title" }, dot, `${genre.name} · ${entries.length}`));
+    if (!entries.length) side.append(h("div", { class: "list-item sub", text: "No stories: the lobby shows Coming soon" }));
+    for (const entry of entries) side.append(listItem(entry));
+  }
+  const orphans = state.model.stories.filter((e) => !genreOf(e.data.genre));
+  if (orphans.length) {
+    side.append(h("div", { class: "group-title", text: "Unknown genre" }));
+    for (const entry of orphans) side.append(listItem(entry));
+  }
+  return side;
+}
+
+function listItem(entry) {
+  const index = storyIndex(entry);
+  const title = h("span", { "data-live-label": "" });
+  const refresh = () => (title.textContent = storyLabel(entry));
+  title.addEventListener("refresh", refresh);
+  refresh();
+  const issues = h("span", { class: "badge error", hidden: true, "data-issues-for": `stories[${index}]` });
+  return h(
+    "button",
+    {
+      type: "button",
+      class: `list-item ${entry === state.selectedStory ? "active" : ""}`,
+      onclick: () => {
+        state.selectedStory = entry;
+        markStructureless();
+      },
+    },
+    h("div", null, title, entry.origin ? null : h("span", { class: "badge new", text: "new" }), entry.data.draft ? h("span", { class: "badge draft", text: "draft" }) : null, issues),
+    h("div", { class: "sub", text: entry.data.id || "(no id yet)" }),
+  );
+}
+
+// Selecting another story only changes the view, not the content.
+function markStructureless() {
+  import("./app.js").then((app) => app.renderView());
+}
+
+function issueSlot(path) {
+  const error = h("div", { class: "field-error" });
+  const warn = h("div", { class: "field-warn" });
+  const wrap = h("div", null, error, warn);
+  fields.set(path, { wrap, error, warn, input: null });
+  return wrap;
+}
+
+function briefDetails(summary, ...children) {
+  return h("details", { class: "brief" }, h("summary", { text: summary }), children);
+}
+
+function editor(entry) {
+  const s = entry.data;
+  const index = storyIndex(entry);
+  const base = `stories[${index}]`;
+  const limits = state.facts.storyLimits;
+  const heading = h("h1", { "data-live-label": "" });
+  const refreshHeading = () => (heading.textContent = storyLabel(entry));
+  heading.addEventListener("refresh", refreshHeading);
+  refreshHeading();
+
+  const genreOptions = state.genres.map((g) => [g.id, g.name]);
+  if (!genreOf(s.genre)) genreOptions.unshift([s.genre ?? "", `${s.genre ?? "?"} (unknown)`]);
+
+  const out = [
+    h(
+      "div",
+      { class: "editor-head" },
+      heading,
+      entry.origin
+        ? h("button", {
+            type: "button",
+            class: "btn small",
+            text: "Clips",
+            title: "This story's videos and thumbnails",
+            onclick: () => import("./app.js").then((app) => app.go("clips", entry.origin)),
+          })
+        : null,
+      h("button", { type: "button", class: "btn small", text: "Duplicate", onclick: () => newStory(entry) }),
+      h("button", { type: "button", class: "btn small danger", text: "Delete", onclick: () => deleteStory(entry) }),
+    ),
+  ];
+  if (typeof s.draft === "string") {
+    out.push(
+      h(
+        "div",
+        { class: "banner warn" },
+        h("div", { class: "grow" }, h("strong", { text: "Draft. " }), s.draft),
+        h("button", {
+          type: "button",
+          class: "btn small",
+          text: "Mark reviewed",
+          title: "Removes the draft note from the file",
+          onclick: () => {
+            delete s.draft;
+            markStructure();
+          },
+        }),
+      ),
+    );
+  }
+  out.push(
+    h(
+      "section",
+      { class: "card" },
+      h("h2", { text: "Story" }),
+      h(
+        "div",
+        { class: "grid2" },
+        textField({
+          label: "Id",
+          path: `${base}.id`,
+          obj: s,
+          key: "id",
+          readOnly: Boolean(entry.origin),
+          hint: entry.origin ? "Fixed after the first save; use Duplicate to make a copy under a new id." : "Lowercase letters, digits and hyphens; usually starts with the genre.",
+        }),
+        selectField({
+          label: "Genre",
+          path: `${base}.genre`,
+          value: s.genre,
+          options: genreOptions,
+          onChange: (value) => {
+            s.genre = value;
+            markStructure();
+          },
+        }),
+      ),
+      textField({ label: "Title", path: `${base}.title`, obj: s, key: "title", max: limits.title }),
+      textField({ label: "Logline (story card)", path: `${base}.logline`, obj: s, key: "logline", max: limits.logline, multiline: true }),
+    ),
+    h(
+      "section",
+      { class: "card" },
+      h("h2", { text: "Setting" }),
+      textField({ label: "Introduction", path: `${base}.setting.intro`, obj: s.setting, key: "intro", max: limits["setting.intro"], multiline: true }),
+      briefDetails(
+        "Shot brief for the intro clip (never shown to players)",
+        textField({ label: "Anchor: the place every clip of this story shows", path: `${base}.setting.anchor`, obj: s.setting, key: "anchor", max: limits["setting.anchor"], multiline: true, brief: true }),
+        textField({ label: "Intro clip action", path: `${base}.setting.video`, obj: s.setting, key: "video", max: limits["setting.video"], multiline: true, brief: true }),
+        textField({ label: "Ambience note (clip audio is never played)", path: `${base}.setting.audio`, obj: s.setting, key: "audio", max: limits["setting.audio"], multiline: true }),
+      ),
+    ),
+    propsCard(s, base),
+  );
+  s.scenes.forEach((scene, k) => out.push(sceneCard(s, scene, k, base, limits)));
+  out.push(
+    h(
+      "section",
+      { class: "card" },
+      h("h2", { text: "Epilogue" }),
+      textField({ label: "Epilogue (shown after a win)", path: `${base}.epilogue.text`, obj: s.epilogue, key: "text", max: limits["epilogue.text"], multiline: true }),
+      briefDetails("Shot brief for the epilogue clip", textField({ label: "Epilogue clip action", path: `${base}.epilogue.video`, obj: s.epilogue, key: "video", max: limits["epilogue.video"], multiline: true, brief: true })),
+    ),
+  );
+  return out;
+}
+
+function propsCard(s, base) {
+  if (!Array.isArray(s.props)) s.props = [];
+  const assets = [["", "— none —"], ...state.catalogIds.map((id) => [id, id])];
+  const row = (slot, label) => {
+    const prop = s.props.find((p) => p.slot === slot);
+    const index = prop ? s.props.indexOf(prop) : -1;
+    const select = h("select", null, assets.map(([value, text]) => h("option", { value, text })));
+    select.value = prop?.asset ?? "";
+    const yaw = h("input", { type: "number", step: "5", value: String(prop?.yawDeg ?? 0), disabled: !prop, title: "Yaw in degrees" });
+    select.addEventListener("change", () => {
+      const current = s.props.find((p) => p.slot === slot);
+      if (!select.value && current) {
+        s.props.splice(s.props.indexOf(current), 1);
+        markStructure();
+      } else if (select.value && current) {
+        current.asset = select.value;
+        markEdited();
+      } else if (select.value) {
+        s.props.push({ asset: select.value, slot, yawDeg: 0 });
+        markStructure();
+      }
+    });
+    yaw.addEventListener("input", () => {
+      const current = s.props.find((p) => p.slot === slot);
+      if (!current) return;
+      const value = Number(yaw.value || 0);
+      current.yawDeg = Number.isFinite(value) ? value : 0;
+      markEdited();
+    });
+    const error = h("div", { class: "field-error" });
+    const warn = h("div", { class: "field-warn" });
+    const container = h("div", { class: "field" }, h("div", { class: "prop-row" }, h("span", { class: "slot", text: label }), select, yaw), error, warn);
+    if (index >= 0) {
+      for (const key of ["asset", "slot", "yawDeg"]) fields.set(`${base}.props[${index}].${key}`, { wrap: container, error, warn, input: select });
+    }
+    return container;
+  };
+  const left = SLOT_LAYOUT.map(([l, , label]) => row(l, `Left ${label.toLowerCase()}`));
+  const right = SLOT_LAYOUT.map(([, r, label]) => row(r, `Right ${label.toLowerCase()}`));
+  return h(
+    "section",
+    { class: "card" },
+    h("h2", { text: `Props (up to ${state.facts.maxProps}, standing around the screen)` }),
+    h("div", { class: "props-grid" }, h("div", null, left), h("div", null, right)),
+    issueSlot(`${base}.props`),
+  );
+}
+
+function sceneCard(s, scene, k, base, limits) {
+  const spath = `${base}.scenes[${k}]`;
+  const hintField = textField({ label: "Hint (Easy only; warns off the losing card)", path: `${spath}.hint`, obj: scene, key: "hint", max: limits["scene.hint"] });
+  const hintInput = hintField.querySelector("input");
+  const quote = h("button", {
+    type: "button",
+    class: "btn small",
+    text: "“ ”",
+    title: "Wrap the hint in curly quotes",
+    onclick: () => {
+      const text = (scene.hint || "").replace(/^[“"]+|[”"]+$/g, "");
+      scene.hint = `“${text}”`;
+      hintInput.value = scene.hint;
+      hintInput.dispatchEvent(new Event("input"));
+    },
+  });
+  const hintRow = h("div", { class: "hint-row" });
+  hintInput.before(hintRow);
+  hintRow.append(hintInput, quote);
+  const options = scene.options.map((option, j) => optionCard(scene, option, j, spath, limits, k));
+  return h(
+    "section",
+    { class: "card" },
+    h("h2", { text: `Scene ${k + 1}` }),
+    textField({ label: "Situation (introduces all three choices)", path: `${spath}.situation`, obj: scene, key: "situation", max: limits["scene.situation"], multiline: true }),
+    hintField,
+    briefDetails(`Shot brief for the ${scene.id} clip`, textField({ label: "Scene clip action", path: `${spath}.video`, obj: scene, key: "video", max: limits["scene.video"], multiline: true, brief: true })),
+    h("h3", { text: "Choices (shuffled in the app)" }),
+    h("div", { class: "grid3" }, options),
+    issueSlot(`${spath}.options`),
+  );
+}
+
+function optionCard(scene, option, j, spath, limits, k) {
+  const opath = `${spath}.options[${j}]`;
+  const radio = h("input", { type: "radio", name: `losing-${storyIndex(state.selectedStory)}-${k}`, checked: option.losing === true });
+  radio.addEventListener("change", () => {
+    for (const other of scene.options) other.losing = other === option;
+    markStructure();
+  });
+  return h(
+    "div",
+    { class: `option ${option.losing ? "losing" : ""}` },
+    h("div", { class: "option-head" }, h("span", { text: `Option ${option.id}` }), h("label", { class: "losing-toggle" }, radio, option.losing ? "Losing card" : "Losing?")),
+    textField({ label: "Card text", path: `${opath}.text`, obj: option, key: "text", max: limits["option.text"] }),
+    textField({ label: option.losing ? "Outcome (the danger, before any rescue)" : "Outcome", path: `${opath}.outcome`, obj: option, key: "outcome", max: limits["option.outcome"], multiline: true }),
+    briefDetails(`Shot brief (${option.losing ? "DANGER, 4 s, plays once" : "SAFE, 6 s loop"})`, textField({ label: "Clip action", path: `${opath}.video`, obj: option, key: "video", max: limits["option.video"], multiline: true, brief: true })),
+  );
+}
+
+function blankStory(id, genre, title) {
+  const facts = state.facts;
+  return {
+    version: 1,
+    id,
+    genre,
+    title,
+    logline: "",
+    setting: { intro: "", anchor: "", video: "", audio: "" },
+    props: [],
+    scenes: facts.sceneIds.map((sid) => ({
+      id: sid,
+      situation: "",
+      video: "",
+      hint: "",
+      options: Array.from({ length: facts.optionsPerScene }, (_, i) => ({ id: `${sid}-${LETTERS[i]}`, text: "", losing: false, outcome: "", video: "" })),
+    })),
+    epilogue: { text: "", video: "" },
+  };
+}
+
+function usedStoryIds() {
+  return new Set([...state.model.stories.map((e) => e.data.id), ...state.content.stories.map((e) => e.origin)]);
+}
+
+async function newStory(from) {
+  const genre = h("select", null, state.genres.map((g) => h("option", { value: g.id, text: g.name })));
+  genre.value = from?.data.genre || state.selectedStory?.data.genre || state.genres[0]?.id;
+  const title = h("input", { type: "text", value: from ? `${from.data.title} (copy)` : "" });
+  const id = h("input", { type: "text" });
+  let idTouched = false;
+  const suggest = () => {
+    if (!idTouched) id.value = `${genre.value.toLowerCase()}-${slug(title.value) || "new-story"}`;
+  };
+  title.addEventListener("input", suggest);
+  genre.addEventListener("change", suggest);
+  id.addEventListener("input", () => (idTouched = true));
+  suggest();
+  const body = h(
+    "div",
+    null,
+    from ? h("p", { text: `Copies the text of “${storyLabel(from)}” into a new story (no media, no draft note).` }) : h("p", { text: "Creates an empty story with 3 scenes of 3 choices. Fill in every field, pick the losing card of each scene, then Save." }),
+    h("label", { class: "field" }, h("span", { class: "field-label", text: "Genre" }), genre),
+    h("label", { class: "field" }, h("span", { class: "field-label", text: "Title" }), title),
+    h("label", { class: "field" }, h("span", { class: "field-label", text: "Id (fixed once saved; names the media folder)" }), id),
+  );
+  if ((await dialog(from ? "Duplicate story" : "New story", body, [["cancel", "Cancel"], ["ok", from ? "Duplicate" : "Create", "primary"]])) !== "ok") return;
+  const newId = id.value.trim();
+  if (!new RegExp(state.facts.idPattern).test(newId)) return toast("The id must be lowercase letters, digits and single hyphens.", "error");
+  if (usedStoryIds().has(newId)) return toast(`The id ${newId} is already used (or was just deleted; save first).`, "error");
+  const data = from ? structuredClone(from.data) : blankStory(newId, genre.value, title.value.trim());
+  delete data.draft;
+  data.id = newId;
+  data.genre = genre.value;
+  data.title = title.value.trim();
+  const entry = { origin: null, data };
+  state.model.stories.push(entry);
+  state.selectedStory = entry;
+  markStructure();
+}
+
+async function deleteStory(entry) {
+  const name = storyLabel(entry);
+  const text = entry.origin
+    ? `Delete “${name}”? On Save its two JSON files are deleted and its media folder (app/src/main/assets/video/${entry.origin}) moves to the editor's trash. git keeps the history.`
+    : `Discard the new story “${name}”? It was never saved.`;
+  if ((await dialog("Delete story", h("p", { text }), [["cancel", "Cancel"], ["delete", "Delete", "danger"]])) !== "delete") return;
+  const list = state.model.stories;
+  const at = list.indexOf(entry);
+  list.splice(at, 1);
+  if (entry.origin) state.model.deleted.stories.push(entry.origin);
+  state.selectedStory = list[Math.min(at, list.length - 1)] || null;
+  markStructure();
+}

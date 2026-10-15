@@ -193,7 +193,7 @@ def video_notes(probe, row, facts_probe_paths=()):
     if width and height and abs(width / height - 16 / 9) > config.ASPECT_TOLERANCE:
         warnings.append(f"{width}x{height} isn't 16:9; the screen is 16:9, so it will be cropped or stretched.")
     duration = probe.get("durationS")
-    if duration is not None:
+    if duration is not None and row is not None:
         target = row.target_s
         on = abs(duration - target) <= config.DURATION_TOLERANCE_S
         info.append(f"{duration:.1f} s ({'on' if on else 'off'} the {target} s target)")
