@@ -17,7 +17,9 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `--sync [--mirror]` | Rewrite `docs/video/shotlist.csv` and `pending-clips.txt`. With `--mirror`, also copy `docs/content` over the app's copy. |
 | `--lan` | Also serve other computers on the local network (see "Use it from another computer"). |
 
-`python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write` is the PRD's `clips.py shotlist`.
+`python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write` is the PRD's `clips.py shotlist`. `tools/clips.py check` builds its per-clip report from this editor's modules, so the two never disagree; its tests are in `tests/test_clips_cli.py`.
+
+Art isn't managed here: drop the PNGs in by hand as `app/src/main/assets/art/companions/<companionId>.png` and `app/src/main/assets/art/genres/<GENRE_ID>.png` (exact names, PRD §6.10).
 
 ## What it does
 

@@ -1,0 +1,77 @@
+# without art: art_missing once per id, placeholders unchanged (DBG route companion, route genre)
+10-16 10:12:38.621 24638 24638 I Adventio: EVT app_started
+10-16 10:12:38.768 24638 24662 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-16 10:12:38.848 24638 24660 I Adventio: EVT progress_loaded runs=2 wins=0 completed=0 corrupt=false ms=115
+10-16 10:12:39.016 24638 24661 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=272
+10-16 10:12:45.756 24638 24638 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-16 10:12:45.757 24638 24638 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 10:12:45.757 24638 24638 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 10:12:45.758 24638 24638 I Adventio: EVT art_missing kind=companion id=aldric
+10-16 10:12:45.758 24638 24638 I Adventio: EVT art_missing kind=companion id=rook
+10-16 10:12:45.758 24638 24638 I Adventio: EVT art_missing kind=companion id=mara
+10-16 10:12:45.762 24638 24638 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=115
+10-16 10:12:45.762 24638 24638 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 10:12:46.044 24638 24638 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 10:12:46.531 24638 24638 I Adventio: EVT launch_window_shown elapsed_ms=8163
+10-16 10:12:46.545 24638 24638 I Adventio: EVT meters_per_dp value=0.000800
+10-16 10:12:47.139 24638 24638 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-16 10:12:58.745 24638 24638 I Adventio: EVT debug_cmd cmd=route arg=companion
+10-16 10:12:58.746 24638 24638 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+10-16 10:13:17.415 24638 24638 I Adventio: EVT debug_cmd cmd=route arg=genre
+10-16 10:13:17.415 24638 24638 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+# with temporary test art: art/companions/aldric.png (1024 px) and art/genres/FANTASY.png (600 px)
+10-16 10:15:04.606 25004 25004 I Adventio: EVT app_started
+10-16 10:15:04.760 25004 25025 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-16 10:15:04.838 25004 25022 I Adventio: EVT progress_loaded runs=2 wins=0 completed=0 corrupt=false ms=71
+10-16 10:15:04.944 25004 25026 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=211
+10-16 10:15:11.776 25004 25004 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 10:15:11.776 25004 25004 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 10:15:11.778 25004 25004 I Adventio: EVT art_missing kind=companion id=rook
+10-16 10:15:11.779 25004 25004 I Adventio: EVT art_missing kind=companion id=mara
+10-16 10:15:11.786 25004 25004 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=111
+10-16 10:15:11.786 25004 25004 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 10:15:12.108 25004 25004 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 10:15:12.880 25004 25004 I Adventio: EVT launch_window_shown elapsed_ms=8573
+10-16 10:15:12.893 25004 25004 I Adventio: EVT meters_per_dp value=0.000800
+10-16 10:15:13.142 25004 25004 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-16 10:15:24.626 25004 25004 I Adventio: EVT debug_cmd cmd=companion arg=aldric
+10-16 10:15:24.627 25004 25004 I Adventio: EVT companion_selected id=aldric
+10-16 10:15:24.628 25004 25004 I Adventio: EVT lobby_route from=TITLE to=GENRE
+10-16 10:15:29.050 25004 25004 I Adventio: EVT debug_cmd cmd=route arg=companion
+10-16 10:15:29.050 25004 25004 I Adventio: EVT lobby_route from=GENRE to=COMPANION
+10-16 10:15:48.921 25004 25004 I Adventio: EVT debug_cmd cmd=route arg=genre
+10-16 10:15:48.921 25004 25004 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-16 10:16:08.406 25004 25004 I Adventio: EVT debug_cmd cmd=difficulty arg=normal
+10-16 10:16:08.407 25004 25004 I Adventio: EVT difficulty_selected id=NORMAL
+10-16 10:16:08.407 25004 25004 I Adventio: EVT lobby_route from=GENRE to=COMPANION
+10-16 10:16:12.795 25004 25004 I Adventio: EVT debug_cmd cmd=companion arg=aldric
+10-16 10:16:12.796 25004 25004 I Adventio: EVT companion_selected id=aldric
+10-16 10:16:12.796 25004 25004 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-16 10:16:16.975 25004 25004 I Adventio: EVT debug_cmd cmd=genre arg=FANTASY
+10-16 10:16:16.976 25004 25004 I Adventio: EVT genre_selected id=FANTASY
+10-16 10:16:16.976 25004 25004 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-16 10:16:21.493 25004 25004 I Adventio: EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-16 10:16:21.494 25004 25004 I Adventio: EVT story_selected id=fantasy-sunlit-grove
+10-16 10:16:25.558 25004 25004 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-16 10:16:25.558 25004 25004 I Adventio: EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-16 10:16:25.558 25004 25004 I Adventio: EVT lobby_route from=STORY to=RUN
+10-16 10:16:25.592 25004 25004 I Adventio: EVT run_started run=7edd34c6-3f2a-4e37-9b7b-a738b966606f story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL seed=1399353422
+10-16 10:16:25.592 25004 25004 I Adventio: EVT run_phase run=7edd34c6-3f2a-4e37-9b7b-a738b966606f from=IDLE to=INTRO scene=-
+10-16 10:16:25.593 25004 25004 I Adventio: EVT clip_cued run=7edd34c6-3f2a-4e37-9b7b-a738b966606f beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-16 10:16:25.723 25004 25004 I Adventio: EVT video_size w=2560 h=1440 load=1
+10-16 10:16:25.891 25004 25004 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=294
+10-16 10:16:25.999 25004 25004 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/intro ms=404
+10-16 10:16:26.217 25004 25004 I Adventio: EVT theater_opened ms=659
+10-16 10:16:27.160 25004 25004 I Adventio: EVT prop_scaled_to_fit asset=rock_cluster slot=LEFT_OUTER fit=0.93
+10-16 10:16:27.253 25004 25004 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=RIGHT_OUTER fit=0.81
+10-16 10:16:27.261 25004 25004 I Adventio: EVT props_placed run=7edd34c6-3f2a-4e37-9b7b-a738b966606f count=6 front_allowed=true behind_allowed=false instancing=clone ms=1662
+10-16 10:16:35.367 25004 25004 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-16 10:16:35.368 25004 25004 I Adventio: EVT run_phase run=7edd34c6-3f2a-4e37-9b7b-a738b966606f from=INTRO to=COMPANION scene=-
+10-16 10:16:35.368 25004 25004 I Adventio: EVT clip_cued run=7edd34c6-3f2a-4e37-9b7b-a738b966606f beat=COMPANION clip=companions/aldric/presentation loop=true
+10-16 10:16:35.371 25004 25004 I Adventio: EVT clip_missing clip=companions/aldric/presentation
+10-16 10:16:52.110 25004 25004 I Adventio: EVT debug_cmd cmd=exit_story arg=-
+10-16 10:16:52.111 25004 25004 I Adventio: EVT run_phase run=7edd34c6-3f2a-4e37-9b7b-a738b966606f from=COMPANION to=ABANDONED scene=-
+10-16 10:16:52.111 25004 25004 I Adventio: EVT run_abandoned run=7edd34c6-3f2a-4e37-9b7b-a738b966606f reason=user
+10-16 10:16:52.127 25004 25004 I Adventio: EVT lobby_route from=RUN to=STORY
+10-16 10:16:52.127 25004 25004 I Adventio: EVT theater_closed reason=user
+# the test art was then deleted from assets/art and the APK rebuilt without it; it was never committed

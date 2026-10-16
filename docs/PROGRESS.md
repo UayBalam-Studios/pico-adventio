@@ -8,7 +8,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
 | 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); the other five stories drafted on 2026-10-14; waiting for the human's review and device steps |
 | 3 — Progress, achievements, settings & resume | Done on the emulator (2026-10-16): saved progress, Resume after process death, saved settings, and Text size and Reduce motion applied (moved up from Phase 5); achievements descoped; waiting for the human's device steps |
-| 4 — All content, clips & Chinese | Started early (2026-10-14): the five drafted stories are playable with labeled stills (task 1 and part of task 4); the rest waits for Phase 3 |
+| 4 — All content, clips & Chinese | English part done on the emulator (2026-10-16): all six stories won by DBG autoplay, the art loader, `tools/clips.py check`; Chinese (tasks 6–9) waits until all the stories are final (the human's decision); waiting for the human's device steps |
 | 5 — Polish, performance & accessibility | Not started. Text size (UI-15) and Reduce motion (D-23) already apply (Phase 3); Phase 5 re-checks them in Chinese |
 | 6 — Platform services & store readiness | Not started |
 
@@ -629,3 +629,72 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Settings → Reduce motion: the cards crossfade instead of flipping.
 - [ ] Reset progress needs two taps and clears the badges, the stats, the last picks and the saved story. The settings stay.
 - [ ] Note how long after `app_started` `progress_loaded` comes in `pico-cli log -t Adventio` on a cold start (F17; the gate is 100 ms).
+
+## Phase 4 — All content, clip check, art & autoplay; English only (2026-10-16)
+
+### Human decisions (2026-10-16)
+- **English only for now.** The Chinese UI and content (PRD tasks 6–9: the glossary, `values-zh-rCN`, the zh-Hans overlays, Language through the per-app locale, the CJK check) are done in one pass once all the stories are final. Settings keeps its Language control as it is.
+- **Keep the labeled stills.** No `PH_` placeholder videos; the 84 clips without video keep their stills until the final clips arrive (P2-D3). `tools/clips.py` gets only its `check` report.
+- **Build the art loader now.**
+
+### Done (b2128c5, 65ef28b, 1a64e60, 6abba80)
+- **Earlier (2026-10-14):** task 1 (all six stories in the app) and task 4 (all genres enabled, story cards per genre, totals from the content).
+- **Art loader** (task 3, §6.10, D-21, UI-13):
+  - `data/art/ArtSource.kt`: `ArtIndex` lists `art/companions/` and `art/genres/` once, on IO, and counts only exact-case `<id>.png` names (Android's asset names are case-sensitive). `BundledArtSource` exposes `ready` and logs `art_missing kind id` once per id in debug builds.
+  - `BitmapCache` decodes off Main at the drawn size (`ArtSampling.inSampleSize`, the largest power of two that still covers the box) and keeps 24 bitmaps (`ArtConfig.CACHE_ENTRIES`). `AssetImage` (BoxWithConstraints) draws through it, with a fallback while loading or when the file is missing or unreadable. The story-card thumbnails use the same path.
+  - The art reaches the companion tiles and detail portrait, the console's header and entrance avatars (round crop) and the genre cards through `SetupCatalog.companionArt`, `GenreUi.art` and `StoryHeader.companionArt`; the composables stay stateless. Without art the placeholders look as before.
+- **DBG autoplay** (task 5):
+  - `core/run/Autoplay.kt` (pure): in CHOOSE, the first safe card in the shown order (`safe`) or the losing one (`losing`), `AUTOPLAY_CHOOSE_DELAY_MS` (1 s) after the cards enable; in INTRO, COMPANION, SAFE, RESCUE and EPILOGUE, Continue at its unlock time; nothing while paused or finished.
+  - `StoryDirector.autoplay(mode)` plans the next move after every applied step and runs it through the same actions as the buttons, so the logs are the usual ones. DBG `autoplay safe|losing|off` (current run only) logs `autoplay run mode`.
+  - The emulator pass found a scheduling bug, fixed before the evidence (F20).
+- **Clip check** (task 2 without placeholders): `tools/clips.py` (stdlib).
+  - `shotlist` is the editor's `shotlist.py`. `check [--story ID ...] [--companions] [--all] [--report PATH] [--require-final] [--strict]` reads the clips through the editor's own modules (shot-list rows, media inventory, MP4 box reader, JPEG reader) and prints one row per clip: state, video, codec and profile, frame size, fps, length against the shot list, overall Mbps, notes (fragmented, index at the end, audio) and the thumbnail with its size. Then the problems and the totals.
+  - It exits 1 on missing media, a video without a thumbnail, an unreadable (LFS pointer, no moov), fragmented or non-H.264 video, a thumbnail that isn't a complete 640×360 JPEG, and wrong letter case. Stills pass unless `--require-final`. Lengths, bitrates and the 150 MB total are warnings unless `--strict` (see P4-D3).
+  - `VIDEO_BUDGET_BYTES` and `MAX_CLIP_MBPS` live in the editor's `config.py`.
+- **Clips today:** 89 in the shot list: **5 final** (Sunlit Grove intro, s1, s1-a, s1-b, s1-c), **84 labeled stills**, 0 `PH_` videos, 0 missing. `assets/video/` holds 54.0 MB.
+- **Tests:**
+  - 133 `:core` tests (123 before): AutoplayTest 8 (safe runs win and losing runs lose for every companion and difficulty with no early Continue, the planned times, pause, and the phases that move by themselves) and PropPlannerAllStoriesTest 2 (every real story's props are placed, stay inside the window, keep at least 0.6 of their size, and stand in front of the plane with the shipped answers).
+  - 14 app JVM tests (8 before): ArtIndexTest 3, ArtSamplingTest 3.
+  - 92 editor tests (81 before): `test_clips_cli.py` 11.
+- **Checks:** build, unit tests and lint (0 errors, 38 warnings) are green; the design-style verifier passes; `serve.py --check` passes; `tools/clips.py shotlist --self-test` is ok.
+
+### Emulator verification (emulator-5554, 2026-10-16) — docs/evidence/phase-4/
+| Step | Result | Files |
+| --- | --- | --- |
+| 01 Content | Three cold launches after an emulator restart: `content_loaded genres=3 companions=3 stories=6 skipped=0` in 290, 404 and 427 ms (F21); `clips_indexed final=5 ph=0 missing=84`; `progress_loaded` in 34–187 ms; `art_missing` once for each of the 3 genres and 3 companions | 01_content.txt |
+| 02 All stories | DBG `reset_progress`, then Rook on Normal through all six stories. Each went to CHOOSE(0) by DBG `continue` for the screenshot, then `autoplay safe` played the rest, and `results lobby` closed it.<br>`run_won` ×6, `props_placed count=6 front_allowed=true behind_allowed=false` ×6, `story_completed first=true` ×6, then `progress_saved runs=6 completed=6`, and no `run_ignored`. The Title reads "Stories won 6 of 6". The 51 `clip_missing` lines are the stills (P4-D2) | 02_all_stories.txt, 02_<story>.png ×6, 02_title_6_of_6.png, 02_title_6_of_6_stat.png |
+| 03 Loss | Aldric on Normal, `autoplay losing` from INTRO: autoplay pressed Continue in INTRO and COMPANION, picked s1-b (`losing=true`), and DANGER ended in `run_lost scene=0` (REVEAL can't rescue) with `snapshot_cleared reason=lost` | 03_loss.txt, 03_loss.png |
+| 03 Pause | Rook, Red Dust, `autoplay safe`; DBG `pause` landed 0.25 s into CHOOSE(2). Nothing moved during the 22 s pause; 0.77 s after `resume`, the pick came (the rest of its 1 s delay) and the run was won | 03_pause.txt |
+| 04 Art | **Without art:** `art_missing` once per id, and the placeholders look as before.<br>**With a temporary 1024 px Aldric portrait and a 600 px Fantasy PNG** (generated, deleted afterwards, never committed): the art shows in the companion tile and detail, the genre card, and the console's header and entrance avatars; `art_missing` only for the other four ids | 04_art.txt, 04_art_companion.png, 04_art_genre.png, 04_art_console.png |
+| Clips | `tools/clips.py check --all` exits 0: 5 final and 84 stills. 10 warnings: the five finals' lengths (9.0–16.0 s against their 4–8 s targets) and bitrates (5.9–10.2 Mbps against 2.2). `assets/video/` holds 54.0 MB of the 150 MB budget | clips_check.txt |
+| 99 Errors | 01–03 dumped per segment from all buffers: 0 StrictMode, FATAL, ANR or crash lines. One process ran all eight stories; TOTAL PSS 259,241 KB on the Title afterwards (Phase 2, after one story: 257,024) | 99_errors.txt |
+
+### Deviations
+- **P4-D1. English only** (the human's decision). PRD tasks 6–9 wait until all the stories are final. The Language control stays in Settings without effect (P3-D9), and there is no `locales_config.xml`, `AppLocales`, DBG `locale`, glossary or overlay yet.
+- **P4-D2. Stills instead of `PH_` videos** (the human's decision). `clips_indexed … missing=84`, and debug logs show `clip_missing` for those clips. `ClipCompletenessTest` keeps checking the pending list instead of "all 89 resolve to a video".
+- **P4-D3. The clip check runs on the editor's MP4 reader, not ffprobe.** There's no pixel format, audio codec, sample rate or loudness check (clip audio is never played), and the bitrate is the file's overall rate. Lengths, bitrates and the PERF-08 total are warnings unless `--strict`: the final clips are 2K and their lengths are the studio's (2026-10-13), and all five current finals differ from the shot list (F23). There are no `placeholders` or `probe` subcommands.
+- **P4-D4. Achievements stay descoped.** "Stories won 6 of 6" stands in for `EVERY_PATH`, and the PRD's FULL_PARTY step (03_full_party) is dropped, so the loss is evidence step 03 and the art step 04.
+- **P4-D5. One window** (P2-D1): no Now Playing art. Story cards keep the intro thumbnail.
+- **P4-D6. Autoplay waits 1 s before each pick** so screenshots can catch the cards, has an `off` mode, and applies to the current run only.
+- **P4-D7. File names:** `ArtSource` and `BundledArtSource` share `data/art/ArtSource.kt`, and the PRD's `ui/common/ArtImage.kt` is `AssetImage.kt`, which story-card thumbnails already used.
+
+### Findings
+- **F20. A due job could escape cancellation (fixed).**
+  - On `Main.immediate`, a job whose delay is already 0 runs inside `launch`. The step it applies can store its successor in `autoplayJob` (or `tickJob`), and the outer `job = launch {…}` then overwrote it with the finished job.
+  - The successor kept running where nothing could cancel it. In the first emulator pass this sent a second Continue right after WON (`run_ignored action=continue phase=WON`); a pause wouldn't have held it either.
+  - The tick scheduling had the same pattern, reachable when a deadline is already due.
+  - `StoryDirector.runAt` now hands the job over before it starts (`CoroutineStart.LAZY`, 6abba80). The evidence is from the fixed build: no `run_ignored` in any autoplayed run.
+- **F21. `content_loaded` took 290, 404 and 427 ms on three cold launches** right after an emulator restart (PRD gate ≤ 300 ms). Earlier launches today gave 211–272 ms. It's a debug build on an x86 emulator; measure a release build on the headset (checklist).
+- **F22. With front=0 and behind=0 no prop would show.** Without front placement every slot moves behind the window plane, and `behindAllowed` isn't consulted. The shipped answers (front=1, behind=0) are fine. If the headset answers both 0, the props need another plan (or none); decide then.
+- **F23. At the current finals' rate, the clips would be 3–6× over PERF-08.**
+  - The five finals average 7.6 Mbps and run 1.8× their shot-list lengths (55 s for 30 s of targets).
+  - At 7.6 Mbps the shot list's 518 s alone is about 494 MB; at their current lengths, nearer 900 MB. PERF-08 allows 150 MB for all clips (2.2 Mbps over 518 s is about 142 MB).
+  - This is the human's call before Phase 6 (R-13, OQ-04): shorter clips, a lower bitrate, or a larger budget.
+
+### Human device checklist (PICO Space Pro) — Phase 4
+- [ ] When final clips or art arrive, add them: clips through the content editor, art as `assets/art/companions/<id>.png` and `assets/art/genres/<GENRE>.png`. Then ask Claude Code to re-run `tools/clips.py check --all`.
+- [ ] Play one Sci-Fi and one Action story end to end; note typos and tone problems here.
+- [ ] Each genre's props suit it and stand around the screen like the mockup.
+- [ ] Note `content_loaded ms` on a cold start (`pico-cli log -t Adventio`; the gate is 300 ms, F21).
+- [ ] Decide the clip budget (F23) before Phase 6.
+- [ ] Tell Claude Code when all the stories are final, so the Chinese translations (PRD tasks 6–9) can start.

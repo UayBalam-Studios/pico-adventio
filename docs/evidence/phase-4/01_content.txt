@@ -1,0 +1,51 @@
+# cold launch after install (emulator restarted, load average under 5)
+10-16 10:45:44.918  3744  3744 I Adventio: EVT app_started
+10-16 10:45:44.993  3744  3769 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-16 10:45:45.023  3744  3766 I Adventio: EVT progress_loaded runs=2 wins=0 completed=0 corrupt=false ms=34
+10-16 10:45:45.266  3744  3771 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=290
+10-16 10:45:54.735  3744  3744 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-16 10:45:54.736  3744  3744 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 10:45:54.736  3744  3744 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 10:45:54.739  3744  3744 I Adventio: EVT art_missing kind=companion id=aldric
+10-16 10:45:54.739  3744  3744 I Adventio: EVT art_missing kind=companion id=rook
+10-16 10:45:54.739  3744  3744 I Adventio: EVT art_missing kind=companion id=mara
+10-16 10:45:54.744  3744  3744 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=55
+10-16 10:45:54.744  3744  3744 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 10:45:55.203  3744  3744 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 10:45:55.580  3744  3744 I Adventio: EVT launch_window_shown elapsed_ms=10958
+10-16 10:45:55.596  3744  3744 I Adventio: EVT meters_per_dp value=0.000800
+10-16 10:45:55.765  3744  3744 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+# cold launch 2
+10-16 10:47:53.775  4066  4066 I Adventio: EVT app_started
+10-16 10:47:53.998  4066  4089 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-16 10:47:54.160  4066  4087 I Adventio: EVT progress_loaded runs=2 wins=0 completed=0 corrupt=false ms=187
+10-16 10:47:54.355  4066  4090 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=404
+10-16 10:48:01.644  4066  4066 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-16 10:48:01.645  4066  4066 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 10:48:01.645  4066  4066 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 10:48:01.647  4066  4066 I Adventio: EVT art_missing kind=companion id=aldric
+10-16 10:48:01.648  4066  4066 I Adventio: EVT art_missing kind=companion id=rook
+10-16 10:48:01.648  4066  4066 I Adventio: EVT art_missing kind=companion id=mara
+10-16 10:48:01.654  4066  4066 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=213
+10-16 10:48:01.654  4066  4066 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 10:48:02.181  4066  4066 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 10:48:02.673  4066  4066 I Adventio: EVT launch_window_shown elapsed_ms=9456
+10-16 10:48:02.731  4066  4066 I Adventio: EVT meters_per_dp value=0.000800
+10-16 10:48:03.359  4066  4066 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+# cold launch 3
+10-16 10:49:17.525  4294  4294 I Adventio: EVT app_started
+10-16 10:49:17.763  4294  4316 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-16 10:49:17.914  4294  4314 I Adventio: EVT progress_loaded runs=2 wins=0 completed=0 corrupt=false ms=178
+10-16 10:49:18.170  4294  4315 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=427
+10-16 10:49:26.219  4294  4294 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-16 10:49:26.220  4294  4294 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 10:49:26.221  4294  4294 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 10:49:26.222  4294  4294 I Adventio: EVT art_missing kind=companion id=aldric
+10-16 10:49:26.222  4294  4294 I Adventio: EVT art_missing kind=companion id=rook
+10-16 10:49:26.222  4294  4294 I Adventio: EVT art_missing kind=companion id=mara
+10-16 10:49:26.225  4294  4294 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=182
+10-16 10:49:26.226  4294  4294 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 10:49:26.593  4294  4294 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 10:49:26.926  4294  4294 I Adventio: EVT launch_window_shown elapsed_ms=9802
+10-16 10:49:26.940  4294  4294 I Adventio: EVT meters_per_dp value=0.000800
+10-16 10:49:27.305  4294  4294 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00

@@ -25,7 +25,7 @@ Project: Adventio. A choose-your-own-adventure game for PICO OS 6: each scene pl
 | Emulator | AVD `Pico_Emulator_6_1`, bundle 6.1.0 |
 | Headset | PICO OS build and refresh rate: <recorded by the human> |
 | Python | 3.11.13, `python3.11` (installed by `pico-cli setup` through uv; nothing else installed). `python3` in Git Bash is the Windows Store stub |
-| ffmpeg / ffprobe | 9.0.2 (Gyan full build), installed for the user with winget on 2026-10-15 (the human's OK). On PATH in new shells; otherwise `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin`. `tools/clips.py` doesn't exist yet |
+| ffmpeg / ffprobe | 9.0.2 (Gyan full build), installed for the user with winget on 2026-10-15 (the human's OK). On PATH in new shells; otherwise `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin`. The content editor's thumbnails use it; `tools/clips.py` doesn't |
 | kotlinx-serialization-json | 1.8.1 with the Kotlin serialization plugin 2.1.20 (`:core`, Phase 1) |
 | Git LFS | yes (3.4.0); `git lfs install --local` done; patterns in .gitattributes |
 
@@ -52,6 +52,11 @@ Recorded in Phase 3 (2026-10-16, emulator):
 - Saves run on the stores' IO queue: `progress_saved` median 11 ms, `snapshot_saved` median 9 ms.
 - Memory on the Title after the Phase 3 runs (debug build): TOTAL PSS 227,997 KB.
 - After an emulator restart the window can sit nearer or further away, so check each screenshot's crop (F18).
+
+Recorded in Phase 4 (2026-10-16, emulator):
+- `content_loaded`: 290–427 ms on three cold launches right after an emulator restart (211–272 ms earlier that day). The PRD's 300 ms gate is the headset's (docs/PROGRESS.md, F21).
+- Memory after eight stories in one process (debug build): TOTAL PSS 259,241 KB on the Title.
+- Once the log buffer fills, one `pico-cli log -n 0 -b all` poll takes seconds. A DBG command that must land in a short phase (CHOOSE lasts 1 s under autoplay) should be timed from an earlier command, not from a polled event.
 
 To be recorded later:
 - TheaterConfig.SCALE and the probe answers (front/behind/lit/hold): <from the human's headset checks>. Phase 2 runs on SCALE 1.0, front=1, lit=1, hold=1, and behind=0 from the emulator.
@@ -81,8 +86,12 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Props catalog: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props --catalog app/src/main/assets/props/catalog.json` (§6.6, from the same recipe table).
 - Labeled stills for clips without video (Phase 2): `powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen_placeholder_stills.ps1` writes `PH_<name>.jpg` for every expected clip id that has neither a video nor a thumbnail; `-Force` rewrites existing stills.
 - Content editor (stories, companions, clip media; tools/content_editor/README.md): `python3.11 -I -B tools/content_editor/serve.py` serves http://127.0.0.1:8766 (or `content-editor` in `.claude/launch.json`). `--check` verifies content, derived files and clips; `--sync` rewrites `docs/video/shotlist.csv` and `pending-clips.txt`; `--root <dir>` edits a scratch copy; `--lan` also serves other computers on the local network (no key; `content-editor-lan` in launch.json; the README covers the Windows firewall setup). Tests: `python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/content_editor`.
-- Shot list (the PRD's `clips.py shotlist`): `python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write`.
-- Clips (needs ffmpeg, not installed yet): `python3.11 tools/clips.py shotlist [--self-test]` · `probe` · `placeholders --story <id> | --companions | --all` · `check --all [--report <path>]`.
+- Shot list (the PRD's `clips.py shotlist`): `python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write`, or the same through `tools/clips.py shotlist`.
+- Clip check (Phase 4, stdlib only): `python3.11 -I -B tools/clips.py check [--story <id> ...] [--companions] [--all] [--report <path>] [--require-final] [--strict]`.
+  - It prints one row per clip and exits 1 on missing media, a video that's unreadable, fragmented or not H.264, a thumbnail that isn't a complete 640×360 JPEG, or wrong letter case.
+  - Stills pass unless `--require-final`. Lengths, bitrates and the 150 MB total (PERF-08) are warnings unless `--strict`.
+  - There's no `placeholders` or `probe` subcommand (the human's decision, 2026-10-16: the labeled stills stay until the final clips arrive).
+  - Its tests run in the editor's suite (`test_clips_cli.py`).
 - Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
 
 **Emulator**
@@ -103,6 +112,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Debug input (debug builds): `pico-cli shell "am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg <value>"`. Pass the whole command as one quoted string; values have no spaces. docs/PRD.md writes this as "DBG <cmd> [arg]". Every command logs `debug_cmd cmd arg`.
   - Phase 1 commands: `route <title|difficulty|companion|genre|story|settings>`, `difficulty <easy|normal|hard>` (selects and advances), `companion <aldric|rook|mara>` (selects and advances to Genre; use `route companion` to show the companion screen), `genre <FANTASY|SCIFI|ACTION>` (selects and advances), `story <story-id>`, `begin`, `dump_state`, `probe` (then the current clip is cued again), `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
   - Phase 2 commands: `seed <n>` (the next run's seed), `continue`, `choose <1|2|3|option-id>` (1–3 = the shown order), `ability`, `pause` / `resume` (USER), `background` / `foreground` (SYSTEM), `restart`, `exit_story` (alias `end_story`), `results <play_again|try_again|change_companion|change_story|lobby>`, `hide_clip <clip-id|none>` (persisted), `complete_story <story-id>`, `reset_progress`. `dump_state` logs route, run, phase, scene, clip, clip_state, clip_pos_ms, props and charges. `restart`, `exit_story` and `reset_progress` skip the two-tap arm.
+  - Phase 4 command: `autoplay <safe|losing|off>`. The current run plays itself: it picks the first safe card in the shown order (or the losing one) a second after the cards appear, and presses Continue as soon as it unlocks. It logs `autoplay run mode`. A pause holds it, and the next run starts without it.
   - Phase 3 commands: `restore` (the Title's Resume), `kill_now` (ends the process at once, like the system; the receiver handles it), `text_scale <1.0|1.25|1.5>`, `reduce_motion <on|off>` and `sfx <on|off>` (saved like the Settings controls). `dump_state` adds the selection, the last picks, the saved scene, the Resume offer and the settings. `reset_progress` also clears the last picks and the saved run.
 - Saved data (Phase 3): `files/progress.json` (DATA-03), `files/run.json` (the Resume snapshot, DATA-04) and `shared_prefs/adventio_prefs.xml` (DATA-05). Read them with `pico-cli shell "run-as com.uaybalam.adventio cat files/progress.json"`. A corrupt `progress.json` is kept as `progress.json.corrupt-<epochMs>`; a corrupt `run.json` is deleted.
 - Emulator quirks (Phase 1):
@@ -130,7 +140,9 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - The app has no network code; only the Phase 6 platform-services SDK talks to PICO.
   - Content in `assets/content/` is a byte-identical copy of docs/content/. The content editor writes both; `--sync --mirror` copies docs over. Hand edits only fix a validation failure (logged).
   - `docs/content/genres.json`, `companions.json` and the five stories other than `fantasy-sunlit-grove` are Claude's drafts (flagged `"draft"`). Edits the human makes in the content editor are theirs, and its Mark reviewed removes the note. Validated files supplied later replace the content only when the human says so.
-  - Clip names, lengths and briefs come from docs/video/shotlist.csv, which the content editor regenerates from docs/content (PRD §6.5); shot briefs may change through the editor. Final clips replace `PH_` clips under the same names and need a `<name>.jpg` thumbnail (the editor makes it from the first frame). `docs/video/pending-clips.txt` lists the clips without video; `ClipCompletenessTest` checks it. `tools/clips.py check` doesn't exist yet.
+  - Clip names, lengths and briefs come from docs/video/shotlist.csv, which the content editor regenerates from docs/content (PRD §6.5); shot briefs may change through the editor. Final clips replace `PH_` clips under the same names and need a `<name>.jpg` thumbnail (the editor makes it from the first frame). `docs/video/pending-clips.txt` lists the clips without video; `ClipCompletenessTest` checks it. Run `tools/clips.py check --all` after adding clips.
+  - Art (§6.10, Phase 4): PNGs named exactly `app/src/main/assets/art/companions/<companionId>.png` (square, at most 1024 px) and `art/genres/<GENRE_ID>.png` (square, at most 600 px) replace the placeholder art. Any other name keeps the placeholder, and debug builds log `art_missing kind id` once per id. The content editor doesn't manage art.
+  - English only for now (the human's decision, 2026-10-16). The Chinese UI and content (PRD Phase 4 tasks 6–9) are written in one pass once all the stories are final. Until then, Settings keeps its Language control, which has no effect.
   - Tests that need particular content (the Sunlit Grove's losing options, Mara's GAMBLE seeds, the companion order) use the frozen copies in `core/src/test/resources/fixtures/` through `Fixtures.kt`. Tests over the real assets only check that whatever is there is valid.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.
   - Clip audio is never played (the human's decision, 2026-10-13).

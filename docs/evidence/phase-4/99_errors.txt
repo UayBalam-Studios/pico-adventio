@@ -1,0 +1,10 @@
+# Phase 4 error scan (emulator-5554, debug build, 2026-10-16)
+# Every segment of 01-03 was dumped from all log buffers (pico-cli log -n 0 -b all) and grepped for
+# StrictMode, FATAL EXCEPTION, ANR in, AndroidRuntime, am_anr and am_crash lines that mention Adventio.
+StrictMode / FATAL / ANR / am_crash lines across 01_content, 02_all_stories, 03_loss, 03_pause: 0
+pico-cli log -n 0 -b crash | grep -ci adventio: 0
+run_ignored in 01-03 (the fixed build): 0
+# One process (pid 6148) ran all eight stories of 02 and 03 without restarting.
+# dumpsys meminfo com.uaybalam.adventio on the Title after them:
+TOTAL PSS: 259241 KB   TOTAL RSS: 636480 KB   TOTAL SWAP: 0 KB
+# For comparison: Phase 1 Title 226,223 KB; Phase 2 after one full story 257,024 KB; Phase 3 Title 227,997 KB.

@@ -1,0 +1,110 @@
+# python3.11 -I -B tools/clips.py check --all --report docs/evidence/phase-4/clips_check.txt  (2026-10-16 11:43)
+
+clips.py check: all clips
+
+clip                            state  video      codec       frame      fps    length      Mbps  notes               thumbnail
+companions/aldric/presentation  still  -          -           -          -      - / 6 s     -     -                   PH_presentation.jpg 640x360
+companions/rook/presentation    still  -          -           -          -      - / 6 s     -     -                   PH_presentation.jpg 640x360
+companions/rook/rescue          still  -          -           -          -      - / 4 s     -     -                   PH_rescue.jpg 640x360
+companions/mara/presentation    still  -          -           -          -      - / 6 s     -     -                   PH_presentation.jpg 640x360
+companions/mara/rescue          still  -          -           -          -      - / 4 s     -     -                   PH_rescue.jpg 640x360
+action-avalanche-run/intro      still  -          -           -          -      - / 8 s     -     -                   PH_intro.jpg 640x360
+action-avalanche-run/s1         still  -          -           -          -      - / 6 s     -     -                   PH_s1.jpg 640x360
+action-avalanche-run/s1-a       still  -          -           -          -      - / 6 s     -     -                   PH_s1-a.jpg 640x360
+action-avalanche-run/s1-b       still  -          -           -          -      - / 6 s     -     -                   PH_s1-b.jpg 640x360
+action-avalanche-run/s1-c       still  -          -           -          -      - / 4 s     -     -                   PH_s1-c.jpg 640x360
+action-avalanche-run/s2         still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+action-avalanche-run/s2-a       still  -          -           -          -      - / 6 s     -     -                   PH_s2-a.jpg 640x360
+action-avalanche-run/s2-b       still  -          -           -          -      - / 6 s     -     -                   PH_s2-b.jpg 640x360
+action-avalanche-run/s2-c       still  -          -           -          -      - / 4 s     -     -                   PH_s2-c.jpg 640x360
+action-avalanche-run/s3         still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+action-avalanche-run/s3-a       still  -          -           -          -      - / 4 s     -     -                   PH_s3-a.jpg 640x360
+action-avalanche-run/s3-b       still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+action-avalanche-run/s3-c       still  -          -           -          -      - / 6 s     -     -                   PH_s3-c.jpg 640x360
+action-avalanche-run/epilogue   still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+action-night-express/intro      still  -          -           -          -      - / 8 s     -     -                   PH_intro.jpg 640x360
+action-night-express/s1         still  -          -           -          -      - / 6 s     -     -                   PH_s1.jpg 640x360
+action-night-express/s1-a       still  -          -           -          -      - / 6 s     -     -                   PH_s1-a.jpg 640x360
+action-night-express/s1-b       still  -          -           -          -      - / 6 s     -     -                   PH_s1-b.jpg 640x360
+action-night-express/s1-c       still  -          -           -          -      - / 4 s     -     -                   PH_s1-c.jpg 640x360
+action-night-express/s2         still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+action-night-express/s2-a       still  -          -           -          -      - / 6 s     -     -                   PH_s2-a.jpg 640x360
+action-night-express/s2-b       still  -          -           -          -      - / 6 s     -     -                   PH_s2-b.jpg 640x360
+action-night-express/s2-c       still  -          -           -          -      - / 4 s     -     -                   PH_s2-c.jpg 640x360
+action-night-express/s3         still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+action-night-express/s3-a       still  -          -           -          -      - / 4 s     -     -                   PH_s3-a.jpg 640x360
+action-night-express/s3-b       still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+action-night-express/s3-c       still  -          -           -          -      - / 6 s     -     -                   PH_s3-c.jpg 640x360
+action-night-express/epilogue   still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+fantasy-glass-wyrm/intro        still  -          -           -          -      - / 8 s     -     -                   PH_intro.jpg 640x360
+fantasy-glass-wyrm/s1           still  -          -           -          -      - / 6 s     -     -                   PH_s1.jpg 640x360
+fantasy-glass-wyrm/s1-a         still  -          -           -          -      - / 6 s     -     -                   PH_s1-a.jpg 640x360
+fantasy-glass-wyrm/s1-b         still  -          -           -          -      - / 6 s     -     -                   PH_s1-b.jpg 640x360
+fantasy-glass-wyrm/s1-c         still  -          -           -          -      - / 4 s     -     -                   PH_s1-c.jpg 640x360
+fantasy-glass-wyrm/s2           still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+fantasy-glass-wyrm/s2-a         still  -          -           -          -      - / 6 s     -     -                   PH_s2-a.jpg 640x360
+fantasy-glass-wyrm/s2-b         still  -          -           -          -      - / 4 s     -     -                   PH_s2-b.jpg 640x360
+fantasy-glass-wyrm/s2-c         still  -          -           -          -      - / 6 s     -     -                   PH_s2-c.jpg 640x360
+fantasy-glass-wyrm/s3           still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+fantasy-glass-wyrm/s3-a         still  -          -           -          -      - / 6 s     -     -                   PH_s3-a.jpg 640x360
+fantasy-glass-wyrm/s3-b         still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+fantasy-glass-wyrm/s3-c         still  -          -           -          -      - / 4 s     -     -                   PH_s3-c.jpg 640x360
+fantasy-glass-wyrm/epilogue     still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+fantasy-sunlit-grove/intro      final  intro.mp4  H.264 High  2560x1440  24     10.0 / 8 s  10.2  index-at-end,audio  intro.jpg 640x360
+fantasy-sunlit-grove/s1         final  s1.mp4     H.264 Main  1920x1080  30     16.0 / 6 s  5.9   audio               s1.jpg 640x360
+fantasy-sunlit-grove/s1-a       final  s1-a.mov   H.264 Main  1280x720   24.01  9.0 / 6 s   6.8   index-at-end,audio  s1-a.jpg 640x360
+fantasy-sunlit-grove/s1-b       final  s1-b.mp4   H.264 High  1280x720   24     10.0 / 4 s  9.5   audio               s1-b.jpg 640x360
+fantasy-sunlit-grove/s1-c       final  s1-c.mp4   H.264 High  1280x720   24     10.0 / 6 s  6.7   audio               s1-c.jpg 640x360
+fantasy-sunlit-grove/s2         still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+fantasy-sunlit-grove/s2-a       still  -          -           -          -      - / 6 s     -     -                   PH_s2-a.jpg 640x360
+fantasy-sunlit-grove/s2-b       still  -          -           -          -      - / 6 s     -     -                   PH_s2-b.jpg 640x360
+fantasy-sunlit-grove/s2-c       still  -          -           -          -      - / 4 s     -     -                   PH_s2-c.jpg 640x360
+fantasy-sunlit-grove/s3         still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+fantasy-sunlit-grove/s3-a       still  -          -           -          -      - / 4 s     -     -                   PH_s3-a.jpg 640x360
+fantasy-sunlit-grove/s3-b       still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+fantasy-sunlit-grove/s3-c       still  -          -           -          -      - / 6 s     -     -                   PH_s3-c.jpg 640x360
+fantasy-sunlit-grove/epilogue   still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+scifi-arcology-nine/intro       still  -          -           -          -      - / 8 s     -     -                   PH_intro.jpg 640x360
+scifi-arcology-nine/s1          still  -          -           -          -      - / 6 s     -     -                   PH_s1.jpg 640x360
+scifi-arcology-nine/s1-a        still  -          -           -          -      - / 4 s     -     -                   PH_s1-a.jpg 640x360
+scifi-arcology-nine/s1-b        still  -          -           -          -      - / 6 s     -     -                   PH_s1-b.jpg 640x360
+scifi-arcology-nine/s1-c        still  -          -           -          -      - / 6 s     -     -                   PH_s1-c.jpg 640x360
+scifi-arcology-nine/s2          still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+scifi-arcology-nine/s2-a        still  -          -           -          -      - / 4 s     -     -                   PH_s2-a.jpg 640x360
+scifi-arcology-nine/s2-b        still  -          -           -          -      - / 6 s     -     -                   PH_s2-b.jpg 640x360
+scifi-arcology-nine/s2-c        still  -          -           -          -      - / 6 s     -     -                   PH_s2-c.jpg 640x360
+scifi-arcology-nine/s3          still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+scifi-arcology-nine/s3-a        still  -          -           -          -      - / 4 s     -     -                   PH_s3-a.jpg 640x360
+scifi-arcology-nine/s3-b        still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+scifi-arcology-nine/s3-c        still  -          -           -          -      - / 6 s     -     -                   PH_s3-c.jpg 640x360
+scifi-arcology-nine/epilogue    still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+scifi-red-dust/intro            still  -          -           -          -      - / 8 s     -     -                   PH_intro.jpg 640x360
+scifi-red-dust/s1               still  -          -           -          -      - / 6 s     -     -                   PH_s1.jpg 640x360
+scifi-red-dust/s1-a             still  -          -           -          -      - / 6 s     -     -                   PH_s1-a.jpg 640x360
+scifi-red-dust/s1-b             still  -          -           -          -      - / 6 s     -     -                   PH_s1-b.jpg 640x360
+scifi-red-dust/s1-c             still  -          -           -          -      - / 4 s     -     -                   PH_s1-c.jpg 640x360
+scifi-red-dust/s2               still  -          -           -          -      - / 6 s     -     -                   PH_s2.jpg 640x360
+scifi-red-dust/s2-a             still  -          -           -          -      - / 6 s     -     -                   PH_s2-a.jpg 640x360
+scifi-red-dust/s2-b             still  -          -           -          -      - / 4 s     -     -                   PH_s2-b.jpg 640x360
+scifi-red-dust/s2-c             still  -          -           -          -      - / 6 s     -     -                   PH_s2-c.jpg 640x360
+scifi-red-dust/s3               still  -          -           -          -      - / 6 s     -     -                   PH_s3.jpg 640x360
+scifi-red-dust/s3-a             still  -          -           -          -      - / 6 s     -     -                   PH_s3-a.jpg 640x360
+scifi-red-dust/s3-b             still  -          -           -          -      - / 6 s     -     -                   PH_s3-b.jpg 640x360
+scifi-red-dust/s3-c             still  -          -           -          -      - / 4 s     -     -                   PH_s3-c.jpg 640x360
+scifi-red-dust/epilogue         still  -          -           -          -      - / 8 s     -     -                   PH_epilogue.jpg 640x360
+
+problems:
+WARN  fantasy-sunlit-grove/intro (intro.mp4): 10.0 s; the shot list says 8 s
+WARN  fantasy-sunlit-grove/intro (intro.mp4): 10.2 Mbps, over PERF-08's 2.2
+WARN  fantasy-sunlit-grove/s1 (s1.mp4): 16.0 s; the shot list says 6 s
+WARN  fantasy-sunlit-grove/s1 (s1.mp4): 5.9 Mbps, over PERF-08's 2.2
+WARN  fantasy-sunlit-grove/s1-a (s1-a.mov): 9.0 s; the shot list says 6 s
+WARN  fantasy-sunlit-grove/s1-a (s1-a.mov): 6.8 Mbps, over PERF-08's 2.2
+WARN  fantasy-sunlit-grove/s1-b (s1-b.mp4): 10.0 s; the shot list says 4 s
+WARN  fantasy-sunlit-grove/s1-b (s1-b.mp4): 9.5 Mbps, over PERF-08's 2.2
+WARN  fantasy-sunlit-grove/s1-c (s1-c.mp4): 10.0 s; the shot list says 6 s
+WARN  fantasy-sunlit-grove/s1-c (s1-c.mp4): 6.7 Mbps, over PERF-08's 2.2
+
+89 clips: 5 final, 0 placeholder-video, 84 still, 0 no-thumbnail, 0 missing
+in scope: 54.0 MB of video and thumbnails; app/src/main/assets/video: 54.0 MB of PERF-08's 150.0 MB
+check passed (0 errors, 10 warnings)
