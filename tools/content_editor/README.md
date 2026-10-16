@@ -15,6 +15,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `--root DIR` | Edit another checkout or a scratch copy of this repo. |
 | `--check` | Check content, derived files and clips, then exit (exit 1 on problems). |
 | `--sync [--mirror]` | Rewrite `docs/video/shotlist.csv` and `pending-clips.txt`. With `--mirror`, also copy `docs/content` over the app's copy. |
+| `--lan` | Also serve other computers on the local network (see "Use it from another computer"). |
 
 `python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write` is the PRD's `clips.py shotlist`.
 
@@ -78,8 +79,31 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
 
 `realFiles_pass` in `:core:test` stays the final word, so run `gradlew testDebugUnitTest :core:test` after editing.
 
+## Use it from another computer
+
+```
+python3.11 -I -B tools/content_editor/serve.py --lan
+```
+
+With `--lan` the editor listens on every network interface and prints the addresses to open on the other computer, for example:
+
+```
+On your network (anyone on it can edit while this runs):
+  http://192.168.86.24:8766/   or   http://DESKTOP-5TJUTC6:8766/
+  other address of this computer: http://192.168.56.1:8766/
+```
+
+- **Which address:** the first one is the computer's default network (its Wi-Fi or Ethernet). The "other" ones belong to virtual adapters (VirtualBox, Hyper-V) and only reach virtual machines. The name works where the network resolves computer names.
+- **No key:** anyone on the network who opens the address can edit content and move clips to the trash, just as you can on this computer. Use it on a network you trust, and stop the server (Ctrl+C) when you're done. It is plain HTTP, so don't use it on a public network.
+- **What still protects it:** the per-run token and the Origin check stop other websites from sending edits through a browser, and the Host check (this computer's addresses and name only) stops DNS rebinding.
+- **Two people at once:** a save refuses to overwrite files someone else changed since you loaded them (409), so reload and redo the edit.
+- **Windows setup, once:**
+  1. Settings → Network & internet → Wi-Fi (or Ethernet) → your network → Network profile type: **Private**. On a Public network, Windows Firewall blocks the other computer.
+  2. The first `--lan` start makes Windows ask whether Python may use the network. Tick **Private networks** only. If the prompt was dismissed, allow `python.exe` from `%APPDATA%\uv\python\cpython-3.11.13-windows-x86_64-none\` under Windows Security → Firewall & network protection → Allow an app through firewall.
+- In the Claude desktop app, `content-editor-lan` in `.claude/launch.json` starts it the same way.
+
 ## Safety
-- **Server:** it binds `127.0.0.1` only and answers only `127.0.0.1` / `localhost` Host headers, which defeats DNS rebinding.
+- **Server:** it binds `127.0.0.1` only (every interface with `--lan`) and answers only Host headers naming this computer: `127.0.0.1`, `localhost`, and with `--lan` its network addresses and name. That defeats DNS rebinding.
 - **Requests:** every API call needs the per-run token from the page, and POSTs from another origin are refused.
 - **Paths:** file paths are built on the server from known clip ids; static files and media can't escape their folders.
 - **Writes:** each write is atomic (a temp file, then replace). A save that fails part-way restores every file it already wrote.

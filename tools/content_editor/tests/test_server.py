@@ -115,6 +115,77 @@ class ServerTest(unittest.TestCase):
         conn.close()
 
 
+class LanServerTest(unittest.TestCase):
+    """--lan: other computers reach the editor by its LAN address or name; anything else is still refused."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = helpers.make_root()
+        cls.editor = service.Editor(cls.root, stills_runner=helpers.FakeStills())
+        cls.token = "lan-token-456"
+        cls.server = serve.EditorServer((config.HOST, 0), BaseHTTPRequestHandler)
+        cls.port = cls.server.server_address[1]
+        hosts = serve.allowed_hosts(cls.port, ["192.0.2.10"], "DevBox")
+        cls.server.RequestHandlerClass = serve.make_handler(cls.editor, cls.token, cls.port, hosts)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        helpers.remove_root(cls.root)
+
+    def request(self, method, path, host, body=None, headers=None):
+        conn = http.client.HTTPConnection(config.HOST, self.port, timeout=10)
+        all_headers = {"Host": host, **(headers or {})}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            all_headers["Content-Type"] = "application/json"
+        conn.request(method, path, body=data, headers=all_headers)
+        res = conn.getresponse()
+        payload = res.read()
+        conn.close()
+        return res.status, payload
+
+    def test_lan_address_and_name_are_answered(self):
+        for host in (f"192.0.2.10:{self.port}", f"devbox:{self.port}", f"DEVBOX:{self.port}", f"devbox.local:{self.port}", f"127.0.0.1:{self.port}"):
+            status, body = self.request("GET", "/", host)
+            self.assertEqual(200, status, host)
+            self.assertIn(b'content="lan-token-456"', body)
+
+    def test_other_hosts_and_origins_are_refused(self):
+        self.assertEqual(403, self.request("GET", "/", f"evil.example:{self.port}")[0])  # DNS rebinding
+        self.assertEqual(403, self.request("GET", "/", f"192.0.2.11:{self.port}")[0])
+        lan = f"192.0.2.10:{self.port}"
+        valid = {"companionsFile": {"companions": []}, "stories": []}
+        token = {"X-Editor-Token": self.token}
+        self.assertEqual(200, self.request("POST", "/api/validate", lan, valid, {**token, "Origin": f"http://{lan}"})[0])
+        self.assertEqual(403, self.request("POST", "/api/validate", lan, valid, {**token, "Origin": "http://evil.example"})[0])
+        self.assertEqual(403, self.request("GET", "/api/content", lan)[0])  # no token
+        self.assertEqual(200, self.request("GET", "/api/content", lan, headers=token)[0])
+
+
+class LanAddressTest(unittest.TestCase):
+    def test_allowed_hosts(self):
+        hosts = serve.allowed_hosts(8766, ["192.168.86.24"], "Sergi-PC")
+        self.assertEqual(
+            {"127.0.0.1:8766", "localhost:8766", "192.168.86.24:8766", "sergi-pc:8766", "sergi-pc.local:8766"},
+            hosts,
+        )
+        self.assertEqual(serve.local_hosts(8766), serve.allowed_hosts(8766))
+
+    def test_addresses_put_the_default_route_first_and_drop_unreachable_ones(self):
+        others = ["192.168.56.1", "127.0.0.1", "169.254.10.3", "192.168.86.24", "fe80::1", "172.21.240.1"]
+        self.assertEqual(["192.168.86.24", "192.168.56.1", "172.21.240.1"], serve.order_addresses("192.168.86.24", others))
+        self.assertEqual(["192.168.56.1"], serve.order_addresses(None, ["192.168.56.1", "0.0.0.0"]))
+
+    def test_this_machine_has_only_usable_addresses(self):
+        for address in serve.lan_addresses():
+            self.assertTrue(serve.usable_address(address), address)
+
+
 class StaticHygieneTest(unittest.TestCase):
     def test_no_html_injection_sinks(self):
         static = helpers.REPO / "tools" / "content_editor" / "static"

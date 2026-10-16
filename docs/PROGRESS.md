@@ -494,6 +494,15 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - **Emulator check of a real edit.** The plan's last check is to make an edit and upload a clip through the tool in the real repo, check them in the app, then revert. The permission system blocked editing the real content files, so this needs the human's OK.
   - A first attempt (before the block) made those edits, and `:app:assembleDebug :core:test` passed on them. They were reverted before installing; the test clip sits in `.content-editor/trash/test-revert`.
 
+### On the local network (2026-10-16)
+- **Human decision:** the editor should be usable from another computer on the home network, with **no access key**.
+- **Done:** `serve.py --lan` listens on every interface and answers this computer's network addresses and name, besides `127.0.0.1` and `localhost`. The per-run token, the Origin check and the stale-file check stay. It prints the addresses, default route first. `.claude/launch.json` gains `content-editor-lan`, and the README covers the Windows setup.
+- **Checks:** 81 editor tests pass (5 new). The `--lan` handler was also run through loopback, since a real network bind makes Windows show its firewall prompt, which is the human's to answer. It served the page for `192.168.86.24` and `DESKTOP-5TJUTC6`, refused other Hosts and Origins (403), and still required the token for the API. The built-in browser loaded the stories through it.
+- **The human's steps:**
+  1. Set the Wi-Fi's network profile to Private. It is Public now, so the firewall blocks other computers.
+  2. Allow Python on private networks at the first `--lan` start.
+  3. Open the printed address on the other computer.
+
 ### Phase 3 notes
 - `storiesWon` (TheaterViewModel) counts `progress.completed`. Once progress persists, it must ignore stories that no longer exist, since the editor can delete stories.
 - Saved snapshots whose story or companion is gone are discarded (FR-22).

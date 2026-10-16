@@ -3,12 +3,15 @@
     python3.11 -I -B tools/content_editor/serve.py            # serve on http://127.0.0.1:8766 and open the browser
     python3.11 -I -B tools/content_editor/serve.py --check    # verify content, derived files and clips; exit 1 on problems
     python3.11 -I -B tools/content_editor/serve.py --sync     # rewrite docs/video/shotlist.csv and pending-clips.txt
+    python3.11 -I -B tools/content_editor/serve.py --lan      # also serve other computers on the local network
 
 Options: --port N, --strict-port (fail instead of trying the next port), --no-browser, --root DIR (another checkout
-or a scratch copy), --mirror (with --sync: copy docs/content over the app's copy).
-The server binds 127.0.0.1 only and checks the Host header, a per-run token and the Origin of every request.
+or a scratch copy), --mirror (with --sync: copy docs/content over the app's copy), --lan.
+The server binds 127.0.0.1 only, or every interface with --lan, and checks the Host header, a per-run token and the
+Origin of every request. With --lan there is no key: anyone on the network can open the editor and edit.
 """
 import argparse
+import ipaddress
 import json
 import secrets
 import socket
@@ -64,9 +67,57 @@ class EditorServer(ThreadingHTTPServer):
         super().server_bind()
 
 
-def make_handler(editor, token, port):
-    allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-    allowed_origins = {f"http://{host}" for host in allowed_hosts}
+def local_hosts(port):
+    """The Host headers of this machine by loopback."""
+    return {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+
+def allowed_hosts(port, addresses=(), hostname=None):
+    """The Host headers the editor answers: loopback, its LAN [addresses] and the machine's name, in lowercase."""
+    hosts = local_hosts(port) | {f"{address}:{port}" for address in addresses}
+    if hostname:
+        name = hostname.lower()
+        hosts |= {f"{name}:{port}", f"{name}.local:{port}"}
+    return {host.lower() for host in hosts}
+
+
+def usable_address(address):
+    """An address other computers can reach: IPv4, not loopback, not link-local."""
+    try:
+        ip = ipaddress.IPv4Address(address)
+    except ValueError:
+        return False
+    return not (ip.is_loopback or ip.is_link_local or ip.is_unspecified)
+
+
+def order_addresses(primary, others):
+    """The default-route address first, then the others, each once; unusable ones are dropped."""
+    ordered = []
+    for address in [primary, *others]:
+        if address and usable_address(address) and address not in ordered:
+            ordered.append(address)
+    return ordered
+
+
+def lan_addresses():
+    """This machine's LAN addresses, the default-route one first (on a Wi-Fi laptop, the Wi-Fi address)."""
+    primary = None
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(config.ROUTE_PROBE)
+            primary = probe.getsockname()[0]
+    except OSError:
+        pass
+    try:
+        others = [info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        others = []
+    return order_addresses(primary, others)
+
+
+def make_handler(editor, token, port, hosts=None):
+    allowed = {host.lower() for host in (hosts or local_hosts(port))}
+    allowed_origins = {f"http://{host}" for host in allowed}
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -99,12 +150,12 @@ def make_handler(editor, token, port):
         # ----- gate -----
 
         def _gate(self, api):
-            if self.headers.get("Host", "") not in allowed_hosts:
+            if self.headers.get("Host", "").lower() not in allowed:
                 self.close_connection = True
-                self._error(403, "wrong Host header (the editor only answers 127.0.0.1 and localhost)", "host")
+                self._error(403, "wrong Host header (open the address serve.py printed)", "host")
                 return False
             origin = self.headers.get("Origin")
-            if self.command == "POST" and origin is not None and origin not in allowed_origins:
+            if self.command == "POST" and origin is not None and origin.lower() not in allowed_origins:
                 self.close_connection = True
                 self._error(403, "cross-origin request refused", "origin")
                 return False
@@ -285,17 +336,29 @@ def make_handler(editor, token, port):
     return Handler
 
 
-def bind(port, strict):
+def bind(port, strict, host=config.HOST):
     attempts = 1 if strict else config.PORT_ATTEMPTS
     last = None
     for candidate in range(port, port + attempts):
         try:
             # The handler needs the final port, so it's attached after binding.
-            server = EditorServer((config.HOST, candidate), BaseHTTPRequestHandler)
+            server = EditorServer((host, candidate), BaseHTTPRequestHandler)
             return server, candidate
         except OSError as e:
             last = e
     raise SystemExit(f"no free port in {port}-{port + attempts - 1}: {last}")
+
+
+def print_lan_addresses(port, addresses, hostname):
+    if not addresses:
+        print("On your network: no LAN address found. Is this computer connected to a network?")
+        return
+    print("On your network (anyone on it can edit while this runs):")
+    print(f"  http://{addresses[0]}:{port}/   or   http://{hostname}:{port}/")
+    for address in addresses[1:]:
+        print(f"  other address of this computer: http://{address}:{port}/")
+    print("If another computer can't connect: set this network's profile to Private in Windows Settings and allow")
+    print("Python through Windows Firewall on private networks (README, \"Use it from another computer\").")
 
 
 def main(argv):
@@ -308,6 +371,11 @@ def main(argv):
     parser.add_argument("--check", action="store_true", help="verify content, derived files and clips, then exit")
     parser.add_argument("--sync", action="store_true", help="rewrite the shot list and the pending list, then exit")
     parser.add_argument("--mirror", action="store_true", help="with --sync: copy docs/content over the app's copy")
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="also serve other computers on the local network (no key: anyone on the network can edit while it runs)",
+    )
     args = parser.parse_args(argv)
 
     editor = service.Editor(args.root)
@@ -326,10 +394,14 @@ def main(argv):
         return 0
 
     token = secrets.token_urlsafe(24)
-    server, port = bind(args.port, args.strict_port)
-    server.RequestHandlerClass = make_handler(editor, token, port)
+    server, port = bind(args.port, args.strict_port, config.LAN_HOST if args.lan else config.HOST)
+    addresses = lan_addresses() if args.lan else []
+    hostname = socket.gethostname() if args.lan else None
+    server.RequestHandlerClass = make_handler(editor, token, port, allowed_hosts(port, addresses, hostname))
     url = f"http://127.0.0.1:{port}/"
     print(f"Adventio content editor: {url}  (root {editor.root})")
+    if args.lan:
+        print_lan_addresses(port, addresses, hostname)
     print("Press Ctrl+C to stop.")
     if not args.no_browser:
         threading.Timer(config.OPEN_BROWSER_DELAY_S, webbrowser.open, [url]).start()

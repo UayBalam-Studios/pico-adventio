@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3.11",
       "runtimeArgs": ["-I", "-B", "tools/content_editor/serve.py", "--no-browser", "--strict-port", "--port", "8766"],
       "port": 8766
+    },
+    {
+      "name": "content-editor-lan",
+      "runtimeExecutable": "python3.11",
+      "runtimeArgs": ["-I", "-B", "tools/content_editor/serve.py", "--lan", "--no-browser", "--strict-port", "--port", "8766"],
+      "port": 8766
     }
   ]
 }

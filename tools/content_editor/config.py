@@ -2,6 +2,10 @@
 
 # Server. Dreadpick's editor uses 8765, so both tools can run at once.
 HOST = "127.0.0.1"
+# --lan: every interface, so other computers on the network can open the editor.
+LAN_HOST = "0.0.0.0"
+# A UDP socket "connected" here reveals the address of the default route (the LAN one); no packet is sent.
+ROUTE_PROBE = ("10.255.255.255", 1)
 DEFAULT_PORT = 8766
 PORT_ATTEMPTS = 20
 OPEN_BROWSER_DELAY_S = 0.4
