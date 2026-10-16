@@ -449,3 +449,53 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Play one Sci-Fi and one Action story end to end. Check that the longer situations (up to 260 characters) fit the console at 100% and 150% text size.
 - [ ] Props: each story's six props stand clear of the screen and the console. In The Glass Wyrm's Pass, check whether the front rocks hide the short flank crystals as much as on the emulator.
 - [ ] Story cards: the labeled intro stills are cropped to the card (the clip id is cut off). This is expected until the clips arrive.
+
+## Content editor — tools/content_editor (2026-10-15)
+
+### Human decisions (2026-10-15)
+- Build a tool for updating content: stories, companions, and clip thumbnails and videos. Dreadpick's `tools/editor` is the reference.
+- Stories and companions can be added and removed, not just edited.
+- No portraits yet: the app has none until Phase 4 task 3.
+- Shot briefs are editable, with the PRD §6.5 checks, and the tool regenerates `docs/video/shotlist.csv`.
+- Fragmented MP4s get a warning only.
+
+### Done
+- **The tool** (`tools/content_editor`, see its README; commits `050b33a` and `13006bb`):
+  - A Python 3.11 standard-library server on `127.0.0.1:8766`, with a vanilla-JS page that needs no npm or build.
+  - **Stories, Companions and Clips tabs.** Every field has a live counter, and validation errors show on the field. Shot briefs come with a preview of the full brief.
+  - **Media.** The browser makes the 640×360 thumbnail from a video's first frame, with no ffmpeg. A box parser checks each clip for fragmentation, codec, size and duration.
+  - **Save.** It writes docs and the assets copy together. It asks first when something will be deleted or trashed, and a failed save is rolled back.
+  - **Trash.** Replaced or deleted media go to `.content-editor/trash`; nothing is deleted outright.
+  - **CLI.** `--check` and `--sync` work from the command line.
+- **Generated files** (the first `--sync`):
+  - `docs/video/shotlist.csv`: 89 rows, replacing the v1.5 file that never arrived. 75 rows are byte-identical to the studio's v1.4 file; the 14 new rows are the Sunlit Grove's. The PRD self-test passes (Grove `s1`, 338 characters) and the longest brief is 347.
+  - `docs/video/pending-clips.txt`: the 84 clip ids without video.
+- **Tests:**
+  - **Fixtures.** Logic tests now read frozen copies of the 2026-10-14 content (`core/src/test/resources/fixtures/`, `Fixtures.kt`), so content edits can't break them. Those tests are RunDriver (RunEngineTest, GambleSeeds), ContentValidatorTest's broken-copy cases, and ContentCodecTest's details.
+  - **Real files.** `realFiles_pass` stays on the real files.
+  - **ClipCompletenessTest** takes its pending ids from `pending-clips.txt` (a new `pendingClips` system property in `core/build.gradle.kts`) and matches file names exactly, as Android does.
+- **Repo settings:** `.gitattributes` keeps the content JSON and the pending list at LF and the shot list at CRLF. `.gitignore` covers `__pycache__/` and `.content-editor/`.
+
+### Checks
+| Check | Result |
+| --- | --- |
+| Editor tests | 76 pass (`python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/content_editor`) |
+| `:core:test` | 96 pass (95 before, plus `fixtureFiles_decode`) |
+| `--check` on the repo | 8 of 8 files round-trip byte for byte; docs = assets; 0 validation errors; derived files up to date; 89 clips, 84 pending; fragmented-MP4 warnings for the Grove's `intro.mp4` and `s1.mp4` |
+| Browser walkthrough (a scratch copy, `--root`) | Editing with live errors; Save; Duplicate (14 stills drawn by the real script); Rook to REVEAL (his rescue still removed, row and pending id gone); upload and apply (thumbnail from frame 0, `PH_` still removed, pending updated); Remove (trash, still redrawn); stale-file refusal (409); delete story (folder to trash) |
+| Security probe (curl) | 403 for no or wrong token, foreign Host, cross-origin POST and media without a token; 404 for path traversal; 206 for ranges (capped at 2 MiB); 416 out of range; CSP, X-Frame-Options, nosniff and no-store set |
+
+### Findings
+- **F14. Windows path length.** Trash batches first kept the full repo path. On the long scratch-copy path, Windows refused the move (WinError 206, over 260 characters). Trash now keeps paths relative to the video folder with short batch names, and a failed move leaves no empty folders.
+- **F15. The emulator's `--watch` exited.** After about 8 hours it stopped with "Timed out while waiting for the file lock: emulator-storage-layout.lock". The emulator itself stayed up and online. Restart the watch when needed.
+
+### Not done
+- **Emulator check of a real edit.** The plan's last check is to make an edit and upload a clip through the tool in the real repo, check them in the app, then revert. The permission system blocked editing the real content files, so this needs the human's OK.
+  - A first attempt (before the block) made those edits, and `:app:assembleDebug :core:test` passed on them. They were reverted before installing; the test clip sits in `.content-editor/trash/test-revert`.
+
+### Phase 3 notes
+- `storiesWon` (TheaterViewModel) counts `progress.completed`. Once progress persists, it must ignore stories that no longer exist, since the editor can delete stories.
+- Saved snapshots whose story or companion is gone are discarded (FR-22).
+
+### Inputs needed
+- An OK for the real-repo edit check on the emulator, or run it yourself: an edit and a clip upload in the editor, `gradlew :app:assembleDebug`, install, play.

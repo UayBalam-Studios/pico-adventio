@@ -74,6 +74,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Placeholder props: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props` (all 10), then `--unlit --ids pine_tree` for `PH_pine_tree_unlit.glb`, then `--self-test` (expects one documented WARN for `console_pillar`).
 - Props catalog: `python3.11 -I tools/gen_placeholder_props.py --out app/src/main/assets/props --catalog app/src/main/assets/props/catalog.json` (§6.6, from the same recipe table).
 - Labeled stills for clips without video (Phase 2): `powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen_placeholder_stills.ps1` writes `PH_<name>.jpg` for every expected clip id that has neither a video nor a thumbnail; `-Force` rewrites existing stills.
+- Content editor (stories, companions, clip media; tools/content_editor/README.md): `python3.11 -I -B tools/content_editor/serve.py` serves http://127.0.0.1:8766 (or `content-editor` in `.claude/launch.json`). `--check` verifies content, derived files and clips; `--sync` rewrites `docs/video/shotlist.csv` and `pending-clips.txt`; `--root <dir>` edits a scratch copy. Tests: `python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/content_editor`.
+- Shot list (the PRD's `clips.py shotlist`): `python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write`.
 - Clips (needs ffmpeg, not installed yet): `python3.11 tools/clips.py shotlist [--self-test]` · `probe` · `placeholders --story <id> | --companions | --all` · `check --all [--report <path>]`.
 - Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
 
@@ -118,9 +120,10 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Secrets go in local.properties or environment variables, never in source.
 - Project-specific:
   - The app has no network code; only the Phase 6 platform-services SDK talks to PICO.
-  - Content in `assets/content/` is copied from docs/content/ and only edited to fix a validation failure (logged).
-  - `docs/content/genres.json`, `companions.json` and the five stories other than `fantasy-sunlit-grove` are Claude's drafts (flagged `"draft"`) until the human's validated files replace them unchanged. The stories' shot-brief fields are word for word from the v1.4 shot list; keep them that way when editing a draft's text.
-  - Clip names and lengths come from docs/video/shotlist.csv. Final clips replace `PH_` clips under the same names and must pass `tools/clips.py check`.
+  - Content in `assets/content/` is a byte-identical copy of docs/content/. The content editor writes both; `--sync --mirror` copies docs over. Hand edits only fix a validation failure (logged).
+  - `docs/content/genres.json`, `companions.json` and the five stories other than `fantasy-sunlit-grove` are Claude's drafts (flagged `"draft"`). Edits the human makes in the content editor are theirs, and its Mark reviewed removes the note. Validated files supplied later replace the content only when the human says so.
+  - Clip names, lengths and briefs come from docs/video/shotlist.csv, which the content editor regenerates from docs/content (PRD §6.5); shot briefs may change through the editor. Final clips replace `PH_` clips under the same names and need a `<name>.jpg` thumbnail (the editor makes it from the first frame). `docs/video/pending-clips.txt` lists the clips without video; `ClipCompletenessTest` checks it. `tools/clips.py check` doesn't exist yet.
+  - Tests that need particular content (the Sunlit Grove's losing options, Mara's GAMBLE seeds, the companion order) use the frozen copies in `core/src/test/resources/fixtures/` through `Fixtures.kt`. Tests over the real assets only check that whatever is there is valid.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.
   - Clip audio is never played (the human's decision, 2026-10-13).
   - Achievements are descoped (the human's decision, 2026-10-13): no achievement code, UI, events or PICO reporting. Skip FR-14, FR-27, UI-16, §6.11 and the achievement parts of FR-13, FR-23, UI-01, DATA-03 and the later phases (docs/PROGRESS.md, "Phase 2 polish").
