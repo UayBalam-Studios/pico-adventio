@@ -1,11 +1,15 @@
 package com.uaybalam.adventio.domain
 
+import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
 import com.uaybalam.adventio.core.progress.RunSnapshot
+import com.uaybalam.adventio.core.run.Autoplay
+import com.uaybalam.adventio.core.run.AutoplayMode
+import com.uaybalam.adventio.core.run.AutoplayMove
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunEffect
@@ -35,7 +39,7 @@ import kotlinx.coroutines.launch
  * the Director to the window's clip player, ticks become Main delays, the finish updates progress, and the
  * snapshot effects save or delete the run for Resume (FR-22). A run starts at its introduction ([start]) or
  * again at the start of a saved scene ([restore]). It outlives a window recreation: [attach] re-cues the
- * current clip in the new window. Main thread only.
+ * current clip in the new window. DBG `autoplay` ([autoplay]) makes the run play itself. Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -58,6 +62,8 @@ class StoryDirector(
     private var currentCue: ClipCue? = null
     private var tickJob: Job? = null
     private var refreshJob: Job? = null
+    private var autoplayMode: AutoplayMode? = null
+    private var autoplayJob: Job? = null
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -99,9 +105,17 @@ class StoryDirector(
 
     fun exit(reason: String) = dispatch(RunAction.Exit(reason, clock()))
 
+    /** DBG `autoplay` (Phase 4): this run plays itself through [mode]'s picks; null stops it. */
+    fun autoplay(mode: AutoplayMode?) {
+        autoplayMode = mode
+        CyLog.evt("autoplay", "run" to setup.runId, "mode" to (mode?.name?.lowercase() ?: AUTOPLAY_OFF))
+        planAutoplay()
+    }
+
     fun dispose() {
         tickJob?.cancel()
         refreshJob?.cancel()
+        autoplayJob?.cancel()
     }
 
     private fun dispatch(action: RunAction) = applyStep(RunEngine.reduce(state, action))
@@ -110,6 +124,7 @@ class StoryDirector(
         state = step.state
         step.effects.forEach(::execute)
         publish()
+        planAutoplay()
     }
 
     private fun execute(effect: RunEffect) {
@@ -142,6 +157,23 @@ class StoryDirector(
             }
     }
 
+    /**
+     * Schedules autoplay's next move for the state just applied, through the same actions as the buttons. Any step
+     * re-plans it, so a pause (or the run's end) cancels it and Resume plans it again on the shifted phase time.
+     */
+    private fun planAutoplay() {
+        autoplayJob?.cancel()
+        val move = autoplayMode?.let { Autoplay.next(state, it, RunConfig.AUTOPLAY_CHOOSE_DELAY_MS) } ?: return
+        autoplayJob =
+            scope.launch {
+                delay((move.atMs - clock()).coerceAtLeast(0L))
+                when (move) {
+                    is AutoplayMove.Choose -> choose(move.optionId)
+                    is AutoplayMove.Continue -> continueRun()
+                }
+            }
+    }
+
     /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. */
     private fun publish() {
         _ui.value = project()
@@ -165,3 +197,4 @@ class StoryDirector(
 private const val RUN_IGNORED = "run_ignored"
 private const val RESUME_REASON = "RUN"
 private const val COUNTDOWN_REFRESH_MS = 250L
+private const val AUTOPLAY_OFF = "off"

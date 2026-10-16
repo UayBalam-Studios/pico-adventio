@@ -14,6 +14,7 @@ import com.uaybalam.adventio.core.nav.LobbySelection
 import com.uaybalam.adventio.core.progress.Progress
 import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.progress.SnapshotPolicy
+import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.PauseReason
@@ -492,7 +493,7 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
-    // Debug commands (§5.7, Phase 1–3 rows, and text_scale and reduce_motion from Phase 5) behave like the UI intents.
+    // Debug commands (§5.7, Phase 1–4 rows, and text_scale and reduce_motion from Phase 5) behave like the UI intents.
     private fun onDebugCommand(command: DebugCommand) {
         val arg = command.arg?.trim().orEmpty()
         when (command.cmd.trim().lowercase()) {
@@ -507,6 +508,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "continue" -> director?.continueRun()
             "choose" -> director?.let { run -> (arg.toIntOrNull()?.let(run::optionAt) ?: arg).let(run::choose) }
             "ability" -> director?.useAbility()
+            "autoplay" -> autoplay(arg)
             "pause" -> director?.pause(PauseReason.USER)
             "resume" -> director?.resume(PauseReason.USER)
             "background" -> director?.pause(PauseReason.SYSTEM)
@@ -541,6 +543,12 @@ class TheaterViewModel(private val container: AppContainer) {
             LobbyRoute.RUN, LobbyRoute.LICENSE_BLOCKED -> Unit
             else -> navigate { runEnded(route) }
         }
+    }
+
+    /** DBG `autoplay safe|losing|off` (Phase 4): the current run plays itself; the next run starts without it. */
+    private fun autoplay(arg: String) {
+        val run = director ?: return
+        if (arg.equals(AUTOPLAY_OFF, ignoreCase = true)) run.autoplay(null) else AutoplayMode.parse(arg)?.let(run::autoplay)
     }
 
     private fun onOff(arg: String): Boolean? =
@@ -628,3 +636,6 @@ private const val REASON_END = "end"
 private const val REASON_RESUMED = "resumed"
 private const val REASON_NEW_RUN = "new_run"
 private const val REASON_RESET = "reset"
+
+/** DBG `autoplay off`. */
+private const val AUTOPLAY_OFF = "off"

@@ -22,6 +22,9 @@ object RunConfig {
     /** FR-22: a saved run older than this isn't offered for Resume. */
     const val RESUME_MAX_AGE_MS = 86_400_000L
 
+    /** DBG `autoplay`: how long the cards stay up before the autoplayed pick, so screenshots catch them. */
+    const val AUTOPLAY_CHOOSE_DELAY_MS = 1_000L
+
     fun charges(difficulty: Difficulty): Int = if (difficulty == Difficulty.EASY) 2 else 1
 
     fun hintsShown(difficulty: Difficulty): Boolean = difficulty == Difficulty.EASY
