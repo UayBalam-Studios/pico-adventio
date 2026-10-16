@@ -1,0 +1,108 @@
+# 06 Reduce motion: a flip recorded with it off, then on (Sunlit Grove, Aldric, Normal, seed 4242, s1-a)
+10-15 23:58:14.583 15334 15334 I Adventio: EVT debug_cmd cmd=text_scale arg=1.0
+10-15 23:58:14.583 15334 15334 I Adventio: EVT settings_changed key=text_scale value=1.00
+10-15 23:58:19.193 15334 15334 I Adventio: EVT debug_cmd cmd=reduce_motion arg=off
+10-15 23:58:19.194 15334 15334 I Adventio: EVT settings_changed key=reduce_motion value=false
+10-15 23:58:23.389 15334 15334 I Adventio: EVT debug_cmd cmd=seed arg=4242
+10-15 23:58:27.940 15334 15334 I Adventio: EVT debug_cmd cmd=difficulty arg=normal
+10-15 23:58:27.941 15334 15334 I Adventio: EVT difficulty_selected id=NORMAL
+10-15 23:58:27.941 15334 15334 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+10-15 23:58:28.047 15334 15352 I Adventio: EVT progress_saved runs=1 completed=1 ms=106
+10-15 23:58:32.150 15334 15334 I Adventio: EVT debug_cmd cmd=companion arg=aldric
+10-15 23:58:32.150 15334 15334 I Adventio: EVT companion_selected id=aldric
+10-15 23:58:32.150 15334 15334 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-15 23:58:32.158 15334 15352 I Adventio: EVT progress_saved runs=1 completed=1 ms=7
+10-15 23:58:36.821 15334 15334 I Adventio: EVT debug_cmd cmd=genre arg=FANTASY
+10-15 23:58:36.821 15334 15334 I Adventio: EVT genre_selected id=FANTASY
+10-15 23:58:36.822 15334 15334 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-15 23:58:41.041 15334 15334 I Adventio: EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-15 23:58:41.041 15334 15334 I Adventio: EVT story_selected id=fantasy-sunlit-grove
+10-15 23:58:45.382 15334 15334 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-15 23:58:45.382 15334 15334 I Adventio: EVT theater_open_requested story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL
+10-15 23:58:45.382 15334 15334 I Adventio: EVT lobby_route from=STORY to=RUN
+10-15 23:58:45.383 15334 15334 I Adventio: EVT run_started run=6dd494c5-3e81-4882-b145-81ff43365e15 story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL seed=4242
+10-15 23:58:45.383 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=IDLE to=INTRO scene=-
+10-15 23:58:45.383 15334 15334 I Adventio: EVT clip_cued run=6dd494c5-3e81-4882-b145-81ff43365e15 beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-15 23:58:45.535 15334 15334 I Adventio: EVT prop_scaled_to_fit asset=rock_cluster slot=LEFT_OUTER fit=0.93
+10-15 23:58:45.537 15334 15334 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=RIGHT_OUTER fit=0.81
+10-15 23:58:45.540 15334 15334 I Adventio: EVT props_placed run=6dd494c5-3e81-4882-b145-81ff43365e15 count=6 front_allowed=true behind_allowed=false instancing=clone ms=24
+10-15 23:58:45.616 15334 15334 I Adventio: EVT theater_opened ms=234
+10-15 23:58:45.792 15334 15334 I Adventio: EVT video_size w=2560 h=1440 load=15
+10-15 23:58:45.853 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=468
+10-15 23:58:45.977 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/intro ms=594
+10-15 23:58:55.166 15334 15334 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-15 23:58:55.166 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=INTRO to=COMPANION scene=-
+10-15 23:58:55.167 15334 15334 I Adventio: EVT clip_cued run=6dd494c5-3e81-4882-b145-81ff43365e15 beat=COMPANION clip=companions/aldric/presentation loop=true
+10-15 23:58:55.168 15334 15334 I Adventio: EVT clip_missing clip=companions/aldric/presentation
+10-15 23:59:02.371 15334 15334 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-15 23:59:02.372 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=COMPANION to=PRESENT scene=0
+10-15 23:59:02.372 15334 15334 I Adventio: EVT clip_cued run=6dd494c5-3e81-4882-b145-81ff43365e15 beat=SCENARIO clip=fantasy-sunlit-grove/s1 loop=true
+10-15 23:59:02.467 15334 15334 I Adventio: EVT options_shown run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 order=s1-c,s1-b,s1-a
+10-15 23:59:02.472 15334 15399 I Adventio: EVT snapshot_saved run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 ms=5
+10-15 23:59:02.653 15334 15334 I Adventio: EVT video_size w=1920 h=1080 load=17
+10-15 23:59:02.848 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/s1 ms=476
+10-15 23:59:02.997 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/s1 ms=618
+10-15 23:59:04.872 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=PRESENT to=CHOOSE scene=0
+10-15 23:59:04.883 15334 15399 I Adventio: EVT snapshot_saved run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 ms=11
+10-15 23:59:17.141 15334 15334 I Adventio: EVT debug_cmd cmd=choose arg=s1-a
+10-15 23:59:17.142 15334 15334 I Adventio: EVT choice_made run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 option=s1-a losing=false by=user
+10-15 23:59:17.142 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=CHOOSE to=FLIP scene=0
+10-15 23:59:17.147 15334 15399 I Adventio: EVT snapshot_saved run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 ms=4
+10-15 23:59:18.057 15334 15334 I Adventio: EVT run_phase run=6dd494c5-3e81-4882-b145-81ff43365e15 from=FLIP to=SAFE scene=0
+10-15 23:59:18.057 15334 15334 I Adventio: EVT clip_cued run=6dd494c5-3e81-4882-b145-81ff43365e15 beat=SAFE clip=fantasy-sunlit-grove/s1-a loop=true
+10-15 23:59:18.177 15334 15399 I Adventio: EVT snapshot_saved run=6dd494c5-3e81-4882-b145-81ff43365e15 scene=0 ms=40
+10-15 23:59:18.332 15334 15334 I Adventio: EVT video_size w=1280 h=720 load=18
+10-15 23:59:18.529 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/s1-a ms=471
+10-15 23:59:18.699 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/s1-a ms=642
+10-15 23:59:28.226 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-15 23:59:28.553 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=327
+10-15 23:59:37.472 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-15 23:59:37.702 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=229
+10-15 23:59:47.256 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-15 23:59:47.468 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=205
+10-15 23:59:56.520 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-15 23:59:56.797 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=271
+10-16 00:00:05.894 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-16 00:00:06.207 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=310
+10-16 00:00:14.359 15334 15334 I Adventio: EVT debug_cmd cmd=reduce_motion arg=on
+10-16 00:00:14.360 15334 15334 I Adventio: EVT settings_changed key=reduce_motion value=true
+10-16 00:00:15.202 15334 15334 I Adventio: EVT video_end via=callback load=18
+10-16 00:00:15.558 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=356
+10-16 00:00:18.970 15334 15334 I Adventio: EVT debug_cmd cmd=seed arg=4242
+10-16 00:00:24.000 15334 15334 I Adventio: EVT debug_cmd cmd=restart arg=-
+10-16 00:00:24.000 15334 15334 I Adventio: EVT run_restarted old=6dd494c5-3e81-4882-b145-81ff43365e15 new=ba787223-e8ab-47d9-8018-44d2a9975e47
+10-16 00:00:24.001 15334 15399 I Adventio: EVT snapshot_cleared reason=new_run
+10-16 00:00:24.001 15334 15334 I Adventio: EVT run_started run=ba787223-e8ab-47d9-8018-44d2a9975e47 story=fantasy-sunlit-grove companion=aldric difficulty=NORMAL seed=4242
+10-16 00:00:24.001 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=IDLE to=INTRO scene=-
+10-16 00:00:24.001 15334 15334 I Adventio: EVT clip_cued run=ba787223-e8ab-47d9-8018-44d2a9975e47 beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-16 00:00:24.299 15334 15334 I Adventio: EVT video_size w=2560 h=1440 load=19
+10-16 00:00:24.524 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=521
+10-16 00:00:24.629 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/intro ms=627
+10-16 00:00:34.680 15334 15334 I Adventio: EVT video_end via=callback load=19
+10-16 00:00:34.890 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/intro gap_ms=210
+10-16 00:00:35.256 15334 15334 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-16 00:00:35.257 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=INTRO to=COMPANION scene=-
+10-16 00:00:35.257 15334 15334 I Adventio: EVT clip_cued run=ba787223-e8ab-47d9-8018-44d2a9975e47 beat=COMPANION clip=companions/aldric/presentation loop=true
+10-16 00:00:35.259 15334 15334 I Adventio: EVT clip_missing clip=companions/aldric/presentation
+10-16 00:00:42.589 15334 15334 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-16 00:00:42.589 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=COMPANION to=PRESENT scene=0
+10-16 00:00:42.590 15334 15334 I Adventio: EVT clip_cued run=ba787223-e8ab-47d9-8018-44d2a9975e47 beat=SCENARIO clip=fantasy-sunlit-grove/s1 loop=true
+10-16 00:00:42.687 15334 15334 I Adventio: EVT options_shown run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 order=s1-c,s1-b,s1-a
+10-16 00:00:42.692 15334 15352 I Adventio: EVT snapshot_saved run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 ms=5
+10-16 00:00:42.849 15334 15334 I Adventio: EVT video_size w=1920 h=1080 load=21
+10-16 00:00:43.032 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/s1 ms=441
+10-16 00:00:43.135 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/s1 ms=545
+10-16 00:00:45.089 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=PRESENT to=CHOOSE scene=0
+10-16 00:00:45.099 15334 15352 I Adventio: EVT snapshot_saved run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 ms=8
+10-16 00:00:57.374 15334 15334 I Adventio: EVT debug_cmd cmd=choose arg=s1-a
+10-16 00:00:57.374 15334 15334 I Adventio: EVT choice_made run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 option=s1-a losing=false by=user
+10-16 00:00:57.374 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=CHOOSE to=FLIP scene=0
+10-16 00:00:57.385 15334 15352 I Adventio: EVT snapshot_saved run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 ms=9
+10-16 00:00:58.274 15334 15334 I Adventio: EVT run_phase run=ba787223-e8ab-47d9-8018-44d2a9975e47 from=FLIP to=SAFE scene=0
+10-16 00:00:58.274 15334 15334 I Adventio: EVT clip_cued run=ba787223-e8ab-47d9-8018-44d2a9975e47 beat=SAFE clip=fantasy-sunlit-grove/s1-a loop=true
+10-16 00:00:58.422 15334 15352 I Adventio: EVT snapshot_saved run=ba787223-e8ab-47d9-8018-44d2a9975e47 scene=0 ms=17
+10-16 00:00:58.615 15334 15334 I Adventio: EVT video_size w=1280 h=720 load=22
+10-16 00:00:58.803 15334 15334 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/s1-a ms=527
+10-16 00:00:58.965 15334 15334 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/s1-a ms=690
+10-16 00:01:08.111 15334 15334 I Adventio: EVT video_end via=callback load=22
+10-16 00:01:08.330 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=217

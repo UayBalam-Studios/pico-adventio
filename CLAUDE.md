@@ -47,6 +47,12 @@ Recorded in Phase 2 (2026-10-13, emulator):
 - GambleSeeds (Mara, Normal, picking `s1-b`): win = 1, loss = 4.
 - Memory after a full story (debug build, emulator): TOTAL PSS 257,024 KB.
 
+Recorded in Phase 3 (2026-10-16, emulator):
+- `app_started` → `progress_loaded`: 232–547 ms on cold launches of the debug build (median 267); the store's read and first JSON decode take 6–306 ms of it (docs/PROGRESS.md, F17). The PRD's 100 ms gate is the headset's.
+- Saves run on the stores' IO queue: `progress_saved` median 11 ms, `snapshot_saved` median 9 ms.
+- Memory on the Title after the Phase 3 runs (debug build): TOTAL PSS 227,997 KB.
+- After an emulator restart the window can sit nearer or further away, so check each screenshot's crop (F18).
+
 To be recorded later:
 - TheaterConfig.SCALE and the probe answers (front/behind/lit/hold): <from the human's headset checks>. Phase 2 runs on SCALE 1.0, front=1, lit=1, hold=1, and behind=0 from the emulator.
 - Platform-services SDK and App ID: <recorded in Phase 6>.
@@ -97,6 +103,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Debug input (debug builds): `pico-cli shell "am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg <value>"`. Pass the whole command as one quoted string; values have no spaces. docs/PRD.md writes this as "DBG <cmd> [arg]". Every command logs `debug_cmd cmd arg`.
   - Phase 1 commands: `route <title|difficulty|companion|genre|story|settings>`, `difficulty <easy|normal|hard>` (selects and advances), `companion <aldric|rook|mara>` (selects and advances to Genre; use `route companion` to show the companion screen), `genre <FANTASY|SCIFI|ACTION>` (selects and advances), `story <story-id>`, `begin`, `dump_state`, `probe` (then the current clip is cued again), `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
   - Phase 2 commands: `seed <n>` (the next run's seed), `continue`, `choose <1|2|3|option-id>` (1–3 = the shown order), `ability`, `pause` / `resume` (USER), `background` / `foreground` (SYSTEM), `restart`, `exit_story` (alias `end_story`), `results <play_again|try_again|change_companion|change_story|lobby>`, `hide_clip <clip-id|none>` (persisted), `complete_story <story-id>`, `reset_progress`. `dump_state` logs route, run, phase, scene, clip, clip_state, clip_pos_ms, props and charges. `restart`, `exit_story` and `reset_progress` skip the two-tap arm.
+  - Phase 3 commands: `restore` (the Title's Resume), `kill_now` (ends the process at once, like the system; the receiver handles it), `text_scale <1.0|1.25|1.5>`, `reduce_motion <on|off>` and `sfx <on|off>` (saved like the Settings controls). `dump_state` adds the selection, the last picks, the saved scene, the Resume offer and the settings. `reset_progress` also clears the last picks and the saved run.
+- Saved data (Phase 3): `files/progress.json` (DATA-03), `files/run.json` (the Resume snapshot, DATA-04) and `shared_prefs/adventio_prefs.xml` (DATA-05). Read them with `pico-cli shell "run-as com.uaybalam.adventio cat files/progress.json"`. A corrupt `progress.json` is kept as `progress.json.corrupt-<epochMs>`; a corrupt `run.json` is deleted.
 - Emulator quirks (Phase 1):
   - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`.
   - HOME doesn't background the window (shared space). `input keyevent KEYCODE_SLEEP` does (`lifecycle state=background`), but the emulator then can't be woken by key events; recover with `pico-cli emulator stop`, then the start command above.
@@ -128,6 +136,8 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - Clip audio is never played (the human's decision, 2026-10-13).
   - Achievements are descoped (the human's decision, 2026-10-13): no achievement code, UI, events or PICO reporting. Skip FR-14, FR-27, UI-16, §6.11 and the achievement parts of FR-13, FR-23, UI-01, DATA-03 and the later phases (docs/PROGRESS.md, "Phase 2 polish").
   - Buttons, chips and segmented controls are pills (`AdventioShapes.Pill`), as in docs/ui/mockups.
+  - Text size (UI-15) scales only reading text: narration with its hint and rescue or fail line, option text and lobby body text use `AdventioType.reading(style)`. Titles, labels, buttons, chips and the console's header stay fixed. Every new animation reads `LocalReduceMotion` (D-23).
+  - Saved progress, the Resume snapshot and the settings change only through their repositories (`ProgressRepository`, `SnapshotRepository`, `SettingsRepository`), whose IO queue loads first and saves in order. Nothing touches those files on the main thread.
   - Video plays only through `ClipController` → `VideoBackend`; never create a second player or panel.
   - Never commit final clips without Git LFS (D-25).
   - Chinese text follows docs/l10n/glossary.md.

@@ -7,9 +7,9 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
 | 0 — Environment & scaffold | Done on the emulator (2026-10-12); human device steps pending |
 | 1 — Spatial shell & playback probe | Closed on 2026-10-13: done on the emulator, deviations logged; human device steps pending |
 | 2 — Core vertical slice (placeholder clips) | Done on the emulator (2026-10-13), deviations logged; polished on 2026-10-14 (mockup corners, achievements descoped); the other five stories drafted on 2026-10-14; waiting for the human's review and device steps |
-| 3 — Progress, achievements, settings & resume | Not started |
+| 3 — Progress, achievements, settings & resume | Done on the emulator (2026-10-16): saved progress, Resume after process death, saved settings, and Text size and Reduce motion applied (moved up from Phase 5); achievements descoped; waiting for the human's device steps |
 | 4 — All content, clips & Chinese | Started early (2026-10-14): the five drafted stories are playable with labeled stills (task 1 and part of task 4); the rest waits for Phase 3 |
-| 5 — Polish, performance & accessibility | Not started |
+| 5 — Polish, performance & accessibility | Not started. Text size (UI-15) and Reduce motion (D-23) already apply (Phase 3); Phase 5 re-checks them in Chinese |
 | 6 — Platform services & store readiness | Not started |
 
 ## Phase 0 — Environment & scaffold (2026-10-12)
@@ -316,7 +316,7 @@ Before-fix captures are kept for the findings: `f8_before_depth_fix_paused.png` 
 - **K7, K8:** resolved (transforms go through the existing component; PropProbe and the origin marker are gone).
 - **K9:** still open (the `probe_result` prefs).
 - **K10.** In debug builds the "Clip missing" chip stays above the loss's black fade.
-- **K11.** Progress lives in memory until Phase 3: stopping the app forgets wins and achievements.
+- **K11.** Progress lives in memory until Phase 3: stopping the app forgets wins and achievements. Resolved in Phase 3 (`progress.json`).
 - **K12.** The two-tap Restart, Exit and Reset run only by hand: `input tap` can't drive the spatial window, and the DBG `restart`, `exit_story` and `reset_progress` skip the arm.
 
 ### Inputs needed
@@ -504,8 +504,8 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   3. Open the printed address on the other computer.
 
 ### Phase 3 notes
-- `storiesWon` (TheaterViewModel) counts `progress.completed`. Once progress persists, it must ignore stories that no longer exist, since the editor can delete stories.
-- Saved snapshots whose story or companion is gone are discarded (FR-22).
+- `storiesWon` (TheaterViewModel) counts `progress.completed`. Once progress persists, it must ignore stories that no longer exist, since the editor can delete stories. Done in Phase 3 (`Progress.wonCount`).
+- Saved snapshots whose story or companion is gone are discarded (FR-22). Done in Phase 3 (`SnapshotPolicy`).
 
 ### Inputs needed
 - An OK for the real-repo edit check on the emulator, or run it yourself: an edit and a clip upload in the editor, `gradlew :app:assembleDebug`, install, play.
@@ -536,3 +536,96 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Findings
 - **F16. Two other thumbnails don't match their clip's first frame:** `s1-a.jpg` (sunbeam bridge) and `s1-c.jpg` (shallow ford). Like the old intro and s1 thumbnails, they were made from the stills, which are framed differently. Those clips already detect their first frame, so the screen jumps when their video starts. `s1-b.jpg` matches. Making them from frame 0 would fix it.
   - **Resolved on 2026-10-15** (the human's decision): both were made again from frame 0 (ffmpeg, 640×360, JPEG quality 85 with the stills script's encoder). The clips are unchanged. The originals are in `.content-editor/trash/261015-f16-thumbnail-originals/`. `03_f16_thumbnails.png` shows the old thumbnail, frame 0 and the new thumbnail for each. `--check` and `:core:test` pass.
+
+
+## Phase 3 — Progress, settings & resume (2026-10-15 → 2026-10-16)
+
+### Human decisions (2026-10-15)
+- **Text size and Reduce motion apply now** (UI-15 and D-23, moved up from Phase 5). Phase 5 keeps the Chinese re-check.
+- **Achievements stay descoped:** no achievement fields in the saved files.
+- Before Phase 3: commit the polish re-crop as it was (510ee25), and make `s1-a.jpg` and `s1-c.jpg` from frame 0 (F16, 1eb55f0).
+
+### Done (e4a1704, 24e526b, 922c47c)
+- **`:core`** (pure Kotlin):
+  - **Progress.** It keeps the last picks (DATA-03 `last`). `LastPicks.toSelection` turns them into the lobby's defaults, dropping a deleted companion or a genre without stories. Reset clears them too, and `Progress.wonCount` counts only stories that still exist.
+  - **Codecs.** `ProgressCodec` and `SnapshotCodec` read and write `progress.json` and `run.json` (version 1). Unknown fields are ignored, so the PRD's achievement fields still load. A file that doesn't decode or has impossible values comes back as `Decoded.Corrupt`.
+  - **Snapshot.** `RunSnapshot` has the FR-22 fields without `earned`; `rngDraws` counts only FR-05 step-2 draws. `SnapshotPolicy` discards a saved run that is older than 24 h (`RESUME_MAX_AGE_MS`), whose story or companion is gone, or whose values don't fit the rules (at most two step-2 draws per earlier scene).
+  - **Engine.** It records how each scene began (`SceneStart`: charges, revealed scenes, step-2 draws).
+    - Every phase change from PRESENT(0) on emits `SaveSnapshot`.
+    - WON, LOST and Exit story emit `DeleteSnapshot`; a closed window keeps the snapshot.
+    - `RunEngine.restore` starts the run again at PRESENT(k). The orders come from the seed and the RNG replays the scene's draws.
+  - **Settings.** `Settings` and `SettingsConfig.TEXT_SCALES` hold the three saved settings.
+- **App:**
+  - **Stores.** `AtomicTextFile` writes a `.tmp` file, syncs it and renames it. `StoreQueue` gives each store one IO queue that loads first and then applies changes in order. On top of those: `FileProgressStore`, `FileSnapshotStore` and `PrefsSettingsStore` (`adventio_prefs`: `sfx`, `text_scale`, `reduce_motion`). `InMemoryProgressStore` is gone.
+  - **Repositories.** `ProgressRepository` (rewritten), `SnapshotRepository` and `SettingsRepository`. They log `progress_loaded`, `progress_saved`, `snapshot_loaded`, `snapshot_saved`, `snapshot_cleared reason`, `settings_loaded` and `store_failed`. `AppContainer` starts them before the content.
+  - **Runs.** `StoryDirector.restore` exists, and the two snapshot effects reach the snapshot store.
+  - **`TheaterViewModel`:**
+    - Play waits for progress and the saved run to load.
+    - It applies the lobby defaults (`lobby_defaults`) and saves every pick.
+    - It offers Resume through `SnapshotPolicy`, deleting a saved run that fails with its reason, and restores it with `restoreRun`.
+    - A new run (Begin, Restart, Play again, Try again) replaces the saved one (`new_run`).
+    - Reset also clears the saved run and the lobby's picks.
+    - The settings changes are saved.
+  - **Title.** Resume sits between Play and Settings: a two-line pill, "Resume" over "{story} · Scene {n}" (`resume_subtitle`). The Reset caption says it clears the saved story.
+  - **Text size.** `AdventioType.reading(style)` scales:
+    - the narration with Easy's hint and the rescue or fail line;
+    - option text;
+    - lobby body text: difficulty blurbs and rules, companion texts, taglines, loglines and the Settings rows.
+
+    Titles, labels, buttons, chips and the console's header stay fixed. Layout at larger sizes:
+    - The narration and its rescue or fail line scroll together in the room the hint and the cards leave, and fade out at their foot while more text follows (`NARRATION_FADE_DP`, `AdventioArt.FadeMask`).
+    - The option cards fit their text: a minimum of 200 dp ÷ the text scale, the tallest height shared, and no ellipsis.
+    - Loglines aren't cut, and the companion backstory scrolls.
+  - **Reduce motion.** `LocalReduceMotion`: the option cards crossfade over the flip's 900 ms instead of turning, and the thumbnail and title-chip fades are instant.
+  - **Debug commands:** `restore`, `kill_now` (in the receiver), `text_scale`, `reduce_motion` and `sfx`, plus a fuller `dump_state`.
+- **Tests:**
+  - 123 `:core` tests (96 before). New: RunEngineRestoreTest 8, ProgressCodecTest 5, SnapshotCodecTest 4, SnapshotPolicyTest 4, SettingsTest 2, and 4 new ProgressReducerTest cases.
+  - 8 app JVM tests: FileProgressStoreTest 4, FileSnapshotStoreTest 3, and the template test.
+- **Checks:** build, unit tests and lint (0 errors, 38 warnings) are green, and the design-style verifier passes.
+
+### Emulator verification (emulator-5554, 2026-10-15/16) — docs/evidence/phase-3/
+| Step | Result | Files |
+| --- | --- | --- |
+| 01 Persist | **Fresh start:** `progress_loaded runs=0 … corrupt=false`, `lobby_defaults` empty.<br>**Win** (Sunlit Grove, Aldric, Normal, by DBG): `run_won`, `snapshot_cleared reason=won`, `story_completed first=true`, `progress_saved runs=1 completed=1`.<br>**After a stop and relaunch:** `progress_loaded runs=1 wins=1 completed=1 corrupt=false` and `lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY`; the Title reads "Stories won 1 of 6" with no Resume; "Won on Normal" on the story card; the Story step's subtitle "Normal · Sir Aldric · Fantasy" | 01_persist.txt, 01_title.png, 01_badge.png |
+| 02 Resume | **Aldric, seed 4242:** played to CHOOSE(1) (`options_shown scene=1 order=s2-b,s2-c,s2-a`, `snapshot_saved scene=1`), then `kill_now` (no process; `run.json` holds scene 1).<br>**Relaunch:** `snapshot_loaded scene=1`; the Title offers "Resume · The Sunlit Grove · Scene 2".<br>**DBG `restore`:** `snapshot_cleared reason=resumed`, `snapshot_restored scene=1` and the same order. The win then gave `snapshot_cleared reason=won`.<br>**Mara, seed 1:** s2-c → `rescue kind=GAMBLE result=saved`; `kill_now` in RESCUE(1); after the restore the same pick rolled `result=saved` again. Exit story gave `snapshot_cleared reason=exit` | 02_resume.txt, 02_resume_title.png, 02_resume.png |
+| 03 Corrupt files | **Setup:** with the app stopped, `progress.json` = `{broken` and `run.json` = `not-json` through `run-as`.<br>**Relaunch:** `progress_loaded … corrupt=true` (detail and the `progress.json.corrupt-<ms>` name logged) and `snapshot_cleared reason=corrupt`; `run.json` is deleted, the broken text is kept aside, and the process is alive | 03_corrupt.txt |
+| 04 Settings | DBG `text_scale 1.5`, `reduce_motion on`, `sfx off` → three `settings_changed`; `adventio_prefs.xml` holds them; after a relaunch, `settings_loaded sfx=false text_scale=1.50 reduce_motion=true` | 04_settings.txt |
+| 05 Text size | **At 150%:** the Title, Difficulty, Companion, Genre, Story and Settings screens, CHOOSE on Easy with the hint, RESCUE, SAFE and Results.<br>**At 125%:** CHOOSE with the hint and Companion.<br>Nothing is clipped. The emulator's view moved closer partway through, so `05_text150_safe`, `_results` and both 125% shots are cropped from the full frame | 05_text150_*.png, 05_text125_*.png |
+| 06 Reduce motion | The same flip recorded with it off and on. Mid-flip frames: the card turns edge-on, then a perspective back face; with it on, the front and back faces overlap on a flat card | 06_reduce_motion.txt, 06_flip_rotate.png, 06_flip_crossfade.png |
+| 07 Reset | A saved run (`kill_now`, relaunch, Resume offered), then DBG `reset_progress` → `snapshot_cleared reason=reset`, `progress_saved runs=0`; the selection and last picks are empty and the settings unchanged. After a relaunch: `progress_loaded runs=0 wins=0 completed=0`, no snapshot, empty `lobby_defaults`, "Stories won 0 of 6". The two-tap arm stays a hand check (K12) | 07_reset.txt, 07_reset_title.png |
+| 08 Perf | `app_started` → `progress_loaded`: 232–547 ms over 11 cold launches (median 267), of which the read and decode are 6–306 ms. Saves on the IO queue: `progress_saved` median 11 ms, `snapshot_saved` median 9 ms (max 106 and 102). See F17 | 08_perf.txt |
+| 99 Errors | Every segment, dumped from all buffers: 0 StrictMode, 0 FATAL, 0 ANR, nothing in the crash buffer. TOTAL PSS 227,997 KB on the Title after the runs (Phase 1: 226,223) | 99_errors.txt |
+
+### Deviations
+- **P3-D1. One window** (P2-D1). Resume restores the run in the same window, so there is no Bundle `resume=true` and no "Nothing is playing." (PRD Phase 3 task 4). One view model holds the settings, so there is no SettingsViewModel or LobbyViewModel.
+- **P3-D2. No achievement data.** `progress.json` has no `achievements`, `achievementsPending`, `companionWins`, `rescues` or `gambleSaves`, and `run.json` has no `earned`. `progress_loaded` has no `achievements` field. A file with those fields still loads.
+- **P3-D3. No Video volume and no DBG `volume`** (P2-D5).
+- **P3-D4. Snapshots keep the scene-start values.** All snapshots within scene k hold its starting charges, revealed scenes and draws, so a restore replays the scene exactly. A kill in the epilogue restores at scene 3.
+- **P3-D5. One saved run.** Begin story, Restart, Play again and Try again delete the saved run (`new_run`). Resume deletes it (`resumed`), and the restored run saves itself again at once.
+- **P3-D6. Resume wording follows the mockup:** "Resume" over "{story} · Scene {n}" (UI-01: "Resume: {story} — Scene {n} of 3").
+- **P3-D7. UI-15 and D-23 are moved up from Phase 5** (the human's decision), with DBG `text_scale` and `reduce_motion`.
+  - Text size scales reading text only, not titles, labels or buttons.
+  - The option cards' 200 dp (UI-10) is a minimum at 100% and is divided by the text scale above it.
+  - Reduce motion makes the flips crossfade and the thumbnail and title-chip fades instant; the loss fade stays.
+- **P3-D8. Debug-only additions:**
+  - DBG `restore` (the Title's Resume) and `sfx`.
+  - Events: `lobby_defaults`, `settings_loaded`, `snapshot_loaded`, `store_failed`, and a `ms` field on `progress_loaded`, `progress_saved` and `snapshot_saved`.
+- **P3-D9. Language isn't saved yet.** It stays in memory until Phase 4 keeps it in the per-app locale (FR-25).
+- **P3-D10. A snapshot that is impossible for the rules is discarded** (`invalid`). That covers too many charges, a revealed scene that isn't earlier, or more than two step-2 draws per earlier scene, which also bounds the replay.
+
+### Findings
+- **F17. `progress_loaded` comes 232–547 ms after `app_started` on the emulator** (median 267; the PRD gate is ≤ 100 ms on the headset).
+  - About 230 ms passes before the load starts, even with no file to read (the 04 launch: 232 ms total, 6 ms load). That time goes to app start and the first coroutine dispatch in a debug build.
+  - The first JSON decode adds 70–300 ms.
+  - The stores already start before the content. A release build on the headset is likely faster; measure it there (human checklist). If it misses, the next step is to start the load on a plain thread in `AdventioApp.onCreate`.
+- **F18. The emulator's view moves between launches.** After this session's emulator restart, the window sat lower and further back; later it came closer. Evidence crops were adjusted per capture, and the raw frames are full 2160×2158.
+- **F19. A closed window keeps the run, but `input tap` can't close the window**, so that path (SP-07) is covered by the engine test and the human checklist.
+
+### Human device checklist (PICO Space Pro) — Phase 3
+- [ ] Win a story, then restart the headset. The "Won on" badge, "Stories won n of 6", the settings and the last difficulty, companion and genre are still there.
+- [ ] Force-stop the app from the system mid-scene, then reopen it. The Title offers Resume with the story and scene, and Resume returns to the start of that scene with the same companion, difficulty and card order.
+- [ ] Close the window with its system control mid-scene, then reopen the app. Resume is offered.
+- [ ] Settings → Text size 150%: every screen and the story console are readable and nothing is cut off. On Easy, the hint stays visible and long narration scrolls with a fade at its foot.
+- [ ] Settings → Reduce motion: the cards crossfade instead of flipping.
+- [ ] Reset progress needs two taps and clears the badges, the stats, the last picks and the saved story. The settings stay.
+- [ ] Note how long after `app_started` `progress_loaded` comes in `pico-cli log -t Adventio` on a cold start (F17; the gate is 100 ms).

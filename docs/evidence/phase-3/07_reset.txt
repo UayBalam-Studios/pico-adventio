@@ -1,0 +1,36 @@
+# 07 Reset progress: a saved run (kill_now mid-run), the relaunch, DBG reset_progress, then another relaunch
+10-16 00:02:31.898 15334 15334 I Adventio: EVT video_end via=callback load=22
+10-16 00:02:32.158 15334 15334 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/s1-a gap_ms=260
+10-16 00:02:33.468 15334 15334 I Adventio: EVT debug_cmd cmd=kill_now arg=-
+10-16 00:02:41.636 17675 17675 I Adventio: EVT app_started
+10-16 00:02:41.803 17675 17701 I Adventio: EVT settings_loaded sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:02:41.878 17675 17697 I Adventio: EVT progress_loaded runs=1 wins=1 completed=1 corrupt=false ms=121
+10-16 00:02:41.902 17675 17698 I Adventio: EVT snapshot_loaded run=ba787223-e8ab-47d9-8018-44d2a9975e47 story=fantasy-sunlit-grove scene=0
+10-16 00:02:42.128 17675 17699 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=356
+10-16 00:02:48.520 17675 17675 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=111
+10-16 00:02:48.520 17675 17675 I Adventio: EVT lobby_defaults difficulty=NORMAL companion=aldric genre=FANTASY
+10-16 00:02:48.843 17675 17675 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 00:02:49.134 17675 17675 I Adventio: EVT launch_window_shown elapsed_ms=7739
+10-16 00:02:49.149 17675 17675 I Adventio: EVT meters_per_dp value=0.000800
+10-16 00:02:49.218 17675 17675 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-16 00:03:02.332 17675 17675 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-16 00:03:02.335 17675 17675 I Adventio: EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=0 charges=- selection=NORMAL/aldric/FANTASY/- last=NORMAL/aldric/FANTASY saved_scene=0 resume="The Sunlit Grove · 1" sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:03:08.965 17675 17675 I Adventio: EVT debug_cmd cmd=reset_progress arg=-
+10-16 00:03:08.966 17675 17675 I Adventio: EVT settings_changed key=reset_progress value=1
+10-16 00:03:08.969 17675 17702 I Adventio: EVT snapshot_cleared reason=reset
+10-16 00:03:08.985 17675 17698 I Adventio: EVT progress_saved runs=0 completed=0 ms=19
+10-16 00:03:16.533 17675 17675 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-16 00:03:16.534 17675 17675 I Adventio: EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=0 charges=- selection=-/-/-/- last=-/-/- saved_scene=- resume=- sfx=false text_scale=1.00 reduce_motion=true
+# relaunch after the reset
+10-16 00:03:39.514 17880 17880 I Adventio: EVT app_started
+10-16 00:03:39.683 17880 17901 I Adventio: EVT settings_loaded sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:03:39.759 17880 17900 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=false ms=73
+10-16 00:03:39.870 17880 17905 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=229
+10-16 00:03:46.082 17880 17880 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=121
+10-16 00:03:46.082 17880 17880 I Adventio: EVT lobby_defaults difficulty=- companion=- genre=-
+10-16 00:03:46.389 17880 17880 I Adventio: EVT lifecycle container=theater state=foreground
+10-16 00:03:46.708 17880 17880 I Adventio: EVT launch_window_shown elapsed_ms=7522
+10-16 00:03:46.723 17880 17880 I Adventio: EVT meters_per_dp value=0.000800
+10-16 00:03:46.855 17880 17880 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-16 00:04:11.099 17880 17880 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-16 00:04:11.102 17880 17880 I Adventio: EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=0 charges=- selection=-/-/-/- last=-/-/- saved_scene=- resume=- sfx=false text_scale=1.00 reduce_motion=true

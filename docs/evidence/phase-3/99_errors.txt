@@ -1,0 +1,15 @@
+# 99 Error scan: every Phase 3 evidence segment (01-07 and the perf launches), dumped per segment from all log buffers
+# Lines naming Adventio or a StrictMode policy among FATAL / ANR / AndroidRuntime / am_anr / am_crash / StrictMode:
+(none)
+# Crash buffer now:
+(nothing for Adventio)
+# Error-level lines from Adventio's own tag now:
+(none)
+# dumpsys meminfo com.uaybalam.adventio (Title, after the evidence runs; debug build, x86_64 emulator):
+  Native Heap    34370    34272        0        0    38128    45396    39482     1922
+  Dalvik Heap     7234     7008        0        0    14884     8874     4437     4437
+         Native Heap:    34272                          38128
+            Graphics:        0                              0
+           TOTAL PSS:   227997            TOTAL RSS:   582076      TOTAL SWAP (KB):        0
+** GPUMEM mapped include Gfx dev, Graphics = EGL mtrack + GL mtrack + GPUMEM mapped **
+# The three perf launches (log buffer read afterwards): 0 StrictMode / FATAL / ANR lines

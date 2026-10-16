@@ -1,0 +1,22 @@
+# 03 Corrupt files: progress.json and run.json overwritten through run-as with the app stopped
+before: {"version":1,"runs":2,"wins":2,"losses":0,"completed":{"fantasy-sunlit-grove":{"best":"NORMAL","wins":2,"firstAtEpochMs":1792132599114}},"last":{"difficulty":"NORMAL","companionId":"mara","genreId":"FANTASY"}}
+progress.json now: {broken
+run.json now: not-json
+# relaunch
+10-15 23:47:00.059 14931 14931 I Adventio: EVT app_started
+10-15 23:47:00.399 14931 14956 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-15 23:47:00.606 14931 14953 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=true ms=306 detail="unreadable: Unexpected JSON token at offset 1: Expected quotation mark '"', but had 'b' instead at path: $; kept as progress.json.corrupt-1792133220605"
+10-15 23:47:00.607 14931 14952 I Adventio: EVT snapshot_cleared reason=corrupt detail="unreadable: Unexpected JSON token at offset 0: Expected start of the object '{', but had 'n' instead at path: $"
+10-15 23:47:00.988 14931 14951 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=643
+10-15 23:47:07.542 14931 14931 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=241
+10-15 23:47:07.542 14931 14931 I Adventio: EVT lobby_defaults difficulty=- companion=- genre=-
+10-15 23:47:07.871 14931 14931 I Adventio: EVT lifecycle container=theater state=foreground
+10-15 23:47:08.489 14931 14931 I Adventio: EVT launch_window_shown elapsed_ms=8728
+10-15 23:47:08.526 14931 14931 I Adventio: EVT meters_per_dp value=0.000800
+10-15 23:47:08.729 14931 14931 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+# files after the relaunch:
+profileInstalled
+progress.json.corrupt-1792133220605
+video
+kept aside (progress.json.corrupt-1792133220605): {broken
+pid: 14931

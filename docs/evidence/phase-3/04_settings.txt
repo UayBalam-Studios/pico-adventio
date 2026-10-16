@@ -1,0 +1,27 @@
+# 04 Settings: DBG text_scale 1.5, reduce_motion on, sfx off; then stop and relaunch
+10-15 23:48:46.694 14931 14931 I Adventio: EVT debug_cmd cmd=text_scale arg=1.5
+10-15 23:48:46.698 14931 14931 I Adventio: EVT settings_changed key=text_scale value=1.50
+10-15 23:48:51.959 14931 14931 I Adventio: EVT debug_cmd cmd=reduce_motion arg=on
+10-15 23:48:51.960 14931 14931 I Adventio: EVT settings_changed key=reduce_motion value=true
+10-15 23:48:56.329 14931 14931 I Adventio: EVT debug_cmd cmd=sfx arg=off
+10-15 23:48:56.331 14931 14931 I Adventio: EVT settings_changed key=sfx value=false
+# shared_prefs/adventio_prefs.xml with the app stopped:
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="sfx" value="false" />
+    <boolean name="reduce_motion" value="true" />
+    <float name="text_scale" value="1.5" />
+</map>
+# relaunch
+10-15 23:49:26.544 15334 15334 I Adventio: EVT app_started
+10-15 23:49:26.706 15334 15353 I Adventio: EVT settings_loaded sfx=false text_scale=1.50 reduce_motion=true
+10-15 23:49:26.776 15334 15352 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=false ms=6
+10-15 23:49:26.944 15334 15356 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=245
+10-15 23:49:34.187 15334 15334 I Adventio: EVT clips_indexed final=5 ph=0 missing=84 ms=86
+10-15 23:49:34.188 15334 15334 I Adventio: EVT lobby_defaults difficulty=- companion=- genre=-
+10-15 23:49:34.511 15334 15334 I Adventio: EVT lifecycle container=theater state=foreground
+10-15 23:49:34.828 15334 15334 I Adventio: EVT launch_window_shown elapsed_ms=8570
+10-15 23:49:34.842 15334 15334 I Adventio: EVT meters_per_dp value=0.000800
+10-15 23:49:34.937 15334 15334 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-15 23:49:47.185 15334 15334 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-15 23:49:47.188 15334 15334 I Adventio: EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=0 charges=- selection=-/-/-/- last=-/-/- saved_scene=- resume=- sfx=false text_scale=1.50 reduce_motion=true

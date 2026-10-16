@@ -1,0 +1,32 @@
+# 08 Perf (emulator, debug build): app_started -> progress_loaded on every cold launch of the evidence runs and three more,
+# and the save times. ms = the store's own read + decode. The PRD gate (<= 100 ms) is the headset's.
+10-15 23:34:25.995  01_persist.txt       progress_loaded after  452 ms (read+decode 224 ms)
+10-15 23:37:24.289  01_persist.txt       progress_loaded after  267 ms (read+decode 104 ms)
+10-15 23:41:00.062  02_resume.txt        progress_loaded after  269 ms (read+decode 106 ms)
+10-15 23:45:12.309  02_resume.txt        progress_loaded after  258 ms (read+decode 103 ms)
+10-15 23:47:00.059  03_corrupt.txt       progress_loaded after  547 ms (read+decode 306 ms)
+10-15 23:49:26.544  04_settings.txt      progress_loaded after  232 ms (read+decode 6 ms)
+10-16 00:02:41.636  07_reset.txt         progress_loaded after  242 ms (read+decode 121 ms)
+10-16 00:03:39.514  07_reset.txt         progress_loaded after  245 ms (read+decode 73 ms)
+10-16 00:05:12.101  perf_launches.txt    progress_loaded after  499 ms (read+decode 140 ms)
+10-16 00:05:47.201  perf_launches.txt    progress_loaded after  472 ms (read+decode 190 ms)
+10-16 00:06:23.400  perf_launches.txt    progress_loaded after  258 ms (read+decode 80 ms)
+app_started -> progress_loaded: n=11 min=232 median=267 max=547 ms
+progress_saved: n=9 median=11 max=106 ms (on the IO queue, off the main thread)
+snapshot_saved: n=50 median=9 max=102 ms (on the IO queue, off the main thread)
+# The three extra launches:
+10-16 00:05:12.101 18121 18121 I Adventio: EVT app_started
+10-16 00:05:12.494 18121 18159 I Adventio: EVT settings_loaded sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:05:12.600 18121 18151 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=false ms=140
+10-16 00:05:12.807 18121 18153 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=344
+10-16 00:05:22.917 18121 18121 I Adventio: EVT launch_window_shown elapsed_ms=11236
+10-16 00:05:47.201 18291 18291 I Adventio: EVT app_started
+10-16 00:05:47.559 18291 18317 I Adventio: EVT settings_loaded sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:05:47.673 18291 18315 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=false ms=190
+10-16 00:05:47.793 18291 18316 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=264
+10-16 00:05:54.638 18291 18291 I Adventio: EVT launch_window_shown elapsed_ms=7917
+10-16 00:06:23.400 18444 18444 I Adventio: EVT app_started
+10-16 00:06:23.573 18444 18465 I Adventio: EVT settings_loaded sfx=false text_scale=1.00 reduce_motion=true
+10-16 00:06:23.658 18444 18462 I Adventio: EVT progress_loaded runs=0 wins=0 completed=0 corrupt=false ms=80
+10-16 00:06:23.814 18444 18466 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=275
+10-16 00:06:30.695 18444 18444 I Adventio: EVT launch_window_shown elapsed_ms=7629
