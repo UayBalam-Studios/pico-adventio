@@ -177,6 +177,7 @@ PRD: docs/PRD.md (v1.5, saved unchanged on 2026-10-12). Evidence: docs/evidence/
   - They play through: the human confirmed the intro looks fine in the probe, where no overlay covers the panel, and `onCompleted` arrives every ~12.3 s. But `getCurrentPosition()` stays 0, so `FirstFrame` never fires.
   - In story mode the thumbnail therefore stays on top of the playing intro as a still (D-06). Left as is (the human's decision).
   - Correction (Phase 2, F8): in Phase 1 the panel actually drew over the screen region's overlays, so the playing intro showed, not its thumbnail. Since Phase 2 the overlays are on top and the intro does show as its thumbnail.
+  - **Resolved on 2026-10-15:** both files were remuxed losslessly into regular MP4s and now report a first frame (see "Clip remux" at the end).
   - When the 2K clips arrive, check whether they're fragmented. If they are, Phase 2 needs a first-frame signal other than the playback position, or the files need a plain (non-fragmented) MP4 container.
 - **F2. The supplied clips differ from §6.5**, whose resolution and bitrate the human is replacing with a 2K target:
 
@@ -499,3 +500,29 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 
 ### Inputs needed
 - An OK for the real-repo edit check on the emulator, or run it yourself: an edit and a clip upload in the editor, `gradlew :app:assembleDebug`, install, play.
+
+## Clip remux — the fragmented Sunlit Grove clips (2026-10-15)
+
+### Human decisions (2026-10-15)
+- Reformat the clips that can't be played: the fragmented `intro.mp4` and `s1.mp4` (F1).
+- Install ffmpeg for it: Gyan.FFmpeg 9.0.2 with winget, user scope, GPL-3.0, a 258 MB download from github.com/GyanD/codexffmpeg.
+
+### Done
+- **Remux.** `ffmpeg -i in.mp4 -map 0 -c copy -movflags +faststart out.mp4` turned both files into regular MP4s with the index at the front.
+  - It is lossless: the SHA-256 of every video and audio packet is identical before and after.
+  - Unchanged: H.264 Main@4.0, 1920×1080, 30 fps, 360 and 480 video packets, 12.03 s and 16.02 s.
+  - The files shrank slightly (17.46 → 17.37 MB and 11.91 → 11.80 MB) because the fragment headers are gone.
+- **Thumbnails.** `intro.jpg` and `s1.jpg` were made again, from each clip's first frame (640×360, JPEG quality 85, PRD §6.5).
+  - The Phase 1 thumbnails had been made from the supplied stills, because ffmpeg wasn't available. Those stills are framed differently from the videos' first frames, so once the first frame is detected the 150 ms crossfade would jump.
+  - The Sunlit Grove's story card uses `intro.jpg`, so it now shows the intro's first frame.
+- **Backups.** The originals are in `.content-editor/trash/261015-175212-remux-originals/` (gitignored) and in git LFS history.
+
+### Checks — docs/evidence/phase-2/remux/
+| Check | Result | File |
+| --- | --- | --- |
+| Content editor `--check` | Passes; no fragmented-MP4 warnings left | — |
+| Build and `:core:test` | Pass; the clip ids are unchanged, so `pending-clips.txt` is too | — |
+| Emulator, Sunlit Grove with Sir Aldric on Normal | `clip_first_frame clip=fantasy-sunlit-grove/intro ms=935` and `…/s1 ms=658` (never logged before); both loop; `dump_state` shows `s1` playing at 4.9 s, where it used to stay at 0. The screenshots show the videos playing, not their thumbnails | remux_run.txt, 01_intro_playing.png, 02_s1_playing.png |
+
+### Findings
+- **F16. Two other thumbnails don't match their clip's first frame:** `s1-a.jpg` (sunbeam bridge) and `s1-c.jpg` (shallow ford). Like the old intro and s1 thumbnails, they were made from the stills, which are framed differently. Those clips already detect their first frame, so the screen jumps when their video starts. `s1-b.jpg` matches. Making them from frame 0 would fix it.

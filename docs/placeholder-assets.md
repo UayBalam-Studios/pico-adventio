@@ -1,6 +1,6 @@
 # Placeholder assets — what each phase needs
 
-ffmpeg isn't installed on the dev machine (deferred on 2026-10-12). Python 3.11 was already there (installed by `pico-cli setup` through uv, run as `python3.11`), so the stdlib-only tools run without installing anything. The PRD makes every file below with its own tools:
+ffmpeg wasn't installed on the dev machine until 2026-10-15, when ffmpeg 9.0.2 was installed with winget to remux the fragmented Sunlit Grove clips; `tools/clips.py` still doesn't exist. Python 3.11 was already there (installed by `pico-cli setup` through uv, run as `python3.11`), so the stdlib-only tools run without installing anything. The PRD makes every file below with its own tools:
 
 - `tools/clips.py` (Python 3 + ffmpeg/ffprobe): probe clips, placeholder clips, clip checks.
 - `tools/gen_placeholder_props.py` (Python 3 stdlib only): prop GLBs.

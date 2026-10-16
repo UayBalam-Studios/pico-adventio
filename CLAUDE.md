@@ -25,13 +25,13 @@ Project: Adventio. A choose-your-own-adventure game for PICO OS 6: each scene pl
 | Emulator | AVD `Pico_Emulator_6_1`, bundle 6.1.0 |
 | Headset | PICO OS build and refresh rate: <recorded by the human> |
 | Python | 3.11.13, `python3.11` (installed by `pico-cli setup` through uv; nothing else installed). `python3` in Git Bash is the Windows Store stub |
-| ffmpeg / ffprobe | not installed (deferred). Needed to re-encode the supplied clips (docs/PROGRESS.md, Phase 1) and for `tools/clips.py` |
+| ffmpeg / ffprobe | 9.0.2 (Gyan full build), installed for the user with winget on 2026-10-15 (the human's OK). On PATH in new shells; otherwise `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin`. `tools/clips.py` doesn't exist yet |
 | kotlinx-serialization-json | 1.8.1 with the Kotlin serialization plugin 2.1.20 (`:core`, Phase 1) |
 | Git LFS | yes (3.4.0); `git lfs install --local` done; patterns in .gitattributes |
 
 Window size unit: dp. One window (the human's choice in Phase 1, following the mockups): the default container `theater`, `defaultsize` 2640x1460, `resizetype` 2 (ContentSize) with `windowConstraints` on the root (min = max), `worldscaletype` 2 (Fixed), `materialbackground` 0 (the wings stay transparent; the screen region and the console carry their own glass).
 
-Emulator video (Phase 1 probe, docs/evidence/phase-1/04_probe*.txt): H.264 plays through `CypressMediaPlayer` + `VideoPlayerComponent` on the emulator. Standard MP4/MOV files report their position and duration; fragmented MP4s (`intro.mp4`, `s1.mp4` as supplied) play through but report position 0 and duration 0, so their first frame is never detected and the thumbnail stays up (D-06). `onCompleted` arrives after a clean boot; after hours of uptime the emulator's audio path stalls and only the position-stall fallback ends clips (CypressVideoBackend).
+Emulator video (Phase 1 probe, docs/evidence/phase-1/04_probe*.txt): H.264 plays through `CypressMediaPlayer` + `VideoPlayerComponent` on the emulator. Standard MP4/MOV files report their position and duration; fragmented MP4s play through but report position 0 and duration 0, so their first frame is never detected and the thumbnail stays up (D-06). The supplied `intro.mp4` and `s1.mp4` were fragmented; on 2026-10-15 they were remuxed losslessly into regular MP4s (`ffmpeg -i in.mp4 -map 0 -c copy -movflags +faststart out.mp4`; identical packets) and now report a first frame. Fix any new fragmented clip the same way; the content editor flags them. `onCompleted` arrives after a clean boot; after hours of uptime the emulator's audio path stalls and only the position-stall fallback ends clips (CypressVideoBackend).
 
 Recorded in Phase 1 (2026-10-12/13, emulator):
 - METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.22 m above the window center. The SpatialView origin is the window center in x and y (the 5 cm crate marker showed there); in depth, see Phase 2.
