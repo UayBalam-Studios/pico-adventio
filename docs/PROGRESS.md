@@ -526,3 +526,4 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 
 ### Findings
 - **F16. Two other thumbnails don't match their clip's first frame:** `s1-a.jpg` (sunbeam bridge) and `s1-c.jpg` (shallow ford). Like the old intro and s1 thumbnails, they were made from the stills, which are framed differently. Those clips already detect their first frame, so the screen jumps when their video starts. `s1-b.jpg` matches. Making them from frame 0 would fix it.
+  - **Resolved on 2026-10-15** (the human's decision): both were made again from frame 0 (ffmpeg, 640×360, JPEG quality 85 with the stills script's encoder). The clips are unchanged. The originals are in `.content-editor/trash/261015-f16-thumbnail-originals/`. `03_f16_thumbnails.png` shows the old thumbnail, frame 0 and the new thumbnail for each. `--check` and `:core:test` pass.
