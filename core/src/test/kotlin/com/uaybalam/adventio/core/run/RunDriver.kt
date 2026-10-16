@@ -26,6 +26,10 @@ class RunDriver(
     val beats: List<BeatKind> get() = effects.filterIsInstance<RunEffect.Cue>().map { it.beat.kind }
     val phase: RunPhase get() = state.phase
 
+    /** The scene starts saved so far (FR-22), one per phase change from PRESENT(0) on. */
+    val saved: List<SceneStart> get() = effects.filterIsInstance<RunEffect.SaveSnapshot>().map { it.start }
+    val deleted: List<String> get() = effects.filterIsInstance<RunEffect.DeleteSnapshot>().map { it.reason }
+
     fun act(action: RunAction): RunStep = RunEngine.reduce(state, action).also { step ->
         state = step.state
         effects += step.effects
@@ -34,6 +38,13 @@ class RunDriver(
     fun at(timeMs: Long): RunDriver = apply { now = timeMs }
 
     fun start(): RunDriver = apply { act(RunAction.Start(now)) }
+
+    /** Starts this run from a snapshot's scene start instead (FR-22). */
+    fun restore(start: SceneStart): RunDriver = apply {
+        val step = RunEngine.restore(state.setup, state.script, start, now)
+        state = step.state
+        effects += step.effects
+    }
 
     fun tick(): RunDriver = apply { act(RunAction.Tick(now)) }
 

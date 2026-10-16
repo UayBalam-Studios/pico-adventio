@@ -110,6 +110,8 @@ class StoryDirector(
             is RunEffect.Log -> if (logIgnored || effect.evt.name != RUN_IGNORED) CyLog.evt(effect.evt)
             is RunEffect.PauseMedia -> session?.pause(effect.reason.name)
             RunEffect.ResumeMedia -> session?.resume(RESUME_REASON)
+            // FR-22: the snapshot store arrives with the app's persistence (Phase 3, next stage).
+            is RunEffect.SaveSnapshot, is RunEffect.DeleteSnapshot -> Unit
         }
     }
 

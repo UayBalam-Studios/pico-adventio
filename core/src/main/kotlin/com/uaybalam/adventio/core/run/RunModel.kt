@@ -112,9 +112,17 @@ sealed interface RunAction {
         override val label = "resume"
     }
 
-    /** Abandons the run: `reason` is `user` (Exit story) or `window_closed`. */
+    /** Abandons the run: `reason` is [USER] (Exit story) or [WINDOW_CLOSED]. */
     data class Exit(val reason: String, override val nowMs: Long) : RunAction {
         override val label = "exit"
+
+        companion object {
+            /** Exit story (FR-12): the saved run is deleted (FR-22). */
+            const val USER = "user"
+
+            /** The window's system close control (SP-07): the saved run is kept for Resume. */
+            const val WINDOW_CLOSED = "window_closed"
+        }
     }
 }
 
@@ -135,7 +143,20 @@ sealed interface RunEffect {
     data class PauseMedia(val reason: PauseReason) : RunEffect
 
     data object ResumeMedia : RunEffect
+
+    /** FR-22: save the run for Resume, restored at PRESENT([start].scene). Sent at every phase change from PRESENT(0) on. */
+    data class SaveSnapshot(val start: SceneStart) : RunEffect
+
+    /** FR-22: the saved run can't be resumed any more ([reason]: `won`, `lost` or `exit`). */
+    data class DeleteSnapshot(val reason: String) : RunEffect
 }
+
+/**
+ * The run as it stood when scene [scene] began (FR-22): a snapshot restores the run at PRESENT([scene]) from it,
+ * so a scene interrupted anywhere replays from its start. [rngDraws] counts only FR-05 step-2 draws (GAMBLE
+ * rolls and Hard-timeout picks).
+ */
+data class SceneStart(val scene: Int, val charges: Int, val revealed: Set<Int>, val rngDraws: Int)
 
 /** One scene as the engine needs it: option ids in content order, the losing one, and whether it has a hint. */
 data class SceneScript(val optionIds: List<String>, val losingId: String, val hasHint: Boolean)
@@ -171,7 +192,8 @@ data class RunScript(
 
 /**
  * The run's whole state (FR-06), immutable. [phaseAtMs] and [deadlineAtMs] shift forward by the paused time
- * when the last pause reason clears. [order] is each scene's shown option order (FR-05, FR-07).
+ * when the last pause reason clears. [order] is each scene's shown option order (FR-05, FR-07), drawn with the
+ * first [orderDraws] draws. [sceneStart] is the current scene's start, kept for the snapshot (FR-22).
  */
 data class RunState(
     val setup: RunSetup,
@@ -190,6 +212,8 @@ data class RunState(
     val pausedTotalMs: Long = 0L,
     val rngState: Long = Rng.seeded(setup.seed).state,
     val rngDraws: Int = 0,
+    val orderDraws: Int = 0,
+    val sceneStart: SceneStart? = null,
 ) {
     val paused: Boolean get() = pauses.isNotEmpty()
 

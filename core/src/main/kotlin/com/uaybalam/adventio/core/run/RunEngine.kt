@@ -9,9 +9,23 @@ import com.uaybalam.adventio.core.log.Evt
 /**
  * The run engine (FR-06–FR-10, FR-12), a pure reducer: `reduce(state, action) -> (state, effects)` with time
  * passed in. Actions that don't apply to the current phase are ignored and emit `run_ignored` (the app logs
- * it in debug builds only). While paused, only Resume and Exit apply.
+ * it in debug builds only). While paused, only Resume and Exit apply. From PRESENT(0) on, every phase change
+ * saves the run for Resume, and [restore] starts a saved run again at the start of its scene (FR-22).
  */
 object RunEngine {
+    /**
+     * FR-22 Resume: the run of [setup] at PRESENT([start].scene). The option orders are drawn from the seed
+     * again, the RNG replays [start]'s step-2 draws, and the charges and revealed scenes are the scene's, so the
+     * same choices meet the same cards, Hard-timeout picks and GAMBLE rolls as before. Timestamps start at
+     * [nowMs] and the run isn't paused.
+     */
+    fun restore(setup: RunSetup, script: RunScript, start: SceneStart, nowMs: Long): RunStep {
+        require(start.scene in script.scenes.indices) { "scene ${start.scene} is out of range" }
+        val step = Reduction(RunState.initial(setup, script))
+        step.restore(start, nowMs)
+        return RunStep(step.state, step.effects)
+    }
+
     fun reduce(state: RunState, action: RunAction): RunStep {
         val step = Reduction(state)
         when (action) {
@@ -49,9 +63,7 @@ private class Reduction(var state: RunState) {
     }
 
     fun start(now: Long) {
-        val rng = Rng.seeded(state.setup.seed)
-        val order = state.script.scenes.map { rng.shuffled(it.optionIds) }
-        state = state.copy(order = order, startedAtMs = now, rngState = rng.state, rngDraws = rng.draws)
+        saveRng(drawOrders(now))
         log(
             "run_started",
             "run" to run,
@@ -61,6 +73,23 @@ private class Reduction(var state: RunState) {
             "seed" to state.setup.seed,
         )
         enter(RunPhase.Intro, now)
+    }
+
+    fun restore(start: SceneStart, now: Long) {
+        val rng = drawOrders(now)
+        repeat(start.rngDraws) { rng.nextLong() }
+        saveRng(rng)
+        state = state.copy(charges = start.charges, revealed = start.revealed)
+        log("snapshot_restored", "run" to run, "scene" to start.scene)
+        enter(RunPhase.Present(start.scene), now)
+    }
+
+    /** FR-05 step 1: every scene's option order, drawn first so the seed alone reproduces them. */
+    private fun drawOrders(now: Long): Rng {
+        val rng = Rng.seeded(state.setup.seed)
+        val order = state.script.scenes.map { rng.shuffled(it.optionIds) }
+        state = state.copy(order = order, orderDraws = rng.draws, startedAtMs = now)
+        return rng
     }
 
     fun tick(now: Long) {
@@ -173,6 +202,8 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to state.phase.label, "scene" to from.scene)
         log("run_abandoned", "run" to run, "reason" to action.reason)
         effects += RunEffect.CancelTick
+        // Exit story ends the saved run too; a closed window keeps it for Resume (FR-22, SP-07).
+        if (action.reason == RunAction.Exit.USER && state.sceneStart != null) effects += RunEffect.DeleteSnapshot(DELETED_ON_EXIT)
     }
 
     private fun timeout(scene: Int, now: Long) {
@@ -206,7 +237,10 @@ private class Reduction(var state: RunState) {
 
     private fun next(scene: Int, now: Long) = enter(if (scene + 1 < state.script.scenes.size) RunPhase.Present(scene + 1) else RunPhase.Epilogue, now)
 
-    /** A phase change: logs `run_phase` and applies the new phase's beat, events and next deadline. */
+    /**
+     * A phase change: logs `run_phase` and applies the new phase's beat, events and next deadline. From PRESENT(0)
+     * until the run ends it also saves the run as it stood when the current scene began (FR-22).
+     */
     private fun enter(phase: RunPhase, now: Long) {
         val from = state.phase
         state = state.copy(phase = phase, phaseAtMs = now, deadlineAtMs = null)
@@ -215,6 +249,7 @@ private class Reduction(var state: RunState) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
             RunPhase.Meeting -> cueWithDeadline(Beat(BeatKind.COMPANION), now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Present -> {
+                state = state.copy(sceneStart = SceneStart(phase.scene, state.charges, state.revealed, state.rngDraws - state.orderDraws))
                 effects += RunEffect.Cue(Beat(BeatKind.SCENARIO, phase.scene))
                 log("options_shown", "run" to run, "scene" to phase.scene, "order" to state.order[phase.scene].joinToString(","))
                 showHint(phase.scene)
@@ -229,14 +264,17 @@ private class Reduction(var state: RunState) {
             RunPhase.Won -> {
                 log("run_won", "run" to run, "story" to state.setup.storyId, "ms" to activeMs(now))
                 effects += RunEffect.Finished(won = true, scene = null)
+                effects += RunEffect.DeleteSnapshot(DELETED_ON_WIN)
             }
             is RunPhase.Lost -> {
                 effects += RunEffect.Cue(Beat(BeatKind.LOSS, phase.scene, phase.optionId))
                 log("run_lost", "run" to run, "story" to state.setup.storyId, "scene" to phase.scene, "ms" to activeMs(now))
                 effects += RunEffect.Finished(won = false, scene = phase.scene)
+                effects += RunEffect.DeleteSnapshot(DELETED_ON_LOSS)
             }
             else -> Unit
         }
+        if (!state.finished) state.sceneStart?.let { effects += RunEffect.SaveSnapshot(it) }
         if (state.deadlineAtMs == null) effects += RunEffect.CancelTick
     }
 
@@ -269,3 +307,8 @@ private class Reduction(var state: RunState) {
         effects += RunEffect.Log(Evt(name, *fields))
     }
 }
+
+// The `snapshot_cleared` reasons the engine gives (FR-22).
+private const val DELETED_ON_WIN = "won"
+private const val DELETED_ON_LOSS = "lost"
+private const val DELETED_ON_EXIT = "exit"

@@ -19,6 +19,9 @@ object RunConfig {
 
     const val SCENES = 3
 
+    /** FR-22: a saved run older than this isn't offered for Resume. */
+    const val RESUME_MAX_AGE_MS = 86_400_000L
+
     fun charges(difficulty: Difficulty): Int = if (difficulty == Difficulty.EASY) 2 else 1
 
     fun hintsShown(difficulty: Difficulty): Boolean = difficulty == Difficulty.EASY

@@ -2,7 +2,7 @@ package com.uaybalam.adventio.core.run
 
 /**
  * Deterministic RNG (FR-05, xorshift64*). A run copies it from its state, draws, and stores [state] and
- * [draws] back, so the reducer stays pure; Phase 3 resumes a run by replaying [draws] from the seed.
+ * [draws] back, so the reducer stays pure. A resumed run replays its draws from the seed (RunEngine.restore).
  */
 class Rng private constructor(state: Long, draws: Int) {
     var state: Long = state
