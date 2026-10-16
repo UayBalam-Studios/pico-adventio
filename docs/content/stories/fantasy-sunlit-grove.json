@@ -47,7 +47,7 @@
       "id": "s1",
       "situation": "A wide, babbling brook blocks your path. You can cross via a sturdy bridge made of woven sunbeams, or hop across a series of oversized, perfectly flat lily pads. Downstream, the water runs shallow and clear over smooth stones.",
       "video": "a wide babbling brook crossed by a glowing bridge of woven sunbeams, with giant flat lily pads and a shallow stony ford downstream",
-      "hint": "“Nature's stepping stones often have teeth.”",
+      "hint": "“Nature's stepping stones often are not as sturdy as they seem.”",
       "options": [
         {
           "id": "s1-a",
@@ -60,8 +60,8 @@
           "id": "s1-b",
           "text": "Hop across the giant lily pads",
           "losing": true,
-          "outcome": "The lily pads are actually the open mouths of a giant River-Toad. It swallows you whole in a single, wet gulp.",
-          "video": "giant lily pads ripple and rise as an enormous green river toad surfaces beneath them"
+          "outcome": "The lily pads break as you step on them.",
+          "video": "The giant lily pad breaks as you step on it."
         },
         {
           "id": "s1-c",
@@ -74,7 +74,7 @@
     },
     {
       "id": "s2",
-      "situation": "In a sun-drenched clearing, a ring of dancing fairies invites you to join their lively jig. Nearby, a solitary, glowing badger gestures for you to follow it down a root-tangled path. Behind you, an old oak offers low branches to climb for a look ahead.",
+      "situation": "In a sun-drenched clearing, a ring of dancing fairies invites you to join their lively jig. Nearby, a solitary, glowing badger gestures for you to follow it down a root-tangled path. Besides you, an old oak offers low branches to climb for a look ahead.",
       "video": "a sun-drenched clearing where tiny glowing fairies dance in a ring of flowers while a glowing badger waits by a root-tangled path",
       "hint": "“Never step into a ring that has no end.”",
       "options": [
