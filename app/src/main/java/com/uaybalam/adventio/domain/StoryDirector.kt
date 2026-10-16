@@ -5,14 +5,17 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
+import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunEffect
 import com.uaybalam.adventio.core.run.RunEngine
 import com.uaybalam.adventio.core.run.RunPhase
 import com.uaybalam.adventio.core.run.RunScript
+import com.uaybalam.adventio.core.run.SceneStart
 import com.uaybalam.adventio.core.run.RunSetup
 import com.uaybalam.adventio.core.run.RunState
+import com.uaybalam.adventio.core.run.RunStep
 import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.run.RunUiProjection
 import com.uaybalam.adventio.data.video.ClipLibrary
@@ -29,9 +32,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Runs one story (TECH-11): feeds actions to the pure RunEngine and executes its effects. Beats go through
- * the Director to the window's clip player, ticks become Main delays, and the finish updates progress. It
- * outlives a window recreation: [attach] re-cues the current clip in the new window.
- * Main thread only.
+ * the Director to the window's clip player, ticks become Main delays, the finish updates progress, and the
+ * snapshot effects save or delete the run for Resume (FR-22). A run starts at its introduction ([start]) or
+ * again at the start of a saved scene ([restore]). It outlives a window recreation: [attach] re-cues the
+ * current clip in the new window. Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -39,11 +43,14 @@ class StoryDirector(
     val companion: Companion,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
+    private val epochClock: () -> Long,
     private val progress: ProgressRepository,
+    private val snapshots: SnapshotRepository,
     private val clips: ClipLibrary,
     private val logIgnored: Boolean,
 ) {
-    private var state = RunState.initial(setup, RunScript.of(story, requireNotNull(companion.ability.abilityKind), setup.difficulty))
+    private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind), setup.difficulty)
+    private var state = RunState.initial(setup, script)
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()
 
@@ -74,6 +81,9 @@ class StoryDirector(
 
     fun start() = dispatch(RunAction.Start(clock()))
 
+    /** FR-22 Resume: the saved run again, at PRESENT([start].scene) with that scene's charges and draws. */
+    fun restore(start: SceneStart) = applyStep(RunEngine.restore(setup, script, start, clock()))
+
     fun continueRun() = dispatch(RunAction.Continue(clock()))
 
     fun choose(optionId: String) = dispatch(RunAction.Choose(optionId, clock()))
@@ -94,8 +104,9 @@ class StoryDirector(
         refreshJob?.cancel()
     }
 
-    private fun dispatch(action: RunAction) {
-        val step = RunEngine.reduce(state, action)
+    private fun dispatch(action: RunAction) = applyStep(RunEngine.reduce(state, action))
+
+    private fun applyStep(step: RunStep) {
         state = step.state
         step.effects.forEach(::execute)
         publish()
@@ -110,8 +121,8 @@ class StoryDirector(
             is RunEffect.Log -> if (logIgnored || effect.evt.name != RUN_IGNORED) CyLog.evt(effect.evt)
             is RunEffect.PauseMedia -> session?.pause(effect.reason.name)
             RunEffect.ResumeMedia -> session?.resume(RESUME_REASON)
-            // FR-22: the snapshot store arrives with the app's persistence (Phase 3, next stage).
-            is RunEffect.SaveSnapshot, is RunEffect.DeleteSnapshot -> Unit
+            is RunEffect.SaveSnapshot -> snapshots.save(RunSnapshot.of(setup, effect.start, epochClock()))
+            is RunEffect.DeleteSnapshot -> snapshots.clear(effect.reason)
         }
     }
 

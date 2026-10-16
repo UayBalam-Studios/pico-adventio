@@ -34,15 +34,16 @@ import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.ui.common.TwoTapButton
 import com.uaybalam.adventio.ui.windows.theater.SettingsUi
 import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
 import kotlin.math.roundToInt
 
 /**
- * UI-07. Values stay in memory and log `settings_changed`; Phase 3 persists them, Phase 4 applies Language
- * and Phase 5 applies Text size, Reduce motion and Sound effects. Clip audio is never played, so there is no
- * Video volume (docs/PROGRESS.md, Phase 2).
+ * UI-07. Changes log `settings_changed`. Sound effects, Text size and Reduce motion are saved on this headset;
+ * Text size (UI-15) and Reduce motion (D-23) apply at once, Sound effects play from Phase 5, and Language is
+ * applied and saved in Phase 4. Clip audio is never played, so there is no Video volume (docs/PROGRESS.md, Phase 2).
  */
 @Composable
 fun SettingsScreen(
@@ -67,7 +68,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.set_section_comfort))
             SettingLabel(stringResource(R.string.set_text_size))
             Choices(
-                options = SettingsUi.TEXT_SCALES.map { stringResource(R.string.percent, (it * 100).roundToInt()) to it },
+                options = SettingsConfig.TEXT_SCALES.map { stringResource(R.string.percent, (it * 100).roundToInt()) to it },
                 selected = settings.textScale,
                 onSelect = { onEvent(TheaterEvent.SetTextScale(it)) },
             )

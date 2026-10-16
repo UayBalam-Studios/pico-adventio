@@ -1,9 +1,11 @@
 package com.uaybalam.adventio.ui.common
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
@@ -28,7 +30,10 @@ fun PrimaryActionButton(
     ActionButton(text, onClick, modifier, enabled, icon, ButtonDefaults.buttonColors())
 }
 
-/** A secondary action next to the primary one (Settings, End story…). */
+/**
+ * A secondary action next to the primary one (Settings, End story…). With a [subtitle] the label takes two lines
+ * at the same height, like the Title's Resume (docs/ui/mockups Theater.dc.html).
+ */
 @Composable
 fun SecondaryActionButton(
     text: String,
@@ -36,13 +41,14 @@ fun SecondaryActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: Painter? = null,
+    subtitle: String? = null,
 ) {
     val colors =
         ButtonDefaults.buttonColors(
             containerColor = PicoTheme.colorScheme.fillTertiary,
             contentColor = PicoTheme.colorScheme.labelPrimary,
         )
-    ActionButton(text, onClick, modifier, enabled, icon, colors)
+    ActionButton(text, onClick, modifier, enabled, icon, colors, subtitle)
 }
 
 @Composable
@@ -53,6 +59,7 @@ private fun ActionButton(
     enabled: Boolean,
     icon: Painter?,
     colors: ButtonColors,
+    subtitle: String? = null,
 ) {
     Button(
         onClick = onClick,
@@ -71,7 +78,15 @@ private fun ActionButton(
             Icon(painter = icon, contentDescription = null, modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp))
             Spacer(Modifier.width(UiConfig.ACTION_ICON_GAP_DP.dp))
         }
-        // design-style: inherited-content-color Button
-        Text(text = text, style = PicoTheme.typography.titleLarge)
+        if (subtitle == null) {
+            // design-style: inherited-content-color Button
+            Text(text = text, style = PicoTheme.typography.titleLarge)
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // design-style: inherited-content-color Button
+                Text(text = text, style = PicoTheme.typography.titleMedium, maxLines = 1)
+                Text(text = subtitle, color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.labelMedium, maxLines = 1)
+            }
+        }
     }
 }

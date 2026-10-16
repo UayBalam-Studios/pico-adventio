@@ -5,13 +5,17 @@ import android.os.SystemClock
 import com.uaybalam.adventio.config.VideoConfig
 import com.uaybalam.adventio.data.content.AssetContentRepository
 import com.uaybalam.adventio.data.content.ContentRepository
-import com.uaybalam.adventio.data.progress.InMemoryProgressStore
+import com.uaybalam.adventio.data.progress.FileProgressStore
+import com.uaybalam.adventio.data.progress.FileSnapshotStore
+import com.uaybalam.adventio.data.settings.PrefsSettingsStore
 import com.uaybalam.adventio.data.video.ClipLibrary
 import com.uaybalam.adventio.data.video.CypressVideoBackend
 import com.uaybalam.adventio.data.video.PosterVideoBackend
 import com.uaybalam.adventio.data.video.VideoBackend
 import com.uaybalam.adventio.debug.DebugHooksImpl
 import com.uaybalam.adventio.domain.ProgressRepository
+import com.uaybalam.adventio.domain.SettingsRepository
+import com.uaybalam.adventio.domain.SnapshotRepository
 import com.uaybalam.adventio.ui.windows.theater.TheaterViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +35,13 @@ class AppContainer(val app: Application) {
     val contentRepository: ContentRepository = AssetContentRepository(app.assets, appScope, clock)
     val clipLibrary = ClipLibrary(app.assets, appScope, clock).apply { hiddenClip = debugHooks.hiddenClip(app) }
 
-    /** Phase 2 keeps progress in memory; Phase 3 swaps in the file store (DATA-03). */
-    val progressRepository = ProgressRepository(InMemoryProgressStore(), epochClock)
+    /**
+     * Progress, the run saved for Resume and the settings load on IO as soon as the app starts (DATA-03–DATA-06);
+     * the stores look up `filesDir` and the prefs on IO too.
+     */
+    val progressRepository = ProgressRepository(FileProgressStore({ app.filesDir }, epochClock), appScope, clock, epochClock)
+    val snapshotRepository = SnapshotRepository(FileSnapshotStore { app.filesDir }, appScope, clock)
+    val settingsRepository = SettingsRepository(PrefsSettingsStore(app), appScope)
 
     private val seeds = SecureRandom()
 

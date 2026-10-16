@@ -10,12 +10,18 @@ import com.uaybalam.adventio.core.content.ContentBundle
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbyRoute
+import com.uaybalam.adventio.core.nav.LobbySelection
 import com.uaybalam.adventio.core.progress.Progress
+import com.uaybalam.adventio.core.progress.RunSnapshot
+import com.uaybalam.adventio.core.progress.SnapshotPolicy
 import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.PauseReason
+import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunSetup
+import com.uaybalam.adventio.core.settings.Settings
 import com.uaybalam.adventio.data.content.ContentState
+import com.uaybalam.adventio.domain.SnapshotState
 import com.uaybalam.adventio.domain.StoryDirector
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
@@ -32,15 +38,20 @@ import java.util.UUID
 
 /**
  * State holder of the one theater window (one-window design): the setup routes and story mode. A run is a
- * [StoryDirector]; Begin story, Restart and Play again create one in place, and Results, Exit story and a
- * window close leave story mode back into setup. UI intents and debug commands take the same paths (TECH-03).
+ * [StoryDirector]; Begin story, Restart and Play again create one in place, the Title's Resume restores the
+ * saved run (FR-22), and Results, Exit story and a window close leave story mode back into setup. Progress, the
+ * saved run and the settings persist through their repositories. UI intents and debug commands take the same
+ * paths (TECH-03).
  */
 class TheaterViewModel(private val container: AppContainer) {
     private val scope = container.appScope
     private val clock = container.clock
+    private val epochClock = container.epochClock
     private val content = container.contentRepository
     private val clips = container.clipLibrary
     private val progress = container.progressRepository
+    private val snapshots = container.snapshotRepository
+    private val settings = container.settingsRepository
 
     private val _state = MutableStateFlow(TheaterUiState())
     val state: StateFlow<TheaterUiState> = _state.asStateFlow()
@@ -56,13 +67,21 @@ class TheaterViewModel(private val container: AppContainer) {
     private var openRequestedAtMs: Long? = null
     private var windowShownLogged = false
     private var clipsReported = false
+    private var defaultsApplied = false
 
     init {
         scope.launch { container.debugCommands.collect(::onDebugCommand) }
         scope.launch {
-            combine(content.state, progress.progress, clips.ready) { contentState, progress, clipsReady ->
-                Triple(contentState, progress, clipsReady)
-            }.collect { (contentState, progress, clipsReady) -> refreshCatalog(contentState, progress, clipsReady) }
+            combine(content.state, clips.ready, progress.progress, progress.loaded, snapshots.state) { contentState, clipsReady, progress, progressLoaded, snapshot ->
+                CatalogInputs(contentState, clipsReady, progress, progressLoaded, snapshot)
+            }.collect(::refreshCatalog)
+        }
+        scope.launch {
+            settings.settings.collect { saved ->
+                _state.update {
+                    it.copy(settings = it.settings.copy(soundEffects = saved.soundEffects, textScale = saved.textScale, reduceMotion = saved.reduceMotion))
+                }
+            }
         }
     }
 
@@ -79,9 +98,12 @@ class TheaterViewModel(private val container: AppContainer) {
         this.session = null
     }
 
-    /** The window was closed with its system control (SP-07): the run is abandoned and setup returns to Story. */
+    /**
+     * The window was closed with its system control (SP-07): the run is abandoned and setup returns to Story. The
+     * saved run is kept, so the Title offers Resume (FR-22).
+     */
     fun onWindowClosed(session: TheaterSession) {
-        if (this.session === session && director != null) abandon(REASON_WINDOW_CLOSED)
+        if (this.session === session && director != null) abandon(RunAction.Exit.WINDOW_CLOSED)
     }
 
     fun onWindowShown() {
@@ -107,6 +129,7 @@ class TheaterViewModel(private val container: AppContainer) {
     fun onEvent(event: TheaterEvent) {
         when (event) {
             TheaterEvent.Play -> navigate { push(LobbyRoute.DIFFICULTY) }
+            TheaterEvent.RestoreRun -> restoreRun()
             TheaterEvent.OpenSettings -> navigate { push(LobbyRoute.SETTINGS) }
             TheaterEvent.Back -> {
                 disarmReset()
@@ -127,25 +150,40 @@ class TheaterViewModel(private val container: AppContainer) {
                 director?.resume(PauseReason.USER)
             }
             TheaterEvent.RestartStory -> if (twoTap(restartArm) { copy(restartArmed = it) }) restart()
-            TheaterEvent.ExitStory -> if (twoTap(exitArm) { copy(exitArmed = it) }) abandon(REASON_USER)
+            TheaterEvent.ExitStory -> if (twoTap(exitArm) { copy(exitArmed = it) }) abandon(RunAction.Exit.USER)
             is TheaterEvent.Result -> result(event.action)
-            is TheaterEvent.SetSoundEffects -> updateSetting("sfx", event.on) { it.copy(soundEffects = event.on) }
-            is TheaterEvent.SetTextScale -> updateSetting("text_scale", event.scale) { it.copy(textScale = event.scale) }
-            is TheaterEvent.SetReduceMotion -> updateSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
+            is TheaterEvent.SetSoundEffects -> changeSetting("sfx", event.on) { it.copy(soundEffects = event.on) }
+            is TheaterEvent.SetTextScale ->
+                Settings.textScaleOrNull(event.scale)?.let { scale -> changeSetting("text_scale", scale) { it.copy(textScale = scale) } }
+            is TheaterEvent.SetReduceMotion -> changeSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
             is TheaterEvent.SetLanguage ->
-                if (_state.value.story == null) updateSetting("language", event.tag) { it.copy(language = event.tag) }
+                if (_state.value.story == null) {
+                    _state.update { it.copy(settings = it.settings.copy(language = event.tag)) }
+                    settingChanged("language", event.tag)
+                }
             TheaterEvent.ResetProgress -> resetProgress()
         }
     }
 
     private fun bundle(): ContentBundle? = (content.state.value as? ContentState.Ready)?.bundle
 
-    private fun refreshCatalog(contentState: ContentState, progress: Progress, clipsReady: Boolean) {
+    /** What the setup screens are built from: the content, the clip library, progress and the saved run. */
+    private data class CatalogInputs(
+        val content: ContentState,
+        val clipsReady: Boolean,
+        val progress: Progress,
+        val progressLoaded: Boolean,
+        val snapshot: SnapshotState,
+    )
+
+    private fun refreshCatalog(inputs: CatalogInputs) {
+        val (contentState, clipsReady, progress, progressLoaded, snapshot) = inputs
         val bundle = (contentState as? ContentState.Ready)?.bundle
+        // Play waits for the saved progress and run too, so the lobby defaults and Resume are known (FR-02, FR-22).
         val status =
             when {
                 contentState is ContentState.Failed -> ContentStatus.FAILED
-                bundle != null && clipsReady -> ContentStatus.READY
+                bundle != null && clipsReady && progressLoaded && snapshot != SnapshotState.Loading -> ContentStatus.READY
                 else -> ContentStatus.LOADING
             }
         val catalog =
@@ -167,13 +205,45 @@ class TheaterViewModel(private val container: AppContainer) {
                     storiesTotal = bundle.stories.size,
                 )
             }
+        val storyIds = bundle?.stories?.map { it.id }?.toSet().orEmpty()
+        val resume = if (status == ContentStatus.READY && bundle != null) resumeOffer(snapshot, bundle) else null
         _state.update {
-            it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.completed.size)
+            it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.wonCount(storyIds), resume = resume)
         }
         if (bundle != null && clipsReady && !clipsReported) {
             clipsReported = true
             clips.report(bundle.stories.flatMap(ClipIds::story) + bundle.companions.flatMap(ClipIds::companion))
         }
+        if (status == ContentStatus.READY && !defaultsApplied) {
+            defaultsApplied = true
+            applyLastPicks(progress, catalog)
+        }
+    }
+
+    /**
+     * FR-22: the Title offers the saved run when it can still be resumed with this content. One that can't is deleted
+     * with its reason. While a run plays, the snapshot is that run's own and always passes.
+     */
+    private fun resumeOffer(snapshot: SnapshotState, bundle: ContentBundle): ResumeUi? {
+        val saved = (snapshot as? SnapshotState.Saved)?.snapshot ?: return null
+        val reason = SnapshotPolicy.check(saved, epochClock(), bundle)
+        if (reason != null) {
+            snapshots.clear(reason)
+            return null
+        }
+        return ResumeUi(storyTitle = requireNotNull(bundle.story(saved.storyId)).title, sceneNumber = saved.scene + 1)
+    }
+
+    /** FR-02 from Phase 3: the lobby starts from the last picks, once the content and progress are loaded. */
+    private fun applyLastPicks(progress: Progress, catalog: SetupCatalog) {
+        if (_state.value.selection != LobbySelection()) return
+        val selection =
+            progress.last.toSelection(
+                companionIds = catalog.companions.map { it.id }.toSet(),
+                playableGenreIds = catalog.genres.filter { it.enabled }.map { it.genre.id }.toSet(),
+            )
+        _state.update { it.copy(selection = selection) }
+        CyLog.evt("lobby_defaults", "difficulty" to selection.difficulty?.name, "companion" to selection.companionId, "genre" to selection.genreId)
     }
 
     private fun primaryAction() {
@@ -190,30 +260,36 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     private fun selectDifficulty(difficulty: Difficulty): Boolean {
-        _state.update { it.copy(selection = it.selection.withDifficulty(difficulty)) }
+        select { it.withDifficulty(difficulty) }
         CyLog.evt("difficulty_selected", "id" to difficulty.name)
         return true
     }
 
     private fun selectCompanion(companionId: String): Boolean {
         if (_state.value.catalog.companion(companionId) == null) return false
-        _state.update { it.copy(selection = it.selection.withCompanion(companionId)) }
+        select { it.withCompanion(companionId) }
         CyLog.evt("companion_selected", "id" to companionId)
         return true
     }
 
     private fun selectGenre(genreId: String): Boolean {
         if (_state.value.catalog.genres.none { it.genre.id == genreId && it.enabled }) return false
-        _state.update { it.copy(selection = it.selection.withGenre(genreId)) }
+        select { it.withGenre(genreId) }
         CyLog.evt("genre_selected", "id" to genreId)
         return true
     }
 
     private fun selectStory(storyId: String): Boolean {
         val story = bundle()?.story(storyId) ?: return false
-        _state.update { it.copy(selection = it.selection.withStory(story.id, story.genre)) }
+        select { it.withStory(story.id, story.genre) }
         CyLog.evt("story_selected", "id" to story.id)
         return true
+    }
+
+    /** Every pick is saved as the next session's default (FR-02, DATA-03 `last`). */
+    private fun select(change: (LobbySelection) -> LobbySelection) {
+        _state.update { it.copy(selection = change(it.selection)) }
+        progress.recordPicks(_state.value.selection)
     }
 
     private fun beginStory() {
@@ -229,18 +305,51 @@ class TheaterViewModel(private val container: AppContainer) {
         startRun(story, companion, difficulty, previousRunId = null)
     }
 
-    /** A new run of [story] in the open window (Begin story, Restart story, Play again, Try again). */
+    /**
+     * FR-22: the Title's Resume. The saved run is checked against the content again and deleted (the restored run
+     * saves itself again at once), then it starts in the open window at the start of its scene.
+     */
+    private fun restoreRun() {
+        val s = _state.value
+        if (s.story != null || s.contentStatus != ContentStatus.READY) return
+        val bundle = bundle() ?: return
+        val snapshot = (snapshots.state.value as? SnapshotState.Saved)?.snapshot ?: return
+        SnapshotPolicy.check(snapshot, epochClock(), bundle)?.let { reason ->
+            snapshots.clear(reason)
+            return
+        }
+        val story = bundle.story(snapshot.storyId) ?: return
+        val companion = bundle.companion(snapshot.companionId) ?: return
+        snapshots.clear(REASON_RESUMED)
+        runNumber = maxOf(runNumber, snapshot.runNumber)
+        // The run's picks become the selection, so Results can route back to Companion or Story (FR-11).
+        select { LobbySelection(snapshot.difficulty, companion.id, story.genre, story.id) }
+        CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to snapshot.difficulty.name, "restore" to true)
+        openRequestedAtMs = clock()
+        navigate { runStarted() }
+        startRun(story, companion, snapshot.difficulty, previousRunId = null, restore = snapshot)
+    }
+
+    /**
+     * A run of [story] in the open window: a new one (Begin story, Restart story, Play again, Try again), which
+     * replaces any saved run, or the saved one again ([restore]).
+     */
     private fun startRun(
         story: Story,
         companion: Companion,
         difficulty: Difficulty,
         previousRunId: String?,
+        restore: RunSnapshot? = null,
     ) {
         directorJob?.cancel()
         director?.dispose()
-        val setup = RunSetup(UUID.randomUUID().toString(), story.id, companion.id, difficulty, forcedSeed ?: container.newSeed(), ++runNumber)
-        forcedSeed = null
-        val run = StoryDirector(setup, story, companion, scope, clock, progress, clips, container.debugHooks.enabled)
+        val setup =
+            restore?.setup ?: RunSetup(UUID.randomUUID().toString(), story.id, companion.id, difficulty, forcedSeed ?: container.newSeed(), ++runNumber)
+        if (restore == null) {
+            forcedSeed = null
+            snapshots.clear(REASON_NEW_RUN)
+        }
+        val run = StoryDirector(setup, story, companion, scope, clock, epochClock, progress, snapshots, clips, container.debugHooks.enabled)
         director = run
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
@@ -267,7 +376,7 @@ class TheaterViewModel(private val container: AppContainer) {
             window.enterStory(story, requireNotNull(bundle()).catalog, setup.runId)
             run.attach(window)
         }
-        run.start()
+        if (restore != null) run.restore(restore.sceneStart) else run.start()
     }
 
     private fun restart() {
@@ -329,8 +438,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun resetProgress() {
         if (resetArm.tap(clock())) {
             _state.update { it.copy(resetArmed = false) }
-            progress.reset()
-            settingChanged("reset_progress", 1)
+            clearProgress()
         } else {
             _state.update { it.copy(resetArmed = true) }
             scope.launch {
@@ -340,13 +448,22 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    /** FR-23 Reset progress: the won stories, the stats, the last picks (and the lobby's picks) and the saved run. */
+    private fun clearProgress() {
+        progress.reset()
+        snapshots.clear(REASON_RESET)
+        _state.update { it.copy(selection = LobbySelection()) }
+        settingChanged("reset_progress", 1)
+    }
+
     private fun disarmReset() {
         resetArm.reset()
         _state.update { it.copy(resetArmed = false) }
     }
 
-    private fun updateSetting(key: String, value: Any, transform: (SettingsUi) -> SettingsUi) {
-        _state.update { it.copy(settings = transform(it.settings)) }
+    /** A saved setting (FR-23, DATA-05); the screen follows once SettingsRepository has it. */
+    private fun changeSetting(key: String, value: Any, change: (Settings) -> Settings) {
+        settings.update(change)
         settingChanged(key, value)
     }
 
@@ -364,7 +481,7 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
-    // Debug commands (§5.7, Phase 1 and Phase 2 rows) behave like the UI intents.
+    // Debug commands (§5.7, Phase 1–3 rows, and text_scale and reduce_motion from Phase 5) behave like the UI intents.
     private fun onDebugCommand(command: DebugCommand) {
         val arg = command.arg?.trim().orEmpty()
         when (command.cmd.trim().lowercase()) {
@@ -374,6 +491,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
             "story" -> if (selectStory(arg)) goTo(LobbyRoute.STORY)
             "begin" -> beginStory()
+            "restore" -> restoreRun()
             "seed" -> arg.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.let { forcedSeed = it }
             "continue" -> director?.continueRun()
             "choose" -> director?.let { run -> (arg.toIntOrNull()?.let(run::optionAt) ?: arg).let(run::choose) }
@@ -383,14 +501,14 @@ class TheaterViewModel(private val container: AppContainer) {
             "background" -> director?.pause(PauseReason.SYSTEM)
             "foreground" -> director?.resume(PauseReason.SYSTEM)
             "restart" -> restart()
-            "end_story", "exit_story" -> abandon(REASON_USER)
+            "end_story", "exit_story" -> abandon(RunAction.Exit.USER)
             "results" -> resultAction(arg)?.let(::result)
             "hide_clip" -> hideClip(arg)
             "complete_story" -> completeStory(arg)
-            "reset_progress" -> {
-                progress.reset()
-                settingChanged("reset_progress", 1)
-            }
+            "reset_progress" -> clearProgress()
+            "text_scale" -> arg.toFloatOrNull()?.let { onEvent(TheaterEvent.SetTextScale(it)) }
+            "reduce_motion" -> onOff(arg)?.let { onEvent(TheaterEvent.SetReduceMotion(it)) }
+            "sfx" -> onOff(arg)?.let { onEvent(TheaterEvent.SetSoundEffects(it)) }
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -413,6 +531,13 @@ class TheaterViewModel(private val container: AppContainer) {
             else -> navigate { runEnded(route) }
         }
     }
+
+    private fun onOff(arg: String): Boolean? =
+        when (arg.lowercase()) {
+            "on", "1", "true" -> true
+            "off", "0", "false" -> false
+            else -> null
+        }
 
     private fun resultAction(arg: String): ResultAction? =
         when (arg.lowercase()) {
@@ -439,6 +564,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun dumpState() {
         val s = _state.value
         val run = director
+        val last = progress.progress.value.last
         CyLog.evt(
             "state",
             "route" to s.nav.current.name,
@@ -450,6 +576,13 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip_pos_ms" to session?.clipPositionMs,
             "props" to session?.propsPlaced,
             "charges" to run?.charges,
+            "selection" to listOf(s.selection.difficulty?.name, s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
+            "last" to listOf(last.difficulty?.name, last.companionId, last.genreId).joinToString("/") { it ?: "-" },
+            "saved_scene" to (snapshots.state.value as? SnapshotState.Saved)?.snapshot?.scene,
+            "resume" to s.resume?.let { "${it.storyTitle} · ${it.sceneNumber}" },
+            "sfx" to s.settings.soundEffects,
+            "text_scale" to s.settings.textScale,
+            "reduce_motion" to s.settings.reduceMotion,
         )
     }
 
@@ -478,6 +611,9 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 }
 
-private const val REASON_USER = "user"
 private const val REASON_END = "end"
-private const val REASON_WINDOW_CLOSED = "window_closed"
+
+// The `snapshot_cleared` reasons the view model gives (FR-22, FR-23); the engine gives `won`, `lost` and `exit`.
+private const val REASON_RESUMED = "resumed"
+private const val REASON_NEW_RUN = "new_run"
+private const val REASON_RESET = "reset"

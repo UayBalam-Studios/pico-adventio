@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.ui.windows.theater
 
+import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.Genre
@@ -9,10 +10,13 @@ import com.uaybalam.adventio.core.nav.LobbySelection
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.RunUi
 
-/** Settings shown in UI-07. Phase 2 keeps them in memory; Phase 3 persists them. Clip audio is never played. */
+/**
+ * Settings shown in UI-07. Sound effects, Text size and Reduce motion are saved (SettingsRepository); Language
+ * stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played.
+ */
 data class SettingsUi(
     val soundEffects: Boolean = true,
-    val textScale: Float = 1f,
+    val textScale: Float = SettingsConfig.DEFAULT_TEXT_SCALE,
     val reduceMotion: Boolean = false,
     val language: String = LANGUAGE_SYSTEM,
 ) {
@@ -20,9 +24,11 @@ data class SettingsUi(
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_EN = "en"
         const val LANGUAGE_ZH = "zh-CN"
-        val TEXT_SCALES = listOf(1f, 1.25f, 1.5f)
     }
 }
+
+/** The Title's Resume offer (UI-01, FR-22): the saved run's story and its 1-based scene. */
+data class ResumeUi(val storyTitle: String, val sceneNumber: Int)
 
 enum class ContentStatus { LOADING, READY, FAILED }
 
@@ -80,6 +86,7 @@ data class TheaterUiState(
     val resetArmed: Boolean = false,
     val story: StoryUi? = null,
     val storiesWon: Int = 0,
+    val resume: ResumeUi? = null,
 )
 
 /** The Results buttons (FR-11, UI-12). */
@@ -87,6 +94,9 @@ enum class ResultAction { PLAY_AGAIN, TRY_AGAIN, CHANGE_COMPANION, CHANGE_STORY,
 
 sealed interface TheaterEvent {
     data object Play : TheaterEvent
+
+    /** The Title's Resume (FR-22): the saved run again, at the start of its scene. */
+    data object RestoreRun : TheaterEvent
 
     data object OpenSettings : TheaterEvent
 

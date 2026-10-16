@@ -65,7 +65,10 @@ fun ConsoleArea(
     }
 }
 
-/** Play waits for the content (FR-20): a spinner while it loads, the failure line if it can't be read. */
+/**
+ * Play waits for the content and the saved progress (FR-20): a spinner while they load, the failure line if the
+ * content can't be read. Resume sits between Play and Settings while a saved run can be resumed (UI-01, FR-22).
+ */
 @Composable
 private fun TitleConsole(state: TheaterUiState, onEvent: (TheaterEvent) -> Unit) {
     val colors = PicoTheme.colorScheme
@@ -76,6 +79,13 @@ private fun TitleConsole(state: TheaterUiState, onEvent: (TheaterEvent) -> Unit)
             icon = painterResource(R.drawable.ic_play),
             enabled = state.contentStatus == ContentStatus.READY,
         )
+        state.resume?.let { resume ->
+            SecondaryActionButton(
+                text = stringResource(R.string.resume),
+                subtitle = stringResource(R.string.resume_subtitle, resume.storyTitle, resume.sceneNumber),
+                onClick = { onEvent(TheaterEvent.RestoreRun) },
+            )
+        }
         SecondaryActionButton(text = stringResource(R.string.settings), onClick = { onEvent(TheaterEvent.OpenSettings) })
         if (state.contentStatus == ContentStatus.LOADING) {
             CircularProgressIndicator(modifier = Modifier.size(UiConfig.TIMER_RING_DP.dp))
