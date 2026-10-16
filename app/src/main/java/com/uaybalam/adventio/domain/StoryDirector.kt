@@ -26,6 +26,7 @@ import com.uaybalam.adventio.data.video.ClipLibrary
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.ui.windows.theater.TheaterSession
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,11 +151,7 @@ class StoryDirector(
 
     private fun schedule(atMs: Long) {
         tickJob?.cancel()
-        tickJob =
-            scope.launch {
-                delay((atMs - clock()).coerceAtLeast(0L))
-                dispatch(RunAction.Tick(clock()))
-            }
+        runAt(atMs, { tickJob = it }) { dispatch(RunAction.Tick(clock())) }
     }
 
     /**
@@ -164,14 +161,27 @@ class StoryDirector(
     private fun planAutoplay() {
         autoplayJob?.cancel()
         val move = autoplayMode?.let { Autoplay.next(state, it, RunConfig.AUTOPLAY_CHOOSE_DELAY_MS) } ?: return
-        autoplayJob =
-            scope.launch {
-                delay((move.atMs - clock()).coerceAtLeast(0L))
-                when (move) {
-                    is AutoplayMove.Choose -> choose(move.optionId)
-                    is AutoplayMove.Continue -> continueRun()
-                }
+        runAt(move.atMs, { autoplayJob = it }) {
+            when (move) {
+                is AutoplayMove.Choose -> choose(move.optionId)
+                is AutoplayMove.Continue -> continueRun()
             }
+        }
+    }
+
+    /**
+     * Runs [action] at [atMs] (clock time). The job goes to [keep] before it starts: on Main.immediate a job that is
+     * already due runs at once, and the step it applies may keep its own successor, which assigning the launched job
+     * afterwards would overwrite, leaving that successor running where nothing can cancel it.
+     */
+    private fun runAt(atMs: Long, keep: (Job) -> Unit, action: () -> Unit) {
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                delay((atMs - clock()).coerceAtLeast(0L))
+                action()
+            }
+        keep(job)
+        job.start()
     }
 
     /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. */
