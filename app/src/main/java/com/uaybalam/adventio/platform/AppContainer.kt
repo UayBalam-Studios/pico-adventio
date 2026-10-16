@@ -31,17 +31,18 @@ class AppContainer(val app: Application) {
     val debugHooks: DebugHooks = DebugHooksImpl()
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = 16)
 
-    /** Content and clips load on IO as soon as the app starts (FR-16, FR-20). */
-    val contentRepository: ContentRepository = AssetContentRepository(app.assets, appScope, clock)
-    val clipLibrary = ClipLibrary(app.assets, appScope, clock).apply { hiddenClip = debugHooks.hiddenClip(app) }
-
     /**
      * Progress, the run saved for Resume and the settings load on IO as soon as the app starts (DATA-03–DATA-06);
-     * the stores look up `filesDir` and the prefs on IO too.
+     * the stores look up `filesDir` and the prefs on IO too. They start first: the perf gate wants
+     * `progress_loaded` within 100 ms of `app_started`.
      */
     val progressRepository = ProgressRepository(FileProgressStore({ app.filesDir }, epochClock), appScope, clock, epochClock)
     val snapshotRepository = SnapshotRepository(FileSnapshotStore { app.filesDir }, appScope, clock)
     val settingsRepository = SettingsRepository(PrefsSettingsStore(app), appScope)
+
+    /** Content and clips load on IO as soon as the app starts (FR-16, FR-20). */
+    val contentRepository: ContentRepository = AssetContentRepository(app.assets, appScope, clock)
+    val clipLibrary = ClipLibrary(app.assets, appScope, clock).apply { hiddenClip = debugHooks.hiddenClip(app) }
 
     private val seeds = SecureRandom()
 

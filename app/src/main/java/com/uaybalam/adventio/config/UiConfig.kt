@@ -87,7 +87,8 @@ object UiConfig {
     const val ABILITY_CHIP_HEIGHT_DP = 56
     const val TIMER_RING_DP = 36
     const val ENTRANCE_AVATAR_DP = 44
-    const val NARRATION_MAX_LINES = 4
+    /** How tall the fade at the foot of the narration block is while more text follows (UI-15). */
+    const val NARRATION_FADE_DP = 40
     const val NOTE_ICON_DP = 24
     const val TINT_ALPHA = 0.25f
 
@@ -95,9 +96,9 @@ object UiConfig {
     const val OPTION_CARD_GAP_DP = 24
     /** The mockups' 28 px cards at the console's mockup-to-dp scale (× 1.6); UI-10 says 16 dp. */
     const val OPTION_CARD_CORNER_DP = 44
+    /** UI-10's height, now the minimum at 100% Text size; divided by the Text size, so larger text hugs the cards (UI-15). */
     const val OPTION_CARD_HEIGHT_DP = 200
     const val OPTION_CARD_PADDING_DP = 24
-    const val OPTION_TEXT_MAX_LINES = 3
     const val OPTION_DIMMED_ALPHA = 0.4f
     const val OPTION_MARK_BORDER_DP = 3
     const val FLIP_CAMERA_DISTANCE = 16f

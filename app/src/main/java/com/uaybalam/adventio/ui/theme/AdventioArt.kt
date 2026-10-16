@@ -17,6 +17,13 @@ object AdventioArt {
     /** FR-17's loss fade goes to black. */
     val Black = Color(0xFF000000) // design-style: fixed-figma-color PRD FR-17 loss fade
 
+    /** A fade-out mask, opaque to clear. It is drawn with DstIn, so only its alpha counts (UI-15 narration fade). */
+    val FadeMask =
+        listOf(
+            Color(0xFF000000), // design-style: fixed-figma-color alpha mask, never visible
+            Color(0x00000000), // design-style: fixed-figma-color alpha mask, never visible
+        )
+
     /** Chips over the video (Setup.dc.html "Won" badge, rgba(15,15,20,.65)). */
     val Scrim = Color(0xA60F0F14) // design-style: fixed-figma-color docs/ui/mockups/Setup.dc.html chip scrim
 

@@ -28,6 +28,7 @@ import com.uaybalam.adventio.ui.common.SelectableCard
 import com.uaybalam.adventio.ui.common.genreGlyph
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.theme.AdventioType
 import com.uaybalam.adventio.ui.windows.theater.GenreUi
 
 /** UI-04: three genre cards; a genre without a valid story is disabled with "Coming soon". */
@@ -69,7 +70,7 @@ private fun GenreCaption(item: GenreUi) {
         verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
     ) {
         Text(text = item.genre.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
-        Text(text = item.genre.tagline, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge)
+        Text(text = item.genre.tagline, color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
             if (item.enabled) {
                 repeat(item.total) { index ->

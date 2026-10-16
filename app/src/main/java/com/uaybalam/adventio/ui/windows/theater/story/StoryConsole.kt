@@ -1,25 +1,33 @@
 package com.uaybalam.adventio.ui.windows.theater.story
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +54,9 @@ import com.uaybalam.adventio.core.run.TimerUi
 import com.uaybalam.adventio.ui.common.CompanionAvatar
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.SecondaryActionButton
+import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioShapes
+import com.uaybalam.adventio.ui.theme.AdventioType
 import com.uaybalam.adventio.ui.windows.theater.ResultAction
 import com.uaybalam.adventio.ui.windows.theater.StoryHeader
 import com.uaybalam.adventio.ui.windows.theater.StoryUi
@@ -190,7 +200,7 @@ private fun CountdownChip(timer: TimerUi, totalMs: Long) {
 private fun StoryBody(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UiConfig.STORY_ROW_GAP_DP.dp)) {
         if (run.entrance) EntranceRow(header)
-        // The narration row takes what the other rows leave, so the cards always fit; its text scrolls.
+        // The narration row takes what the hint and the cards leave, so they always show; its block scrolls (UI-15).
         Row(
             modifier = Modifier.weight(1f, fill = false),
             verticalAlignment = Alignment.Bottom,
@@ -198,7 +208,8 @@ private fun StoryBody(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
         ) {
             // RESCUE: the lead-in (§6.9 rescue_line) is the narration; the companion's own line follows, bold.
             val narration = run.rescue?.let { stringResource(R.string.rescue_line, it.companionName, it.abilityName) } ?: run.narration
-            Narration(narration, Modifier.weight(1f))
+            val notice = run.narration.takeIf { run.rescue != null && it.isNotEmpty() }
+            NarrationBlock(narration, notice, Modifier.weight(1f))
             if (run.continueVisible) {
                 PrimaryActionButton(
                     text = stringResource(R.string.continue_action),
@@ -207,12 +218,16 @@ private fun StoryBody(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
                 )
             }
         }
-        if (run.rescue != null && run.narration.isNotEmpty()) Notice(run.narration)
         run.hint?.let { HintRow(it) }
         if (run.cards.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.OPTION_CARD_GAP_DP.dp)) {
+            // The cards grow with their text (UI-15) and stay as tall as the tallest one.
+            Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(UiConfig.OPTION_CARD_GAP_DP.dp)) {
                 run.cards.forEach { card ->
-                    OptionCard(card = card, onClick = { onEvent(TheaterEvent.ChooseOption(card.optionId)) }, modifier = Modifier.weight(1f))
+                    OptionCard(
+                        card = card,
+                        onClick = { onEvent(TheaterEvent.ChooseOption(card.optionId)) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
                 }
             }
         }
@@ -232,8 +247,7 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Narration(run.narration, Modifier.weight(1f, fill = false))
-        run.failLine?.let { Notice(it) }
+        NarrationBlock(run.narration, notice = run.failLine, modifier = Modifier.weight(1f, fill = false))
         run.losingChoice?.let { LosingNote(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             val actions =
@@ -251,12 +265,44 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
     }
 }
 
-/** Body role (UI-09); it scrolls inside its block when it outgrows the console (UI-15). */
+/**
+ * The narration (UI-09) and the companion's rescue or fail line that ends it (FR-06). Both follow the Text size
+ * (UI-15) and scroll together in the room the other rows leave; while more text follows below, the block fades out
+ * at its foot. Easy's hint keeps its own row, so it always shows.
+ */
 @Composable
-private fun Narration(text: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.verticalScroll(rememberScrollState())) {
-        Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge)
+private fun NarrationBlock(
+    narration: String,
+    notice: String?,
+    modifier: Modifier = Modifier,
+) {
+    val scroll = remember(narration, notice) { ScrollState(0) }
+    val fadePx = with(LocalDensity.current) { UiConfig.NARRATION_FADE_DP.dp.toPx() }
+    Column(
+        modifier =
+            modifier
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (scroll.canScrollForward) {
+                        drawRect(
+                            brush = Brush.verticalGradient(AdventioArt.FadeMask, startY = size.height - fadePx, endY = size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                .verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.STORY_ROW_GAP_DP.dp),
+    ) {
+        Narration(narration)
+        notice?.let { Notice(it) }
     }
+}
+
+/** Body role (UI-09) at the Text size (UI-15). */
+@Composable
+private fun Narration(text: String) {
+    Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
 }
 
 /** The COMPANION beat: "{name} is with you…" (mockups). */
@@ -300,21 +346,20 @@ private fun HintRow(hint: String) {
             Icon(painter = painterResource(R.drawable.ic_hint), contentDescription = null, modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp), tint = colors.labelPrimary)
             Text(text = stringResource(R.string.hint), color = colors.labelPrimary, style = PicoTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
+        // Part of the scene's narration (FR-06), so it follows the Text size.
         Text(
             text = hint,
             color = colors.labelPrimary,
-            style = PicoTheme.typography.bodyLarge,
+            style = AdventioType.reading(PicoTheme.typography.bodyLarge),
             fontStyle = FontStyle.Italic,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** The companion's rescue or fail line: body role, bold (UI-09). */
+/** The companion's rescue or fail line: body role, bold (UI-09), at the Text size like the narration it ends. */
 @Composable
 private fun Notice(text: String) {
-    Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge), fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -329,9 +374,7 @@ private fun LosingNote(optionText: String) {
         Text(
             text = stringResource(R.string.losing_choice_note, optionText),
             color = PicoTheme.colorScheme.labelSecondary,
-            style = PicoTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = AdventioType.reading(PicoTheme.typography.bodyMedium),
         )
     }
 }

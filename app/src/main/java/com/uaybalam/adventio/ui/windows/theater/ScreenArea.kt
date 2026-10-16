@@ -39,6 +39,7 @@ import com.uaybalam.adventio.domain.ScreenOverlayState
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioShapes
+import com.uaybalam.adventio.ui.theme.LocalReduceMotion
 import com.uaybalam.adventio.ui.windows.theater.setup.CompanionScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.DifficultyScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.GenreScreen
@@ -110,9 +111,10 @@ private fun StoryOverlays(
 ) {
     // The overlays float just in front of the video panel, so they always draw on top of it (UI-08).
     Box(modifier = modifier.fillMaxSize().offset(z = UiConfig.OVERLAY_Z_DP.dp)) {
+        // D-23: under Reduce motion the thumbnail goes at once; the loss still fades to black (SP-09).
         val thumbAlpha by animateFloatAsState(
             targetValue = if (overlay.thumbVisible) 1f else 0f,
-            animationSpec = tween(durationMillis = overlay.thumbFadeMs.toInt()),
+            animationSpec = tween(durationMillis = if (LocalReduceMotion.current) 0 else overlay.thumbFadeMs.toInt()),
             label = "thumb",
         )
         val thumbnail = overlay.thumbnailPath
@@ -174,7 +176,10 @@ private fun GenreBackdrop(story: StoryUi) {
     }
 }
 
-/** The story title in the top-left corner, fading out after [UiConfig.TITLE_CHIP_MS] (UI-08); again on a restart. */
+/**
+ * The story title in the top-left corner, fading out after [UiConfig.TITLE_CHIP_MS] (UI-08), at once under Reduce
+ * motion (D-23); again on a restart.
+ */
 @Composable
 private fun TitleChip(header: StoryHeader, modifier: Modifier) {
     var visible by remember(header.runId) { mutableStateOf(true) }
@@ -182,7 +187,8 @@ private fun TitleChip(header: StoryHeader, modifier: Modifier) {
         delay(UiConfig.TITLE_CHIP_MS)
         visible = false
     }
-    val alpha by animateFloatAsState(targetValue = if (visible) 1f else 0f, animationSpec = tween(UiConfig.TITLE_CHIP_FADE_MS), label = "title")
+    val fadeMs = if (LocalReduceMotion.current) 0 else UiConfig.TITLE_CHIP_FADE_MS
+    val alpha by animateFloatAsState(targetValue = if (visible) 1f else 0f, animationSpec = tween(fadeMs), label = "title")
     if (alpha > 0f) {
         OverlayChip(modifier = modifier.alpha(alpha)) {
             Text(text = header.storyTitle, color = PicoTheme.colorScheme.labelPrimaryLight, style = PicoTheme.typography.labelLarge)

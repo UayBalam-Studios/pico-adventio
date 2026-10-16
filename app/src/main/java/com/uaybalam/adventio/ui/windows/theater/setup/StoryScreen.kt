@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
@@ -31,6 +30,7 @@ import com.uaybalam.adventio.ui.common.genreGlyph
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioShapes
+import com.uaybalam.adventio.ui.theme.AdventioType
 import com.uaybalam.adventio.ui.windows.theater.StoryCardUi
 
 /** UI-05: the selected genre's stories, each with its intro thumbnail (or placeholder art) and "Won on". */
@@ -69,12 +69,11 @@ fun StoryScreen(
                     verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
                 ) {
                     Text(text = story.title, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.displaySmall)
+                    // Never cut (FR-21 keeps it to 110 characters): at larger Text sizes the art above gives way.
                     Text(
                         text = story.logline,
                         color = PicoTheme.colorScheme.labelSecondary,
-                        style = PicoTheme.typography.bodyLarge,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                        style = AdventioType.reading(PicoTheme.typography.bodyLarge),
                     )
                 }
             }

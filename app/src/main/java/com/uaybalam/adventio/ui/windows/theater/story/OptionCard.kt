@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.LocalDisableAlpha
@@ -42,11 +41,15 @@ import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.run.CardFace
 import com.uaybalam.adventio.core.run.CardUi
 import com.uaybalam.adventio.ui.theme.AdventioShapes
+import com.uaybalam.adventio.ui.theme.AdventioType
+import com.uaybalam.adventio.ui.theme.LocalReduceMotion
+import com.uaybalam.adventio.ui.theme.LocalTextScale
 
 /**
  * An option card (UI-10): the option text on the front; hover, click and haptics while choosing; the REVEAL
  * mark (warning icon, "Danger" and an error border, never color alone); a 900 ms rotationY flip to the back
- * face, "You press on" or "A losing choice" (FR-10); 40% opacity for the cards not chosen.
+ * face, "You press on" or "A losing choice" (FR-10), or a crossfade under Reduce motion (D-23); 40% opacity for
+ * the cards not chosen. It is at least 200 dp tall at 100% Text size; at larger sizes it fits its text (UI-15).
  */
 @Composable
 fun OptionCard(
@@ -58,12 +61,14 @@ fun OptionCard(
     val colors = PicoTheme.colorScheme
     val shape = RoundedCornerShape(UiConfig.OPTION_CARD_CORNER_DP.dp)
     val flipped = card.face != CardFace.FRONT
-    val rotation by animateFloatAsState(
-        targetValue = if (flipped) HALF_TURN else 0f,
+    val reduceMotion = LocalReduceMotion.current
+    val progress by animateFloatAsState(
+        targetValue = if (flipped) 1f else 0f,
         animationSpec = tween(durationMillis = RunConfig.FLIP_MS.toInt()),
         label = "flip",
     )
-    val showBack = rotation > QUARTER_TURN
+    val rotation = if (reduceMotion) 0f else progress * HALF_TURN
+    val showBack = progress > HALF_WAY
     val disabledAlpha = LocalDisableAlpha.current
     val alpha =
         when {
@@ -81,7 +86,8 @@ fun OptionCard(
     Box(
         modifier =
             modifier
-                .height(UiConfig.OPTION_CARD_HEIGHT_DP.dp)
+                // UI-10's 200 dp at 100%; at larger Text sizes the cards hug their text so the narration keeps room.
+                .heightIn(min = (UiConfig.OPTION_CARD_HEIGHT_DP / LocalTextScale.current).dp)
                 .graphicsLayer {
                     this.alpha = alpha
                     rotationY = rotation
@@ -100,28 +106,32 @@ fun OptionCard(
                 .padding(UiConfig.OPTION_CARD_PADDING_DP.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (showBack) {
+        when {
+            // D-23: the faces crossfade in place, nothing turns.
+            reduceMotion -> {
+                if (progress < 1f) FrontFace(card, Modifier.graphicsLayer { this.alpha = 1f - progress })
+                if (progress > 0f) BackFace(card, Modifier.graphicsLayer { this.alpha = progress })
+            }
             // The back face is drawn mirrored once more so it reads left to right after the half turn.
-            BackFace(card, Modifier.graphicsLayer { rotationY = HALF_TURN })
-        } else {
-            FrontFace(card)
+            showBack -> BackFace(card, Modifier.graphicsLayer { rotationY = HALF_TURN })
+            else -> FrontFace(card)
         }
     }
 }
 
 @Composable
-private fun FrontFace(card: CardUi) {
+private fun FrontFace(card: CardUi, modifier: Modifier = Modifier) {
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
     ) {
+        // Option text is never cut (FR-21 keeps it short); at larger Text sizes the card grows instead.
         Text(
             text = card.text,
             color = PicoTheme.colorScheme.labelPrimary,
-            style = PicoTheme.typography.bodyLarge,
+            style = AdventioType.reading(PicoTheme.typography.bodyLarge),
             textAlign = TextAlign.Center,
-            maxLines = if (card.marked) UiConfig.OPTION_TEXT_MAX_LINES - 1 else UiConfig.OPTION_TEXT_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
         )
         if (card.marked) DangerMark()
     }
@@ -174,10 +184,8 @@ private fun BackFace(card: CardUi, modifier: Modifier) {
         Text(
             text = card.text,
             color = PicoTheme.colorScheme.labelSecondary,
-            style = PicoTheme.typography.bodyMedium,
+            style = AdventioType.reading(PicoTheme.typography.bodyMedium),
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -193,4 +201,6 @@ private fun FaceIcon(painter: Painter) {
 }
 
 private const val HALF_TURN = 180f
-private const val QUARTER_TURN = 90f
+
+/** The flip's midpoint: from here the back face shows (a quarter turn, or half the crossfade). */
+private const val HALF_WAY = 0.5f

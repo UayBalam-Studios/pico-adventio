@@ -29,6 +29,7 @@ import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.ui.common.SelectableCard
+import com.uaybalam.adventio.ui.theme.AdventioType
 
 /** UI-02: three difficulty cards with their rules (FR-03). */
 @Composable
@@ -61,7 +62,7 @@ private fun DifficultyCardContent(difficulty: Difficulty) {
         Spacer(Modifier.height(UiConfig.CARD_INNER_GAP_DP.dp))
         Text(text = difficultyName(difficulty), color = colors.labelPrimary, style = PicoTheme.typography.displayMedium)
         Spacer(Modifier.height(UiConfig.CARD_INNER_GAP_DP.dp))
-        Text(text = difficultyBlurb(difficulty), color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge)
+        Text(text = difficultyBlurb(difficulty), color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
         Spacer(Modifier.weight(1f))
         HorizontalDivider(color = colors.dividerLine)
         Spacer(Modifier.height(UiConfig.CARD_INNER_GAP_DP.dp))
@@ -98,8 +99,8 @@ private fun DifficultyPips(level: Int) {
 @Composable
 private fun RuleRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = UiConfig.RULE_ROW_PADDING_DP.dp)) {
-        Text(text = label, color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(text = value, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        Text(text = label, color = PicoTheme.colorScheme.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyMedium), modifier = Modifier.weight(1f))
+        Text(text = value, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyMedium), fontWeight = FontWeight.Bold)
     }
 }
 

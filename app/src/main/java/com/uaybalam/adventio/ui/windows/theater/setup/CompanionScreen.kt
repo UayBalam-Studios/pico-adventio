@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,14 +31,15 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
-import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.content.Companion
+import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.ui.common.CompanionAvatar
 import com.uaybalam.adventio.ui.common.InfoChip
 import com.uaybalam.adventio.ui.common.PlaceholderArt
 import com.uaybalam.adventio.ui.common.SelectableCard
 import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
+import com.uaybalam.adventio.ui.theme.AdventioType
 
 /** UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). */
 @Composable
@@ -91,7 +94,7 @@ private fun CompanionTile(companion: Companion) {
             Text(
                 text = stringResource(R.string.companion_ability, companion.ability.name, abilityKindName(companion.kind)),
                 color = PicoTheme.colorScheme.labelSecondary,
-                style = PicoTheme.typography.bodyMedium,
+                style = AdventioType.reading(PicoTheme.typography.bodyMedium),
             )
         }
     }
@@ -120,7 +123,7 @@ private fun CompanionDetail(
             )
             Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
                 Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
-                Text(text = companion.title, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+                Text(text = companion.title, color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge), fontStyle = FontStyle.Italic)
                 Spacer(Modifier.size(UiConfig.CHIP_PADDING_V_DP.dp))
                 // Stacked: side by side, the longer lines don't fit the detail pane.
                 Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
@@ -130,7 +133,13 @@ private fun CompanionDetail(
             }
         }
         AbilityBlock(companion, difficulty)
-        Text(text = companion.backstory, color = colors.labelSecondary, style = PicoTheme.typography.bodyLarge)
+        // At larger Text sizes the backstory scrolls inside what the pane has left (UI-15).
+        Text(
+            text = companion.backstory,
+            color = colors.labelSecondary,
+            style = AdventioType.reading(PicoTheme.typography.bodyLarge),
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        )
     }
 }
 
@@ -157,7 +166,7 @@ private fun AbilityBlock(companion: Companion, difficulty: Difficulty) {
             Text(text = companion.ability.name, color = colors.labelPrimary, style = PicoTheme.typography.titleLarge)
             InfoChip(abilityKindName(companion.kind).uppercase(), style = PicoTheme.typography.labelMedium)
         }
-        Text(text = abilityEffect(companion.kind, charges), color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge)
+        Text(text = abilityEffect(companion.kind, charges), color = colors.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
     }
 }
 

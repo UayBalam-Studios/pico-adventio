@@ -36,6 +36,7 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.ui.common.TwoTapButton
+import com.uaybalam.adventio.ui.theme.AdventioType
 import com.uaybalam.adventio.ui.windows.theater.SettingsUi
 import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
 import kotlin.math.roundToInt
@@ -132,7 +133,7 @@ private fun SettingLabel(text: String) {
     Text(
         text = text,
         color = PicoTheme.colorScheme.labelPrimary,
-        style = PicoTheme.typography.bodyLarge,
+        style = AdventioType.reading(PicoTheme.typography.bodyLarge),
         modifier = Modifier.padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
     )
 }
@@ -142,7 +143,7 @@ private fun Caption(text: String) {
     Text(
         text = text,
         color = PicoTheme.colorScheme.labelSecondary,
-        style = PicoTheme.typography.bodySmall,
+        style = AdventioType.reading(PicoTheme.typography.bodySmall),
         modifier = Modifier.padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
     )
 }
@@ -184,8 +185,8 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge)
-            Text(text = caption, color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodySmall)
+            Text(text = title, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
+            Text(text = caption, color = PicoTheme.colorScheme.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodySmall))
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -223,8 +224,8 @@ private fun ResetRow(armed: Boolean, onReset: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.reset_progress), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.bodyLarge)
-            Text(text = stringResource(R.string.reset_caption), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodySmall)
+            Text(text = stringResource(R.string.reset_progress), color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
+            Text(text = stringResource(R.string.reset_caption), color = PicoTheme.colorScheme.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodySmall))
         }
         TwoTapButton(
             text = stringResource(R.string.reset),
@@ -248,9 +249,9 @@ private fun AboutRow() {
         Text(
             text = stringResource(R.string.about),
             color = PicoTheme.colorScheme.labelPrimary,
-            style = PicoTheme.typography.bodyLarge,
+            style = AdventioType.reading(PicoTheme.typography.bodyLarge),
             modifier = Modifier.weight(1f),
         )
-        Text(text = version.orEmpty(), color = PicoTheme.colorScheme.labelSecondary, style = PicoTheme.typography.bodyMedium)
+        Text(text = version.orEmpty(), color = PicoTheme.colorScheme.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyMedium))
     }
 }
