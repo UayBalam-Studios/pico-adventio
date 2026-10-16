@@ -86,6 +86,7 @@ fun ScreenArea(
                     selectedId = selection.companionId,
                     difficulty = selection.difficulty,
                     onSelect = { onEvent(TheaterEvent.SelectCompanion(it)) },
+                    art = catalog.companionArt,
                 )
             LobbyRoute.GENRE ->
                 GenreScreen(genres = catalog.genres, selectedId = selection.genreId, onSelect = { onEvent(TheaterEvent.SelectGenre(it)) })

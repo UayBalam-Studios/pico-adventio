@@ -23,6 +23,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.common.PlaceholderArt
 import com.uaybalam.adventio.ui.common.SelectableCard
 import com.uaybalam.adventio.ui.common.genreGlyph
@@ -50,12 +51,15 @@ fun GenreScreen(
                 enabled = item.enabled,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
-                PlaceholderArt(
-                    monogram = monogramOf(item.genre.name),
-                    gradient = AdventioArt.genre(item.genre.id, item.genre.accent),
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    glyph = genreGlyph(item.genre.id),
-                )
+                // The bundled genre image (§6.10), or placeholder art with the genre's glyph (UI-13).
+                AssetImage(assetPath = item.art, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    PlaceholderArt(
+                        monogram = monogramOf(item.genre.name),
+                        gradient = AdventioArt.genre(item.genre.id, item.genre.accent),
+                        modifier = Modifier.fillMaxSize(),
+                        glyph = genreGlyph(item.genre.id),
+                    )
+                }
                 GenreCaption(item)
             }
         }

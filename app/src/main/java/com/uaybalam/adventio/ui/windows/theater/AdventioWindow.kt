@@ -34,6 +34,7 @@ import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AdventioApp
+import com.uaybalam.adventio.ui.common.LocalBitmapCache
 import com.uaybalam.adventio.ui.theme.AdventioReading
 import java.util.Locale
 
@@ -74,7 +75,7 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     val screenHeight = theaterDp(TheaterConfigCore.SCREEN_HEIGHT_DP)
     Box(modifier = modifier.size(width, height)) {
         TheaterSpatialView(session, Modifier.fillMaxSize())
-        AdventioReading(textScale = state.settings.textScale, reduceMotion = state.settings.reduceMotion) {
+        AdventioReading(textScale = state.settings.textScale, reduceMotion = state.settings.reduceMotion, bitmaps = container.bitmapCache) {
             ScreenArea(
                 state = state,
                 overlay = overlay,

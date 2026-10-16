@@ -3,6 +3,9 @@ package com.uaybalam.adventio.platform
 import android.app.Application
 import android.os.SystemClock
 import com.uaybalam.adventio.config.VideoConfig
+import com.uaybalam.adventio.data.art.ArtSource
+import com.uaybalam.adventio.data.art.BitmapCache
+import com.uaybalam.adventio.data.art.BundledArtSource
 import com.uaybalam.adventio.data.content.AssetContentRepository
 import com.uaybalam.adventio.data.content.ContentRepository
 import com.uaybalam.adventio.data.progress.FileProgressStore
@@ -43,6 +46,10 @@ class AppContainer(val app: Application) {
     /** Content and clips load on IO as soon as the app starts (FR-16, FR-20). */
     val contentRepository: ContentRepository = AssetContentRepository(app.assets, appScope, clock)
     val clipLibrary = ClipLibrary(app.assets, appScope, clock).apply { hiddenClip = debugHooks.hiddenClip(app) }
+
+    /** Optional bundled art (§6.10), indexed on IO at start, and the decoded images the screens share. */
+    val artSource: ArtSource = BundledArtSource(app.assets, appScope, logMissing = debugHooks.enabled)
+    val bitmapCache = BitmapCache(app.assets)
 
     private val seeds = SecureRandom()
 

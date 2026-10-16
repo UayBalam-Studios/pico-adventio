@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.TextUnitType
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Typography
 import com.uaybalam.adventio.core.config.SettingsConfig
+import com.uaybalam.adventio.data.art.BitmapCache
+import com.uaybalam.adventio.ui.common.LocalBitmapCache
 
 /**
  * PicoTheme with its type roles scaled for the theater window. The PRD sets the body role at 26 sp (UI-09)
@@ -35,14 +37,20 @@ val LocalTextScale = compositionLocalOf { SettingsConfig.DEFAULT_TEXT_SCALE }
 /** D-23 Reduce motion: option cards crossfade instead of flipping, and the thumbnail and title fades are instant. */
 val LocalReduceMotion = compositionLocalOf { false }
 
-/** Provides the two saved reading settings (FR-23) to [content]. */
+/** Provides the two saved reading settings (FR-23) and the shared decoded-image cache (§6.10) to [content]. */
 @Composable
 fun AdventioReading(
     textScale: Float,
     reduceMotion: Boolean,
+    bitmaps: BitmapCache,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalTextScale provides textScale, LocalReduceMotion provides reduceMotion, content = content)
+    CompositionLocalProvider(
+        LocalTextScale provides textScale,
+        LocalReduceMotion provides reduceMotion,
+        LocalBitmapCache provides bitmaps,
+        content = content,
+    )
 }
 
 object AdventioType {

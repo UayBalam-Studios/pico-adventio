@@ -33,6 +33,7 @@ import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.run.Difficulty
+import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.common.CompanionAvatar
 import com.uaybalam.adventio.ui.common.InfoChip
 import com.uaybalam.adventio.ui.common.PlaceholderArt
@@ -41,7 +42,10 @@ import com.uaybalam.adventio.ui.common.monogramOf
 import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioType
 
-/** UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). */
+/**
+ * UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). [art] maps
+ * a companion id to its bundled portrait (§6.10); the others show placeholder art.
+ */
 @Composable
 fun CompanionScreen(
     companions: List<Companion>,
@@ -49,6 +53,7 @@ fun CompanionScreen(
     difficulty: Difficulty?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    art: Map<String, String> = emptyMap(),
 ) {
     Row(
         modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
@@ -64,25 +69,25 @@ fun CompanionScreen(
                     onClick = { onSelect(companion.id) },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) {
-                    CompanionTile(companion)
+                    CompanionTile(companion, art[companion.id])
                 }
             }
         }
         val shown = companions.firstOrNull { it.id == selectedId } ?: companions.firstOrNull()
         if (shown != null) {
-            CompanionDetail(shown, difficulty ?: Difficulty.NORMAL, Modifier.weight(1f).fillMaxHeight())
+            CompanionDetail(shown, difficulty ?: Difficulty.NORMAL, art[shown.id], Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
 
 @Composable
-private fun CompanionTile(companion: Companion) {
+private fun CompanionTile(companion: Companion, art: String?) {
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = UiConfig.TILE_PADDING_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(UiConfig.TILE_PADDING_DP.dp),
     ) {
-        CompanionAvatar(companion.id, UiConfig.COMPANION_AVATAR_DP.dp)
+        CompanionAvatar(companion.id, UiConfig.COMPANION_AVATAR_DP.dp, art = art)
         Column {
             Text(
                 text = companion.name,
@@ -104,6 +109,7 @@ private fun CompanionTile(companion: Companion) {
 private fun CompanionDetail(
     companion: Companion,
     difficulty: Difficulty,
+    art: String?,
     modifier: Modifier = Modifier,
 ) {
     val colors = PicoTheme.colorScheme
@@ -113,14 +119,15 @@ private fun CompanionDetail(
         verticalArrangement = Arrangement.spacedBy(UiConfig.CARD_INNER_GAP_DP.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_PADDING_DP.dp), verticalAlignment = Alignment.CenterVertically) {
-            PlaceholderArt(
-                monogram = monogramOf(companion.id),
-                gradient = AdventioArt.companion(companion.id),
+            AssetImage(
+                assetPath = art,
                 modifier =
                     Modifier
                         .size(UiConfig.COMPANION_PORTRAIT_WIDTH_DP.dp, UiConfig.COMPANION_PORTRAIT_HEIGHT_DP.dp)
                         .clip(RoundedCornerShape(UiConfig.PANEL_CORNER_DP.dp)),
-            )
+            ) {
+                PlaceholderArt(monogram = monogramOf(companion.id), gradient = AdventioArt.companion(companion.id), modifier = Modifier.fillMaxSize())
+            }
             Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
                 Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
                 Text(text = companion.title, color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge), fontStyle = FontStyle.Italic)

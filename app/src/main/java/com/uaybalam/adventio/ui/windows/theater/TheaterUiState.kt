@@ -32,17 +32,22 @@ data class ResumeUi(val storyTitle: String, val sceneNumber: Int)
 
 enum class ContentStatus { LOADING, READY, FAILED }
 
-data class GenreUi(val genre: Genre, val enabled: Boolean, val won: Int, val total: Int)
+/** A genre card (UI-04); [art] is its bundled image (§6.10), or null for placeholder art. */
+data class GenreUi(val genre: Genre, val enabled: Boolean, val won: Int, val total: Int, val art: String? = null)
 
 /** A story card (UI-05): the intro thumbnail from the ClipLibrary and the "Won on" badge from progress. */
 data class StoryCardUi(val story: Story, val thumbnail: String?, val wonOn: Difficulty?)
 
-/** What the setup screens show, from the loaded content, the clip library and progress. */
+/**
+ * What the setup screens show, from the loaded content, the clip library, the bundled art and progress.
+ * [companionArt] maps a companion id to its portrait (§6.10); a companion without one isn't in it.
+ */
 data class SetupCatalog(
     val companions: List<Companion> = emptyList(),
     val genres: List<GenreUi> = emptyList(),
     val stories: List<StoryCardUi> = emptyList(),
     val storiesTotal: Int = 0,
+    val companionArt: Map<String, String> = emptyMap(),
 ) {
     fun companion(id: String?): Companion? = companions.firstOrNull { it.id == id }
 
@@ -62,6 +67,7 @@ data class StoryHeader(
     val genreAccent: String?,
     val companionId: String,
     val companionName: String,
+    val companionArt: String?,
     val abilityName: String,
     val abilityKind: AbilityKind,
     val difficulty: Difficulty,

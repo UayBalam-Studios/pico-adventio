@@ -3,6 +3,7 @@ package com.uaybalam.adventio.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,20 +22,29 @@ import com.uaybalam.adventio.ui.theme.AdventioShapes
 /** The monogram of a title: its first letter, skipping a leading "The " ("The Sunlit Grove" → S). */
 fun monogramOf(text: String): String = text.removePrefix("The ").trim().take(1).uppercase()
 
-/** A companion's round placeholder portrait (UI-13); the monogram comes from the id (aldric → A). */
+/**
+ * A companion's round portrait: the bundled [art] when there is one (§6.10), else placeholder art with the id's
+ * monogram (UI-13, aldric → A).
+ */
 @Composable
 fun CompanionAvatar(
     companionId: String,
     size: Dp,
     modifier: Modifier = Modifier,
+    art: String? = null,
     monogramStyle: TextStyle = PicoTheme.typography.headlineLarge,
 ) {
-    PlaceholderArt(
-        monogram = monogramOf(companionId),
-        gradient = AdventioArt.companion(companionId),
+    AssetImage(
+        assetPath = art,
         modifier = modifier.size(size).clip(CircleShape).border(2.dp, PicoTheme.colorScheme.dividerLine, CircleShape),
-        monogramStyle = monogramStyle,
-    )
+    ) {
+        PlaceholderArt(
+            monogram = monogramOf(companionId),
+            gradient = AdventioArt.companion(companionId),
+            modifier = Modifier.fillMaxSize(),
+            monogramStyle = monogramStyle,
+        )
+    }
 }
 
 /** A non-interactive pill with a short label (personality, equipment, ability kind). */

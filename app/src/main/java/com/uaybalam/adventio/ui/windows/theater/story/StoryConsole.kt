@@ -88,7 +88,7 @@ fun ColumnScope.StoryConsole(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
 private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -> Unit) {
     val colors = PicoTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.STORY_ROW_GAP_DP.dp)) {
-        CompanionAvatar(header.companionId, UiConfig.CONSOLE_AVATAR_DP.dp, monogramStyle = PicoTheme.typography.titleLarge)
+        CompanionAvatar(header.companionId, UiConfig.CONSOLE_AVATAR_DP.dp, art = header.companionArt, monogramStyle = PicoTheme.typography.titleLarge)
         Column {
             Text(text = header.companionName, color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
@@ -317,7 +317,7 @@ private fun EntranceRow(header: StoryHeader) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp),
     ) {
-        CompanionAvatar(header.companionId, UiConfig.ENTRANCE_AVATAR_DP.dp, monogramStyle = PicoTheme.typography.titleMedium)
+        CompanionAvatar(header.companionId, UiConfig.ENTRANCE_AVATAR_DP.dp, art = header.companionArt, monogramStyle = PicoTheme.typography.titleMedium)
         Text(
             text = stringResource(R.string.companion_entrance, header.companionName),
             color = PicoTheme.colorScheme.labelPrimary,

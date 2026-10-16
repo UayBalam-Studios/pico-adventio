@@ -52,6 +52,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private val progress = container.progressRepository
     private val snapshots = container.snapshotRepository
     private val settings = container.settingsRepository
+    private val art = container.artSource
 
     private val _state = MutableStateFlow(TheaterUiState())
     val state: StateFlow<TheaterUiState> = _state.asStateFlow()
@@ -72,8 +73,9 @@ class TheaterViewModel(private val container: AppContainer) {
     init {
         scope.launch { container.debugCommands.collect(::onDebugCommand) }
         scope.launch {
-            combine(content.state, clips.ready, progress.progress, progress.loaded, snapshots.state) { contentState, clipsReady, progress, progressLoaded, snapshot ->
-                CatalogInputs(contentState, clipsReady, progress, progressLoaded, snapshot)
+            val media = combine(clips.ready, art.ready) { clipsReady, artReady -> clipsReady && artReady }
+            combine(content.state, media, progress.progress, progress.loaded, snapshots.state) { contentState, mediaReady, progress, progressLoaded, snapshot ->
+                CatalogInputs(contentState, mediaReady, progress, progressLoaded, snapshot)
             }.collect(::refreshCatalog)
         }
         scope.launch {
@@ -170,20 +172,21 @@ class TheaterViewModel(private val container: AppContainer) {
     /** What the setup screens are built from: the content, the clip library, progress and the saved run. */
     private data class CatalogInputs(
         val content: ContentState,
-        val clipsReady: Boolean,
+        /** The clip library and the bundled art are indexed. */
+        val mediaReady: Boolean,
         val progress: Progress,
         val progressLoaded: Boolean,
         val snapshot: SnapshotState,
     )
 
     private fun refreshCatalog(inputs: CatalogInputs) {
-        val (contentState, clipsReady, progress, progressLoaded, snapshot) = inputs
+        val (contentState, mediaReady, progress, progressLoaded, snapshot) = inputs
         val bundle = (contentState as? ContentState.Ready)?.bundle
         // Play waits for the saved progress and run too, so the lobby defaults and Resume are known (FR-02, FR-22).
         val status =
             when {
                 contentState is ContentState.Failed -> ContentStatus.FAILED
-                bundle != null && clipsReady && progressLoaded && snapshot != SnapshotState.Loading -> ContentStatus.READY
+                bundle != null && mediaReady && progressLoaded && snapshot != SnapshotState.Loading -> ContentStatus.READY
                 else -> ContentStatus.LOADING
             }
         val catalog =
@@ -195,14 +198,21 @@ class TheaterViewModel(private val container: AppContainer) {
                     genres =
                         bundle.genres.map { genre ->
                             val stories = bundle.storiesFor(genre.id)
-                            GenreUi(genre, enabled = stories.isNotEmpty(), won = stories.count { it.id in progress.completed }, total = stories.size)
+                            GenreUi(
+                                genre = genre,
+                                enabled = stories.isNotEmpty(),
+                                won = stories.count { it.id in progress.completed },
+                                total = stories.size,
+                                art = if (mediaReady) art.genre(genre.id) else null,
+                            )
                         },
                     stories =
                         bundle.stories.map { story ->
-                            val thumbnail = if (clipsReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
+                            val thumbnail = if (mediaReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
                             StoryCardUi(story, thumbnail, progress.completed[story.id]?.best)
                         },
                     storiesTotal = bundle.stories.size,
+                    companionArt = if (mediaReady) bundle.companions.mapNotNull { c -> art.companion(c.id)?.let { c.id to it } }.toMap() else emptyMap(),
                 )
             }
         val storyIds = bundle?.stories?.map { it.id }?.toSet().orEmpty()
@@ -210,7 +220,7 @@ class TheaterViewModel(private val container: AppContainer) {
         _state.update {
             it.copy(contentStatus = status, catalog = catalog, storiesWon = progress.wonCount(storyIds), resume = resume)
         }
-        if (bundle != null && clipsReady && !clipsReported) {
+        if (bundle != null && mediaReady && !clipsReported) {
             clipsReported = true
             clips.report(bundle.stories.flatMap(ClipIds::story) + bundle.companions.flatMap(ClipIds::companion))
         }
@@ -363,6 +373,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 genreAccent = bundle()?.genre(story.genre)?.accent,
                 companionId = companion.id,
                 companionName = companion.name,
+                companionArt = art.companion(companion.id),
                 abilityName = companion.ability.name,
                 abilityKind = requireNotNull(companion.ability.abilityKind),
                 difficulty = difficulty,
