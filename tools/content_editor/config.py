@@ -82,3 +82,8 @@ BEAT_TIMING = {
 }
 # Duration within this many seconds of the target counts as on target (info only; final clips may differ).
 DURATION_TOLERANCE_S = 0.5
+
+# tools/clips.py check (PERF-08): every clip and thumbnail together, and each clip's overall bitrate. Warnings
+# unless --strict, because the final clips are 2K (2026-10-13).
+VIDEO_BUDGET_BYTES = 150_000_000
+MAX_CLIP_MBPS = 2.2
