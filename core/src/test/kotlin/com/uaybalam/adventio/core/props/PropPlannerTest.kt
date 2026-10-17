@@ -1,14 +1,17 @@
 package com.uaybalam.adventio.core.props
 
 import com.uaybalam.adventio.core.config.TheaterSlot
+import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.content.PropRef
-import com.uaybalam.adventio.core.content.TestContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** FR-24 with metersPerDp 0.001, against the real catalog. */
+/**
+ * FR-24 with metersPerDp 0.001, against the frozen catalog: the content editor changes the real one (a final model
+ * brings its own measured width), so exact sizes need the placeholder values.
+ */
 class PropPlannerTest {
-    private val catalog = TestContent.catalog
+    private val catalog = Fixtures.catalog
     private val front = PropConstraints(frontAllowed = true)
 
     private fun plan(slot: TheaterSlot, constraints: PropConstraints = front, scale: Float = 1f) =

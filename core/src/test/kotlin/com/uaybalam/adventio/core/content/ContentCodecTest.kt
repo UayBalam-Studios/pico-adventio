@@ -1,15 +1,16 @@
 package com.uaybalam.adventio.core.content
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContentCodecTest {
-    /** The real files: the content editor changes stories and companions, never genres or the prop catalog. */
+    /** The real files: the content editor changes stories, companions and the prop catalog, never genres. */
     @Test
     fun realAssetFiles_decode() {
         assertEquals(listOf("FANTASY", "SCIFI", "ACTION"), TestContent.genres.sortedBy { it.order }.map { it.id })
-        assertEquals(10, TestContent.catalog.props.size)
+        assertTrue(TestContent.catalog.props.isNotEmpty())
         assertTrue(TestContent.companions.isNotEmpty())
         assertTrue(TestContent.stories.isNotEmpty())
     }
@@ -21,6 +22,20 @@ class ContentCodecTest {
         assertEquals("FANTASY", story.genre)
         assertEquals(listOf("s1", "s2", "s3"), story.scenes.map { it.id })
         assertEquals(6, story.props.size)
+    }
+
+    @Test
+    fun fixtureCatalog_hasTheTenPlaceholderProps() {
+        assertEquals(10, Fixtures.catalog.props.size)
+        assertTrue(Fixtures.catalog.props.all { it.ph == "PH_${it.id}.glb" })
+    }
+
+    /** A prop added in the content editor has its final model only (§6.6). */
+    @Test
+    fun catalogEntry_withoutPlaceholder_decodes() {
+        val catalog = ContentCodec.catalog("""{"version":1,"props":[{"id":"stone_arch","heightDp":640,"halfWidthFrac":0.55,"file":"stone_arch.glb"}]}""")
+        assertNull(catalog.props.single().ph)
+        assertEquals("stone_arch.glb", catalog.props.single().file)
     }
 
     @Test

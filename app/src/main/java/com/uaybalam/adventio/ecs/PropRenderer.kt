@@ -25,8 +25,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The story's props around the screen (TECH-08, SP-05, FR-24). Each catalog model loads once into a cache of
- * templates that are never shown; every placement is a clone, transformed through the entity's own
- * TransformComponent and faded in with OpacityControllerComponent. Final art (`<id>.glb`) beats `PH_<id>.glb`.
+ * templates that are never shown; every placement is a recursive clone under a holder entity, which carries the
+ * placement's TransformComponent and the OpacityControllerComponent fade (it covers the children). Final art
+ * (`<id>.glb`) beats `PH_<id>.glb`. `prop_loaded` and `prop_bounds` show how each model loaded and where it stands.
  */
 class PropRenderer(
     private val content: SpatialViewContent,
@@ -59,13 +60,22 @@ class PropRenderer(
                     if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.slot.name, "fit" to placement.fit)
                     val asset = catalog.asset(placement.assetId) ?: continue
                     val template = templates[asset.id] ?: load(asset, available)?.also { cache(asset.id, it) } ?: continue
-                    val entity =
-                        runCatching { template.clone() }.getOrNull()
+                    val model =
+                        runCatching { template.clone(RECURSIVE) }.getOrNull()
                             ?: load(asset, available)?.also { instancing = "load" }
                             ?: continue
+                    // The placement goes on a holder: the loaded root is the file's top node, whose own transform
+                    // (an exporter's root scale, or the content editor's fit) must stay.
+                    val entity = Entity()
+                    if (!entity.addChild(model)) {
+                        entity.destroy()
+                        model.destroy()
+                        continue
+                    }
                     applyTransform(entity, placement)
                     entity.components.set(OpacityControllerComponent(0f))
                     content.addEntity(entity)
+                    logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
                 }
@@ -103,18 +113,51 @@ class PropRenderer(
 
     private suspend fun load(asset: PropAsset, available: Set<String>): Entity? {
         val file = fileFor(asset, available)
+        if (file == null) {
+            CyLog.evt("prop_missing", "asset" to asset.id)
+            return null
+        }
         return runCatching { Entity.loadSuspend("asset://$FOLDER/$file") }
             .onFailure { CyLog.evt("prop_load_failed", "asset" to asset.id, "reason" to it.javaClass.simpleName) }
             .getOrNull()
+            ?.also { logLoaded(asset, file, it) }
     }
 
-    private fun fileFor(asset: PropAsset, available: Set<String>): String {
+    /** Where a placed prop ended up, in the container's meters; empty bounds mean nothing drew. */
+    private fun logBounds(asset: PropAsset, placement: PropPlacement, entity: Entity) {
+        val bounds = entity.getVisualBounds(null)
+        CyLog.evt(
+            "prop_bounds",
+            "asset" to asset.id,
+            "slot" to placement.slot.name,
+            "min" to "%.3f,%.3f,%.3f".format(bounds.min.x, bounds.min.y, bounds.min.z),
+            "max" to "%.3f,%.3f,%.3f".format(bounds.max.x, bounds.max.y, bounds.max.z),
+        )
+    }
+
+    /** What the loader made of the file: the root's name, its children, and the model's size in its own frame. */
+    private fun logLoaded(asset: PropAsset, file: String, root: Entity) {
+        val bounds = root.getVisualBounds(root)
+        CyLog.evt(
+            "prop_loaded",
+            "asset" to asset.id,
+            "file" to file,
+            "root" to root.getName(),
+            "children" to root.getChildren().joinToString("|") { it.getName() },
+            "size" to "%.3f,%.3f,%.3f".format(bounds.size.x, bounds.size.y, bounds.size.z),
+            "min_y" to "%.3f".format(bounds.min.y),
+        )
+    }
+
+    /** The final model, else the placeholder (unlit when [TheaterConfig.LIT_PROPS] is off), else null. */
+    private fun fileFor(asset: PropAsset, available: Set<String>): String? {
         if (asset.file in available) return asset.file
+        val ph = asset.ph ?: return null
         if (!TheaterConfig.LIT_PROPS) {
-            val unlit = asset.ph.removeSuffix(GLB) + "_unlit$GLB"
+            val unlit = ph.removeSuffix(GLB) + "_unlit$GLB"
             if (unlit in available) return unlit
         }
-        return asset.ph
+        return ph.takeIf { it in available }
     }
 
     private fun cache(id: String, template: Entity) {
@@ -146,5 +189,8 @@ class PropRenderer(
         const val FOLDER = "props"
         const val GLB = ".glb"
         const val FADE_FRAME_MS = 16L
+
+        /** A model's child nodes come along (the default clone copies the root alone). */
+        val RECURSIVE = Entity.CloneOptions(recursive = true)
     }
 }

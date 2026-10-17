@@ -8,12 +8,15 @@ data class PropCatalog(val version: Int = 1, val props: List<PropAsset>) {
     fun asset(id: String): PropAsset? = props.firstOrNull { it.id == id }
 }
 
-/** `halfWidthFrac`: the largest horizontal distance from the pivot ÷ the height, at any yaw (FR-24). */
+/**
+ * `halfWidthFrac`: the largest horizontal distance from the pivot ÷ the height, at any yaw (FR-24). [ph] is the
+ * placeholder model; a prop added in the content editor has none, only its final [file].
+ */
 @Serializable
 data class PropAsset(
     val id: String,
     val heightDp: Float,
     val halfWidthFrac: Float,
     val file: String,
-    val ph: String,
+    val ph: String? = null,
 )
