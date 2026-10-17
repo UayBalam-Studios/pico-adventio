@@ -1,0 +1,216 @@
+"""The prop catalog (`app/src/main/assets/props/catalog.json`, PRD §6.6) and the models beside it.
+
+The app (PropRenderer) loads `props/<file>` when it's there and `props/<ph>` otherwise; `ph` is optional, so a prop
+added here may have no placeholder. Each placement's fit follows FR-24 (PropPlanner) with the shipped probe answers,
+which kotlin_facts reads from the Kotlin sources. The catalog is written exactly like
+`tools/gen_placeholder_props.py --catalog` (indent 2, LF).
+"""
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import config
+
+GEN_PLACEHOLDERS = Path(__file__).resolve().parents[1] / "gen_placeholder_props.py"
+PROP_ID_PATTERN = r"^[a-z0-9]+(_[a-z0-9]+)*$"
+_recipes = None
+
+
+def recipes():
+    """The placeholder table of tools/gen_placeholder_props.py (id -> heightDp, halfWidthFrac, parts), or {}."""
+    global _recipes
+    if _recipes is None:
+        try:
+            spec = importlib.util.spec_from_file_location("gen_placeholder_props", GEN_PLACEHOLDERS)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            _recipes = dict(module.CATALOG)
+        except (OSError, AttributeError, ImportError, SyntaxError):
+            _recipes = {}
+    return _recipes
+
+
+def props_dir(root):
+    return Path(root) / config.PROPS_DIR
+
+
+def number(value):
+    """Whole numbers stay ints in the JSON (heightDp 760), others keep two decimals (halfWidthFrac 0.3)."""
+    value = float(value)
+    return int(value) if value.is_integer() else round(value, 2)
+
+
+def entry(prop_id, height_dp, half_width_frac, ph=None):
+    """A catalog entry in gen_placeholder_props' key order; `ph` only when there's a placeholder."""
+    item = {"id": prop_id, "heightDp": number(height_dp), "halfWidthFrac": number(half_width_frac), "file": f"{prop_id}.glb"}
+    if ph:
+        item["ph"] = ph
+    return item
+
+
+def catalog_bytes(catalog):
+    return (json.dumps(catalog, indent=2) + "\n").encode("utf-8")
+
+
+def valid_id(prop_id):
+    return isinstance(prop_id, str) and 3 <= len(prop_id) <= config.ID_MAX_LENGTH and re.match(PROP_ID_PATTERN, prop_id) is not None
+
+
+# ---------- FR-24, as PropPlanner computes it ----------
+
+def slot_offset(slot, theater, offsets):
+    """(dx dp, z m) of a slot under the shipped answers (PropPlanner.slotOffset)."""
+    dx, z = offsets[slot]
+    outer = slot in ("LEFT_OUTER", "RIGHT_OUTER")
+    if theater["frontAllowed"]:
+        return dx, theater["outerFallbackZM"] if outer and not theater["behindAllowed"] else z
+    if slot in ("LEFT_FLANK", "RIGHT_FLANK"):
+        return dx, theater["behindZM"]
+    if slot == "LEFT_FRONT":
+        return -theater["frontFallbackDxDp"], theater["behindZM"]
+    if slot == "RIGHT_FRONT":
+        return theater["frontFallbackDxDp"], theater["behindZM"]
+    return dx, z
+
+
+def fit(dx, height_dp, half_width_frac, theater):
+    room = theater["windowWidthDp"] / 2 - theater["edgeMarginDp"] - abs(dx)
+    width = half_width_frac * height_dp
+    return 1.0 if width <= 0 else min(1.0, room / width)
+
+
+def headroom(theater):
+    """How tall a prop may stand above the ground line before it leaves the window (884 dp at SCALE 1)."""
+    return theater["windowHeightDp"] / 2 - theater["groundLineYDp"] - theater["edgeMarginDp"]
+
+
+# ---------- the listing ----------
+
+def file_json(root, name):
+    path = props_dir(root) / name
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return {"name": name, "path": f"props/{name}", "size": stat.st_size, "version": str(stat.st_mtime_ns)}
+
+
+def listing(root, catalog, stories, facts, probes):
+    """Every catalog prop with its files, measurements, placements and warnings, plus per-story triangle totals."""
+    names = _names(root)
+    theater, offsets = facts.theater, facts.slot_offsets
+    table = recipes()
+    props_out, by_id = [], {}
+    for item in catalog.get("props", []):
+        if not isinstance(item, dict):
+            continue
+        prop_id = item.get("id")
+        final_name, ph_name = item.get("file"), item.get("ph")
+        final = file_json(root, final_name) if final_name in names else None
+        placeholder = file_json(root, ph_name) if ph_name and ph_name in names else None
+        used = final or placeholder
+        probe = probes.probe(props_dir(root) / used["name"]) if used else None
+        out = {
+            "id": prop_id,
+            "heightDp": item.get("heightDp"),
+            "halfWidthFrac": item.get("halfWidthFrac"),
+            "file": final_name,
+            "ph": ph_name,
+            "final": final,
+            "placeholder": placeholder,
+            "uses": "final" if final else "placeholder" if placeholder else "missing",
+            "probe": probe,
+            "table": (table.get(prop_id) or {}).get("halfWidthFrac"),
+            "placements": [],
+            "errors": [],
+            "warnings": [],
+            "info": [],
+        }
+        _notes(out, probe, item)
+        props_out.append(out)
+        by_id[prop_id] = out
+    story_rows = []
+    for story_id in sorted(stories):
+        story = stories[story_id]
+        triangles = 0
+        for prop in story.get("props", []) if isinstance(story, dict) else []:
+            target = by_id.get(prop.get("asset")) if isinstance(prop, dict) else None
+            slot = prop.get("slot") if isinstance(prop, dict) else None
+            if target is None or slot not in offsets:
+                continue
+            dx, z = slot_offset(slot, theater, offsets)
+            height, width = _float(target["heightDp"]), _float(target["halfWidthFrac"])
+            placement_fit = fit(dx, height, width, theater)
+            top = height * placement_fit
+            target["placements"].append(
+                {"story": story_id, "title": story.get("title"), "slot": slot, "yawDeg": prop.get("yawDeg", 0), "dxDp": dx, "zM": z, "fit": round(placement_fit, 3), "topDp": round(top, 1)}
+            )
+            if placement_fit < config.MIN_FIT:
+                target["errors"].append(f"{story_id} {slot}: shrunk to {placement_fit:.2f} of its size to fit (under {config.MIN_FIT}); try a smaller display height or another slot")
+            if top > headroom(theater) + 0.01:
+                target["errors"].append(f"{story_id} {slot}: {top:.0f} dp tall, above the window's {headroom(theater):.0f} dp of headroom")
+            triangles += (target["probe"] or {}).get("triangles") or 0
+        story_rows.append({"id": story_id, "title": story.get("title") if isinstance(story, dict) else None, "triangles": triangles, "over": triangles > config.MAX_STORY_TRIANGLES})
+    return {"props": props_out, "stories": story_rows, "orphans": orphans(root, catalog), "wrongCase": wrong_case(root, catalog)}
+
+
+def _float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _notes(out, probe, item):
+    """Errors break the prop in the app (or PropPlannerAllStoriesTest); warnings are worth a look."""
+    errors, warnings, info = out["errors"], out["warnings"], out["info"]
+    if probe is None:
+        errors.append("no model file: the app skips this prop wherever a story uses it")
+        return
+    if probe.get("error"):
+        errors.append(f"the {out['uses']} model can't be used: {probe['error']}")
+        return
+    warnings += probe.get("warnings", [])
+    info += probe.get("info", [])
+    if out["uses"] == "final" and not probe.get("fits"):
+        errors.append("the final model isn't 1.0 tall with its pivot at the bottom center; upload it here again to fix that")
+    measured = probe.get("halfWidthAsIs")
+    if measured is not None and _float(item.get("halfWidthFrac")) + config.HALF_WIDTH_TOLERANCE < measured:
+        errors.append(f"the catalog's half-width {item.get('halfWidthFrac')} is less than the model's {measured}: the fit rule would let it poke out of the window")
+    if probe.get("size", 0) > config.MODEL_WARN_BYTES:
+        warnings.append(f"{probe['size'] / 1024 ** 2:.1f} MB: large for the APK (PERF-08); compress textures or geometry")
+    if probe.get("maxTexture", 0) > config.MAX_TEXTURE_PX:
+        warnings.append(f"a {probe['maxTexture']} px texture; {config.MAX_TEXTURE_PX} px is plenty at the props' size")
+
+
+def _names(root):
+    folder = props_dir(root)
+    try:
+        return {p.name for p in folder.iterdir() if p.is_file()}
+    except OSError:
+        return set()
+
+
+def known_names(catalog):
+    """The files the catalog accounts for: each final, each placeholder and its unlit variant, and the catalog."""
+    names = {Path(config.CATALOG).name}
+    for item in catalog.get("props", []):
+        if isinstance(item, dict):
+            names.add(item.get("file"))
+            if item.get("ph"):
+                names.add(item["ph"])
+                names.add(item["ph"].removesuffix(".glb") + "_unlit.glb")
+    return names
+
+
+def orphans(root, catalog):
+    known = known_names(catalog)
+    lowered = {n.lower() for n in known if n}
+    return sorted(f"{config.PROPS_DIR}/{n}" for n in _names(root) if n not in known and n.lower() not in lowered)
+
+
+def wrong_case(root, catalog):
+    known = {n for n in known_names(catalog) if n}
+    lowered = {n.lower(): n for n in known}
+    return sorted(n for n in _names(root) if n not in known and n.lower() in lowered)

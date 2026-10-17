@@ -11,8 +11,11 @@ The server binds 127.0.0.1 only, or every interface with --lan, and checks the H
 Origin of every request. With --lan there is no key: anyone on the network can open the editor and edit.
 """
 import argparse
+import base64
+import hashlib
 import ipaddress
 import json
+import re
 import secrets
 import socket
 import sys
@@ -43,15 +46,32 @@ MIME = {
     ".mp4": "video/mp4",
     ".mov": "video/quicktime",
     ".jpg": "image/jpeg",
+    ".glb": "model/gltf-binary",
+    ".wasm": "application/wasm",
 }
+
+
+def import_map_hash():
+    """The CSP source for index.html's inline import map (three.js for the Props tab's 3D view). Browsers only take
+    inline import maps, so script-src allows that exact text by its hash instead of 'unsafe-inline'."""
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    match = re.search(r'<script type="importmap">(.*?)</script>', html, re.S)
+    if not match:
+        return ""
+    return "'sha256-" + base64.b64encode(hashlib.sha256(match.group(1).encode("utf-8")).digest()).decode("ascii") + "'"
+
+
+# The 3D view's decoders (Draco, Basis, meshopt) compile WebAssembly and run in workers made from blob: URLs, and
+# three.js reads a model's embedded textures through blob: URLs.
 SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; script-src 'self'; style-src 'self'; "
-        "connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; "
+        f"script-src 'self' 'wasm-unsafe-eval' {import_map_hash()}; worker-src 'self' blob:; style-src 'self'; "
+        "connect-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     ),
 }
 
@@ -149,22 +169,29 @@ def make_handler(editor, token, port, hosts=None):
 
         # ----- gate -----
 
+        def _refuse(self, message, code):
+            """403, then close. A small unread request body is read first: on Windows, closing a socket with unread
+            data resets the connection, and the client can lose the 403."""
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if 0 < length <= config.MAX_JSON_BODY:
+                self.rfile.read(length)
+            self.close_connection = True
+            self._error(403, message, code)
+            return False
+
         def _gate(self, api):
             if self.headers.get("Host", "").lower() not in allowed:
-                self.close_connection = True
-                self._error(403, "wrong Host header (open the address serve.py printed)", "host")
-                return False
+                return self._refuse("wrong Host header (open the address serve.py printed)", "host")
             origin = self.headers.get("Origin")
             if self.command == "POST" and origin is not None and origin.lower() not in allowed_origins:
-                self.close_connection = True
-                self._error(403, "cross-origin request refused", "origin")
-                return False
+                return self._refuse("cross-origin request refused", "origin")
             if api:
                 supplied = self.headers.get("X-Editor-Token", "")
                 if not secrets.compare_digest(supplied, token):
-                    self.close_connection = True
-                    self._error(403, "missing or wrong editor token; reload the page", "token")
-                    return False
+                    return self._refuse("missing or wrong editor token; reload the page", "token")
             return True
 
         def _body_json(self):
@@ -209,6 +236,13 @@ def make_handler(editor, token, port, hosts=None):
                         self._error(403, "missing or wrong editor token", "token")
                         return
                     self._media(path[len("/media/") :])
+                elif path.startswith(("/asset/", "/staged/")):
+                    if not self._gate(api=False):
+                        return
+                    if not secrets.compare_digest((query.get("t") or [""])[0], token):
+                        self._error(403, "missing or wrong editor token", "token")
+                        return
+                    self._whole_file(path)
                 else:
                     if not self._gate(api=False):
                         return
@@ -232,6 +266,10 @@ def make_handler(editor, token, port, hosts=None):
                 self._json(200, editor.content())
             elif get and path == "/api/clips":
                 self._json(200, editor.clips())
+            elif get and path == "/api/props":
+                self._json(200, editor.props())
+            elif get and path == "/api/art":
+                self._json(200, editor.art())
             elif self.command == "POST" and path == "/api/uploads":
                 length = self.headers.get("Content-Length")
                 if length is None:
@@ -259,6 +297,20 @@ def make_handler(editor, token, port, hosts=None):
                     self._json(200, editor.apply_clip(body.get("clipId"), body.get("video"), body.get("thumbnail")))
                 elif path == "/api/clips/remove":
                     self._json(200, editor.remove_clip(body.get("clipId"), bool(body.get("video")), bool(body.get("thumbnail"))))
+                elif path == "/api/props/apply":
+                    self._json(200, editor.apply_prop(body.get("propId"), body.get("upload"), body.get("heightDp"), body.get("facing", 0)))
+                elif path == "/api/props/create":
+                    self._json(200, editor.create_prop(body.get("propId"), body.get("heightDp"), body.get("upload"), body.get("facing", 0)))
+                elif path == "/api/props/height":
+                    self._json(200, editor.set_prop_height(body.get("propId"), body.get("heightDp")))
+                elif path == "/api/props/remove":
+                    self._json(200, editor.remove_prop_file(body.get("propId")))
+                elif path == "/api/props/delete":
+                    self._json(200, editor.delete_prop(body.get("propId")))
+                elif path == "/api/art/apply":
+                    self._json(200, editor.apply_art(body.get("kind"), body.get("id"), body.get("upload")))
+                elif path == "/api/art/remove":
+                    self._json(200, editor.remove_art(body.get("kind"), body.get("id")))
                 elif path == "/api/orphans/trash":
                     self._json(200, editor.trash_orphan(body.get("path")))
                 elif path == "/api/stills":
@@ -330,6 +382,33 @@ def make_handler(editor, token, port, hosts=None):
             if status == 206:
                 extra["Content-Range"] = f"bytes {start}-{start + len(data) - 1}/{size}"
             self._headers(status, MIME[target.suffix.lower()], len(data), extra)
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def _whole_file(self, path):
+            """A prop model or an art image (`/asset/props/…`, `/asset/art/…`), or a staged upload (`/staged/<id>`),
+            sent whole: the 3D viewer fetches a model in one request. The file is read and closed before sending."""
+            if path.startswith("/staged/"):
+                item = editor.staging.items.get(path[len("/staged/") :])
+                target = item["path"] if item and item["kind"] in ("model", "png") else None
+                suffix = item["ext"] if target else ""
+            else:
+                area, _, relative = path[len("/asset/") :].partition("/")
+                bases = {"props": config.PROPS_DIR, "art": config.ART_DIR}
+                target = None
+                if area in bases:
+                    base = (editor.root / bases[area]).resolve()
+                    candidate = (base / relative).resolve()
+                    allowed = (".glb",) if area == "props" else (".png",)
+                    if candidate.is_relative_to(base) and candidate.suffix.lower() in allowed:
+                        target = candidate
+                suffix = target.suffix.lower() if target else ""
+            if target is None or not Path(target).is_file():
+                self._error(404, "not found")
+                return
+            with open(target, "rb") as f:
+                data = f.read()
+            self._headers(200, MIME[suffix], len(data))
             if self.command != "HEAD":
                 self.wfile.write(data)
 

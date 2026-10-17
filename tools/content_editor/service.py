@@ -4,11 +4,14 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
+import art
 import config
 import content_io
 import fsops
+import glbprobe
 import kotlin_facts
 import media
+import props
 import shotlist
 import validate
 
@@ -34,6 +37,7 @@ class Editor:
         self.staging.clean()
         self.trash = fsops.Trash(self.root)
         self.probes = media.ProbeCache()
+        self.models = media.ProbeCache(glbprobe.probe)
         self.attention = []  # files a failed rollback left in an unknown state; blocks every write
         self._lock = threading.Lock()
 
@@ -230,6 +234,9 @@ class Editor:
             folder = video / config.COMPANIONS_FOLDER / cid
             if folder.exists():
                 trash_moves.append(folder)
+            portrait = art.folder(self.root, "companion") / art.file_name(cid)
+            if portrait.is_file():
+                trash_moves.append(portrait)
         old_companions = {c.get("id"): c for c in snap.companions if isinstance(c, dict)}
         needs_stills = False
         for companion in new_companions:
@@ -577,8 +584,11 @@ class Editor:
     def trash_orphan(self, path):
         with self.writing():
             facts = self.facts()
-            inventory = media.inventory(self.root, self.rows(self.load(), facts))
-            if path not in inventory.orphans:
+            snap = self.load()
+            inventory = media.inventory(self.root, self.rows(snap, facts))
+            unused = set(inventory.orphans) | set(art.listing(self.root, snap.companions, snap.genres)["orphans"])
+            unused |= set(props.orphans(self.root, snap.catalog)) | {f"{config.PROPS_DIR}/{n}" for n in props.wrong_case(self.root, snap.catalog)}
+            if path not in unused:
                 raise ApiError(404, "unknown_orphan", f"{path} isn't an unused media file or folder")
             batch = self.trash.new_batch("orphan")
             try:
@@ -586,6 +596,212 @@ class Editor:
             except (OSError, fsops.FileLocked) as e:
                 raise ApiError(423, "locked_file", str(e)) from e
             return {"trashed": moved.relative_to(self.root).as_posix()}
+
+    # ----- art (PRD §6.10) -----
+
+    def art(self):
+        snap = self.load()
+        listing = art.listing(self.root, snap.companions, snap.genres)
+        listing["max"] = config.ART_MAX_PX
+        return listing
+
+    def _art_slot(self, snap, kind, art_id):
+        if kind not in config.ART_KINDS:
+            raise ApiError(400, "bad_kind", "kind must be companion or genre")
+        items = snap.companions if kind == "companion" else snap.genres
+        if not any(isinstance(o, dict) and o.get("id") == art_id for o in items):
+            raise ApiError(404, "unknown_id", f"{art_id} isn't a saved {kind} (save new companions first)")
+
+    def apply_art(self, kind, art_id, upload_id):
+        with self.writing():
+            self._art_slot(self.load(), kind, art_id)
+            item = self._take(upload_id, "png")
+            info = media.png_info(item["path"])
+            if not info or not info[2]:
+                raise ApiError(400, "bad_image", "the image isn't a complete PNG")
+            width, height, _ = info
+            limit = config.ART_MAX_PX[kind]
+            if width != height or width > limit:
+                raise ApiError(400, "bad_image", f"the image must be square and at most {limit} px, not {width}x{height}")
+            folder = art.folder(self.root, kind)
+            name = art.file_name(art_id)
+            moved = self._move_to_trash(folder, [name] if (folder / name).is_file() else [], f"art-{art_id}")
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                fsops.replace(item["path"], folder / name)
+            except (OSError, fsops.FileLocked) as e:
+                self._restore(moved)
+                raise ApiError(423, "locked_file", f"couldn't place the image: {e}") from e
+            self.staging.items.pop(upload_id, None)
+            return {"art": self.art(), "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
+
+    def remove_art(self, kind, art_id):
+        with self.writing():
+            self._art_slot(self.load(), kind, art_id)
+            folder = art.folder(self.root, kind)
+            name = art.file_name(art_id)
+            if not (folder / name).is_file():
+                raise ApiError(404, "nothing", f"{kind} {art_id} has no image to remove")
+            moved = self._move_to_trash(folder, [name], f"art-{art_id}")
+            return {"art": self.art(), "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
+
+    # ----- props (PRD §6.6, FR-24) -----
+
+    def _catalog(self):
+        try:
+            catalog = content_io.loads(fsops.read_bytes(self.root / config.CATALOG) or b"", config.CATALOG)
+        except content_io.LoadError as e:
+            raise ApiError(500, "catalog", f"the props catalog can't be read: {e}") from e
+        if not isinstance(catalog, dict) or not isinstance(catalog.get("props"), list):
+            raise ApiError(500, "catalog", f"{config.CATALOG} has no props list")
+        return catalog
+
+    def _write_catalog(self, catalog):
+        fsops.atomic_write(self.root / config.CATALOG, props.catalog_bytes(catalog))
+
+    @staticmethod
+    def _entry(catalog, prop_id):
+        for item in catalog["props"]:
+            if isinstance(item, dict) and item.get("id") == prop_id:
+                return item
+        raise ApiError(404, "unknown_prop", f"{prop_id} isn't in the props catalog")
+
+    @staticmethod
+    def _height(height_dp):
+        try:
+            value = float(height_dp)
+        except (TypeError, ValueError) as e:
+            raise ApiError(400, "bad_height", "the display height must be a number of dp") from e
+        if not 1 <= value <= config.MAX_PROP_HEIGHT_DP:
+            raise ApiError(400, "bad_height", f"the display height must be between 1 and {config.MAX_PROP_HEIGHT_DP} dp")
+        return round(value)
+
+    def props(self):
+        snap = self.load()
+        catalog = self._catalog()
+        listing = props.listing(self.root, catalog, snap.stories, self.facts(), self.models)
+        listing.update(
+            catalogIds=[p["id"] for p in listing["props"]],
+            limits={
+                "minFit": config.MIN_FIT,
+                "maxStoryTriangles": config.MAX_STORY_TRIANGLES,
+                "headroomDp": props.headroom(self.facts().theater),
+                "maxHeightDp": config.MAX_PROP_HEIGHT_DP,
+                "facings": list(config.FACINGS),
+                "idPattern": props.PROP_ID_PATTERN,
+            },
+        )
+        return listing
+
+    def _model_bytes(self, upload_id, facing):
+        """The staged model, turned to [facing] degrees; raises when the probe found it unusable."""
+        if facing not in config.FACINGS:
+            raise ApiError(400, "bad_facing", f"facing must be one of {', '.join(map(str, config.FACINGS))}")
+        item = self._take(upload_id, "model")
+        data = item["path"].read_bytes()
+        found = glbprobe.probe_bytes(data)
+        if found["error"]:
+            raise ApiError(400, "bad_model", found["error"])
+        if facing:
+            data, _ = glbprobe.normalize(data, facing)
+            found = glbprobe.probe_bytes(data)
+        if not found["fits"]:
+            raise ApiError(400, "bad_model", "the model couldn't be fitted to 1.0 tall with its pivot at the bottom center")
+        return data, found
+
+    def _place_model(self, name, data, label):
+        folder = props.props_dir(self.root)
+        moved = self._move_to_trash(folder, [name] if (folder / name).is_file() else [], label)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            fsops.atomic_write(folder / name, data)
+        except (OSError, fsops.FileLocked) as e:
+            self._restore(moved)
+            raise ApiError(423, "locked_file", f"couldn't place the model: {e}") from e
+        return moved
+
+    def _prop_result(self, prop_id, moved=()):
+        listing = self.props()
+        prop = next((p for p in listing["props"] if p["id"] == prop_id), None)
+        return {"prop": prop, "props": listing, "catalogIds": listing["catalogIds"], "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
+
+    def apply_prop(self, prop_id, upload_id, height_dp=None, facing=0):
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            height = self._height(height_dp) if height_dp is not None else None
+            data, found = self._model_bytes(upload_id, facing)
+            moved = self._place_model(item.get("file") or f"{prop_id}.glb", data, f"prop-{prop_id}")
+            item["halfWidthFrac"] = props.number(found["halfWidthFrac"])
+            if height is not None:
+                item["heightDp"] = props.number(height)
+            self._write_catalog(catalog)
+            self.staging.discard(upload_id)
+            return self._prop_result(prop_id, moved)
+
+    def create_prop(self, prop_id, height_dp, upload_id, facing=0):
+        with self.writing():
+            catalog = self._catalog()
+            if not props.valid_id(prop_id):
+                raise ApiError(400, "bad_id", "a prop id is lowercase letters and digits joined by single underscores (e.g. stone_arch)")
+            if any(isinstance(p, dict) and p.get("id") == prop_id for p in catalog["props"]):
+                raise ApiError(409, "exists", f"{prop_id} is already in the catalog")
+            height = self._height(height_dp)
+            data, found = self._model_bytes(upload_id, facing)
+            item = props.entry(prop_id, height, found["halfWidthFrac"])
+            moved = self._place_model(item["file"], data, f"prop-{prop_id}")
+            catalog["props"].append(item)
+            self._write_catalog(catalog)
+            self.staging.discard(upload_id)
+            return self._prop_result(prop_id, moved)
+
+    def set_prop_height(self, prop_id, height_dp):
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            item["heightDp"] = props.number(self._height(height_dp))
+            self._write_catalog(catalog)
+            return self._prop_result(prop_id)
+
+    def remove_prop_file(self, prop_id):
+        """Back to the placeholder: the final model goes to the trash, and the width to the placeholder's."""
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            folder = props.props_dir(self.root)
+            final = item.get("file")
+            if not final or not (folder / final).is_file():
+                raise ApiError(404, "nothing", f"{prop_id} has no final model to remove")
+            ph = item.get("ph")
+            if not ph or not (folder / ph).is_file():
+                raise ApiError(400, "no_placeholder", f"{prop_id} has no placeholder to fall back to; replace its model, or delete the prop")
+            moved = self._move_to_trash(folder, [final], f"prop-{prop_id}")
+            table = (props.recipes().get(prop_id) or {}).get("halfWidthFrac")
+            measured = (glbprobe.probe(folder / ph) or {}).get("halfWidthAsIs")
+            width = table if table is not None else measured
+            if width is not None:
+                item["halfWidthFrac"] = props.number(width)
+                self._write_catalog(catalog)
+            return self._prop_result(prop_id, moved)
+
+    def delete_prop(self, prop_id):
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            users = sorted(
+                sid
+                for sid, story in self.load().stories.items()
+                if any(isinstance(p, dict) and p.get("asset") == prop_id for p in (story.get("props") or []))
+            )
+            if users:
+                raise ApiError(409, "in_use", f"{prop_id} is used by {', '.join(users)}; take it out of those stories and save first")
+            folder = props.props_dir(self.root)
+            names = [item.get("file"), item.get("ph"), (item.get("ph") or "").removesuffix(".glb") + "_unlit.glb"]
+            moved = self._move_to_trash(folder, [n for n in names if n and (folder / n).is_file()], f"prop-{prop_id}")
+            catalog["props"] = [p for p in catalog["props"] if p is not item]
+            self._write_catalog(catalog)
+            listing = self.props()
+            return {"props": listing, "catalogIds": listing["catalogIds"], "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
 
     def retry_stills(self):
         with self.writing():
@@ -696,6 +912,37 @@ class Editor:
                     lines.append(f"WARN  {clip.row.clip_id} ({clip.video}): {warning}")
         for orphan in inventory.orphans:
             lines.append(f"WARN  {orphan}: no clip uses it")
+        catalog = snap.catalog if isinstance(snap.catalog, dict) else {}
+        listing = props.listing(self.root, catalog, snap.stories, facts, self.models)
+        finals = sum(1 for p in listing["props"] if p["uses"] == "final")
+        lines.append(f"props: {len(listing['props'])} in the catalog, {finals} with a final model")
+        for prop in listing["props"]:
+            for error in prop["errors"]:
+                ok = False
+                lines.append(f"ERROR props/{prop['id']}: {error}")
+            for warning in prop["warnings"]:
+                lines.append(f"WARN  props/{prop['id']}: {warning}")
+        for story in listing["stories"]:
+            if story["over"]:
+                lines.append(f"WARN  stories[{story['id']}]: its props have {story['triangles']} triangles (the gate is {config.MAX_STORY_TRIANGLES})")
+        for name in listing["wrongCase"]:
+            ok = False
+            lines.append(f"ERROR {config.PROPS_DIR}/{name}: wrong letter case; the app won't find it")
+        for orphan in listing["orphans"]:
+            lines.append(f"WARN  {orphan}: no catalog entry uses it")
+        images = art.listing(self.root, snap.companions, snap.genres)
+        present = [s for s in images["slots"] if s["file"]]
+        lines.append(f"art: {len(present)} of {len(images['slots'])} images (the rest show placeholder art)")
+        for slot in present:
+            for problem in slot["problems"]:
+                fatal = problem.startswith(("not a PNG", "the PNG is cut short"))
+                ok = ok and not fatal
+                lines.append(f"{'ERROR' if fatal else 'WARN '} {slot['file']['path']}: {problem}")
+        for path in images["wrongCase"]:
+            ok = False
+            lines.append(f"ERROR {path}: wrong letter case; the app won't find it")
+        for path in sorted(set(images["orphans"]) - set(images["wrongCase"])):
+            lines.append(f"WARN  {path}: no companion or genre uses it")
         return ok, lines
 
 

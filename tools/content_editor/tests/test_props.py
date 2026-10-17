@@ -1,0 +1,166 @@
+"""The Props tab's operations over a temporary root: models, the catalog, fits, budgets and Save's fingerprint."""
+import io
+import json
+import unittest
+
+import config
+import props
+import service
+from tests import helpers
+
+
+class PropsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = helpers.make_root()
+        self.editor = service.Editor(self.root, stills_runner=helpers.FakeStills())
+        self.folder = self.root / config.PROPS_DIR
+
+    def tearDown(self):
+        helpers.remove_root(self.root)
+
+    def upload(self, data, name="model.glb"):
+        return self.editor.upload(io.BytesIO(data), len(data), name)
+
+    def catalog(self):
+        return json.loads((self.root / config.CATALOG).read_text(encoding="utf-8"))
+
+    def entry(self, prop_id):
+        return next(p for p in self.catalog()["props"] if p["id"] == prop_id)
+
+    def assert_api_error(self, status, code, call):
+        with self.assertRaises(service.ApiError) as caught:
+            call()
+        self.assertEqual((status, code), (caught.exception.status, caught.exception.code), caught.exception.message)
+
+    def test_listing_matches_the_placeholders(self):
+        listing = self.editor.props()
+        self.assertEqual(10, len(listing["props"]))
+        pine = next(p for p in listing["props"] if p["id"] == "pine_tree")
+        self.assertEqual("placeholder", pine["uses"])
+        self.assertEqual([], pine["errors"])
+        fits = {(p["story"], p["slot"]): p["fit"] for p in pine["placements"]}
+        self.assertEqual(0.807, fits[("fantasy-sunlit-grove", "RIGHT_OUTER")])  # the PRD's minimum for the launch content
+        self.assertEqual(1.0, fits[("fantasy-sunlit-grove", "LEFT_FLANK")])
+        self.assertEqual([], listing["orphans"])
+        self.assertTrue(all(s["triangles"] > 0 and not s["over"] for s in listing["stories"]))
+
+    def test_upload_fits_the_model_and_apply_updates_the_catalog(self):
+        record = self.upload(helpers.glb("cargo_crate", scale=2.0, translation=(0.5, 1.0, 0.0)))
+        self.assertEqual("model", record["kind"])
+        self.assertFalse(record["before"]["fits"])
+        self.assertTrue(record["after"]["fits"])
+        result = self.editor.apply_prop("pine_tree", record["uploadId"], 700, 0)
+        self.assertTrue((self.folder / "pine_tree.glb").is_file())
+        self.assertEqual("final", result["prop"]["uses"])
+        self.assertEqual({"id": "pine_tree", "heightDp": 700, "halfWidthFrac": 0.84, "file": "pine_tree.glb", "ph": "PH_pine_tree.glb"}, self.entry("pine_tree"))
+        # Exactly gen_placeholder_props.write_catalog's format.
+        self.assertEqual(props.catalog_bytes(self.catalog()), (self.root / config.CATALOG).read_bytes())
+
+    def test_replace_trashes_the_old_final(self):
+        first = self.upload(helpers.glb("oil_barrel"))
+        self.editor.apply_prop("oil_barrel", first["uploadId"])
+        second = self.upload(helpers.glb("oil_barrel", scale=4.0))
+        result = self.editor.apply_prop("oil_barrel", second["uploadId"], None, 90)
+        self.assertEqual(1, len(result["trashed"]))
+        self.assertTrue(result["trashed"][0].endswith("oil_barrel.glb"))
+
+    def test_back_to_the_placeholder_restores_the_table_width(self):
+        record = self.upload(helpers.glb("rock_cluster", scale=3.0))
+        self.editor.apply_prop("pine_tree", record["uploadId"])
+        self.assertNotEqual(0.3, self.entry("pine_tree")["halfWidthFrac"])
+        result = self.editor.remove_prop_file("pine_tree")
+        self.assertEqual(0.3, self.entry("pine_tree")["halfWidthFrac"])
+        self.assertEqual("placeholder", result["prop"]["uses"])
+        self.assertFalse((self.folder / "pine_tree.glb").exists())
+
+    def test_a_bad_model_is_refused(self):
+        record = self.upload(helpers.glb(gltf_edit=lambda g: g["buffers"].append({"uri": "x.bin", "byteLength": 4})))
+        self.assertIsNotNone(record["before"]["error"])
+        self.assert_api_error(400, "bad_model", lambda: self.editor.apply_prop("pine_tree", record["uploadId"]))
+        self.assertFalse((self.folder / "pine_tree.glb").exists())
+
+    def test_create_a_prop_without_placeholder_then_delete_it(self):
+        record = self.upload(helpers.glb("road_barrier", scale=0.5))
+        result = self.editor.create_prop("stone_arch", 500, record["uploadId"], 0)
+        self.assertIn("stone_arch", result["catalogIds"])
+        self.assertEqual({"id": "stone_arch", "heightDp": 500, "halfWidthFrac": 1.01, "file": "stone_arch.glb"}, self.entry("stone_arch"))
+        self.assertEqual("final", result["prop"]["uses"])
+        self.assert_api_error(400, "no_placeholder", lambda: self.editor.remove_prop_file("stone_arch"))
+        result = self.editor.delete_prop("stone_arch")
+        self.assertNotIn("stone_arch", result["catalogIds"])
+        self.assertFalse((self.folder / "stone_arch.glb").exists())
+
+    def test_create_refuses_bad_or_taken_ids_and_heights(self):
+        record = self.upload(helpers.glb())
+        self.assert_api_error(400, "bad_id", lambda: self.editor.create_prop("Stone-Arch", 500, record["uploadId"]))
+        self.assert_api_error(409, "exists", lambda: self.editor.create_prop("pine_tree", 500, record["uploadId"]))
+        self.assert_api_error(400, "bad_height", lambda: self.editor.create_prop("stone_arch", 0, record["uploadId"]))
+        self.assert_api_error(400, "bad_facing", lambda: self.editor.create_prop("stone_arch", 400, record["uploadId"], 45))
+
+    def test_a_prop_in_use_cant_be_deleted(self):
+        self.assert_api_error(409, "in_use", lambda: self.editor.delete_prop("pine_tree"))
+
+    def test_height_and_fit_errors(self):
+        # pine_tree stands in an OUTER slot: at 1400 dp it would shrink under 0.6 and stand above the window.
+        result = self.editor.set_prop_height("pine_tree", 1400)
+        self.assertEqual(1400, self.entry("pine_tree")["heightDp"])
+        self.assertTrue(any("shrunk" in e for e in result["prop"]["errors"]))
+        self.assert_api_error(400, "bad_height", lambda: self.editor.set_prop_height("pine_tree", 99999))
+
+    def test_save_still_works_after_a_prop_change(self):
+        content = self.editor.content()
+        record = self.upload(helpers.glb("lantern_post"))
+        self.editor.apply_prop("lantern_post", record["uploadId"], 760)
+        payload = {
+            "fingerprint": content["fingerprint"],
+            "companionsFile": content["companionsFile"],
+            "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+            "stories": content["stories"],
+            "deleted": {"stories": [], "companions": []},
+        }
+        self.assertIn("written", self.editor.save(payload))
+
+    def test_orphans_and_wrong_case_can_be_trashed(self):
+        (self.folder / "old_tree.glb").write_bytes(helpers.glb())
+        (self.folder / "Pine_Tree.glb").write_bytes(helpers.glb())
+        listing = self.editor.props()
+        self.assertEqual([f"{config.PROPS_DIR}/old_tree.glb"], listing["orphans"])
+        self.assertEqual(["Pine_Tree.glb"], listing["wrongCase"])
+        ok, lines = self.editor.check()
+        self.assertFalse(ok)
+        self.assertTrue(any("Pine_Tree.glb: wrong letter case" in line for line in lines))
+        self.editor.trash_orphan(f"{config.PROPS_DIR}/old_tree.glb")
+        self.editor.trash_orphan(f"{config.PROPS_DIR}/Pine_Tree.glb")
+        self.assertEqual(([], []), (self.editor.props()["orphans"], self.editor.props()["wrongCase"]))
+
+
+class CatalogMergeTest(unittest.TestCase):
+    """tools/gen_placeholder_props.py --catalog keeps what the editor wrote."""
+
+    def setUp(self):
+        self.root = helpers.make_root()
+        self.path = self.root / config.CATALOG
+
+    def tearDown(self):
+        helpers.remove_root(self.root)
+
+    def test_merge_keeps_entries_and_adds_missing_recipes(self):
+        catalog = json.loads(self.path.read_text(encoding="utf-8"))
+        catalog["props"] = [p for p in catalog["props"] if p["id"] != "oil_barrel"]
+        catalog["props"][0].update(heightDp=700, halfWidthFrac=0.42)
+        catalog["props"][1].pop("ph")
+        catalog["props"].append(props.entry("stone_arch", 500, 0.55))
+        self.path.write_bytes(props.catalog_bytes(catalog))
+        helpers.placeholders.write_catalog(str(self.path))
+        merged = json.loads(self.path.read_text(encoding="utf-8"))
+        ids = [p["id"] for p in merged["props"]]
+        self.assertEqual("oil_barrel", ids[-1])
+        self.assertIn("stone_arch", ids)
+        self.assertEqual((700, 0.42), (merged["props"][0]["heightDp"], merged["props"][0]["halfWidthFrac"]))
+        self.assertEqual(f"PH_{merged['props'][1]['id']}.glb", merged["props"][1]["ph"])
+        self.assertNotIn("ph", next(p for p in merged["props"] if p["id"] == "stone_arch"))
+        self.assertEqual(props.catalog_bytes(merged), self.path.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

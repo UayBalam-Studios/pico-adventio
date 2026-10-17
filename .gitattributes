@@ -3,6 +3,10 @@ app/src/main/assets/video/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/video/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/video/**/*.mov filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/props/*.glb filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/art/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# three.js for the content editor's 3D view, vendored unchanged (tools/content_editor/static/vendor/three)
+tools/content_editor/static/vendor/** -text
 
 # Studio source art kept outside the APK
 design/**/*.jpeg filter=lfs diff=lfs merge=lfs -text

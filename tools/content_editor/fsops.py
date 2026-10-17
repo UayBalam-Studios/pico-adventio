@@ -121,7 +121,8 @@ class Transaction:
 
 
 class Trash:
-    """Moves replaced or deleted media into `.content-editor/trash/<time>-<label>/<path under the video folder>`.
+    """Moves replaced or deleted media into `.content-editor/trash/<time>-<label>/<path>`, where <path> is under the
+    video folder for clips and under `app/src/main/assets` for art and prop models.
 
     Paths are kept short: Windows refuses paths over 260 characters, and repos can live deep in a profile folder.
     """
@@ -130,6 +131,7 @@ class Trash:
         self.root = Path(root)
         self.base = self.root / config.WORK_DIR / config.TRASH_DIR
         self.video = (self.root / config.VIDEO_DIR).resolve()
+        self.assets = (self.root / config.VIDEO_DIR).resolve().parent
 
     def new_batch(self, label):
         stamp = datetime.now().strftime("%y%m%d-%H%M%S")
@@ -141,7 +143,9 @@ class Trash:
         """Moves a file or folder under [batch]; returns where it went."""
         path = Path(path)
         resolved = path.resolve()
-        relative = resolved.relative_to(self.video) if resolved.is_relative_to(self.video) else resolved.relative_to(self.root.resolve())
+        # Under the video folder: <story>/<file>; other assets: art/… or props/…; anything else from the root.
+        base = next((b for b in (self.video, self.assets) if resolved.is_relative_to(b)), self.root.resolve())
+        relative = resolved.relative_to(base)
         dest = batch / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         _retry(lambda: os.replace(path, dest), path)

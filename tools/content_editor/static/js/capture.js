@@ -59,6 +59,30 @@ export function firstFrame(source, thumb, timeoutMs = 15000) {
   });
 }
 
+/**
+ * Art (PRD §6.10): any image file centre-cropped to a square, shrunk to at most maxPx a side (never enlarged), as a
+ * PNG Blob. Resolves to {blob, size, source: [width, height]}.
+ */
+export async function squarePng(file, maxPx) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  try {
+    const side = Math.min(bitmap.width, bitmap.height);
+    const size = Math.min(side, maxPx);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+    const blob = await new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("the browser couldn't encode the PNG"))), "image/png"),
+    );
+    return { blob, size, source: [bitmap.width, bitmap.height] };
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Any image file as a JPEG thumbnail Blob. */
 export async function fromImage(file, thumb) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });

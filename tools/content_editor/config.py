@@ -17,6 +17,8 @@ STORIES_DIR = "stories"
 GENRES_FILE = "genres.json"
 COMPANIONS_FILE = "companions.json"
 CATALOG = "app/src/main/assets/props/catalog.json"
+PROPS_DIR = "app/src/main/assets/props"
+ART_DIR = "app/src/main/assets/art"
 VIDEO_DIR = "app/src/main/assets/video"
 COMPANIONS_FOLDER = "companions"
 SHOTLIST = "docs/video/shotlist.csv"
@@ -32,11 +34,14 @@ CONTENT_VALIDATOR_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/
 THEATER_CONFIG_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/config/TheaterConfigCore.kt"
 ABILITY_KIND_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/AbilityKind.kt"
 VIDEO_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/VideoConfig.kt"
+PROP_PLANNER_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/props/PropPlanner.kt"
+APP_THEATER_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/TheaterConfig.kt"
 
 # Request and upload limits.
 MAX_JSON_BODY = 8 * 1024 * 1024
 MAX_VIDEO_BYTES = 4 * 1024 ** 3
 MAX_IMAGE_BYTES = 16 * 1024 * 1024
+MAX_MODEL_BYTES = 512 * 1024 * 1024
 UPLOAD_CHUNK = 1024 * 1024
 # Each media response reads at most this much, then closes the file (a held handle blocks replace on Windows).
 MEDIA_RANGE_CAP = 2 * 1024 * 1024
@@ -82,6 +87,26 @@ BEAT_TIMING = {
 }
 # Duration within this many seconds of the target counts as on target (info only; final clips may differ).
 DURATION_TOLERANCE_S = 0.5
+
+# Art (PRD §6.10): `art/companions/<id>.png` and `art/genres/<GENRE_ID>.png`, square, at most this many pixels a side.
+ART_KINDS = {"companion": "companions", "genre": "genres"}
+ART_MAX_PX = {"companion": 1024, "genre": 600}
+
+# Prop models (PRD §6.6): `props/<id>.glb` beats `PH_<id>.glb`; 1.0 unit tall with the pivot at the bottom center.
+# A model within this tolerance (height, bottom and center, in model units) is left as it is.
+MODEL_FIT_TOLERANCE = 0.01
+# How far a model's measured half-width may exceed the catalog's before the editor reports it (PRD §6.6 allows the
+# placeholders ±0.02 against their table, and the fit rule keeps a 16 dp margin).
+HALF_WIDTH_TOLERANCE = 0.02
+# Warnings: PropPlannerAllStoriesTest's smallest fit, the PRD's Phase 4 triangle gate per story, and file and texture
+# sizes worth a second look on the headset.
+MIN_FIT = 0.6
+MAX_STORY_TRIANGLES = 60_000
+MODEL_WARN_BYTES = 10 * 1024 * 1024
+MAX_TEXTURE_PX = 2048
+FACINGS = (0, 90, 180, 270)
+# A display height above this can't fit any slot (the window is 1460 dp tall).
+MAX_PROP_HEIGHT_DP = 1460
 
 # tools/clips.py check (PERF-08): every clip and thumbnail together, and each clip's overall bitrate. Warnings
 # unless --strict, because the final clips are 2K (2026-10-13).

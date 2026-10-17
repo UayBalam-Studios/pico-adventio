@@ -6,6 +6,8 @@
 <meta name="editor-token" content="__EDITOR_TOKEN__">
 <title>Adventio content editor</title>
 <link rel="stylesheet" href="/static/style.css">
+<!-- three.js 0.170.0 (MIT), vendored for the Props tab's 3D view; see static/vendor/three/LICENSE. -->
+<script type="importmap">{"imports": {"three": "/static/vendor/three/three.module.min.js", "three/addons/": "/static/vendor/three/addons/"}}</script>
 <script type="module" src="/static/js/app.js"></script>
 </head>
 <body>
@@ -15,6 +17,8 @@
     <button type="button" data-tab="stories">Stories</button>
     <button type="button" data-tab="companions">Companions</button>
     <button type="button" data-tab="clips">Clips</button>
+    <button type="button" data-tab="art">Art</button>
+    <button type="button" data-tab="props">Props</button>
   </nav>
   <div class="spacer"></div>
   <button type="button" id="pill" class="pill">Loading…</button>

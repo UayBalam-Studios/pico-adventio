@@ -14,6 +14,8 @@ from pathlib import Path
 
 import config
 import fsops
+import glbprobe
+import imageinfo
 import mp4probe
 
 VIDEO_EXTS = (".mp4", ".mov")
@@ -126,39 +128,30 @@ def pending_bytes(clip_ids):
     return (PENDING_HEADER + "".join(f"{clip_id}\n" for clip_id in clip_ids)).encode("utf-8")
 
 
-def jpeg_info(path):
-    """(width, height, complete) of a baseline/progressive JPEG, or None when it isn't one."""
+def _read(path):
     try:
-        data = Path(path).read_bytes()
+        return Path(path).read_bytes()
     except OSError:
         return None
-    if not data.startswith(b"\xff\xd8"):
-        return None
-    complete = data.rstrip(b"\x00").endswith(b"\xff\xd9")
-    i = 2
-    while i + 4 <= len(data):
-        if data[i] != 0xFF:
-            i += 1
-            continue
-        marker = data[i + 1]
-        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
-            i += 1 if marker == 0xFF else 2
-            continue
-        length = int.from_bytes(data[i + 2 : i + 4], "big")
-        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
-            if i + 9 > len(data):
-                return None
-            height = int.from_bytes(data[i + 5 : i + 7], "big")
-            width = int.from_bytes(data[i + 7 : i + 9], "big")
-            return width, height, complete
-        if marker == 0xDA or length < 2:
-            return None
-        i += 2 + length
-    return None
+
+
+def jpeg_info(path):
+    """(width, height, complete) of a baseline/progressive JPEG, or None when it isn't one."""
+    data = _read(path)
+    return imageinfo.jpeg(data) if data is not None else None
+
+
+def png_info(path):
+    """(width, height, complete) of a PNG, or None when it isn't one."""
+    data = _read(path)
+    return imageinfo.png(data) if data is not None else None
 
 
 class ProbeCache:
-    def __init__(self):
+    """Probe results keyed by path, size and modification time; [reader] is mp4probe.probe or glbprobe.probe."""
+
+    def __init__(self, reader=mp4probe.probe):
+        self._reader = reader
         self._cache = {}
 
     def probe(self, path):
@@ -168,7 +161,7 @@ class ProbeCache:
             return None
         key = (str(path), stat.st_size, stat.st_mtime_ns)
         if key not in self._cache:
-            self._cache[key] = mp4probe.probe(path)
+            self._cache[key] = self._reader(path)
         return self._cache[key]
 
 
@@ -209,14 +202,20 @@ def video_notes(probe, row, facts_probe_paths=()):
 
 
 def sniff(path):
-    """'video', 'image' or None from a file's first bytes."""
+    """'video', 'image' (a JPEG thumbnail), 'png' (art), 'model' (a .glb), 'lfs' (a Git LFS pointer) or None."""
     try:
         with open(path, "rb") as f:
-            head = f.read(16)
+            head = f.read(len(mp4probe.LFS_POINTER))
     except OSError:
         return None
     if head.startswith(b"\xff\xd8\xff"):
         return "image"
+    if head.startswith(imageinfo.PNG_SIGNATURE):
+        return "png"
+    if head.startswith(glbprobe.MAGIC):
+        return "model"
+    if head == mp4probe.LFS_POINTER:
+        return "lfs"
     if len(head) >= 8 and head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip", b"pnot"):
         return "video"
     return None
@@ -245,8 +244,9 @@ class Staging:
         """Streams [length] bytes into a new staging file; returns the upload record or raises ValueError."""
         if length <= 0:
             raise ValueError("empty upload")
-        if length > config.MAX_VIDEO_BYTES:
-            raise ValueError(f"the file is larger than {config.MAX_VIDEO_BYTES // 1024 ** 3} GB")
+        largest = max(config.MAX_VIDEO_BYTES, config.MAX_MODEL_BYTES)
+        if length > largest:
+            raise ValueError(f"the file is larger than {largest // 1024 ** 2} MB")
         self.dir.mkdir(parents=True, exist_ok=True)
         upload_id = secrets.token_hex(8)
         path = self.dir / upload_id
@@ -261,23 +261,42 @@ class Staging:
                     received += len(chunk)
             kind = sniff(path)
             if kind is None:
-                raise ValueError("not an MP4/QuickTime video or a JPEG image")
-            if kind == "image" and received > config.MAX_IMAGE_BYTES:
-                raise ValueError("the image is too large")
+                raise ValueError("not an MP4/QuickTime video, a JPEG or PNG image, or a .glb model")
+            if kind == "lfs":
+                raise ValueError("that file is a Git LFS pointer, not the file itself (run `git lfs pull`)")
+            limit = {"video": config.MAX_VIDEO_BYTES, "model": config.MAX_MODEL_BYTES}.get(kind, config.MAX_IMAGE_BYTES)
+            if received > limit:
+                raise ValueError(f"the file is larger than {limit // 1024 ** 2} MB")
+            record = self._describe(upload_id, kind, path, received, Path(filename or "").suffix.lower())
         except BaseException:
             path.unlink(missing_ok=True)
             raise
-        suffix = Path(filename or "").suffix.lower()
+        self.items[upload_id] = {**record, "path": path, "created": time.time()}
+        return record
+
+    @staticmethod
+    def _describe(upload_id, kind, path, size, suffix):
+        """The upload record. A model that isn't 1.0 tall with a bottom-center pivot is normalized in place."""
+        record = {"uploadId": upload_id, "kind": kind, "size": size}
         if kind == "video":
             probe = mp4probe.probe(path)
-            ext = suffix if suffix in VIDEO_EXTS else (".mov" if probe.get("container") == "mov" else ".mp4")
-            record = {"uploadId": upload_id, "kind": kind, "ext": ext, "size": received, "probe": probe}
+            record.update(ext=suffix if suffix in VIDEO_EXTS else (".mov" if probe.get("container") == "mov" else ".mp4"), probe=probe)
+        elif kind == "model":
+            data = path.read_bytes()
+            before = glbprobe.probe_bytes(data)
+            after = None
+            if not before["error"] and not before["fits"]:
+                fixed, changed = glbprobe.normalize(data)
+                if changed:
+                    path.write_bytes(fixed)
+                    after = glbprobe.probe_bytes(fixed)
+                    record["size"] = len(fixed)
+            record.update(ext=".glb", before=before, after=after)
         else:
-            info = jpeg_info(path)
-            record = {"uploadId": upload_id, "kind": kind, "ext": ".jpg", "size": received, "image": None}
+            info = (png_info if kind == "png" else jpeg_info)(path)
+            record.update(ext=".png" if kind == "png" else ".jpg", image=None)
             if info:
                 record["image"] = {"width": info[0], "height": info[1], "complete": info[2]}
-        self.items[upload_id] = {**record, "path": path, "created": time.time()}
         return record
 
     def take(self, upload_id, kind):

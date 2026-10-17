@@ -1,5 +1,6 @@
 // The Companions tab: the companions in app order (up/down), and an editor whose ability fields follow the kind.
-import { dialog, h, selectField, slug, textField, toast } from "./dom.js";
+import { api, assetUrl } from "./api.js";
+import { clear, dialog, h, selectField, slug, textField, toast } from "./dom.js";
 import { companionIndex, markStructure, state } from "./state.js";
 
 // Text the user switched away from (e.g. GUARD -> REVEAL drops the rescue line); restored if they switch back.
@@ -96,7 +97,17 @@ function editor(companion) {
     h(
       "div",
       { class: "editor-head" },
+      saved ? portrait(state.companionOrigin.get(companion)) : null,
       heading,
+      saved
+        ? h("button", {
+            type: "button",
+            class: "btn small",
+            text: "Portrait",
+            title: "The portrait image (Art tab)",
+            onclick: () => import("./app.js").then((app) => app.go("art", `companion/${state.companionOrigin.get(companion)}`)),
+          })
+        : null,
       saved
         ? h("button", {
             type: "button",
@@ -164,6 +175,24 @@ function editor(companion) {
     abilityCard(companion, ability, base, limits, rescues),
   );
   return out;
+}
+
+/** The companion's portrait from the Art tab, if it has one (art/companions/<id>.png). */
+function portrait(id) {
+  const box = h("span", { class: "head-portrait" });
+  const show = () => {
+    const slot = state.art?.slots.find((s) => s.kind === "companion" && s.id === id);
+    clear(box);
+    if (slot?.file) box.append(h("img", { src: assetUrl(slot.file.path, slot.file.version), alt: "" }));
+  };
+  if (state.art) show();
+  else
+    api.art().then((res) => {
+      if (!res.ok) return;
+      state.art = res.body;
+      show();
+    });
+  return box;
 }
 
 function abilityCard(companion, ability, base, limits, rescues) {

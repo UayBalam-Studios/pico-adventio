@@ -1,10 +1,13 @@
-// Boot, routing, validation, Save and Revert. The tabs render themselves (stories.js, companions.js, clips.js).
+// Boot, routing, validation, Save and Revert. The tabs render themselves (stories.js, companions.js, clips.js, art.js,
+// props.js).
 import { api } from "./api.js";
 import { applyReport, clear, dialog, formatBytes, h, resetFields, toast, fields } from "./dom.js";
 import { on, state } from "./state.js";
 import { describePath, renderStories, selectStoryById, storyLabel } from "./stories.js";
 import { renderCompanions, selectCompanionById } from "./companions.js";
 import { renderClips } from "./clips.js";
+import { renderArt } from "./art.js";
+import { disposePropsView, renderProps } from "./props.js";
 
 const view = document.getElementById("view");
 const pill = document.getElementById("pill");
@@ -68,10 +71,13 @@ export function payload() {
 export function renderView() {
   for (const button of document.querySelectorAll("#tabs button")) button.classList.toggle("active", button.dataset.tab === state.tab);
   resetFields();
+  disposePropsView();
   clear(view);
   if (!state.model) return;
   if (state.tab === "stories") renderStories(view);
   else if (state.tab === "companions") renderCompanions(view);
+  else if (state.tab === "art") renderArt(view);
+  else if (state.tab === "props") renderProps(view);
   else renderClips(view);
   applyReport(state.report);
   updateHash();
@@ -83,6 +89,8 @@ export function go(tab, id) {
   if (tab === "stories" && id) selectStoryById(id);
   if (tab === "companions" && id) selectCompanionById(id);
   if (tab === "clips") state.clipFocus = id || null;
+  if (tab === "art") state.artFocus = id || null;
+  if (tab === "props") state.propFocus = id || null;
   renderView();
 }
 
@@ -93,16 +101,20 @@ function updateHash() {
     hash += `/${state.companionOrigin.get(state.selectedCompanion)}`;
   }
   if (state.tab === "clips" && state.clipFocus) hash += `/${state.clipFocus}`;
+  if (state.tab === "art" && state.artFocus) hash += `/${state.artFocus}`;
+  if (state.tab === "props" && state.propFocus) hash += `/${state.propFocus}`;
   if (location.hash !== hash) history.replaceState(null, "", hash);
 }
 
 function applyHash() {
   const [tab, ...rest] = location.hash.replace(/^#/, "").split("/");
   const id = decodeURIComponent(rest.join("/"));
-  if (["stories", "companions", "clips"].includes(tab)) state.tab = tab;
+  if (["stories", "companions", "clips", "art", "props"].includes(tab)) state.tab = tab;
   if (state.tab === "stories") selectStoryById(id);
   if (state.tab === "companions") selectCompanionById(id);
   if (state.tab === "clips") state.clipFocus = id || null;
+  if (state.tab === "art") state.artFocus = id || null;
+  if (state.tab === "props") state.propFocus = id || null;
 }
 
 window.addEventListener("hashchange", () => {

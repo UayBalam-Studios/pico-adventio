@@ -184,7 +184,8 @@ class Repo:
     def load(self):
         snap = Snapshot()
         snap.files = self.read_files()
-        snap.fingerprint = self.fingerprint(snap.files)
+        # The catalog changes through the Props tab, which applies at once; Save's conflict check covers the content.
+        snap.fingerprint = self.fingerprint({rel: data for rel, data in snap.files.items() if rel != config.CATALOG})
         docs_prefix = config.DOCS_CONTENT + "/"
         assets_prefix = config.ASSETS_CONTENT + "/"
 

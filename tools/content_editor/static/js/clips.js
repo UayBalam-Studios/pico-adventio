@@ -2,7 +2,7 @@
 // Clip changes apply immediately (old files go to .content-editor/trash); text edits wait for Save.
 import { api, mediaUrl } from "./api.js";
 import { firstFrame, fromImage } from "./capture.js";
-import { clear, dialog, formatBytes, h, toast } from "./dom.js";
+import { clear, dialog, formatBytes, h, modal, pick, toast } from "./dom.js";
 import { genreOf, state } from "./state.js";
 
 const STATUS = {
@@ -173,43 +173,6 @@ function tile(clip) {
     else toast("Drop an .mp4/.mov video or an image.", "error");
   });
   return el;
-}
-
-function pick(accept, then) {
-  const input = h("input", { type: "file", accept });
-  input.addEventListener("change", () => input.files[0] && then(input.files[0]));
-  input.click();
-}
-
-function releaseMedia(root) {
-  for (const video of root.querySelectorAll("video")) {
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-  }
-}
-
-/** A modal whose Apply button starts disabled; resolves to "apply" or "cancel". */
-function modal(title, body, applyLabel = "Apply") {
-  const apply = h("button", { type: "button", class: "btn primary", text: applyLabel, disabled: true });
-  const cancel = h("button", { type: "button", class: "btn", text: "Cancel" });
-  const dlg = h("dialog", null, h("h2", { text: title }), body, h("div", { class: "actions" }, cancel, apply));
-  document.body.append(dlg);
-  dlg.showModal();
-  const result = new Promise((resolve) => {
-    apply.addEventListener("click", () => resolve("apply"));
-    cancel.addEventListener("click", () => resolve("cancel"));
-    dlg.addEventListener("cancel", (e) => {
-      e.preventDefault();
-      resolve("cancel");
-    });
-  });
-  const close = () => {
-    releaseMedia(dlg);
-    dlg.close();
-    dlg.remove();
-  };
-  return { apply, result, close };
 }
 
 function figure(media, caption) {

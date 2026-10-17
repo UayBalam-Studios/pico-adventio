@@ -123,9 +123,20 @@ export function toast(message, kind = "", ms = 5000) {
   setTimeout(() => el.remove(), ms);
 }
 
-/** A modal dialog; resolves to the clicked button's value (or null when dismissed). */
+/**
+ * A modal dialog; resolves to the clicked button's value (or null when dismissed). A click settles it at once: the
+ * browser's `close` event, which still covers Escape, can lag while the window isn't drawing.
+ */
 export function dialog(title, body, buttons) {
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dlg.open) dlg.close(value ?? "");
+      dlg.remove();
+      resolve(value || null);
+    };
     const dlg = h(
       "dialog",
       null,
@@ -134,18 +145,53 @@ export function dialog(title, body, buttons) {
       h(
         "div",
         { class: "actions" },
-        buttons.map(([value, text, kind]) =>
-          h("button", { type: "button", class: `btn ${kind || ""}`, text, onclick: () => dlg.close(value) }),
-        ),
+        buttons.map(([value, text, kind]) => h("button", { type: "button", class: `btn ${kind || ""}`, text, onclick: () => finish(value) })),
       ),
     );
-    dlg.addEventListener("close", () => {
-      dlg.remove();
-      resolve(dlg.returnValue || null);
-    });
+    dlg.addEventListener("close", () => finish(dlg.returnValue || null));
     document.body.append(dlg);
     dlg.showModal();
   });
+}
+
+/** Opens the file picker; calls then(file) with the chosen file. */
+export function pick(accept, then) {
+  const input = h("input", { type: "file", accept });
+  input.addEventListener("change", () => input.files[0] && then(input.files[0]));
+  input.click();
+}
+
+/** Stops and unloads every <video> under root (a playing element holds its file open). */
+export function releaseMedia(root) {
+  for (const video of root.querySelectorAll("video")) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
+/** A modal whose Apply button starts disabled; resolves to "apply" or "cancel". onClose runs when it closes. */
+export function modal(title, body, applyLabel = "Apply", onClose) {
+  const apply = h("button", { type: "button", class: "btn primary", text: applyLabel, disabled: true });
+  const cancel = h("button", { type: "button", class: "btn", text: "Cancel" });
+  const dlg = h("dialog", null, h("h2", { text: title }), body, h("div", { class: "actions" }, cancel, apply));
+  document.body.append(dlg);
+  dlg.showModal();
+  const result = new Promise((resolve) => {
+    apply.addEventListener("click", () => resolve("apply"));
+    cancel.addEventListener("click", () => resolve("cancel"));
+    dlg.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      resolve("cancel");
+    });
+  });
+  const close = () => {
+    releaseMedia(dlg);
+    onClose?.();
+    dlg.close();
+    dlg.remove();
+  };
+  return { apply, result, close };
 }
 
 export function formatBytes(n) {

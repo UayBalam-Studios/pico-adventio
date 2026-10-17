@@ -16,6 +16,11 @@ export const state = {
   selectedCompanion: null, // a companion object from companionsFile.companions
   clips: null, // the last /api/clips response
   clipFocus: null, // clip id to scroll to in the Clips tab
+  art: null, // the last /api/art response
+  artFocus: null, // "companion/<id>" or "genre/<id>" to scroll to in the Art tab
+  artVersion: 0, // bumped when an image changes, so <img> tags reload it
+  props: null, // the last /api/props response
+  propFocus: null, // the prop id shown in the Props tab
 };
 
 export const bus = new EventTarget();

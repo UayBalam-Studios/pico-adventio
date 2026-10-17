@@ -196,7 +196,12 @@ class StaticHygieneTest(unittest.TestCase):
 
     def test_no_inline_scripts(self):
         html = (helpers.REPO / "tools" / "content_editor" / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertFalse(re.search(r"<script(?![^>]*\bsrc=)", html), "inline <script> would be blocked by the CSP")
+        self.assertFalse(re.search(r"<script(?![^>]*\bsrc=)(?![^>]*type=\"importmap\")", html), "inline <script> would be blocked by the CSP")
+        # The one inline script, the import map, is allowed by its exact hash.
+        self.assertEqual(1, html.count('<script type="importmap">'))
+        self.assertTrue(serve.import_map_hash().startswith("'sha256-"))
+        self.assertIn(serve.import_map_hash(), serve.SECURITY_HEADERS["Content-Security-Policy"])
+        self.assertNotIn("unsafe-inline", serve.SECURITY_HEADERS["Content-Security-Policy"])
         self.assertNotIn(" on", re.sub(r"\s+", " ", html).replace("content=", "").lower().split("<body")[1].split(">")[0])
 
 

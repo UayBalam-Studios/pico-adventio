@@ -11,7 +11,9 @@ Usage:
     python3 tools/gen_placeholder_props.py --out app/src/main/assets/props --self-test
     python3 tools/gen_placeholder_props.py --out app/src/main/assets/props --catalog app/src/main/assets/props/catalog.json
 
---unlit writes PH_<id>_unlit.glb with KHR_materials_unlit. --catalog writes props/catalog.json (§6.6) from the same table. --self-test re-reads every PH_*.glb in --out: glTF
+--unlit writes PH_<id>_unlit.glb with KHR_materials_unlit. --catalog writes props/catalog.json (§6.6) from the same
+table, or merges into an existing one, which the content editor manages: its entries are kept, recipe props get their
+PH_ name back, and missing recipe props are added. --self-test re-reads every PH_*.glb in --out: glTF
 magic, version 2, chunk lengths, at most 1000 triangles, and the measured half-width (the largest horizontal
 distance from the pivot ÷ the height) within ±0.02 of the table's halfWidthFrac.
 """
@@ -439,18 +441,27 @@ def self_test(out_dir):
 
 
 def write_catalog(path):
-    """props/catalog.json (§6.6): the final file name and the PH_ placeholder for every catalog asset."""
-    catalog = {
-        "version": 1,
-        "props": [
+    """props/catalog.json (§6.6). A new file gets every recipe here. An existing one is merged: the content editor
+    manages it (measured widths, display heights, props added there), so its entries stay as they are, except that a
+    recipe prop gets its PH_ placeholder name back; recipe props it lacks are added at the end."""
+    catalog = {"version": 1, "props": []}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            catalog = json.load(f)
+    present = {item.get("id"): item for item in catalog["props"]}
+    added = 0
+    for prop_id, spec in CATALOG.items():
+        if prop_id in present:
+            present[prop_id]["ph"] = file_name(prop_id, False)
+            continue
+        catalog["props"].append(
             {"id": prop_id, "heightDp": spec["heightDp"], "halfWidthFrac": spec["halfWidthFrac"], "file": prop_id + ".glb", "ph": file_name(prop_id, False)}
-            for prop_id, spec in CATALOG.items()
-        ],
-    }
+        )
+        added += 1
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(catalog, f, indent=2)
         f.write("\n")
-    print("wrote %s (%d props)" % (path, len(catalog["props"])))
+    print("wrote %s (%d props, %d added)" % (path, len(catalog["props"]), added))
 
 
 def main(argv):
@@ -459,7 +470,7 @@ def main(argv):
     parser.add_argument("--unlit", action="store_true", help="write PH_<id>_unlit.glb with KHR_materials_unlit")
     parser.add_argument("--ids", help="comma-separated prop ids (default: all 10)")
     parser.add_argument("--self-test", action="store_true", help="only re-read and check the PH_*.glb files in --out")
-    parser.add_argument("--catalog", help="only write the props catalog JSON to this path")
+    parser.add_argument("--catalog", help="only write (or merge into) the props catalog JSON at this path")
     args = parser.parse_args(argv)
 
     if args.self_test:

@@ -297,11 +297,52 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .preview-pair img, .preview-pair video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; border-radius: 8px; }
 dialog video { width: 100%; border-radius: 8px; background: #000; }
 
+/* Art */
+.art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.art-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.art-tile.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.art-tile.focus { border-color: var(--gold); }
+.art-square { position: relative; aspect-ratio: 1; background: var(--surface-2); }
+.art-square > img:first-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-round { position: absolute; right: 8px; bottom: 8px; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--surface); }
+.art-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 13px; }
+.art-preview { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+.art-preview figure { margin: 0; }
+.art-preview img { width: 240px; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; background: var(--surface-2); }
+.art-preview img.round { width: 96px; border-radius: 50%; }
+.art-preview figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.head-portrait img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--border); }
+
+/* Props */
+.viewer { width: 100%; height: 360px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); }
+.viewer canvas { display: block; width: 100%; height: 100%; }
+.prop-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 14px; align-items: start; margin-bottom: 12px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.notes .error { color: var(--danger); }
+ul.notes.card { padding: 10px 12px 10px 28px; }
+.placements { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.placements th { text-align: left; color: var(--muted); font-weight: 400; padding: 4px 8px 4px 0; }
+.placements td { padding: 4px 8px 4px 0; border-top: 1px solid var(--border); }
+.placements tr.bad td { color: var(--danger); }
+.story-tri { display: flex; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 8px; }
+.story-tri.over { color: var(--danger); }
+dialog:has(.model-dialog) { width: min(980px, 94vw); }
+.content.dragover { outline: 2px dashed var(--accent); outline-offset: -8px; }
+
 /* Narrow windows (the desktop app's browser pane): list above the editor, one column of fields. */
 @media (max-width: 960px) {
   main { flex-direction: column; }
   .sidebar { width: auto; max-height: 32vh; border-right: none; border-bottom: 1px solid var(--border); }
-  .grid2, .grid3, .props-grid, .preview-pair { grid-template-columns: 1fr; }
+  .grid2, .grid3, .props-grid, .preview-pair, .prop-layout { grid-template-columns: 1fr; }
   .content { padding: 12px 14px 60px; }
   .topbar { flex-wrap: wrap; }
   .tabs { margin-left: 0; }

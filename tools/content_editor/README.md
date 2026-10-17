@@ -1,6 +1,6 @@
 # Adventio content editor
 
-A local web page for editing Adventio's stories, companions and clip media. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg.
+A local web page for editing Adventio's stories, companions, clip media, art and prop models. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg. The Props tab's 3D view uses three.js, which is vendored (see "Third-party code").
 
 ```
 python3.11 -I -B tools/content_editor/serve.py
@@ -18,8 +18,6 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `--lan` | Also serve other computers on the local network (see "Use it from another computer"). |
 
 `python3.11 -I -B tools/content_editor/shotlist.py --self-test | --write` is the PRD's `clips.py shotlist`. `tools/clips.py check` builds its per-clip report from this editor's modules, so the two never disagree; its tests are in `tests/test_clips_cli.py`.
-
-Art isn't managed here: drop the PNGs in by hand as `app/src/main/assets/art/companions/<companionId>.png` and `app/src/main/assets/art/genres/<GENRE_ID>.png` (exact names, PRD §6.10).
 
 ## What it does
 
@@ -45,6 +43,29 @@ Art isn't managed here: drop the PNGs in by hand as `app/src/main/assets/art/com
   - a Git LFS pointer instead of the video;
   - the duration against the target (information only).
 
+**Art** (PRD §6.10)
+- A card per companion portrait and genre image. The app shows `art/companions/<companionId>.png` and `art/genres/<GENRE_ID>.png` when the names match exactly, and its placeholder art otherwise.
+- **Upload or drop any image** (PNG, JPEG, WebP…): the page crops it to the middle square, shrinks it to the size the app draws (1024 px for portraits, 600 px for genre images; it never enlarges) and saves a PNG. The dialog shows the result, and a portrait also as the console's round avatar.
+- **Remove** puts the placeholder art back. Misnamed or unused files are listed with Move to trash.
+- The companion editor shows the portrait beside the name, with a Portrait button to this tab. Deleting a companion moves its portrait to the trash on Save.
+
+**Props** (PRD §6.6, FR-24)
+- The prop catalog (`app/src/main/assets/props/catalog.json`) and its models. The app loads `props/<id>.glb` when it's there and the `PH_<id>.glb` placeholder otherwise.
+- **3D view:** the model on a grid, a gold line at 1.0 unit, the pivot, the catalog's half-width as a blue ring, and an arrow along +Z, where the viewer stands at yaw 0. Drag to orbit, scroll to zoom. It reads Draco, meshopt and KTX2 (Basis) models, like the headset.
+- **Upload or drop a `.glb`** (binary glTF with everything embedded). The app scales every prop as if the model were 1.0 unit tall with its pivot at the bottom center, so the server fits the upload to that:
+  - it adds one root node (`adventio_normalize`) with the scale and offset; the meshes, textures and binary chunk stay byte for byte;
+  - the dialog shows the numbers as exported and as fitted, and the fitted model in 3D;
+  - **Facing** turns it 90°, 180° or 270° about the vertical so its front faces the arrow; the turn goes into the same kind of root node.
+- **Apply** writes `props/<id>.glb` and sets the catalog's `halfWidthFrac` to the measured value (rounded up), and the display height if you changed it.
+- **Back to placeholder** moves the final model to the trash and restores the placeholder's width. **Set height** changes the display height (dp, before the fit rule).
+- **+ New prop** adds a catalog entry with your model and no placeholder (the app's `ph` is optional). **Delete prop** works once no story uses it.
+- **Checks shown:**
+  - from the PICO 6.1 loader's rules: a required glTF extension it doesn't support, points or lines, separate `.bin` or texture files, cameras, lights, skins, STEP animation, a Git LFS pointer;
+  - a final model that isn't fitted, or a catalog width under the model's;
+  - each placement's FR-24 fit with the shipped probe answers: under 0.6, or taller than the window, fails `PropPlannerAllStoriesTest`;
+  - files over 10 MB, textures over 2048 px, and each story's triangles against the PRD's 60k gate.
+- Catalog and model changes apply at once, not with Save, and the stories' prop pickers list new props straight away.
+
 **Saving**
 - One Save writes the change to `docs/content` and to the app's byte-identical copy.
 - It also regenerates `docs/video/shotlist.csv` and `docs/video/pending-clips.txt`.
@@ -59,9 +80,11 @@ Art isn't managed here: drop the PNGs in by hand as `app/src/main/assets/art/com
 | `docs/video/shotlist.csv` | Save and `--sync` (PRD §6.5 formula; CRLF, like the studio's v1.4 file) |
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
 | `app/src/main/assets/video/<story>/` and `…/companions/<id>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
+| `app/src/main/assets/art/companions/<id>.png`, `…/art/genres/<GENRE_ID>.png` | The Art tab |
+| `app/src/main/assets/props/<id>.glb` and `props/catalog.json` | The Props tab; the catalog keeps `tools/gen_placeholder_props.py --catalog`'s format (`json.dumps(…, indent=2)` + LF), and that command now merges into it |
 | `.content-editor/staging/`, `.content-editor/trash/` (gitignored) | Uploads waiting to be applied; replaced or deleted media |
 
-It never edits `genres.json`, the prop catalog, the Kotlin sources or git.
+It never edits `genres.json`, the Kotlin sources or git.
 
 Ids are fixed after the first save, because they name the media folders and key saved progress. To rename something, duplicate it and delete the original.
 
@@ -109,7 +132,12 @@ On your network (anyone on it can edit while this runs):
 - **Requests:** every API call needs the per-run token from the page, and POSTs from another origin are refused.
 - **Paths:** file paths are built on the server from known clip ids; static files and media can't escape their folders.
 - **Writes:** each write is atomic (a temp file, then replace). A save that fails part-way restores every file it already wrote.
-- **Media:** responses read at most 2 MiB and close the file before sending, so Windows can still replace the file.
+- **Media:** clip responses read at most 2 MiB and close the file before sending, so Windows can still replace the file. Models and art images (`/asset/…`, `/staged/…`) are sent whole, because the 3D view fetches a model in one request; they are read and closed first too.
+- **Content-Security-Policy:** scripts load only from the editor itself. The one inline script, the import map for three.js, is allowed by its exact hash. `'wasm-unsafe-eval'`, `worker-src blob:` and `connect-src blob:` are there for the 3D view's decoders and the textures inside models.
+
+## Third-party code
+
+`static/vendor/three/` holds three.js 0.170.0 (MIT, `static/vendor/three/LICENSE`), fetched from `cdn.jsdelivr.net/npm/three@0.170.0/` on 2026-10-16. It holds `three.module.min.js` (the package's `build/` file), plus these files under `addons/` (the package's `examples/jsm/`): `GLTFLoader`, `DRACOLoader`, `KTX2Loader`, `OrbitControls`, `RoomEnvironment`, `BufferGeometryUtils`, `WorkerPool`, `ColorSpaces`, `ktx-parse`, `zstddec`, `meshopt_decoder`, and the Draco (wasm) and Basis decoders. The files are unchanged, and `.gitattributes` keeps them byte for byte. Only the Props tab loads them. To update, fetch the same files for the new version and check the import map in `static/index.html`.
 
 ## Tests
 
@@ -117,4 +145,4 @@ On your network (anyone on it can edit while this runs):
 python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/content_editor -v
 ```
 
-The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner.
+The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner. The test models come from `tools/gen_placeholder_props.py`, wrapped in scaled, offset or turned root nodes.

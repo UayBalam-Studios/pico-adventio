@@ -2,7 +2,10 @@
 
 - ContentLimits.kt: the FR-21 length limits and the structure counts.
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
-- TheaterConfigCore.kt: the TheaterSlot names. AbilityKind.kt: the kinds, and which one can't rescue.
+- TheaterConfigCore.kt: the TheaterSlot names and offsets, the window size and the props' ground line.
+- PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, and the shipped probe
+  answers (front and behind), so the editor's FR-24 fits match the app's.
+- AbilityKind.kt: the kinds, and which one can't rescue.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
 If a pattern is missing the editor refuses to run instead of guessing.
 """
@@ -62,6 +65,9 @@ class Facts:
     kinds: list = field(default_factory=list)
     non_rescue_kinds: list = field(default_factory=list)
     probe_paths: list = field(default_factory=list)
+    # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m), and the theater's constants.
+    slot_offsets: dict = field(default_factory=dict)
+    theater: dict = field(default_factory=dict)
 
     @property
     def scene_ids(self):
@@ -85,6 +91,8 @@ class Facts:
             "nonRescueKinds": self.non_rescue_kinds,
             "probePaths": self.probe_paths,
             "sceneIds": self.scene_ids,
+            "slotOffsets": {name: {"dxDp": dx, "zM": z} for name, (dx, z) in self.slot_offsets.items()},
+            "theater": self.theater,
         }
 
 
@@ -104,6 +112,20 @@ def _enum_entries(text, name, relative):
     if not entries:
         raise ParseError(f"{relative}: enum class {name} has no entries the editor can read")
     return entries
+
+
+def _float_const(text, name, relative):
+    match = re.search(r"const val " + name + r"\s*=\s*(-?[\d.]+)f\b", text)
+    if not match:
+        raise ParseError(f"{relative}: `const val {name} = <n>f` not found")
+    return float(match.group(1))
+
+
+def _bool_const(text, name, relative):
+    match = re.search(r"const val " + name + r"\s*=\s*(true|false)\b", text)
+    if not match:
+        raise ParseError(f"{relative}: `const val {name} = true|false` not found")
+    return match.group(1) == "true"
 
 
 def load(root):
@@ -131,7 +153,28 @@ def load(root):
             "add them to kotlin_facts.py and validate.py"
         )
 
-    facts.slots = _enum_entries(_read(root, config.THEATER_CONFIG_KT), "TheaterSlot", config.THEATER_CONFIG_KT)
+    theater_text = _read(root, config.THEATER_CONFIG_KT)
+    facts.slots = _enum_entries(theater_text, "TheaterSlot", config.THEATER_CONFIG_KT)
+    offsets = dict(
+        (name, (float(dx), float(z)))
+        for name, dx, z in re.findall(r"^\s*([A-Z][A-Z0-9_]*)\(\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)", theater_text, re.M)
+    )
+    if set(offsets) != set(facts.slots):
+        raise ParseError(f"{config.THEATER_CONFIG_KT}: TheaterSlot entries aren't all `NAME(dxf, zf)` any more")
+    facts.slot_offsets = {name: offsets[name] for name in facts.slots}
+    planner_text = _read(root, config.PROP_PLANNER_KT)
+    app_theater_text = _read(root, config.APP_THEATER_CONFIG_KT)
+    facts.theater = {
+        "windowWidthDp": _float_const(theater_text, "WINDOW_WIDTH_DP", config.THEATER_CONFIG_KT),
+        "windowHeightDp": _float_const(theater_text, "WINDOW_HEIGHT_DP", config.THEATER_CONFIG_KT),
+        "groundLineYDp": _float_const(theater_text, "GROUND_LINE_Y_DP", config.THEATER_CONFIG_KT),
+        "edgeMarginDp": _float_const(planner_text, "EDGE_MARGIN_DP", config.PROP_PLANNER_KT),
+        "frontFallbackDxDp": _float_const(planner_text, "FRONT_FALLBACK_DX_DP", config.PROP_PLANNER_KT),
+        "behindZM": _float_const(planner_text, "BEHIND_Z_M", config.PROP_PLANNER_KT),
+        "outerFallbackZM": _float_const(planner_text, "OUTER_FALLBACK_Z_M", config.PROP_PLANNER_KT),
+        "frontAllowed": _bool_const(app_theater_text, "FRONT_ALLOWED", config.APP_THEATER_CONFIG_KT),
+        "behindAllowed": _bool_const(app_theater_text, "BEHIND_ALLOWED", config.APP_THEATER_CONFIG_KT),
+    }
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)
     facts.kinds = _enum_entries(kinds_text, "AbilityKind", config.ABILITY_KIND_KT)

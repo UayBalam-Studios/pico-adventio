@@ -1,4 +1,5 @@
 """Test helpers: a throwaway repo root built from the frozen fixtures, synthetic media, and a fake stills runner."""
+import importlib.util
 import json
 import shutil
 import struct
@@ -18,7 +19,13 @@ KOTLIN_FILES = (
     config.THEATER_CONFIG_KT,
     config.ABILITY_KIND_KT,
     config.VIDEO_CONFIG_KT,
+    config.PROP_PLANNER_KT,
+    config.APP_THEATER_CONFIG_KT,
 )
+
+_spec = importlib.util.spec_from_file_location("gen_placeholder_props", REPO / "tools" / "gen_placeholder_props.py")
+placeholders = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(placeholders)
 
 
 def make_root(with_stills=True):
@@ -33,6 +40,8 @@ def make_root(with_stills=True):
     catalog = root / config.CATALOG
     catalog.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(FIXTURES / "props" / "catalog.json", catalog)
+    for prop_id, spec in placeholders.CATALOG.items():
+        (catalog.parent / placeholders.file_name(prop_id, False)).write_bytes(placeholders.build_glb(prop_id, spec, False))
     if with_stills:
         FakeStills()(root)
     return root
@@ -100,6 +109,38 @@ def mp4(
         body += box(b"moof", box(b"mfhd", bytes(8))) + box(b"mdat", bytes(32))
         body += box(b"moof", box(b"mfhd", bytes(8))) + box(b"mdat", bytes(32))
     return ftyp + body
+
+
+def wrap_glb(data, *, scale=1.0, translation=(0.0, 0.0, 0.0), matrix=None, gltf_edit=None):
+    """[data] (a .glb) with its scene under one more root node, and optionally its JSON changed by gltf_edit(gltf)."""
+    json_len = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20 : 20 + json_len])
+    node = {"name": "export_root", "children": list(gltf["scenes"][0]["nodes"])}
+    if matrix is not None:
+        node["matrix"] = list(matrix)
+    else:
+        node.update(scale=[scale] * 3, translation=list(translation))
+    gltf["nodes"].append(node)
+    gltf["scenes"][0]["nodes"] = [len(gltf["nodes"]) - 1]
+    if gltf_edit:
+        gltf_edit(gltf)
+    encoded = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    encoded += b" " * (-len(encoded) % 4)
+    rest = data[20 + json_len :]
+    return struct.pack("<4sII", b"glTF", 2, 20 + len(encoded) + len(rest)) + struct.pack("<I4s", len(encoded), b"JSON") + encoded + rest
+
+
+def glb(prop_id="pine_tree", **wrap):
+    """A placeholder model from tools/gen_placeholder_props.py, optionally wrapped (see wrap_glb)."""
+    data = placeholders.build_glb(prop_id, placeholders.CATALOG[prop_id], False)
+    return wrap_glb(data, **wrap) if wrap else data
+
+
+def png(width=512, height=512, complete=True):
+    """A minimal PNG: the signature, an IHDR with the size, and (unless cut short) an IEND chunk."""
+    ihdr = struct.pack(">II", width, height) + bytes([8, 6, 0, 0, 0])
+    data = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr + b"\0\0\0\0"
+    return data + (b"\0\0\0\0IEND\xaeB`\x82" if complete else b"")
 
 
 class FakeStills:

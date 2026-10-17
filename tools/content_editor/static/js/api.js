@@ -34,6 +34,15 @@ export const api = {
   stills: () => call("POST", "/api/stills", {}),
   trashOrphan: (path) => call("POST", "/api/orphans/trash", { path }),
   emptyTrash: () => call("POST", "/api/trash/empty", { confirm: true }),
+  props: () => call("GET", "/api/props"),
+  propApply: (propId, upload, heightDp, facing) => call("POST", "/api/props/apply", { propId, upload, heightDp, facing }),
+  propCreate: (propId, heightDp, upload, facing) => call("POST", "/api/props/create", { propId, heightDp, upload, facing }),
+  propHeight: (propId, heightDp) => call("POST", "/api/props/height", { propId, heightDp }),
+  propRemove: (propId) => call("POST", "/api/props/remove", { propId }),
+  propDelete: (propId) => call("POST", "/api/props/delete", { propId }),
+  art: () => call("GET", "/api/art"),
+  artApply: (kind, id, upload) => call("POST", "/api/art/apply", { kind, id, upload }),
+  artRemove: (kind, id) => call("POST", "/api/art/remove", { kind, id }),
 
   /** Streams a File or Blob to staging; onProgress(fraction). Resolves to {status, ok, body}. */
   upload(blob, name, clipId, onProgress) {
@@ -63,4 +72,15 @@ export const api = {
 export function mediaUrl(path, version) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   return `/media/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
+}
+
+/** A whole prop model or art image: `props/<name>.glb` or `art/<folder>/<name>.png`. */
+export function assetUrl(path, version) {
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  return `/asset/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
+}
+
+/** A staged upload (a normalized model or a PNG) before it's applied. */
+export function stagedUrl(uploadId) {
+  return `/staged/${encodeURIComponent(uploadId)}?t=${encodeURIComponent(token)}`;
 }
