@@ -1,0 +1,31 @@
+# Emulator check (emulator-5554, debug build, 2026-10-17): the Sunlit Grove with Aldric after the editor wrote two test assets
+# into the repo (never committed): art/companions/aldric.png (a 1024 px test portrait) and props/pine_tree.glb, the
+# light_post placeholder exported 3x too tall and off-center (scale 3, translation 0.4, 0.5, -0.2), fitted by the
+# editor and turned 90 degrees (two adventio_normalize root nodes). Catalog: pine_tree heightDp 760, halfWidthFrac 0.07.
+#
+# Before the PropRenderer fix, each placed pine_tree was empty: the default Entity.clone() copies the root only, and
+# this model's meshes sit in child nodes. That run logged:
+#   prop_loaded asset=pine_tree file=pine_tree.glb root=adventio_normalize children=adventio_normalize size=0.110,1.000,0.060 min_y=0.000
+#   prop_bounds asset=pine_tree slot=LEFT_FLANK min=0.000,0.000,0.000 max=0.000,0.000,0.000   (likewise RIGHT_FLANK, RIGHT_OUTER)
+# It also showed that the loaded root is the file's top node, so the placement transform replaced that node's own
+# transform. After the fix (a recursive clone, placed through a holder entity):
+10-16 21:23:01.292  5933  5933 I Adventio: EVT app_started
+10-16 21:23:01.635  5933  5952 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=277
+10-16 21:23:08.877  5933  5933 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-16 21:23:08.877  5933  5933 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-16 21:23:08.878  5933  5933 I Adventio: EVT art_missing kind=genre id=ACTION
+10-16 21:23:08.878  5933  5933 I Adventio: EVT art_missing kind=companion id=rook
+10-16 21:23:08.878  5933  5933 I Adventio: EVT art_missing kind=companion id=mara
+10-16 21:24:10.030  5933  5933 I Adventio: EVT run_started run=1aad7bc7-1a7c-4f59-8d11-114e2057c1e7 story=fantasy-sunlit-grove companion=aldric difficulty=EASY seed=1182220336
+10-16 21:24:10.358  5933  5933 I Adventio: EVT prop_loaded asset=pine_tree file=pine_tree.glb root=adventio_normalize children=adventio_normalize size=0.110,1.000,0.060 min_y=0.000
+10-16 21:24:10.414  5933  5933 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_FLANK min=-0.762,-0.136,0.027 max=-0.726,0.472,0.093
+10-16 21:24:10.419  5933  5933 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.713,-0.136,0.022 max=0.775,0.472,0.098
+10-16 21:24:10.494  5933  5933 I Adventio: EVT prop_loaded asset=crystal_cluster file=PH_crystal_cluster.glb root=PH_crystal_cluster children= size=0.510,1.030,0.229 min_y=-0.030
+10-16 21:24:10.508  5933  5933 I Adventio: EVT prop_bounds asset=crystal_cluster slot=LEFT_FRONT min=-0.676,-0.143,0.110 max=-0.543,0.104,0.204
+10-16 21:24:10.547  5933  5933 I Adventio: EVT prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+10-16 21:24:10.551  5933  5933 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FRONT min=0.568,-0.136,0.120 max=0.648,0.440,0.200
+10-16 21:24:10.551  5933  5933 I Adventio: EVT prop_scaled_to_fit asset=rock_cluster slot=LEFT_OUTER fit=0.93
+10-16 21:24:10.694  5933  5933 I Adventio: EVT prop_loaded asset=rock_cluster file=PH_rock_cluster.glb root=PH_rock_cluster children= size=2.079,1.000,0.900 min_y=0.000
+10-16 21:24:10.835  5933  5933 I Adventio: EVT prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-1.038,-0.136,-0.113 max=-0.742,-0.002,0.145
+10-16 21:24:10.841  5933  5933 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_OUTER min=0.867,-0.136,-0.018 max=0.925,0.472,0.058
+10-16 21:24:10.841  5933  5933 I Adventio: EVT props_placed run=1aad7bc7-1a7c-4f59-8d11-114e2057c1e7 count=6 front_allowed=true behind_allowed=false instancing=clone ms=807

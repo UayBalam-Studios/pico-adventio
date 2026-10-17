@@ -698,3 +698,72 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Note `content_loaded ms` on a cold start (`pico-cli log -t Adventio`; the gate is 300 ms, F21).
 - [ ] Decide the clip budget (F23) before Phase 6.
 - [ ] Tell Claude Code when all the stories are final, so the Chinese translations (PRD tasks 6–9) can start.
+
+## Content editor: art and props (2026-10-16)
+
+### Human decisions (2026-10-16)
+- **Upload companion portraits and prop GLBs from the editor**, and genre images too.
+- **New props can be added**, not only finals for the 10 placeholder props.
+- **A GLB that isn't 1.0 unit tall with a bottom-center pivot is fitted on upload**, not refused.
+- **An interactive 3D viewer:** three.js 0.170.0 vendored into the editor (download approved).
+
+### Done
+- **Art tab** (§6.10):
+  - A card per companion portrait (`art/companions/<id>.png`, up to 1024 px) and genre image (`art/genres/<GENRE>.png`, up to 600 px).
+  - Any image is cropped to the middle square, shrunk (never enlarged) and saved as PNG in the browser. The server checks it's a complete, square PNG within the size.
+  - Remove; misnamed and stray files are listed with Move to trash.
+  - The companion editor shows the portrait with a Portrait button. Deleting a companion moves its portrait to the trash on Save.
+- **Props tab** (§6.6, FR-24):
+  - **The catalog and its models:** which file the app uses (final, placeholder or none), the measurements, and every placement's fit with the shipped probe answers. Each story's triangle total is shown against the PRD's 60k.
+  - **Upload or drop a `.glb`.** `glbprobe.py` (stdlib) reads it:
+    - against the PICO 6.1 loader's rules (supported extensions, no points or lines, no separate files);
+    - triangles and texture sizes;
+    - bounds through the node hierarchy, from the vertices or, for Draco and meshopt files, from the accessors' bounds.
+  - **Fitting:** a model that isn't 1.0 tall with its pivot at the bottom center gets one `adventio_normalize` root node. Facing 90°/180°/270° adds the turn the same way. Meshes, textures and the binary chunk stay byte for byte.
+  - **Apply** writes `props/<id>.glb` and the measured `halfWidthFrac` (rounded up). There's also **Set height**, **Back to placeholder** (the placeholder table's width returns) and **+ New prop** (no placeholder). **Delete prop** is refused while a story uses it.
+  - Changes apply at once, and the stories' prop pickers list new props without a reload.
+- **3D view:** `viewer.js` on three.js (orbit, a room environment, Draco, meshopt and KTX2 decoders). It shows the 1.0-unit line, the pivot, the half-width ring and an arrow toward the viewer at yaw 0.
+- **Server and safety:**
+  - routes `/api/props…`, `/api/art…`, and whole-file `/asset/` and `/staged/` (token-checked);
+  - the Content-Security-Policy allows the inline import map by its hash, plus `'wasm-unsafe-eval'` and `blob:` workers for the decoders;
+  - `--check` adds the prop and art checks;
+  - the Save fingerprint leaves out `catalog.json`, so a prop change doesn't block a pending text Save;
+  - `kotlin_facts` reads the slot offsets, the window size, the fit margins and the shipped probe answers from the Kotlin sources.
+- **App and core:**
+  - `PropAsset.ph` is optional; `PropRenderer` logs `prop_missing` and skips a prop with neither file.
+  - **`PropRenderer` places real models correctly now** (F24):
+    - each placement is a recursive clone (`Entity.CloneOptions(recursive = true)`) under a new holder entity;
+    - the holder carries the placement's transform and the fade, so the model's own root transform stays.
+    - `prop_loaded` (the loaded root, its children and size) and `prop_bounds` (where each placed prop stands) show this in the log.
+  - `PropFilesTest` (real assets): every catalog entry has a model, and every model has an entry.
+  - `ContentCodecTest`: the real catalog is checked for validity only, the frozen one for its 10 placeholders, and an entry without `ph` decodes.
+  - `PropPlannerTest` uses the frozen catalog. It read pine_tree's placeholder width from the real one, which the first final model would have broken; the Gradle run with the test assets caught it (F25).
+- **Other tools:** `gen_placeholder_props.py --catalog` merges into the catalog instead of overwriting it. `.gitattributes` puts art PNGs in Git LFS and keeps the vendored files byte for byte.
+- **Tests:** 131 editor tests (92 before): `test_glbprobe.py` 19, `test_props.py` 12, `test_art.py` 8, and the CSP check in `test_server.py`. 137 `:core` tests (133 before): PropFilesTest 2 and ContentCodecTest 2 more.
+- **Fixed during the browser check:**
+  - a stray "null" under the 3D view;
+  - the upload finishing before the 3D view started, leaving the model out of the preview;
+  - confirm dialogs that didn't settle while the window wasn't drawing (`dialog()` now settles on the click);
+  - trash paths over Windows' 260 characters (art and models now keep paths under `app/src/main/assets`);
+  - a Windows connection reset when the gate refused a POST, which made `test_gate` flaky.
+
+### Checks — docs/evidence/editor-art-props/
+| Step | Result | Files |
+| --- | --- | --- |
+| Editor tests | 131 pass. `serve.py --check` passes on the repo. `gen_placeholder_props.py --catalog` rewrites the current catalog byte for byte, and `--self-test` passes | — |
+| Browser (built-in, on a scratch copy of the repo) | **Art:** a 1600×1200 image was cropped to the middle square and shrunk to 1024 px, with the round avatar preview; a 900 px genre image shrank to 600 px; Remove; Move to trash; the companion editor's portrait and Portrait button.<br>**Props:** the 3D view; a pine exported 2.5× tall and off-center was fitted to 1.0 unit with its pivot at the bottom center, turned 90° and applied (catalog 760 dp, 0.3); a new prop `stone_arch` from an off-center barrier, then shown in a story's prop picker, refused deletion while an unsaved story used it, then deleted; Back to placeholder; Move to trash. The scratch catalog ended byte-identical | 01_art_tab.jpg, 02_props_upload_fitted.jpg, 03_props_new_prop.jpg |
+| App (emulator-5554, debug) | **Test assets written through the editor's operations, never committed:** Aldric's portrait, and `pine_tree.glb`, the light-post placeholder exported 3× too tall and off-center, fitted and turned 90°.<br>**Portrait:** no `art_missing` for Aldric; it shows on the tile, the detail and the console avatar.<br>**Model:** the first build placed three empty props (F24); after the fix the posts stand where the pines were, 0.608 m tall (760 dp) on the floor line. The placeholder props' bounds are unchanged by the holder.<br>**Cleanup:** both assets removed through the editor, so the catalog is byte-identical again. Then a clean build played the Sunlit Grove to `run_won` on the placeholders: `props_placed count=6`, pines 0.608 m (0.49 m in the outer slot, fit 0.807), 0 StrictMode, FATAL or ANR lines | 04_app_companion_portrait.png, 05_app_fitted_models.png, 05_app.txt, 06_app_placeholders.png, 06_app_placeholders.txt |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green; lint 0 errors, 38 warnings | — |
+
+### Findings
+- **F24. Props with child nodes rendered empty (fixed).** Most real GLBs have child nodes, and the editor's fit adds one.
+  - `Entity.clone()` copies only the root unless `CloneOptions(recursive = true)`, so every placed copy of such a model was empty, though `props_placed` still counted it. The placeholders keep their mesh on the root node, which is why it never showed before.
+  - `Entity.loadSuspend` returns the file's top node, and `PropRenderer` replaced that node's transform with the placement. That would have dropped an exporter's root scale or rotation, and the editor's fit when no Facing is chosen.
+  - Fixed in `PropRenderer` (recursive clone, placement on a holder entity). `prop_loaded` and `prop_bounds` make both visible in the log.
+- **F25. `PropPlannerTest` read exact sizes from the real catalog**, which the Props tab now changes. It uses the frozen fixture catalog, as the project's test rule says.
+- **F26. Under heavy load the editor tests and the emulator crawled.** A game and the emulator together left Python waiting seconds to read its own files. The suite ran in 28 s once the machine was free, so only rerun the timing-sensitive checks when it isn't busy.
+
+### Human checklist
+- [ ] Upload the companion portraits and genre images in the Art tab, and your prop GLBs in the Props tab. For each model, turn it with Facing until its front faces the arrow. Then tell Claude Code, which re-runs `--check`, the tests and the emulator.
+- [ ] If a model's fit drops under 0.6 anywhere, lower its display height, or move it to a slot nearer the screen.
+- [ ] On the headset: the props stand on the floor line at a sensible size, and the portraits look sharp on the companion tiles and the console avatar.

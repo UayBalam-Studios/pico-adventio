@@ -1,0 +1,25 @@
+# The clean build (test assets removed): the Sunlit Grove with Aldric on the placeholders, autoplay safe, results lobby.
+10-16 21:29:02.257  6667  6667 I Adventio: EVT app_started
+10-16 21:29:02.573  6667  6686 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=257
+10-16 21:29:42.288  6667  6667 I Adventio: EVT lobby_route from=TITLE to=GENRE
+10-16 21:29:58.357  6667  6667 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-16 21:30:14.374  6667  6667 I Adventio: EVT lobby_route from=STORY to=RUN
+10-16 21:30:14.379  6667  6667 I Adventio: EVT run_started run=5fd00a84-cef8-4fe0-b3fa-9b58d5830506 story=fantasy-sunlit-grove companion=aldric difficulty=EASY seed=2061073138
+10-16 21:30:14.562  6667  6667 I Adventio: EVT prop_loaded asset=pine_tree file=PH_pine_tree.glb root=PH_pine_tree children= size=0.600,1.000,0.600 min_y=0.000
+10-16 21:30:14.580  6667  6667 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_FLANK min=-0.926,-0.136,-0.122 max=-0.562,0.472,0.242
+10-16 21:30:14.588  6667  6667 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.502,-0.136,-0.182 max=0.986,0.472,0.302
+10-16 21:30:14.631  6667  6667 I Adventio: EVT prop_loaded asset=crystal_cluster file=PH_crystal_cluster.glb root=PH_crystal_cluster children= size=0.510,1.030,0.229 min_y=-0.030
+10-16 21:30:14.638  6667  6667 I Adventio: EVT prop_bounds asset=crystal_cluster slot=LEFT_FRONT min=-0.676,-0.143,0.110 max=-0.543,0.104,0.204
+10-16 21:30:14.693  6667  6667 I Adventio: EVT prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+10-16 21:30:14.699  6667  6667 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FRONT min=0.568,-0.136,0.120 max=0.648,0.440,0.200
+10-16 21:30:14.699  6667  6667 I Adventio: EVT prop_scaled_to_fit asset=rock_cluster slot=LEFT_OUTER fit=0.93
+10-16 21:30:14.803  6667  6667 I Adventio: EVT prop_loaded asset=rock_cluster file=PH_rock_cluster.glb root=PH_rock_cluster children= size=2.079,1.000,0.900 min_y=0.000
+10-16 21:30:14.812  6667  6667 I Adventio: EVT prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-1.038,-0.136,-0.113 max=-0.742,-0.002,0.145
+10-16 21:30:14.812  6667  6667 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=RIGHT_OUTER fit=0.81
+10-16 21:30:14.817  6667  6667 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_OUTER min=0.707,-0.136,-0.169 max=1.085,0.355,0.209
+10-16 21:30:14.817  6667  6667 I Adventio: EVT props_placed run=5fd00a84-cef8-4fe0-b3fa-9b58d5830506 count=6 front_allowed=true behind_allowed=false instancing=clone ms=435
+10-16 21:31:04.141  6667  6667 I Adventio: EVT autoplay run=5fd00a84-cef8-4fe0-b3fa-9b58d5830506 mode=safe
+10-16 21:31:31.463  6667  6667 I Adventio: EVT run_won run=5fd00a84-cef8-4fe0-b3fa-9b58d5830506 story=fantasy-sunlit-grove ms=77085
+10-16 21:31:58.212  6667  6667 I Adventio: EVT lobby_route from=RUN to=TITLE
+# Error scan (all buffers): StrictMode / FATAL / ANR / AndroidRuntime lines naming Adventio:
+0
