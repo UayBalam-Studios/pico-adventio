@@ -814,3 +814,40 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] In the content editor, check the descoping: the Companions page has no look or rescue briefs, and the Clips tab lists the six stories only.
 - [ ] On the headset: the entrance line reads well over the looping intro, and the rescue line over the held danger frame.
 - [ ] Your Sunlit Grove clips, story edits and prop models are still uncommitted. The working tree's shot list and pending list already include them, so commit those two files with them.
+
+## Castle Defense replaces The Glass Wyrm's Pass (2026-10-19)
+
+### Human decisions (2026-10-19)
+- **Replace The Glass Wyrm's Pass with a new Fantasy story from the human's outline.** A royal guard defends the castle against Rukul, the red dragon of legend, and its goblin army:
+  - scene 1, the goblin horde at the wall: order the archers, stand and fight, or fall back;
+  - scene 2, a forest troll in the main gate: stand and fight, the lance guard, or a grease bottle;
+  - scene 3, the ballista on the tower: the head, the wings or the chest.
+  - The dragon falls, its army retreats, and the kingdom is saved.
+- **Losing options:** s1-c "Fall back", s2-a "Stand and fight the troll" and s3-c "Aim for the chest".
+
+### Done (9673590)
+- **The story** `fantasy-castle-defense`, "Castle Defense", written through the content editor's Save (docs and assets, byte-identical):
+  - Claude's draft, flagged `"draft"`: Highcrest Castle, the logline, intro, situations, hints, option wording, outcomes and epilogue. The tone follows the other stories: nobody is hurt, and the losing ends are whimsical (stirring goblin soup, a troll's pet, guarding Rukul's treasure).
+  - New shot briefs, with no deny-list word; the longest is 329 of 450 characters.
+  - Props: flanks `lantern_post` ×2; fronts `oil_barrel` and `road_barrier`; outers `pine_tree` and `cargo_crate`. 40,163 triangles.
+  - Two prop changes along the way. `forest_bush` in an outer slot made 69,445 triangles, over the PRD's 60k gate, so a road barrier took its place. Behind the crate the barrier barely showed, so the two swapped slots.
+- **Removed:** the Glass Wyrm's story files. Its 14 labeled stills went to the editor's trash, and 14 new ones were drawn.
+- **Derived files:** the shot list (84 rows) and the pending list swap the Glass Wyrm's 14 clips for the castle's.
+- **App:** `AdventioArt` drops the Glass Wyrm's card gradient. The castle card uses the Fantasy genre's, and shows its intro still until the clip exists.
+- **Saved data:** `progress.json` keeps `fantasy-glass-wyrm` in `completed`. The lobby counts only the loaded stories, so it's ignored. A saved Resume run of it is dropped as `story_missing`.
+
+### Checks — docs/evidence/castle-defense/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green: 138 `:core` and 14 app tests; lint 0 errors, 38 warnings. `PropPlannerAllStoriesTest` passes with the final prop layout.<br>**The commit on its own**, in a temporary worktree without the human's uncommitted files: `:core:test` 138 pass, `--check` passes | — |
+| Tools | Editor suite 133 pass. `serve.py --check`: 0 validation errors or warnings, derived files up to date, no triangle warning for the castle. `tools/clips.py check --all`: 84 clips, 0 errors | — |
+| Emulator (emulator-5554, debug) | **Launch:** `content_loaded … stories=6 skipped=0`, `clips_indexed final=9 ph=0 missing=75`.<br>**Story picker:** Castle Defense comes first in the Fantasy row, before the Sunlit Grove.<br>**Sir Aldric on Easy:** `hint_shown` in all three scenes; s1-a, s2-c and s3-b to the epilogue, then `run_won`.<br>**Play again:** s1-c gives `run_lost scene=0` with the Fall back outcome and the results buttons.<br>**Rook on Normal** with the final prop layout: `props_placed count=6`, the barrier in front and the crate behind it. 07_runs.txt still has the first layout's `prop_bounds`.<br>0 FATAL, ANR, StrictMode, AndroidRuntime or Adventio E/W lines | 01_cold_launch.txt, 02_story_picker.png, 03_scene1_hint.png, 04_scene3_wings.png, 05_epilogue.png, 06_loss_fall_back.png, 07_runs.txt, 08_error_scan.txt, 09_props_intro.png, 09_props_intro.txt |
+
+### Deviations
+- **PRD v1.5 isn't changed.** D-12 and §6.4 still list The Glass Wyrm's Pass, with its id, losing options and props.
+
+### Human checklist
+- [ ] Read Castle Defense in the content editor and change anything you like. Mark reviewed removes the draft note.
+- [ ] Two briefs show weapons at a distance: s1-a (a volley of arrows) and s2-b (guards with long lances). PRD §6.5's authoring rule says no weapons on screen. Keep them or reword them before the clips are made. Scene 3's briefs show only the dragon; the ballista is only in the narration.
+- [ ] Make the 14 clips (`fantasy-castle-defense/*` in docs/video/shotlist.csv) and add them through the Clips tab.
+- [ ] On the headset: the lanterns, the oil barrel, the barricade and the crate read as a castle wall's props.

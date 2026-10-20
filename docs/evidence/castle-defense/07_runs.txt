@@ -1,0 +1,121 @@
+10-19 21:51:31.504  5324  5324 I Adventio: EVT debug_cmd cmd=story arg=fantasy-castle-defense
+10-19 21:51:31.505  5324  5324 I Adventio: EVT story_selected id=fantasy-castle-defense
+10-19 21:51:35.963  5324  5324 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-19 21:51:35.964  5324  5324 I Adventio: EVT theater_open_requested story=fantasy-castle-defense companion=aldric difficulty=EASY
+10-19 21:51:35.964  5324  5324 I Adventio: EVT lobby_route from=STORY to=RUN
+10-19 21:51:35.972  5324  5324 I Adventio: EVT run_started run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 story=fantasy-castle-defense companion=aldric difficulty=EASY seed=361958805
+10-19 21:51:35.972  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=IDLE to=INTRO scene=-
+10-19 21:51:35.973  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SETTING clip=fantasy-castle-defense/intro loop=true
+10-19 21:51:35.974  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/intro
+10-19 21:51:36.184  5324  5324 I Adventio: EVT theater_opened ms=220
+10-19 21:51:36.211  5324  5324 I Adventio: EVT prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+10-19 21:51:36.225  5324  5324 I Adventio: EVT prop_bounds asset=lantern_post slot=LEFT_FLANK min=-0.784,-0.136,0.020 max=-0.704,0.440,0.100
+10-19 21:51:36.230  5324  5324 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FLANK min=0.704,-0.136,0.020 max=0.784,0.440,0.100
+10-19 21:51:36.372  5324  5324 I Adventio: EVT prop_loaded asset=oil_barrel file=PH_oil_barrel.glb root=PH_oil_barrel children= size=0.680,1.000,0.680 min_y=0.000
+10-19 21:51:36.376  5324  5324 I Adventio: EVT prop_bounds asset=oil_barrel slot=LEFT_FRONT min=-0.695,-0.136,0.073 max=-0.521,0.072,0.247
+10-19 21:51:36.427  5324  5324 I Adventio: EVT prop_loaded asset=cargo_crate file=PH_cargo_crate.glb root=PH_cargo_crate children= size=1.320,1.000,1.020 min_y=0.000
+10-19 21:51:36.430  5324  5324 I Adventio: EVT prop_bounds asset=cargo_crate slot=RIGHT_FRONT min=0.455,-0.136,0.025 max=0.761,0.056,0.295
+10-19 21:51:36.431  5324  5324 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=LEFT_OUTER fit=0.65
+10-19 21:51:38.912  5324  5324 I Adventio: EVT prop_loaded asset=pine_tree file=pine_tree.glb root=tripo_node_f07c5215-df58-4611-bb93-ff485ffe542a children= size=0.704,1.000,0.724 min_y=0.000
+10-19 21:51:38.914  5324  5324 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_OUTER min=-1.059,-0.136,-0.146 max=-0.733,0.262,0.186
+10-19 21:51:38.914  5324  5324 I Adventio: EVT prop_scaled_to_fit asset=road_barrier slot=RIGHT_OUTER fit=0.84
+10-19 21:51:38.923  5324  5324 I Adventio: EVT prop_loaded asset=road_barrier file=PH_road_barrier.glb root=PH_road_barrier children= size=2.000,1.000,0.300 min_y=0.000
+10-19 21:51:38.926  5324  5324 I Adventio: EVT prop_bounds asset=road_barrier slot=RIGHT_OUTER min=0.750,-0.136,-0.051 max=1.042,0.011,0.091
+10-19 21:51:38.926  5324  5324 I Adventio: EVT props_placed run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 count=6 front_allowed=true behind_allowed=false instancing=clone ms=2950
+10-19 21:51:45.867  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:51:45.868  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=INTRO to=COMPANION scene=-
+10-19 21:51:54.733  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:51:54.734  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=COMPANION to=PRESENT scene=0
+10-19 21:51:54.734  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SCENARIO clip=fantasy-castle-defense/s1 loop=true
+10-19 21:51:54.734  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s1
+10-19 21:51:54.734  5324  5324 I Adventio: EVT options_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 order=s1-c,s1-a,s1-b
+10-19 21:51:54.734  5324  5324 I Adventio: EVT hint_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0
+10-19 21:51:54.747  5324  5352 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 ms=12
+10-19 21:51:57.234  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=PRESENT to=CHOOSE scene=0
+10-19 21:51:57.242  5324  5352 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 ms=8
+10-19 21:52:33.775  5324  5324 I Adventio: EVT debug_cmd cmd=choose arg=s1-a
+10-19 21:52:33.775  5324  5324 I Adventio: EVT choice_made run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 option=s1-a losing=false by=user
+10-19 21:52:33.775  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=CHOOSE to=FLIP scene=0
+10-19 21:52:33.781  5324  5352 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 ms=4
+10-19 21:52:34.676  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=FLIP to=SAFE scene=0
+10-19 21:52:34.676  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SAFE clip=fantasy-castle-defense/s1-a loop=true
+10-19 21:52:34.676  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s1-a
+10-19 21:52:34.681  5324  5352 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=0 ms=4
+10-19 21:52:41.711  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:52:41.712  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=SAFE to=PRESENT scene=1
+10-19 21:52:41.712  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SCENARIO clip=fantasy-castle-defense/s2 loop=true
+10-19 21:52:41.712  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s2
+10-19 21:52:41.712  5324  5324 I Adventio: EVT options_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 order=s2-c,s2-a,s2-b
+10-19 21:52:41.712  5324  5324 I Adventio: EVT hint_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1
+10-19 21:52:41.718  5324  5352 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 ms=5
+10-19 21:52:44.212  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=PRESENT to=CHOOSE scene=1
+10-19 21:52:44.217  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 ms=4
+10-19 21:52:50.374  5324  5324 I Adventio: EVT debug_cmd cmd=choose arg=s2-c
+10-19 21:52:50.374  5324  5324 I Adventio: EVT choice_made run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 option=s2-c losing=false by=user
+10-19 21:52:50.374  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=CHOOSE to=FLIP scene=1
+10-19 21:52:50.380  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 ms=6
+10-19 21:52:51.274  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=FLIP to=SAFE scene=1
+10-19 21:52:51.274  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SAFE clip=fantasy-castle-defense/s2-c loop=true
+10-19 21:52:51.275  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s2-c
+10-19 21:52:51.278  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=1 ms=4
+10-19 21:52:58.049  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:52:58.049  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=SAFE to=PRESENT scene=2
+10-19 21:52:58.049  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SCENARIO clip=fantasy-castle-defense/s3 loop=true
+10-19 21:52:58.049  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s3
+10-19 21:52:58.050  5324  5324 I Adventio: EVT options_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 order=s3-b,s3-c,s3-a
+10-19 21:52:58.050  5324  5324 I Adventio: EVT hint_shown run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2
+10-19 21:52:58.054  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 ms=4
+10-19 21:53:00.551  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=PRESENT to=CHOOSE scene=2
+10-19 21:53:00.627  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 ms=63
+10-19 21:53:06.880  5324  5324 I Adventio: EVT debug_cmd cmd=choose arg=s3-b
+10-19 21:53:06.880  5324  5324 I Adventio: EVT choice_made run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 option=s3-b losing=false by=user
+10-19 21:53:06.880  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=CHOOSE to=FLIP scene=2
+10-19 21:53:06.886  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 ms=5
+10-19 21:53:07.785  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=FLIP to=SAFE scene=2
+10-19 21:53:07.785  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=SAFE clip=fantasy-castle-defense/s3-b loop=true
+10-19 21:53:07.785  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s3-b
+10-19 21:53:07.790  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 ms=5
+10-19 21:53:23.236  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:53:23.237  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=SAFE to=EPILOGUE scene=-
+10-19 21:53:23.237  5324  5324 I Adventio: EVT clip_cued run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 beat=EPILOGUE clip=fantasy-castle-defense/epilogue loop=true
+10-19 21:53:23.237  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/epilogue
+10-19 21:53:23.245  5324  5351 I Adventio: EVT snapshot_saved run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 scene=2 ms=4
+10-19 21:54:05.747  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:54:05.747  5324  5324 I Adventio: EVT run_phase run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 from=EPILOGUE to=WON scene=-
+10-19 21:54:05.748  5324  5324 I Adventio: EVT run_won run=0b8a1f23-ce8c-416d-9b44-02f010a6f522 story=fantasy-castle-defense ms=149776
+10-19 21:54:05.748  5324  5352 I Adventio: EVT story_completed id=fantasy-castle-defense first=true difficulty=EASY
+10-19 21:54:05.748  5324  5351 I Adventio: EVT snapshot_cleared reason=won
+10-19 21:54:05.754  5324  5352 I Adventio: EVT progress_saved runs=14 completed=7 ms=7
+10-19 21:54:14.457  5324  5324 I Adventio: EVT debug_cmd cmd=results arg=play_again
+10-19 21:54:14.458  5324  5324 I Adventio: EVT run_restarted old=0b8a1f23-ce8c-416d-9b44-02f010a6f522 new=87257f31-722d-4777-ae90-4f1c8fdb536a
+10-19 21:54:14.458  5324  5324 I Adventio: EVT run_started run=87257f31-722d-4777-ae90-4f1c8fdb536a story=fantasy-castle-defense companion=aldric difficulty=EASY seed=1090260462
+10-19 21:54:14.459  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=IDLE to=INTRO scene=-
+10-19 21:54:14.459  5324  5324 I Adventio: EVT clip_cued run=87257f31-722d-4777-ae90-4f1c8fdb536a beat=SETTING clip=fantasy-castle-defense/intro loop=true
+10-19 21:54:14.459  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/intro
+10-19 21:54:23.887  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:54:23.887  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=INTRO to=COMPANION scene=-
+10-19 21:54:32.528  5324  5324 I Adventio: EVT debug_cmd cmd=continue arg=-
+10-19 21:54:32.529  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=COMPANION to=PRESENT scene=0
+10-19 21:54:32.529  5324  5324 I Adventio: EVT clip_cued run=87257f31-722d-4777-ae90-4f1c8fdb536a beat=SCENARIO clip=fantasy-castle-defense/s1 loop=true
+10-19 21:54:32.529  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s1
+10-19 21:54:32.529  5324  5324 I Adventio: EVT options_shown run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 order=s1-b,s1-c,s1-a
+10-19 21:54:32.529  5324  5324 I Adventio: EVT hint_shown run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0
+10-19 21:54:32.541  5324  5350 I Adventio: EVT snapshot_saved run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 ms=5
+10-19 21:54:35.029  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=PRESENT to=CHOOSE scene=0
+10-19 21:54:35.034  5324  5352 I Adventio: EVT snapshot_saved run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 ms=4
+10-19 21:54:42.377  5324  5324 I Adventio: EVT debug_cmd cmd=choose arg=s1-c
+10-19 21:54:42.377  5324  5324 I Adventio: EVT choice_made run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 option=s1-c losing=true by=user
+10-19 21:54:42.377  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=CHOOSE to=FLIP scene=0
+10-19 21:54:42.385  5324  5352 I Adventio: EVT snapshot_saved run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 ms=8
+10-19 21:54:43.277  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=FLIP to=DANGER scene=0
+10-19 21:54:43.277  5324  5324 I Adventio: EVT clip_cued run=87257f31-722d-4777-ae90-4f1c8fdb536a beat=DANGER clip=fantasy-castle-defense/s1-c loop=false
+10-19 21:54:43.277  5324  5324 I Adventio: EVT clip_missing clip=fantasy-castle-defense/s1-c
+10-19 21:54:43.308  5324  5352 I Adventio: EVT snapshot_saved run=87257f31-722d-4777-ae90-4f1c8fdb536a scene=0 ms=30
+10-19 21:54:46.777  5324  5324 I Adventio: EVT run_phase run=87257f31-722d-4777-ae90-4f1c8fdb536a from=DANGER to=LOST scene=0
+10-19 21:54:46.777  5324  5324 I Adventio: EVT clip_cued run=87257f31-722d-4777-ae90-4f1c8fdb536a beat=LOSS clip=fantasy-castle-defense/s1-c loop=false
+10-19 21:54:46.778  5324  5324 I Adventio: EVT run_lost run=87257f31-722d-4777-ae90-4f1c8fdb536a story=fantasy-castle-defense scene=0 ms=32318
+10-19 21:54:46.778  5324  5352 I Adventio: EVT snapshot_cleared reason=lost
+10-19 21:54:46.786  5324  5350 I Adventio: EVT progress_saved runs=15 completed=7 ms=8
+10-19 21:55:19.393  5324  5324 I Adventio: EVT debug_cmd cmd=results arg=lobby
+10-19 21:55:19.414  5324  5324 I Adventio: EVT lobby_route from=RUN to=TITLE
+10-19 21:55:19.414  5324  5324 I Adventio: EVT theater_closed reason=end

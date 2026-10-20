@@ -86,11 +86,11 @@ No companion clips: the entrance and rescue clips (`companions/<id>/presentation
 - Same 14 names per story: `intro`, `s1`–`s3`, `s1-a` … `s3-c`, `epilogue`.
 - Same beats and lengths as the Sunlit Grove: DANGER (once, 4 s) for the losing option of each scene, SAFE (loop, 6 s) for the other two.
 - Each story uses its genre's accent.
-- The story files for these five are Claude's drafts in docs/content/stories/ (2026-10-14). Their shot briefs match the v1.4 shot list. They are in the app with labeled `PH_` stills, so only the videos are missing.
+- The story files for these five are Claude's drafts in docs/content/stories/ (2026-10-14). Their shot briefs match the v1.4 shot list, except Castle Defense's, which replaced The Glass Wyrm's Pass on 2026-10-19 and has new briefs. They are in the app with labeled `PH_` stills, so only the videos are missing.
 
 | Story id | Genre | Losing options |
 | --- | --- | --- |
-| `fantasy-glass-wyrm` | Fantasy | s1-c, s2-b, s3-c |
+| `fantasy-castle-defense` | Fantasy | s1-c, s2-a, s3-c |
 | `scifi-red-dust` | Sci-Fi | s1-c, s2-b, s3-c |
 | `scifi-arcology-nine` | Sci-Fi | s1-a, s2-a, s3-a |
 | `action-night-express` | Action | s1-c, s2-c, s3-a |

@@ -1,0 +1,51 @@
+10-19 21:57:01.605  6254  6254 I Adventio: EVT app_started
+10-19 21:57:01.684  6254  6276 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-19 21:57:01.700  6254  6273 I Adventio: EVT progress_loaded runs=15 wins=12 completed=7 corrupt=false ms=49
+10-19 21:57:01.836  6254  6275 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=175
+10-19 21:57:08.812  6254  6254 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-19 21:57:08.814  6254  6254 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-19 21:57:08.814  6254  6254 I Adventio: EVT art_missing kind=genre id=ACTION
+10-19 21:57:08.815  6254  6254 I Adventio: EVT art_missing kind=companion id=aldric
+10-19 21:57:08.815  6254  6254 I Adventio: EVT art_missing kind=companion id=rook
+10-19 21:57:08.815  6254  6254 I Adventio: EVT art_missing kind=companion id=mara
+10-19 21:57:08.822  6254  6254 I Adventio: EVT clips_indexed final=9 ph=0 missing=75 ms=30
+10-19 21:57:08.822  6254  6254 I Adventio: EVT lobby_defaults difficulty=EASY companion=aldric genre=FANTASY
+10-19 21:57:09.142  6254  6254 I Adventio: EVT lifecycle container=theater state=foreground
+10-19 21:57:09.404  6254  6254 I Adventio: EVT launch_window_shown elapsed_ms=8084
+10-19 21:57:09.424  6254  6254 I Adventio: EVT meters_per_dp value=0.000800
+10-19 21:57:09.491  6254  6254 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.22 z_m=0.00
+10-19 21:57:18.984  6254  6254 I Adventio: EVT debug_cmd cmd=difficulty arg=normal
+10-19 21:57:18.985  6254  6254 I Adventio: EVT difficulty_selected id=NORMAL
+10-19 21:57:18.986  6254  6254 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+10-19 21:57:19.000  6254  6279 I Adventio: EVT progress_saved runs=15 completed=7 ms=15
+10-19 21:57:23.564  6254  6254 I Adventio: EVT debug_cmd cmd=companion arg=rook
+10-19 21:57:23.564  6254  6254 I Adventio: EVT companion_selected id=rook
+10-19 21:57:23.565  6254  6254 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-19 21:57:23.570  6254  6279 I Adventio: EVT progress_saved runs=15 completed=7 ms=6
+10-19 21:57:28.437  6254  6254 I Adventio: EVT debug_cmd cmd=genre arg=FANTASY
+10-19 21:57:28.437  6254  6254 I Adventio: EVT genre_selected id=FANTASY
+10-19 21:57:28.438  6254  6254 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-19 21:57:33.063  6254  6254 I Adventio: EVT debug_cmd cmd=story arg=fantasy-castle-defense
+10-19 21:57:33.064  6254  6254 I Adventio: EVT story_selected id=fantasy-castle-defense
+10-19 21:57:37.725  6254  6254 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-19 21:57:37.725  6254  6254 I Adventio: EVT theater_open_requested story=fantasy-castle-defense companion=rook difficulty=NORMAL
+10-19 21:57:37.725  6254  6254 I Adventio: EVT lobby_route from=STORY to=RUN
+10-19 21:57:37.729  6254  6254 I Adventio: EVT run_started run=5c4cd357-8d9c-49d3-9d89-7b0e7d1d343e story=fantasy-castle-defense companion=rook difficulty=NORMAL seed=1823140884
+10-19 21:57:37.729  6254  6254 I Adventio: EVT run_phase run=5c4cd357-8d9c-49d3-9d89-7b0e7d1d343e from=IDLE to=INTRO scene=-
+10-19 21:57:37.730  6254  6254 I Adventio: EVT clip_cued run=5c4cd357-8d9c-49d3-9d89-7b0e7d1d343e beat=SETTING clip=fantasy-castle-defense/intro loop=true
+10-19 21:57:37.730  6254  6254 I Adventio: EVT clip_missing clip=fantasy-castle-defense/intro
+10-19 21:57:37.872  6254  6254 I Adventio: EVT theater_opened ms=146
+10-19 21:57:37.911  6254  6254 I Adventio: EVT prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+10-19 21:57:37.924  6254  6254 I Adventio: EVT prop_bounds asset=lantern_post slot=LEFT_FLANK min=-0.784,-0.136,0.020 max=-0.704,0.440,0.100
+10-19 21:57:37.930  6254  6254 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FLANK min=0.704,-0.136,0.020 max=0.784,0.440,0.100
+10-19 21:57:37.945  6254  6254 I Adventio: EVT prop_loaded asset=oil_barrel file=PH_oil_barrel.glb root=PH_oil_barrel children= size=0.680,1.000,0.680 min_y=0.000
+10-19 21:57:37.957  6254  6254 I Adventio: EVT prop_bounds asset=oil_barrel slot=LEFT_FRONT min=-0.695,-0.136,0.073 max=-0.521,0.072,0.247
+10-19 21:57:37.982  6254  6254 I Adventio: EVT prop_loaded asset=road_barrier file=PH_road_barrier.glb root=PH_road_barrier children= size=2.000,1.000,0.300 min_y=0.000
+10-19 21:57:37.988  6254  6254 I Adventio: EVT prop_bounds asset=road_barrier slot=RIGHT_FRONT min=0.431,-0.136,0.089 max=0.785,0.040,0.231
+10-19 21:57:37.988  6254  6254 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=LEFT_OUTER fit=0.65
+10-19 21:57:40.256  6254  6254 I Adventio: EVT prop_loaded asset=pine_tree file=pine_tree.glb root=tripo_node_f07c5215-df58-4611-bb93-ff485ffe542a children= size=0.704,1.000,0.724 min_y=0.000
+10-19 21:57:40.259  6254  6254 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_OUTER min=-1.059,-0.136,-0.146 max=-0.733,0.262,0.186
+10-19 21:57:40.259  6254  6254 I Adventio: EVT prop_scaled_to_fit asset=cargo_crate slot=RIGHT_OUTER fit=0.92
+10-19 21:57:40.272  6254  6254 I Adventio: EVT prop_loaded asset=cargo_crate file=PH_cargo_crate.glb root=PH_cargo_crate children= size=1.320,1.000,1.020 min_y=0.000
+10-19 21:57:40.275  6254  6254 I Adventio: EVT prop_bounds asset=cargo_crate slot=RIGHT_OUTER min=0.755,-0.136,-0.105 max=1.037,0.041,0.145
+10-19 21:57:40.275  6254  6254 I Adventio: EVT props_placed run=5c4cd357-8d9c-49d3-9d89-7b0e7d1d343e count=6 front_allowed=true behind_allowed=false instancing=clone ms=2543

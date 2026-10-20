@@ -1,0 +1,11 @@
+10-19 21:50:03.011  5324  5324 I Adventio: EVT app_started
+10-19 21:50:03.108  5324  5351 I Adventio: EVT progress_loaded runs=13 wins=11 completed=6 corrupt=false ms=46
+10-19 21:50:03.271  5324  5354 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=202
+10-19 21:50:10.390  5324  5324 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-19 21:50:10.391  5324  5324 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-19 21:50:10.391  5324  5324 I Adventio: EVT art_missing kind=genre id=ACTION
+10-19 21:50:10.391  5324  5324 I Adventio: EVT art_missing kind=companion id=aldric
+10-19 21:50:10.391  5324  5324 I Adventio: EVT art_missing kind=companion id=rook
+10-19 21:50:10.391  5324  5324 I Adventio: EVT art_missing kind=companion id=mara
+10-19 21:50:10.395  5324  5324 I Adventio: EVT clips_indexed final=9 ph=0 missing=75 ms=47
+10-19 21:50:10.807  5324  5324 I Adventio: EVT launch_window_shown elapsed_ms=8161
