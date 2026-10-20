@@ -43,6 +43,12 @@ class PropsTest(unittest.TestCase):
         self.assertEqual(1.0, fits[("fantasy-sunlit-grove", "LEFT_FLANK")])
         self.assertEqual([], listing["orphans"])
         self.assertTrue(all(s["triangles"] > 0 and not s["over"] for s in listing["stories"]))
+        # The lobby's two lantern posts: their own triangle row, and placements marked as the lobby's.
+        self.assertEqual(("lobby", "Lobby", False), (listing["lobby"]["id"], listing["lobby"]["title"], listing["lobby"]["over"]))
+        lantern = next(p for p in listing["props"] if p["id"] == "lantern_post")
+        lobby = [(p["slot"], p["fit"]) for p in lantern["placements"] if p["lobby"]]
+        self.assertEqual([("LEFT_FLANK", 1.0), ("RIGHT_FLANK", 1.0)], sorted(lobby))
+        self.assertEqual(2 * (lantern["probe"] or {}).get("triangles", 0), listing["lobby"]["triangles"])
 
     def test_upload_fits_the_model_and_apply_updates_the_catalog(self):
         record = self.upload(helpers.glb("cargo_crate", scale=2.0, translation=(0.5, 1.0, 0.0)))
@@ -99,6 +105,27 @@ class PropsTest(unittest.TestCase):
 
     def test_a_prop_in_use_cant_be_deleted(self):
         self.assert_api_error(409, "in_use", lambda: self.editor.delete_prop("pine_tree"))
+
+    def test_a_prop_only_the_lobby_uses_cant_be_deleted(self):
+        record = self.upload(helpers.glb("cargo_crate"))
+        self.editor.create_prop("stone_arch", 300, record["uploadId"], 0)
+        content = self.editor.content()
+        lobby = dict(content["lobbyFile"])
+        lobby["props"] = lobby["props"] + [{"asset": "stone_arch", "slot": "LEFT_OUTER", "yawDeg": 0}]
+        self.editor.save(
+            {
+                "fingerprint": content["fingerprint"],
+                "companionsFile": content["companionsFile"],
+                "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+                "lobbyFile": lobby,
+                "stories": content["stories"],
+                "deleted": {"stories": [], "companions": []},
+            }
+        )
+        with self.assertRaises(service.ApiError) as caught:
+            self.editor.delete_prop("stone_arch")
+        self.assertEqual((409, "in_use"), (caught.exception.status, caught.exception.code))
+        self.assertIn("the lobby", caught.exception.message)
 
     def test_height_and_fit_errors(self):
         # pine_tree stands in an OUTER slot: at 1400 dp it would shrink under 0.6 and stand above the window.

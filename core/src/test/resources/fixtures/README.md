@@ -3,7 +3,8 @@
 A copy of the content and the prop catalog as they were on 2026-10-14:
 - `content/genres.json` and `content/companions.json`;
 - the six `content/stories/*.json`;
-- `props/catalog.json`.
+- `props/catalog.json`;
+- `content/lobby.json` (added 2026-10-20 with the lobby props: two lantern posts on the flanks).
 
 `Fixtures.kt` loads them from the test classpath.
 

@@ -6,6 +6,7 @@ import com.pico.spatial.core.container.SpatialViewContent
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterGeometry
 import com.uaybalam.adventio.core.content.PropCatalog
+import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.video.ClipMedia
@@ -24,9 +25,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The window-scoped playback objects: one player, one video panel and the props (SP-04, SP-05). It lives as
- * long as the theater window's composition; the run itself lives in the StoryDirector. [dispose] releases
- * the player and the props.
+ * The window-scoped playback objects: one player, one video panel and the props (SP-04, SP-05): the lobby's set
+ * on the setup screens, the story's while one runs. It lives as long as the theater window's composition; the
+ * run itself lives in the StoryDirector. [dispose] releases the player and the props.
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -38,9 +39,11 @@ class TheaterSession(
     private var panel: VideoPanel? = null
     private var props: PropRenderer? = null
     private var storyMode = false
-    private var pendingProps: PendingProps? = null
+    private var pendingProps: PropSet? = null
+    private var lobby: PropSet? = null
 
-    private data class PendingProps(val story: Story, val catalog: PropCatalog, val runId: String?)
+    /** A set to place: [key] is `lobby` or `story:<id>`, [set] what `props_placed` logs. */
+    private data class PropSet(val key: String, val set: String, val props: List<PropRef>, val catalog: PropCatalog, val runId: String?)
 
     val overlay: StateFlow<ScreenOverlayState> = clipController.overlay
     var metersPerDp: Float = 0f
@@ -61,19 +64,27 @@ class TheaterSession(
                 }
         }
         props = PropRenderer(content, context.assets, scope, container.clock)
-        pendingProps?.let { placeProps(it.story, it.catalog, it.runId) }
+        pendingProps?.let { placeProps(it) }
         pendingProps = null
     }
 
-    /** Story mode (one-window design): the panel shows and the story's props stand around the screen. */
+    /** The lobby's props (`content/lobby.json`): they stand around the screen whenever no story runs. */
+    @MainThread
+    fun setLobby(props: List<PropRef>, catalog: PropCatalog) {
+        val set = PropSet(LOBBY_KEY, LOBBY_KEY, props, catalog, null)
+        lobby = set
+        if (!storyMode) placeProps(set)
+    }
+
+    /** Story mode (one-window design): the panel shows and the story's props replace the lobby's. */
     @MainThread
     fun enterStory(story: Story, catalog: PropCatalog, runId: String?) {
         storyMode = true
         panel?.show(true)
-        placeProps(story, catalog, runId)
+        placeProps(PropSet("$STORY_SET:${story.id}", STORY_SET, story.props, catalog, runId))
     }
 
-    /** Back to setup: the clip stops, the panel hides and the props go away. */
+    /** Back to setup: the clip stops, the panel hides and the lobby's props replace the story's. */
     @MainThread
     fun leaveStory() {
         storyMode = false
@@ -82,6 +93,7 @@ class TheaterSession(
         backend.pause()
         panel?.show(false)
         props?.clear()
+        lobby?.let { placeProps(it) }
     }
 
     @MainThread
@@ -102,12 +114,17 @@ class TheaterSession(
         props?.dispose()
     }
 
-    private fun placeProps(story: Story, catalog: PropCatalog, runId: String?) {
+    private fun placeProps(set: PropSet) {
         val renderer = props
         if (renderer == null) {
-            pendingProps = PendingProps(story, catalog, runId)
+            pendingProps = set
         } else {
-            renderer.place(story, catalog, metersPerDp, runId)
+            renderer.place(set.key, set.set, set.props, set.catalog, metersPerDp, set.runId)
         }
+    }
+
+    private companion object {
+        const val LOBBY_KEY = "lobby"
+        const val STORY_SET = "story"
     }
 }

@@ -100,7 +100,7 @@ function draw() {
     );
   }
   side.append(h("div", { class: "group-title", text: "Triangles per story" }));
-  for (const s of data.stories) {
+  for (const s of [...data.stories, ...(data.lobby ? [data.lobby] : [])]) {
     side.append(h("div", { class: `story-tri ${s.over ? "over" : ""}`, title: s.id }, h("span", { class: "grow", text: s.title || s.id }), h("span", { text: s.triangles.toLocaleString() })));
   }
   side.append(h("p", { class: "field-hint", text: `The PRD's gate is ${data.limits.maxStoryTriangles.toLocaleString()} per story.` }));
@@ -203,7 +203,7 @@ function pane(prop, limits) {
       h("h2", { text: `Placements (${prop.placements.length})` }),
       prop.placements.length
         ? h("table", { class: "placements" }, h("tr", null, ["Story", "Slot", "Yaw", "Fit", "Top"].map((t) => h("th", { text: t }))), placementRows)
-        : h("p", { class: "field-hint", text: "No saved story uses this prop. Pick it in a story's Props card." }),
+        : h("p", { class: "field-hint", text: "No saved story or the lobby uses this prop. Pick it in a story's Props card or on the Lobby tab." }),
       h("p", { class: "field-hint", text: `Fit: how much FR-24 shrinks it to stay inside the window (under ${limits.minFit} fails the app's tests). Top: its height after the fit (the window allows ${Math.round(limits.headroomDp)} dp).` }),
     ),
   ];
@@ -384,9 +384,10 @@ async function removeFinal(prop) {
 
 async function deleteProp(prop) {
   const unsaved = (state.model?.stories || []).filter((e) => (e.data.props || []).some((p) => p.asset === prop.id)).map((e) => e.data.id || "(new story)");
+  if ((state.model?.lobbyFile?.props || []).some((p) => p.asset === prop.id)) unsaved.push("the lobby");
   if (prop.placements.length || unsaved.length) {
-    const users = [...new Set([...prop.placements.map((p) => p.story), ...unsaved])];
-    return toast(`${prop.id} is used by ${users.join(", ")}. Take it out of those stories (and save) first.`, "error", 9000);
+    const users = [...new Set([...prop.placements.map((p) => (p.lobby ? "the lobby" : p.story)), ...unsaved])];
+    return toast(`${prop.id} is used by ${users.join(", ")}. Take it out of those (and save) first.`, "error", 9000);
   }
   const files = [prop.final?.name, prop.placeholder?.name].filter(Boolean);
   const text = `Delete ${prop.id} from the catalog?${files.length ? ` ${files.join(" and ")} ${files.length > 1 ? "go" : "goes"} to the editor's trash.` : ""}`;

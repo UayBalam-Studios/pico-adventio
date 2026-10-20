@@ -1,6 +1,6 @@
 # Adventio content editor
 
-A local web page for editing Adventio's stories, companions, clip media, art and prop models. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg. The Props tab's 3D view uses three.js, which is vendored (see "Third-party code").
+A local web page for editing Adventio's stories, companions, lobby props, clip media, art and prop models. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg. The Props tab's 3D view uses three.js, which is vendored (see "Third-party code").
 
 ```
 python3.11 -I -B tools/content_editor/serve.py
@@ -31,6 +31,10 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - Edit them, and add, delete or reorder them. The order is the app's order.
 - The ability fields follow the kind: REVEAL has no rescue line, and only GAMBLE has a fail line.
 - Companions have no clips (descoped 2026-10-19): the screen keeps the story's clip through the entrance and the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
+
+**Lobby**
+- The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.
+- The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules. Their fits and triangles are on the Props tab.
 
 **Clips**
 - Every clip of the saved content, with its thumbnail, status, timing, brief and checks.
@@ -77,7 +81,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 | File | When |
 | --- | --- |
-| `docs/content/companions.json`, `docs/content/stories/<id>.json` and the same files under `app/src/main/assets/content/` | Save, byte-identical, as `json.dumps(…, indent=2, ensure_ascii=False)` + LF |
+| `docs/content/companions.json`, `docs/content/lobby.json`, `docs/content/stories/<id>.json` and the same files under `app/src/main/assets/content/` | Save, byte-identical, as `json.dumps(…, indent=2, ensure_ascii=False)` + LF |
 | `docs/video/shotlist.csv` | Save and `--sync` (PRD §6.5 formula; CRLF, like the studio's v1.4 file) |
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
 | `app/src/main/assets/video/<story>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |

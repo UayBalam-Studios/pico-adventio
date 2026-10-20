@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "props": [
+    {
+      "asset": "lantern_post",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "lantern_post",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": 0
+    }
+  ]
+}

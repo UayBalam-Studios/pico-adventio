@@ -95,6 +95,7 @@ class Editor:
             "genres": snap.genres,
             "catalogIds": snap.catalog_ids,
             "companionsFile": snap.companions_file,
+            "lobbyFile": snap.lobby_file,
             "stories": [{"origin": sid, "data": snap.stories[sid]} for sid in snap.story_ids],
             "loadErrors": snap.errors,
             "loadWarnings": snap.warnings,
@@ -109,8 +110,9 @@ class Editor:
     def validate_payload(self, payload):
         facts = self.facts()
         snap = self.load()
-        companions_file, stories = self._model_from(payload)
-        return validate.validate(companions_file, stories, snap.genres, snap.catalog_ids, facts)
+        companions_file, stories, lobby_file = self._model_from(payload)
+        lobby_file = snap.lobby_file if lobby_file is None else lobby_file
+        return validate.validate(companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=lobby_file)
 
     @staticmethod
     def _model_from(payload):
@@ -126,7 +128,8 @@ class Editor:
                 stories.append(entry["data"])
             else:
                 stories.append(entry)
-        return companions_file, stories
+        # Optional: a payload without the lobby leaves lobby.json as it is.
+        return companions_file, stories, payload.get("lobbyFile")
 
     # ----- save -----
 
@@ -158,6 +161,9 @@ class Editor:
         if not isinstance(origins, list) or len(origins) != len(companions):
             raise ApiError(400, "malformed", "companionOrigins must list one origin (or null) per companion")
         deleted = payload.get("deleted") or {}
+        lobby_file = payload.get("lobbyFile")
+        if lobby_file is not None and (not isinstance(lobby_file, dict) or not isinstance(lobby_file.get("props", []), list)):
+            raise ApiError(400, "malformed", "lobbyFile must hold a props list")
 
         # Identities: existing items keep their ids, new ids are unused, and disappearances are declared.
         disk_stories = set(snap.stories)
@@ -196,7 +202,11 @@ class Editor:
 
         new_companions_file = content_io.normalize(companions_file, content_io.COMPANIONS_FILE)
         new_stories = [content_io.normalize(e["data"], content_io.STORY) for e in entries]
-        report = validate.validate(new_companions_file, new_stories, snap.genres, snap.catalog_ids, facts)
+        new_lobby_file = content_io.normalize(lobby_file, content_io.LOBBY_FILE) if lobby_file is not None else None
+        report = validate.validate(
+            new_companions_file, new_stories, snap.genres, snap.catalog_ids, facts,
+            lobby_file=snap.lobby_file if new_lobby_file is None else new_lobby_file,
+        )
         if report.errors:
             raise ApiError(422, "invalid", f"{len(report.errors)} problems block saving", errors=report.errors)
 
@@ -211,6 +221,8 @@ class Editor:
                 asset_writes.append((asset_path, data))
 
         stage(config.COMPANIONS_FILE, content_io.dumps(new_companions_file))
+        if new_lobby_file is not None:
+            stage(config.LOBBY_FILE, content_io.dumps(new_lobby_file))
         for story in new_stories:
             stage(self.repo.story_name(story["id"]), content_io.dumps(story))
         shot, pending, rows = self.derived(new_stories, snap.genres)
@@ -658,7 +670,7 @@ class Editor:
     def props(self):
         snap = self.load()
         catalog = self._catalog()
-        listing = props.listing(self.root, catalog, snap.stories, self.facts(), self.models)
+        listing = props.listing(self.root, catalog, snap.stories, self.facts(), self.models, snap.lobby_file)
         listing.update(
             catalogIds=[p["id"] for p in listing["props"]],
             limits={
@@ -767,13 +779,17 @@ class Editor:
         with self.writing():
             catalog = self._catalog()
             item = self._entry(catalog, prop_id)
+            snap = self.load()
             users = sorted(
                 sid
-                for sid, story in self.load().stories.items()
+                for sid, story in snap.stories.items()
                 if any(isinstance(p, dict) and p.get("asset") == prop_id for p in (story.get("props") or []))
             )
+            lobby_props = snap.lobby_file.get("props") if isinstance(snap.lobby_file, dict) else None
+            if any(isinstance(p, dict) and p.get("asset") == prop_id for p in (lobby_props or [])):
+                users.append("the lobby")
             if users:
-                raise ApiError(409, "in_use", f"{prop_id} is used by {', '.join(users)}; take it out of those stories and save first")
+                raise ApiError(409, "in_use", f"{prop_id} is used by {', '.join(users)}; take it out of those and save first")
             folder = props.props_dir(self.root)
             names = [item.get("file"), item.get("ph"), (item.get("ph") or "").removesuffix(".glb") + "_unlit.glb"]
             moved = self._move_to_trash(folder, [n for n in names if n and (folder / n).is_file()], f"prop-{prop_id}")
@@ -851,7 +867,7 @@ class Editor:
         else:
             lines.append("docs/content = app/src/main/assets/content")
         stories = list(snap.stories.values())
-        report = validate.validate(snap.companions_file, stories, snap.genres, snap.catalog_ids, facts)
+        report = validate.validate(snap.companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=snap.lobby_file)
         index = {i: s.get("id") for i, s in enumerate(stories)}
         for item in report.errors:
             ok = False
@@ -892,7 +908,7 @@ class Editor:
         for orphan in inventory.orphans:
             lines.append(f"WARN  {orphan}: no clip uses it")
         catalog = snap.catalog if isinstance(snap.catalog, dict) else {}
-        listing = props.listing(self.root, catalog, snap.stories, facts, self.models)
+        listing = props.listing(self.root, catalog, snap.stories, facts, self.models, snap.lobby_file)
         finals = sum(1 for p in listing["props"] if p["uses"] == "final")
         lines.append(f"props: {len(listing['props'])} in the catalog, {finals} with a final model")
         for prop in listing["props"]:
@@ -904,6 +920,11 @@ class Editor:
         for story in listing["stories"]:
             if story["over"]:
                 lines.append(f"WARN  stories[{story['id']}]: its props have {story['triangles']} triangles (the gate is {config.MAX_STORY_TRIANGLES})")
+        lobby = listing["lobby"]
+        lobby_count = len((snap.lobby_file or {}).get("props") or []) if isinstance(snap.lobby_file, dict) else 0
+        lines.append(f"lobby: {lobby_count} props, {lobby['triangles']} triangles")
+        if lobby["over"]:
+            lines.append(f"WARN  lobby: its props have {lobby['triangles']} triangles (the gate is {config.MAX_STORY_TRIANGLES})")
         for name in listing["wrongCase"]:
             ok = False
             lines.append(f"ERROR {config.PROPS_DIR}/{name}: wrong letter case; the app won't find it")

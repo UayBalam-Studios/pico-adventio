@@ -14,6 +14,7 @@ object TestContent {
     val genres: List<Genre> by lazy { ContentCodec.genres(contentDir.resolve("genres.json").readText()) }
     val companions: List<Companion> by lazy { ContentCodec.companions(contentDir.resolve("companions.json").readText()) }
     val catalog: PropCatalog by lazy { ContentCodec.catalog(propsDir.resolve("catalog.json").readText()) }
+    val lobby: Lobby by lazy { ContentCodec.lobby(contentDir.resolve("lobby.json").readText()) }
     val stories: List<Story> by lazy {
         contentDir.resolve("stories").listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }.map { ContentCodec.story(it.readText()) }
     }

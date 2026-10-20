@@ -90,9 +90,11 @@ class ServerTest(unittest.TestCase):
             "fingerprint": content["fingerprint"],
             "companionsFile": content["companionsFile"],
             "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+            "lobbyFile": content["lobbyFile"],
             "stories": content["stories"],
             "deleted": {"stories": [], "companions": []},
         }
+        self.assertEqual(2, len(content["lobbyFile"]["props"]))
         payload["stories"][0]["data"]["title"] = "x" * 41
         res, body = self.api("POST", "/api/save", payload)
         self.assertEqual(422, res.status)

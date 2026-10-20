@@ -1,6 +1,7 @@
 package com.uaybalam.adventio.core.props
 
 import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.TestContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -8,7 +9,7 @@ import org.junit.Test
 import kotlin.math.abs
 
 /**
- * FR-24 over every real story (PRD Phase 4): each prop is placed, stays inside the window and isn't shrunk past
+ * FR-24 over every real story (PRD Phase 4) and the lobby (2026-10-20): each prop is placed, stays inside the window and isn't shrunk past
  * [MIN_FIT], with the front answer either way and nothing behind the window plane (the shipped behind=0). Only
  * validity is checked, so content edits can't break it unfairly. metersPerDp 0.001 and SCALE 1.0, as in
  * PropPlannerTest.
@@ -18,16 +19,19 @@ class PropPlannerAllStoriesTest {
     private val halfWidthDp = TheaterConfigCore.WINDOW_WIDTH_DP / 2f - PropPlanner.EDGE_MARGIN_DP
     private val headroomDp = TheaterConfigCore.WINDOW_HEIGHT_DP / 2f - TheaterConfigCore.GROUND_LINE_Y_DP - PropPlanner.EDGE_MARGIN_DP
 
+    /** Every prop set the app places: each story's, then the lobby's. */
+    private val sets: List<Pair<String, List<PropRef>>> by lazy { TestContent.stories.map { it.id to it.props } + ("lobby" to TestContent.lobby.props) }
+
     @Test
     fun everyStory_placesEveryProp_insideTheWindow() {
         assertTrue(TestContent.stories.isNotEmpty())
-        for (story in TestContent.stories) {
+        for ((id, props) in sets) {
             for (frontAllowed in listOf(true, false)) {
                 val constraints = PropConstraints(frontAllowed = frontAllowed, behindAllowed = false)
-                val placements = PropPlanner.plan(story.props, catalog, constraints, METERS_PER_DP, scale = 1f)
-                assertEquals("${story.id} front=$frontAllowed", story.props.size, placements.size)
+                val placements = PropPlanner.plan(props, catalog, constraints, METERS_PER_DP, scale = 1f)
+                assertEquals("$id front=$frontAllowed", props.size, placements.size)
                 for (p in placements) {
-                    val label = "${story.id} front=$frontAllowed ${p.slot} ${p.assetId}"
+                    val label = "$id front=$frontAllowed ${p.slot} ${p.assetId}"
                     val asset = requireNotNull(catalog.asset(p.assetId))
                     val dxDp = p.position.x / METERS_PER_DP
                     assertTrue("$label sticks out sideways", abs(dxDp) + asset.halfWidthFrac * asset.heightDp * p.fit <= halfWidthDp + EPSILON_DP)
@@ -43,9 +47,9 @@ class PropPlannerAllStoriesTest {
     fun withTheShippedAnswers_noPropStandsBehindThePlane() {
         // front=1, behind=0 (CLAUDE.md, Phase 2): content behind the window plane doesn't render.
         val shipped = PropConstraints(frontAllowed = true, behindAllowed = false)
-        for (story in TestContent.stories) {
-            for (p in PropPlanner.plan(story.props, catalog, shipped, METERS_PER_DP, scale = 1f)) {
-                assertTrue("${story.id} ${p.slot} ${p.assetId} at z ${p.position.z}", p.position.z >= 0f)
+        for ((id, props) in sets) {
+            for (p in PropPlanner.plan(props, catalog, shipped, METERS_PER_DP, scale = 1f)) {
+                assertTrue("$id ${p.slot} ${p.assetId} at z ${p.position.z}", p.position.z >= 0f)
             }
         }
     }

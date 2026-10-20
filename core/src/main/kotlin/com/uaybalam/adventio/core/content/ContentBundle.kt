@@ -6,6 +6,7 @@ data class ContentBundle(
     val companions: List<Companion>,
     val stories: List<Story>,
     val catalog: PropCatalog,
+    val lobby: Lobby = Lobby(),
 ) {
     fun genre(id: String?): Genre? = genres.firstOrNull { it.id == id }
 

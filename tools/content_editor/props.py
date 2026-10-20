@@ -96,8 +96,13 @@ def file_json(root, name):
     return {"name": name, "path": f"props/{name}", "size": stat.st_size, "version": str(stat.st_mtime_ns)}
 
 
-def listing(root, catalog, stories, facts, probes):
-    """Every catalog prop with its files, measurements, placements and warnings, plus per-story triangle totals."""
+LOBBY_ID = "lobby"
+LOBBY_TITLE = "Lobby"
+
+
+def listing(root, catalog, stories, facts, probes, lobby=None):
+    """Every catalog prop with its files, measurements, placements and warnings, plus per-story triangle totals and
+    the lobby's ([lobby] is lobby.json's object)."""
     names = _names(root)
     theater, offsets = facts.theater, facts.slot_offsets
     table = recipes()
@@ -130,11 +135,10 @@ def listing(root, catalog, stories, facts, probes):
         _notes(out, probe, item)
         props_out.append(out)
         by_id[prop_id] = out
-    story_rows = []
-    for story_id in sorted(stories):
-        story = stories[story_id]
+    def place_set(set_id, title, prop_list, lobby):
+        """Adds one story's (or the lobby's) placements to their props; returns the set's triangle row."""
         triangles = 0
-        for prop in story.get("props", []) if isinstance(story, dict) else []:
+        for prop in prop_list if isinstance(prop_list, list) else []:
             target = by_id.get(prop.get("asset")) if isinstance(prop, dict) else None
             slot = prop.get("slot") if isinstance(prop, dict) else None
             if target is None or slot not in offsets:
@@ -144,15 +148,22 @@ def listing(root, catalog, stories, facts, probes):
             placement_fit = fit(dx, height, width, theater)
             top = height * placement_fit
             target["placements"].append(
-                {"story": story_id, "title": story.get("title"), "slot": slot, "yawDeg": prop.get("yawDeg", 0), "dxDp": dx, "zM": z, "fit": round(placement_fit, 3), "topDp": round(top, 1)}
+                {"story": set_id, "title": title, "lobby": lobby, "slot": slot, "yawDeg": prop.get("yawDeg", 0), "dxDp": dx, "zM": z, "fit": round(placement_fit, 3), "topDp": round(top, 1)}
             )
             if placement_fit < config.MIN_FIT:
-                target["errors"].append(f"{story_id} {slot}: shrunk to {placement_fit:.2f} of its size to fit (under {config.MIN_FIT}); try a smaller display height or another slot")
+                target["errors"].append(f"{set_id} {slot}: shrunk to {placement_fit:.2f} of its size to fit (under {config.MIN_FIT}); try a smaller display height or another slot")
             if top > headroom(theater) + 0.01:
-                target["errors"].append(f"{story_id} {slot}: {top:.0f} dp tall, above the window's {headroom(theater):.0f} dp of headroom")
+                target["errors"].append(f"{set_id} {slot}: {top:.0f} dp tall, above the window's {headroom(theater):.0f} dp of headroom")
             triangles += (target["probe"] or {}).get("triangles") or 0
-        story_rows.append({"id": story_id, "title": story.get("title") if isinstance(story, dict) else None, "triangles": triangles, "over": triangles > config.MAX_STORY_TRIANGLES})
-    return {"props": props_out, "stories": story_rows, "orphans": orphans(root, catalog), "wrongCase": wrong_case(root, catalog)}
+        return {"id": set_id, "title": title, "triangles": triangles, "over": triangles > config.MAX_STORY_TRIANGLES}
+
+    story_rows = []
+    for story_id in sorted(stories):
+        story = stories[story_id] if isinstance(stories[story_id], dict) else {}
+        story_rows.append(place_set(story_id, story.get("title"), story.get("props", []), False))
+    # The lobby's props stand on every setup screen; the same fit, headroom and triangle rules apply.
+    lobby_row = place_set(LOBBY_ID, LOBBY_TITLE, (lobby or {}).get("props", []) if isinstance(lobby, dict) else [], True)
+    return {"props": props_out, "stories": story_rows, "lobby": lobby_row, "orphans": orphans(root, catalog), "wrongCase": wrong_case(root, catalog)}
 
 
 def _float(value):

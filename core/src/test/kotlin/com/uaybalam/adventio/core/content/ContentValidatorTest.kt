@@ -28,6 +28,7 @@ class ContentValidatorTest {
         assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(TestContent.catalog))
         TestContent.stories.forEach { assertEquals(it.id, emptyList<ValidationError>(), ContentValidator.story(it, realGenreIds, TestContent.catalog)) }
         assertEquals(emptyList<String>(), ContentValidator.duplicateStoryIds(TestContent.stories))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.lobby(TestContent.lobby, TestContent.catalog))
     }
 
     @Test
@@ -51,6 +52,24 @@ class ContentValidatorTest {
     fun unknownAsset_fails() {
         val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(asset = "castle") else prop })
         assertRejected(storyErrors(broken), "unknown asset castle")
+    }
+
+    @Test
+    fun unknownSlot_and_sevenProps_fail() {
+        assertRejected(storyErrors(story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(slot = "CENTER") else prop })), "unknown slot CENTER")
+        assertRejected(storyErrors(story.copy(props = story.props + story.props[0].copy(slot = "LEFT_FLANK"))), "7 props, at most 6")
+    }
+
+    /** The lobby's props follow a story's rules (2026-10-20). */
+    @Test
+    fun lobbyProps_followTheStoryRules() {
+        val lobby = Fixtures.lobby
+        assertEquals(emptyList<ValidationError>(), ContentValidator.lobby(lobby, catalog))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.lobby(Lobby(), catalog))
+        assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(lobby.props[0].copy(asset = "castle"))), catalog), "lobby.props: unknown asset castle")
+        assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(lobby.props[0], lobby.props[0])), catalog), "duplicate slot LEFT_FLANK")
+        assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(lobby.props[0].copy(slot = "CENTER"))), catalog), "unknown slot CENTER")
+        assertRejected(ContentValidator.lobby(lobby.copy(props = List(7) { lobby.props[0] }), catalog), "7 props, at most 6")
     }
 
     @Test

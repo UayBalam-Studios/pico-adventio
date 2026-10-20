@@ -90,6 +90,7 @@ class TheaterViewModel(private val container: AppContainer) {
 
     fun attach(session: TheaterSession) {
         this.session = session
+        bundle()?.let { session.setLobby(it.lobby.props, it.catalog) }
         val run = director ?: return
         session.enterStory(run.story, requireNotNull(bundle()).catalog, run.setup.runId)
         run.attach(session)
@@ -216,6 +217,8 @@ class TheaterViewModel(private val container: AppContainer) {
                     companionArt = if (mediaReady) bundle.companions.mapNotNull { c -> art.companion(c.id)?.let { c.id to it } }.toMap() else emptyMap(),
                 )
             }
+        // The lobby's props stand as soon as both the content and the window are there (whichever comes last).
+        if (bundle != null) session?.setLobby(bundle.lobby.props, bundle.catalog)
         val storyIds = bundle?.stories?.map { it.id }?.toSet().orEmpty()
         val resume = if (status == ContentStatus.READY && bundle != null) resumeOffer(snapshot, bundle) else null
         _state.update {

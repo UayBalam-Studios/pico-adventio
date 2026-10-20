@@ -13,4 +13,6 @@ object ContentCodec {
     fun story(text: String): Story = json.decodeFromString(Story.serializer(), text)
 
     fun catalog(text: String): PropCatalog = json.decodeFromString(PropCatalog.serializer(), text)
+
+    fun lobby(text: String): Lobby = json.decodeFromString(Lobby.serializer(), text)
 }

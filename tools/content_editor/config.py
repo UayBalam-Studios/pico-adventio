@@ -16,6 +16,8 @@ ASSETS_CONTENT = "app/src/main/assets/content"
 STORIES_DIR = "stories"
 GENRES_FILE = "genres.json"
 COMPANIONS_FILE = "companions.json"
+# The lobby's props (every setup screen; a story's props replace them while it runs).
+LOBBY_FILE = "lobby.json"
 CATALOG = "app/src/main/assets/props/catalog.json"
 PROPS_DIR = "app/src/main/assets/props"
 ART_DIR = "app/src/main/assets/art"

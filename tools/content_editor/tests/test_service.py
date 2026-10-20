@@ -25,6 +25,7 @@ class ServiceTest(unittest.TestCase):
             "fingerprint": content["fingerprint"],
             "companionsFile": copy.deepcopy(content["companionsFile"]),
             "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+            "lobbyFile": copy.deepcopy(content["lobbyFile"]),
             "stories": copy.deepcopy(content["stories"]),
             "deleted": {"stories": [], "companions": []},
         }
@@ -70,6 +71,35 @@ class ServiceTest(unittest.TestCase):
         self.story(payload, "scifi-red-dust")["scenes"][1]["video"] = "a quiet control room glowing amber"
         self.assertIn("docs/video/shotlist.csv", self.editor.save(payload)["written"])
         self.assertIn("A quiet control room glowing amber.", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
+
+    def test_lobby_edit_writes_both_copies(self):
+        payload = self.payload()
+        payload["lobbyFile"]["props"].append({"asset": "rock_cluster", "slot": "LEFT_OUTER", "yawDeg": 15})
+        payload["lobbyFile"]["props"][0]["yawDeg"] = 30
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual(["docs/content/lobby.json", "app/src/main/assets/content/lobby.json"], plan["writes"])
+        self.editor.save(payload)
+        self.assertEqual(self.docs("lobby.json").read_bytes(), self.assets("lobby.json").read_bytes())
+        saved = helpers.load_json(self.docs("lobby.json"))
+        self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER"], [p["slot"] for p in saved["props"]])
+        self.assertEqual(30, saved["props"][0]["yawDeg"])
+        self.assertEqual(["version", "props"], list(saved))
+        self.assertTrue(self.editor.check()[0])
+
+    def test_lobby_problems_block_save_and_an_absent_lobby_is_kept(self):
+        payload = self.payload()
+        payload["lobbyFile"]["props"][1]["slot"] = "LEFT_FLANK"
+        error = self.assert_api_error(422, "invalid", lambda: self.editor.save(payload))
+        self.assertTrue(any(e["path"] == "lobby.props" for e in error.extra["errors"]))
+        payload = self.payload()
+        payload["lobbyFile"] = ["not", "an", "object"]
+        self.assert_api_error(400, "malformed", lambda: self.editor.save(payload))
+        before = self.docs("lobby.json").read_bytes()
+        payload = self.payload()
+        del payload["lobbyFile"]
+        self.story(payload, "scifi-red-dust")["title"] = "Red Dust Relay II"
+        self.assertNotIn("docs/content/lobby.json", self.editor.save(payload)["written"])
+        self.assertEqual(before, self.docs("lobby.json").read_bytes())
 
     def test_validation_errors_block(self):
         payload = self.payload()

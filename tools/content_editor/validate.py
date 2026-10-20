@@ -152,26 +152,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
     for key in ("intro", "anchor", "video", "audio"):
         _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
 
-    props = s.get("props", [])
-    if not isinstance(props, list):
-        report.error(f"{base}.props", "must be a list")
-        props = []
-    if len(props) > facts.max_props:
-        report.error(f"{base}.props", f"{len(props)} props, at most {facts.max_props}")
-    slots = []
-    for j, prop in enumerate(props):
-        path = f"{base}.props[{j}]"
-        p = _object(report, path, prop)
-        if p.get("asset") not in catalog_ids:
-            report.error(f"{path}.asset", f"unknown prop asset {p.get('asset')!r}")
-        if p.get("slot") not in facts.slots:
-            report.error(f"{path}.slot", f"unknown slot {p.get('slot')!r}")
-        else:
-            slots.append(p["slot"])
-        if "yawDeg" in p and not _is_number(p["yawDeg"]):
-            report.error(f"{path}.yawDeg", "must be a number")
-    for dup in _duplicates(slots):
-        report.error(f"{base}.props", f"two props use the slot {dup}")
+    validate_props(report, base, s.get("props", []), catalog_ids, facts)
 
     scenes = s.get("scenes")
     if not isinstance(scenes, list):
@@ -232,10 +213,43 @@ def validate_briefs(report, stories, genres):
                 report.error(path, f"shot briefs can't use {', '.join(words)} (PRD §6.5 deny-list)")
 
 
-def validate(companions_file, stories, genres, catalog_ids, facts):
-    """Checks a whole model; [stories] is a list of story objects (in the order the UI posted them)."""
+def validate_props(report, base, props, catalog_ids, facts):
+    """A story's or the lobby's props (the app's ContentValidator.props): at most MAX_PROPS, catalog assets, known
+    and unique slots, numeric yaw."""
+    if not isinstance(props, list):
+        report.error(f"{base}.props", "must be a list")
+        props = []
+    if len(props) > facts.max_props:
+        report.error(f"{base}.props", f"{len(props)} props, at most {facts.max_props}")
+    slots = []
+    for j, prop in enumerate(props):
+        path = f"{base}.props[{j}]"
+        p = _object(report, path, prop)
+        if p.get("asset") not in catalog_ids:
+            report.error(f"{path}.asset", f"unknown prop asset {p.get('asset')!r}")
+        if p.get("slot") not in facts.slots:
+            report.error(f"{path}.slot", f"unknown slot {p.get('slot')!r}")
+        else:
+            slots.append(p["slot"])
+        if "yawDeg" in p and not _is_number(p["yawDeg"]):
+            report.error(f"{path}.yawDeg", "must be a number")
+    for dup in _duplicates(slots):
+        report.error(f"{base}.props", f"two props use the slot {dup}")
+
+
+def validate_lobby(report, lobby_file, catalog_ids, facts):
+    """`lobby.json`: the props on every setup screen, with a story's prop rules."""
+    lobby = _object(report, "lobby", lobby_file)
+    validate_props(report, "lobby", lobby.get("props", []), set(catalog_ids), facts)
+
+
+def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=None):
+    """Checks a whole model; [stories] is a list of story objects (in the order the UI posted them). [lobby_file] is
+    checked when given."""
     report = Report()
     companions = validate_companions(report, companions_file, facts)
+    if lobby_file is not None:
+        validate_lobby(report, lobby_file, catalog_ids, facts)
     genre_ids = {g.get("id") for g in genres if isinstance(g, dict)}
     for i, story in enumerate(stories):
         validate_story(report, i, story, genre_ids, set(catalog_ids), facts)

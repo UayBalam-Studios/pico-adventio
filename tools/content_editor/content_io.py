@@ -59,6 +59,19 @@ COMPANION = Obj(
     dropped=("visual",),
 )
 COMPANIONS_FILE = Obj(("version", None), ("draft", None), ("companions", ListOf(COMPANION)))
+LOBBY_FILE = Obj(("version", None), ("draft", None), ("props", ListOf(PROP)))
+
+
+def spec_for(name):
+    """The spec of a content file by its (content-relative or repo-relative) name; None for genres.json."""
+    name = "/" + name.replace("\\", "/")
+    if name.endswith("/" + config.COMPANIONS_FILE):
+        return COMPANIONS_FILE
+    if name.endswith("/" + config.LOBBY_FILE):
+        return LOBBY_FILE
+    if f"/{config.STORIES_DIR}/" in name:
+        return STORY
+    return None
 
 
 def normalize(value, spec):
@@ -112,6 +125,7 @@ class Snapshot:
     files: dict = field(default_factory=dict)  # repo-relative path -> bytes (content JSON + catalog)
     genres_file: dict = field(default_factory=dict)
     companions_file: dict = field(default_factory=dict)
+    lobby_file: dict = field(default_factory=dict)
     stories: dict = field(default_factory=dict)  # id -> story object, from docs/content
     catalog: dict = field(default_factory=dict)
     errors: list = field(default_factory=list)  # fatal: the editor can't save until fixed
@@ -155,7 +169,7 @@ class Repo:
 
     def _content_names(self, base):
         names = []
-        for top in (config.GENRES_FILE, config.COMPANIONS_FILE):
+        for top in (config.GENRES_FILE, config.COMPANIONS_FILE, config.LOBBY_FILE):
             if (base / top).is_file():
                 names.append(top)
         stories = base / config.STORIES_DIR
@@ -211,6 +225,11 @@ class Repo:
             snap.errors.append(f"{companions} is missing")
         else:
             snap.companions_file = parse(companions) or {}
+        lobby = docs_prefix + config.LOBBY_FILE
+        if lobby not in snap.files:
+            snap.errors.append(f"{lobby} is missing")
+        else:
+            snap.lobby_file = parse(lobby) or {}
         if config.CATALOG not in snap.files:
             snap.errors.append(f"{config.CATALOG} is missing")
         else:
@@ -246,7 +265,7 @@ class Repo:
                 obj = loads(data, rel)
             except LoadError:
                 continue
-            spec = COMPANIONS_FILE if rel.endswith("/" + config.COMPANIONS_FILE) else STORY if "/stories/" in rel else None
+            spec = spec_for(rel)
             canonical = dumps(normalize(obj, spec) if spec else obj)
             if canonical != data:
                 different.append(rel)

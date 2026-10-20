@@ -13,6 +13,7 @@ data class ValidationError(val id: String, val field: String, val message: Strin
  */
 object ContentValidator {
     private val SCENE_IDS = (1..ContentLimits.SCENES_PER_STORY).map { "s$it" }
+    private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
 
     fun genres(genres: List<Genre>): List<ValidationError> =
@@ -68,6 +69,9 @@ object ContentValidator {
             length(id, "ability.failLine", ability.failLine, ContentLimits.FAIL_LINE)
         }
 
+    /** The lobby's props (`content/lobby.json`): the same rules as a story's. */
+    fun lobby(lobby: Lobby, catalog: PropCatalog): List<ValidationError> = props(LOBBY_ID, lobby.props, catalog)
+
     /** One story's structure, props and lengths; [genreIds] and [catalog] come from the already-validated files. */
     fun story(story: Story, genreIds: Set<String>, catalog: PropCatalog): List<ValidationError> =
         buildList {
@@ -95,10 +99,7 @@ object ContentValidator {
                     length(id, "${option.id}.video", option.video, ContentLimits.OPTION_VIDEO)
                 }
             }
-            if (story.props.size > ContentLimits.MAX_PROPS) add(ValidationError(id, "props", "${story.props.size} props, at most ${ContentLimits.MAX_PROPS}"))
-            story.props.filter { it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
-            duplicates(story.props.map { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
-            story.props.filter { catalog.asset(it.asset) == null }.forEach { add(ValidationError(id, "props", "unknown asset ${it.asset}")) }
+            addAll(props(id, story.props, catalog))
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
             length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)
@@ -116,6 +117,15 @@ object ContentValidator {
         val count = value?.let { it.codePointCount(0, it.length) } ?: return
         if (count > max) add(ValidationError(id, field, "$count characters, at most $max"))
     }
+
+    /** A story's or the lobby's props (SP-05, FR-24): at most MAX_PROPS, known and unique slots, catalog assets. */
+    private fun props(id: String, props: List<PropRef>, catalog: PropCatalog): List<ValidationError> =
+        buildList {
+            if (props.size > ContentLimits.MAX_PROPS) add(ValidationError(id, "props", "${props.size} props, at most ${ContentLimits.MAX_PROPS}"))
+            props.filter { it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
+            duplicates(props.map { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
+            props.filter { catalog.asset(it.asset) == null }.forEach { add(ValidationError(id, "props", "unknown asset ${it.asset}")) }
+        }
 
     private fun duplicates(values: List<String>): List<String> = values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()
 }

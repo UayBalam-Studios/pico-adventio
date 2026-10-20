@@ -11,7 +11,7 @@ import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
-import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.props.PropConstraints
 import com.uaybalam.adventio.core.props.PropPlacement
 import com.uaybalam.adventio.core.props.PropPlanner
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The story's props around the screen (TECH-08, SP-05, FR-24). Each catalog model loads once into a cache of
+ * One set of props around the screen (TECH-08, SP-05, FR-24): a story's, or the lobby's on the setup screens. Each catalog model loads once into a cache of
  * templates that are never shown; every placement is a recursive clone under a holder entity, which carries the
  * placement's TransformComponent and the OpacityControllerComponent fade (it covers the children). Final art
  * (`<id>.glb`) beats `PH_<id>.glb`. `prop_loaded` and `prop_bounds` show how each model loaded and where it stands.
@@ -39,21 +39,31 @@ class PropRenderer(
     private val placed = mutableListOf<Entity>()
     private var files: Set<String>? = null
     private var job: Job? = null
-    private var placedStoryId: String? = null
+    private var placedKey: String? = null
 
     val placedCount: Int get() = placed.size
 
-    /** Places [story]'s props; a no-op when they're already up (Restart keeps them). */
+    /**
+     * Places [props] as the set [key] (`lobby`, or `story:<id>`); a no-op when that set is already up (Restart keeps
+     * a story's). [set] goes into `props_placed`.
+     */
     @MainThread
-    fun place(story: Story, catalog: PropCatalog, metersPerDp: Float, runId: String?) {
-        if (placedStoryId == story.id) return
+    fun place(
+        key: String,
+        set: String,
+        props: List<PropRef>,
+        catalog: PropCatalog,
+        metersPerDp: Float,
+        runId: String?,
+    ) {
+        if (placedKey == key) return
         clear()
-        placedStoryId = story.id
+        placedKey = key
         job =
             scope.launch {
                 val startedAt = clock()
                 val available = files ?: withContext(Dispatchers.IO) { assets.list(FOLDER).orEmpty().toSet() }.also { files = it }
-                val placements = PropPlanner.plan(story.props, catalog, PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED), metersPerDp, TheaterConfig.SCALE)
+                val placements = PropPlanner.plan(props, catalog, PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED), metersPerDp, TheaterConfig.SCALE)
                 var instancing = "clone"
                 val entities = mutableListOf<Entity>()
                 for (placement in placements) {
@@ -81,6 +91,7 @@ class PropRenderer(
                 }
                 CyLog.evt(
                     "props_placed",
+                    "set" to set,
                     "run" to runId,
                     "count" to entities.size,
                     "front_allowed" to TheaterConfig.FRONT_ALLOWED,
@@ -96,7 +107,7 @@ class PropRenderer(
     fun clear() {
         job?.cancel()
         job = null
-        placedStoryId = null
+        placedKey = null
         placed.forEach { entity ->
             content.removeEntity(entity)
             entity.destroy()

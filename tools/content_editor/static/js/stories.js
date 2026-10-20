@@ -60,6 +60,9 @@ export function describePath(path) {
     const companion = state.model.companionsFile.companions[Number(m[1])];
     parts.push(companion?.name?.trim() || companion?.id || `Companion ${Number(m[1]) + 1}`);
     rest = rest.slice(m[0].length);
+  } else if ((m = /^lobby\.?/.exec(rest))) {
+    parts.push("Lobby");
+    rest = rest.slice(m[0].length);
   } else {
     return path === "companions" ? "Companions" : path === "stories" ? "Stories" : path || "Content";
   }
@@ -256,7 +259,8 @@ function editor(entry) {
   return out;
 }
 
-function propsCard(s, base) {
+/** The six-slot prop picker of a story or of the lobby ([s] holds `props`; errors are reported under `${base}.props`). */
+export function propsCard(s, base) {
   if (!Array.isArray(s.props)) s.props = [];
   const assets = [["", "— none —"], ...state.catalogIds.map((id) => [id, id])];
   const row = (slot, label) => {

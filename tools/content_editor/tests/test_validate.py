@@ -71,6 +71,22 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(yawDeg=True)), "props[0].yawDeg", "number")
         self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "7 props, at most 6")
 
+    def test_lobby_props(self):
+        lobby = helpers.load_json(helpers.FIXTURES / "content" / "lobby.json")
+
+        def run(edit):
+            broken = copy.deepcopy(lobby)
+            edit(broken)
+            return validate.validate(self.companions_file, self.stories, self.genres, self.catalog_ids, self.facts, lobby_file=broken)
+
+        self.assertEqual([], [e for e in run(lambda f: None).errors if e["path"].startswith("lobby")])
+        self.assertEqual([], [e for e in run(lambda f: f.update(props=[])).errors if e["path"].startswith("lobby")])
+        self.assert_error(run(lambda f: f["props"][0].update(asset="castle")), "lobby.props[0].asset", "unknown prop asset")
+        self.assert_error(run(lambda f: f["props"][1].update(slot="LEFT_FLANK")), "lobby.props", "two props use the slot LEFT_FLANK")
+        self.assert_error(run(lambda f: f["props"][0].update(slot="TOP")), "lobby.props[0].slot", "unknown slot")
+        self.assert_error(run(lambda f: f.update(props=[dict(lobby["props"][0], slot=s) for s in self.facts.slots] + [lobby["props"][0]])), "lobby.props", "7 props, at most 6")
+        self.assert_error(validate.validate(self.companions_file, self.stories, self.genres, self.catalog_ids, self.facts, lobby_file=[]), "lobby", "must be an object")
+
     def test_text_rules(self):
         self.assert_error(self.broken_story(lambda s: s.update(logline="  ")), ".logline", "empty")
         self.assert_error(self.broken_story(lambda s: s.update(logline="two\nlines")), ".logline", "line break")

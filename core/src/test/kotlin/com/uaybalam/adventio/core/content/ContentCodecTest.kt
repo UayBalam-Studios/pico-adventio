@@ -13,6 +13,7 @@ class ContentCodecTest {
         assertTrue(TestContent.catalog.props.isNotEmpty())
         assertTrue(TestContent.companions.isNotEmpty())
         assertTrue(TestContent.stories.isNotEmpty())
+        assertEquals(1, TestContent.lobby.version)
     }
 
     @Test
@@ -22,6 +23,12 @@ class ContentCodecTest {
         assertEquals("FANTASY", story.genre)
         assertEquals(listOf("s1", "s2", "s3"), story.scenes.map { it.id })
         assertEquals(6, story.props.size)
+        assertEquals(listOf("LEFT_FLANK", "RIGHT_FLANK"), Fixtures.lobby.props.map { it.slot })
+    }
+
+    @Test
+    fun lobbyWithoutProps_decodesEmpty() {
+        assertEquals(emptyList<PropRef>(), ContentCodec.lobby("""{"version":1}""").props)
     }
 
     @Test

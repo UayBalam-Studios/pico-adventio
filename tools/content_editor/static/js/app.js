@@ -1,10 +1,11 @@
-// Boot, routing, validation, Save and Revert. The tabs render themselves (stories.js, companions.js, clips.js, art.js,
-// props.js).
+// Boot, routing, validation, Save and Revert. The tabs render themselves (stories.js, companions.js, lobby.js, clips.js,
+// art.js, props.js).
 import { api } from "./api.js";
 import { applyReport, clear, dialog, formatBytes, h, resetFields, toast, fields } from "./dom.js";
 import { on, state } from "./state.js";
 import { describePath, renderStories, selectStoryById, storyLabel } from "./stories.js";
 import { renderCompanions, selectCompanionById } from "./companions.js";
+import { renderLobby } from "./lobby.js";
 import { renderClips } from "./clips.js";
 import { renderArt } from "./art.js";
 import { disposePropsView, renderProps } from "./props.js";
@@ -40,6 +41,7 @@ async function boot() {
   state.model = {
     fingerprint: content.fingerprint,
     companionsFile,
+    lobbyFile: structuredClone(content.lobbyFile || { version: 1, props: [] }),
     stories: content.stories.map((entry) => ({ origin: entry.origin, data: structuredClone(entry.data) })),
     deleted: { stories: [], companions: [] },
   };
@@ -61,6 +63,7 @@ export function payload() {
     fingerprint: state.model.fingerprint,
     companionsFile: state.model.companionsFile,
     companionOrigins: companions.map((c) => state.companionOrigin.get(c) ?? null),
+    lobbyFile: state.model.lobbyFile,
     stories: state.model.stories,
     deleted: state.model.deleted,
   };
@@ -76,6 +79,7 @@ export function renderView() {
   if (!state.model) return;
   if (state.tab === "stories") renderStories(view);
   else if (state.tab === "companions") renderCompanions(view);
+  else if (state.tab === "lobby") renderLobby(view);
   else if (state.tab === "art") renderArt(view);
   else if (state.tab === "props") renderProps(view);
   else renderClips(view);
@@ -109,7 +113,7 @@ function updateHash() {
 function applyHash() {
   const [tab, ...rest] = location.hash.replace(/^#/, "").split("/");
   const id = decodeURIComponent(rest.join("/"));
-  if (["stories", "companions", "clips", "art", "props"].includes(tab)) state.tab = tab;
+  if (["stories", "companions", "lobby", "clips", "art", "props"].includes(tab)) state.tab = tab;
   if (state.tab === "stories") selectStoryById(id);
   if (state.tab === "companions") selectCompanionById(id);
   if (state.tab === "clips") state.clipFocus = id || null;
@@ -129,7 +133,7 @@ for (const button of document.querySelectorAll("#tabs button")) {
 // ----- validation -----
 
 function validatePayload() {
-  return { companionsFile: state.model.companionsFile, stories: state.model.stories.map((entry) => entry.data) };
+  return { companionsFile: state.model.companionsFile, lobbyFile: state.model.lobbyFile, stories: state.model.stories.map((entry) => entry.data) };
 }
 
 export function scheduleValidate(delay = 350) {
@@ -145,7 +149,7 @@ async function runValidate() {
   applyReport(state.report);
   renderPill();
   if (!panel.hidden) renderPanel();
-  if (state.tab === "stories" || state.tab === "companions") refreshBadges();
+  if (state.tab === "stories" || state.tab === "companions" || state.tab === "lobby") refreshBadges();
   updateButtons();
 }
 
@@ -201,6 +205,8 @@ function reveal(path) {
   } else if (companion) {
     state.tab = "companions";
     state.selectedCompanion = state.model.companionsFile.companions[Number(companion[1])] ?? state.selectedCompanion;
+  } else if (/^lobby\b/.test(path)) {
+    state.tab = "lobby";
   }
   renderView();
   const entry = fields.get(path);

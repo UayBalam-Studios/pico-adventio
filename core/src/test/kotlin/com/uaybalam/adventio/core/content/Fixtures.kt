@@ -10,6 +10,7 @@ object Fixtures {
     val companions: List<Companion> by lazy { ContentCodec.companions(text("content/companions.json")) }
     val catalog: PropCatalog by lazy { ContentCodec.catalog(text("props/catalog.json")) }
     val sunlitGrove: Story by lazy { ContentCodec.story(text("content/stories/fantasy-sunlit-grove.json")) }
+    val lobby: Lobby by lazy { ContentCodec.lobby(text("content/lobby.json")) }
 
     fun companion(id: String): Companion = companions.first { it.id == id }
 

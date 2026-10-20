@@ -7,10 +7,11 @@ from tests import helpers
 
 class ContentIoTest(unittest.TestCase):
     def test_fixture_files_round_trip_byte_for_byte(self):
-        for path in sorted((helpers.FIXTURES / "content").rglob("*.json")):
+        content = helpers.FIXTURES / "content"
+        for path in sorted(content.rglob("*.json")):
             data = path.read_bytes()
             obj = content_io.loads(data, path.name)
-            spec = content_io.COMPANIONS_FILE if path.name == "companions.json" else content_io.STORY if path.parent.name == "stories" else None
+            spec = content_io.spec_for(path.relative_to(content).as_posix())
             out = content_io.dumps(content_io.normalize(obj, spec) if spec else obj)
             self.assertEqual(data, out, path.name)
 
@@ -38,6 +39,27 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["id", "equipment", "ability", "extra"], list(out))
         self.assertEqual({"name": "E", "note": 2}, out["equipment"])
         self.assertEqual({"kind": "GUARD", "name": "N", "rescueLine": "R"}, out["ability"])
+
+    def test_spec_for_names(self):
+        self.assertIs(content_io.LOBBY_FILE, content_io.spec_for("lobby.json"))
+        self.assertIs(content_io.COMPANIONS_FILE, content_io.spec_for("docs/content/companions.json"))
+        self.assertIs(content_io.STORY, content_io.spec_for("stories/scifi-red-dust.json"))
+        self.assertIsNone(content_io.spec_for("genres.json"))
+
+    def test_lobby_loads_and_a_missing_one_is_an_error(self):
+        root = helpers.make_root(with_stills=False)
+        try:
+            repo = content_io.Repo(root)
+            snap = repo.load()
+            self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK"], [p["slot"] for p in snap.lobby_file["props"]])
+            self.assertIn(f"{config.ASSETS_CONTENT}/lobby.json", snap.files)  # both copies are content files
+            self.assertEqual([], snap.diverged)
+            (root / config.DOCS_CONTENT / config.LOBBY_FILE).unlink()
+            snap = repo.load()
+            self.assertTrue(any("lobby.json is missing" in e for e in snap.errors))
+            self.assertEqual(["lobby.json"], snap.diverged)  # the assets copy is still there
+        finally:
+            helpers.remove_root(root)
 
     def test_loads_rejects_bom_and_nan(self):
         with self.assertRaisesRegex(content_io.LoadError, "BOM"):
