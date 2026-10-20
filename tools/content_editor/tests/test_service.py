@@ -133,22 +133,30 @@ class ServiceTest(unittest.TestCase):
         self.assertNotIn("scifi-red-dust", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
         self.assertTrue(self.editor.check()[0])
 
-    def test_guard_to_reveal_trashes_rescue_media(self):
-        folder = self.root / config.VIDEO_DIR / "companions" / "rook"
-        (folder / "rescue.mp4").write_bytes(helpers.mp4(seconds=4))
-        (folder / "rescue.jpg").write_bytes(helpers.jpeg())
+    def test_companion_changes_touch_no_media(self):
+        # Companion clips are descoped (2026-10-19): a kind change only rewrites companions.json.
         payload = self.payload()
         rook = next(c for c in payload["companionsFile"]["companions"] if c["id"] == "rook")
         rook["ability"] = {"kind": "REVEAL", "name": rook["ability"]["name"]}
         plan = self.editor.save(payload, dry_run=True)["plan"]
-        self.assertEqual(
-            {"app/src/main/assets/video/companions/rook/rescue.mp4", "app/src/main/assets/video/companions/rook/rescue.jpg"},
-            {t["path"] for t in plan["trash"]},
-        )
+        self.assertEqual(([], [], False), (plan["trash"], plan["phDeletes"], plan["stills"]))
+        self.assertEqual(["docs/content/companions.json", "app/src/main/assets/content/companions.json"], plan["writes"])
         self.editor.save(payload)
-        self.assertEqual({"PH_presentation.jpg"}, {p.name for p in folder.iterdir()})
-        self.assertNotIn("companions/rook/rescue", (self.root / config.PENDING).read_text(encoding="utf-8"))
+        self.assertFalse((self.root / config.VIDEO_DIR / "companions").exists())
         self.assertTrue(self.editor.check()[0])
+
+    def test_descoped_companion_fields_are_dropped_on_save(self):
+        payload = self.payload()
+        rook = next(c for c in payload["companionsFile"]["companions"] if c["id"] == "rook")
+        rook.update(visual="old look brief", note="kept")
+        rook["equipment"]["visual"] = "old equipment brief"
+        rook["ability"]["videoCue"] = "old rescue brief"
+        self.editor.save(payload)
+        saved = next(c for c in helpers.load_json(self.root / config.DOCS_CONTENT / config.COMPANIONS_FILE)["companions"] if c["id"] == "rook")
+        self.assertNotIn("visual", saved)
+        self.assertEqual({"name"}, set(saved["equipment"]))
+        self.assertNotIn("videoCue", saved["ability"])
+        self.assertEqual("kept", saved["note"])  # other unknown keys stay
 
     def test_losing_flip_redraws_two_stills(self):
         folder = self.root / config.VIDEO_DIR / "scifi-red-dust"
@@ -173,16 +181,20 @@ class ServiceTest(unittest.TestCase):
         companion["ability"]["name"] = "Long Shot"
         payload["companionsFile"]["companions"].append(companion)
         payload["companionOrigins"].append(None)
-        self.editor.save(payload)
-        folder = self.root / config.VIDEO_DIR / "companions" / "zed"
-        self.assertEqual({"PH_presentation.jpg", "PH_rescue.jpg"}, {p.name for p in folder.iterdir()})
+        result = self.editor.save(payload)
+        self.assertIsNone(result["stills"])  # no clips, so no placeholder stills to draw
+        self.assertFalse((self.root / config.VIDEO_DIR / "companions").exists())
+        portrait = self.root / config.ART_DIR / "companions" / "zed.png"
+        portrait.parent.mkdir(parents=True)
+        portrait.write_bytes(helpers.png())
         payload = self.payload()
         keep = [i for i, c in enumerate(payload["companionsFile"]["companions"]) if c["id"] != "zed"]
         payload["companionsFile"]["companions"] = [payload["companionsFile"]["companions"][i] for i in keep]
         payload["companionOrigins"] = [payload["companionOrigins"][i] for i in keep]
         payload["deleted"]["companions"] = ["zed"]
-        self.editor.save(payload)
-        self.assertFalse(folder.exists())
+        result = self.editor.save(payload)
+        self.assertFalse(portrait.exists())
+        self.assertTrue(any(p.endswith("art/companions/zed.png") for p in result["trashed"]))
         self.assertTrue(self.editor.check()[0])
 
     def test_failed_commit_rolls_back(self):

@@ -39,13 +39,10 @@ COMPANION_LIMITS = {
     "personality.tag": "PERSONALITY_TAG",
     "personality.line": "PERSONALITY_LINE",
     "equipment.name": "EQUIPMENT_NAME",
-    "equipment.visual": "EQUIPMENT_VISUAL",
-    "visual": "VISUAL",
     "presentation": "PRESENTATION",
     "ability.name": "ABILITY_NAME",
     "ability.rescueLine": "RESCUE_LINE",
     "ability.failLine": "FAIL_LINE",
-    "ability.videoCue": "VIDEO_CUE",
 }
 STRUCTURE_LIMITS = ("SCENES_PER_STORY", "OPTIONS_PER_SCENE", "MAX_PROPS")
 

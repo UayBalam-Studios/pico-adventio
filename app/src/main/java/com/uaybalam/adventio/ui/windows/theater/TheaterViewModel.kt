@@ -223,7 +223,7 @@ class TheaterViewModel(private val container: AppContainer) {
         }
         if (bundle != null && mediaReady && !clipsReported) {
             clipsReported = true
-            clips.report(bundle.stories.flatMap(ClipIds::story) + bundle.companions.flatMap(ClipIds::companion))
+            clips.report(bundle.stories.flatMap(ClipIds::story))
         }
         if (status == ContentStatus.READY && !defaultsApplied) {
             defaultsApplied = true

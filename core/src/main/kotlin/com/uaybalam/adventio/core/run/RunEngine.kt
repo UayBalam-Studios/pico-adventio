@@ -247,7 +247,8 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to phase.label, "scene" to phase.scene)
         when (phase) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
-            RunPhase.Meeting -> cueWithDeadline(Beat(BeatKind.COMPANION), now + RunConfig.BEAT_MIN_MS)
+            // The companion's entrance and rescue have no clip (descoped 2026-10-19): the clip on screen stays.
+            RunPhase.Meeting -> deadline(now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Present -> {
                 state = state.copy(sceneStart = SceneStart(phase.scene, state.charges, state.revealed, state.rngDraws - state.orderDraws))
                 effects += RunEffect.Cue(Beat(BeatKind.SCENARIO, phase.scene))
@@ -259,7 +260,7 @@ private class Reduction(var state: RunState) {
             is RunPhase.Flip -> deadline(now + RunConfig.FLIP_MS)
             is RunPhase.Safe -> cueWithDeadline(Beat(BeatKind.SAFE, phase.scene, phase.optionId), now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Danger -> cueWithDeadline(Beat(BeatKind.DANGER, phase.scene, phase.optionId), now + RunConfig.DANGER_MS)
-            is RunPhase.Rescue -> cueWithDeadline(Beat(BeatKind.RESCUE, phase.scene), now + RunConfig.BEAT_MIN_MS)
+            is RunPhase.Rescue -> deadline(now + RunConfig.BEAT_MIN_MS)
             RunPhase.Epilogue -> cueWithDeadline(Beat(BeatKind.EPILOGUE), now + RunConfig.EPILOGUE_MIN_MS)
             RunPhase.Won -> {
                 log("run_won", "run" to run, "story" to state.setup.storyId, "ms" to activeMs(now))

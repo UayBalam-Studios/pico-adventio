@@ -1,10 +1,5 @@
 # Clip ids that have no video yet, one per line. Written by tools/content_editor (--sync or any clip change);
 # ClipCompletenessTest checks it against app/src/main/assets/video.
-companions/aldric/presentation
-companions/rook/presentation
-companions/rook/rescue
-companions/mara/presentation
-companions/mara/rescue
 action-avalanche-run/intro
 action-avalanche-run/s1
 action-avalanche-run/s1-a

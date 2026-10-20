@@ -23,13 +23,10 @@ object ContentLimits {
     const val PERSONALITY_TAG = 16
     const val PERSONALITY_LINE = 80
     const val EQUIPMENT_NAME = 40
-    const val EQUIPMENT_VISUAL = 90
-    const val VISUAL = 110
     const val PRESENTATION = 170
     const val ABILITY_NAME = 24
     const val RESCUE_LINE = 140
     const val FAIL_LINE = 100
-    const val VIDEO_CUE = 80
 
     const val SCENES_PER_STORY = 3
     const val OPTIONS_PER_SCENE = 3

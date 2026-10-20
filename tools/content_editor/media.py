@@ -101,19 +101,12 @@ def inventory(root, rows):
         names = listings.setdefault(row.folder, listing(base / row.folder))
         inv.clips.append(clip_state(row, names))
         used.setdefault(row.folder, set()).update(expected_names(row.name))
-    # Orphans: unknown folders, and files in known folders that belong to no clip.
-    story_folders = {r.folder for r in rows if r.owner == "story"}
-    companion_folders = {r.folder for r in rows if r.owner == "companion"}
+    # Orphans: unknown folders (including an old `companions/` folder: companion clips were descoped on
+    # 2026-10-19), and files in known folders that belong to no clip.
+    story_folders = {r.folder for r in rows}
     if base.is_dir():
         for entry in sorted(os.scandir(base), key=lambda e: e.name):
-            if entry.is_dir() and entry.name == config.COMPANIONS_FOLDER:
-                for sub in sorted(os.scandir(entry.path), key=lambda e: e.name):
-                    folder = f"{config.COMPANIONS_FOLDER}/{sub.name}"
-                    if sub.is_dir() and folder not in companion_folders:
-                        inv.orphans.append(f"{config.VIDEO_DIR}/{folder}")
-                    elif not sub.is_dir():
-                        inv.orphans.append(f"{config.VIDEO_DIR}/{folder}")
-            elif entry.is_dir() and entry.name not in story_folders:
+            if entry.is_dir() and entry.name not in story_folders:
                 inv.orphans.append(f"{config.VIDEO_DIR}/{entry.name}")
             elif not entry.is_dir():
                 inv.orphans.append(f"{config.VIDEO_DIR}/{entry.name}")

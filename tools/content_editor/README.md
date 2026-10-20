@@ -29,7 +29,8 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 **Companions**
 - Edit them, and add, delete or reorder them. The order is the app's order.
-- The ability fields follow the kind: REVEAL has no rescue line or rescue clip, and only GAMBLE has a fail line.
+- The ability fields follow the kind: REVEAL has no rescue line, and only GAMBLE has a fail line.
+- Companions have no clips (descoped 2026-10-19): the screen keeps the story's clip through the entrance and the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
 
 **Clips**
 - Every clip of the saved content, with its thumbnail, status, timing, brief and checks.
@@ -79,7 +80,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `docs/content/companions.json`, `docs/content/stories/<id>.json` and the same files under `app/src/main/assets/content/` | Save, byte-identical, as `json.dumps(…, indent=2, ensure_ascii=False)` + LF |
 | `docs/video/shotlist.csv` | Save and `--sync` (PRD §6.5 formula; CRLF, like the studio's v1.4 file) |
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
-| `app/src/main/assets/video/<story>/` and `…/companions/<id>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
+| `app/src/main/assets/video/<story>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
 | `app/src/main/assets/art/companions/<id>.png`, `…/art/genres/<GENRE_ID>.png` | The Art tab |
 | `app/src/main/assets/props/<id>.glb` and `props/catalog.json` | The Props tab; the catalog keeps `tools/gen_placeholder_props.py --catalog`'s format (`json.dumps(…, indent=2)` + LF), and that command now merges into it |
 | `.content-editor/staging/`, `.content-editor/trash/` (gitignored) | Uploads waiting to be applied; replaced or deleted media |
@@ -99,7 +100,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - scene and option ids are exactly `s1`…`s3` and `s1-a`…`s3-c`;
   - ids are slugs;
   - a GUARD companion has no fail line.
-- **Shot briefs (PRD §6.5):** at most 450 characters, and no deny-list word in any field a brief is built from.
+- **Shot briefs (PRD §6.5):** at most 450 characters, and no deny-list word in any field a brief is built from. Only stories have briefs.
 - **Warnings:** more than 4 companions or more than 3 stories in a genre gets cramped in the lobby.
 
 `realFiles_pass` in `:core:test` stays the final word, so run `gradlew testDebugUnitTest :core:test` after editing.

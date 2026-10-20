@@ -2,7 +2,10 @@ package com.uaybalam.adventio.core.content
 
 import kotlinx.serialization.Serializable
 
-/** A companion (§6.2, §6.3). `visual`, `equipment.visual` and `ability.videoCue` are shot-brief fields, never shown. */
+/**
+ * A companion (§6.2, §6.3). The shot-brief fields `visual`, `equipment.visual` and `ability.videoCue` went with the
+ * companion clips (descoped 2026-10-19); older files that still have them load, as unknown keys are ignored.
+ */
 @Serializable
 data class Companion(
     val id: String,
@@ -11,7 +14,6 @@ data class Companion(
     val backstory: String,
     val personality: Personality,
     val equipment: Equipment,
-    val visual: String,
     val presentation: String,
     val ability: Ability,
 )
@@ -20,7 +22,7 @@ data class Companion(
 data class Personality(val tag: String, val line: String)
 
 @Serializable
-data class Equipment(val name: String, val visual: String)
+data class Equipment(val name: String)
 
 /** `kind` stays a string so an unknown kind is a validation error, not a decoding failure (FR-21). */
 @Serializable
@@ -29,7 +31,6 @@ data class Ability(
     val name: String,
     val rescueLine: String? = null,
     val failLine: String? = null,
-    val videoCue: String? = null,
 ) {
     val abilityKind: AbilityKind? get() = AbilityKind.parse(kind)
 }

@@ -10,7 +10,7 @@ import org.junit.Test
  * match exactly, as Android's AssetManager requires.
  */
 class ClipCompletenessTest {
-    private val expected: List<String> = TestContent.stories.flatMap { ClipIds.story(it) } + TestContent.companions.flatMap { ClipIds.companion(it) }
+    private val expected: List<String> = TestContent.stories.flatMap { ClipIds.story(it) }
     private val listings = mutableMapOf<String, Set<String>>()
 
     @Test

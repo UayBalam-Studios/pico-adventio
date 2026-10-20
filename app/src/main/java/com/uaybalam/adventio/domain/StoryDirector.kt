@@ -143,7 +143,7 @@ class StoryDirector(
     }
 
     private fun cue(beat: Beat) {
-        val cue = Director.cue(beat, setup.storyId, setup.companionId)
+        val cue = Director.cue(beat, setup.storyId)
         CyLog.evt("clip_cued", "run" to setup.runId, "beat" to beat.kind.name, "clip" to cue.clipId, "loop" to cue.loop)
         currentCue = cue
         session?.cue(cue, clips.resolve(cue.clipId))

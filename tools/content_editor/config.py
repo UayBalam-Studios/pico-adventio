@@ -20,7 +20,6 @@ CATALOG = "app/src/main/assets/props/catalog.json"
 PROPS_DIR = "app/src/main/assets/props"
 ART_DIR = "app/src/main/assets/art"
 VIDEO_DIR = "app/src/main/assets/video"
-COMPANIONS_FOLDER = "companions"
 SHOTLIST = "docs/video/shotlist.csv"
 PENDING = "docs/video/pending-clips.txt"
 STILLS_SCRIPT = "tools/gen_placeholder_stills.ps1"
@@ -82,8 +81,6 @@ BEAT_TIMING = {
     "SAFE": (True, 6),
     "DANGER": (False, 4),
     "EPILOGUE": (True, 8),
-    "PRESENTATION": (True, 6),
-    "RESCUE": (False, 4),
 }
 # Duration within this many seconds of the target counts as on target (info only; final clips may differ).
 DURATION_TOLERANCE_S = 0.5

@@ -1,8 +1,8 @@
 """Adventio's clip tool (PRD §6.5, TECH-06), standard library only.
 
     python3.11 -I -B tools/clips.py shotlist [--self-test] [--write] [--root DIR]
-    python3.11 -I -B tools/clips.py check [--story ID ...] [--companions] [--all] [--report PATH]
-                                          [--require-final] [--strict] [--root DIR]
+    python3.11 -I -B tools/clips.py check [--story ID ...] [--all] [--report PATH] [--require-final] [--strict]
+                                          [--root DIR]
 
 `shotlist` is tools/content_editor/shotlist.py. `check` reads the clips through the content editor's own modules
 (the shot-list rows, the media inventory with the app's file-name rules, the MP4 box reader and the JPEG size
@@ -32,7 +32,6 @@ if str(EDITOR) not in sys.path:
 
 import config  # noqa: E402
 import content_io  # noqa: E402
-import kotlin_facts  # noqa: E402
 import media  # noqa: E402
 import mp4probe  # noqa: E402
 import shotlist  # noqa: E402
@@ -163,24 +162,20 @@ def megabytes(n):
 def check(args):
     """(exit code, report lines)."""
     root = Path(args.root)
-    try:
-        facts = kotlin_facts.load(root)
-    except kotlin_facts.ParseError as e:
-        return 2, [f"ERROR the app's rules can't be read: {e}"]
     snap = content_io.Repo(root).load()
     unknown = sorted(set(args.story) - set(snap.stories))
     if unknown:
         return 2, [f"ERROR unknown story id: {', '.join(unknown)} (stories: {', '.join(sorted(snap.stories))})"]
-    everything = args.all or not (args.story or args.companions)
+    everything = args.all or not args.story
     stories = set(args.story)
 
     def in_scope(row):
-        return everything or (row.owner == "companion" and args.companions) or (row.owner == "story" and row.owner_id in stories)
+        return everything or row.owner_id in stories
 
     report = Report()
     for error in snap.errors:
         report.add(ERROR, "content", error)
-    rows = shotlist.rows_for(snap.companions, list(snap.stories.values()), snap.genres, facts)
+    rows = shotlist.rows_for(list(snap.stories.values()), snap.genres)
     inventory = media.inventory(root, rows)
     clips = [c for c in inventory.clips if in_scope(c.row)]
     scope_bytes = sum(check_clip(report, c, media.video_root(root) / c.row.folder, args.strict, args.require_final) for c in clips)
@@ -196,7 +191,7 @@ def check(args):
     states = {}
     for clip in clips:
         states[clip.status] = states.get(clip.status, 0) + 1
-    scope = "all clips" if everything else ", ".join(([f"--story {s}" for s in sorted(stories)]) + (["--companions"] if args.companions else []))
+    scope = "all clips" if everything else ", ".join(f"--story {s}" for s in sorted(stories))
     lines = [f"clips.py check: {scope}" + (", --require-final" if args.require_final else "") + (", --strict" if args.strict else ""), ""]
     lines += table(report.rows)
     lines += ["", "problems:" if report.problems else "problems: none"]
@@ -222,7 +217,6 @@ def main(argv):
     c = sub.add_parser("check", help="check the clips on disk against the shot list")
     c.add_argument("--root", default=str(REPO), help="repo root (default: this checkout)")
     c.add_argument("--story", action="append", default=[], metavar="ID", help="a story's clips (repeatable)")
-    c.add_argument("--companions", action="store_true", help="the companions' clips")
     c.add_argument("--all", action="store_true", help="every clip (the default when no scope is given)")
     c.add_argument("--report", metavar="PATH", help="also write the report to PATH")
     c.add_argument("--require-final", action="store_true", help="fail clips that only have their labeled still")

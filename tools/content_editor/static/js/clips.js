@@ -65,7 +65,7 @@ function draw() {
       ),
     ),
   );
-  if (state.dirty) side.append(h("p", { class: "field-hint", text: "You have unsaved text edits. Clips belong to the saved content: save new stories or companions before adding their media." }));
+  if (state.dirty) side.append(h("p", { class: "field-hint", text: "You have unsaved text edits. Clips belong to the saved content: save new stories before adding their media." }));
   const addGroup = (g) => {
     const { finals, problems } = groupCounts(g);
     side.append(
@@ -84,8 +84,6 @@ function draw() {
       ),
     );
   };
-  side.append(h("div", { class: "group-title", text: "Companions" }));
-  data.groups.filter((g) => g.kind === "companion").forEach(addGroup);
   for (const genre of state.genres) {
     const groups = data.groups.filter((g) => g.kind === "story" && g.genre === genre.id);
     if (!groups.length) continue;
@@ -102,7 +100,7 @@ function draw() {
         "section",
         { class: "card" },
         h("h2", { text: `Unused media (${data.orphans.length})` }),
-        h("p", { class: "field-hint", text: "No clip uses these (a deleted option, a renamed take, a REVEAL companion's old rescue clip…). The app never loads them, but they make the APK bigger." }),
+        h("p", { class: "field-hint", text: "No clip uses these (a deleted option, a renamed take, an old companion clip…). The app never loads them, but they make the APK bigger." }),
         data.orphans.map((path) =>
           h("div", { class: "row" }, h("span", { class: "mono grow", text: path }), h("button", { type: "button", class: "btn small", text: "Move to trash", onclick: () => trashOrphan(path) })),
         ),

@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.core.run
 
+import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -49,7 +50,7 @@ class RunEngineTest {
         assertEquals(RunEffect.Finished(won = true, scene = null), run.effects.filterIsInstance<RunEffect.Finished>().single())
         val expected =
             listOf(
-                BeatKind.SETTING, BeatKind.COMPANION,
+                BeatKind.SETTING, // the companion's entrance cues no clip: the intro stays
                 BeatKind.SCENARIO, BeatKind.SAFE,
                 BeatKind.SCENARIO, BeatKind.SAFE,
                 BeatKind.SCENARIO, BeatKind.SAFE,
@@ -94,7 +95,18 @@ class RunEngineTest {
         val rescue = run.eventsNamed("rescue").single()
         assertEquals("GUARD", fieldOf(rescue, "kind"))
         assertEquals("saved", fieldOf(rescue, "result"))
-        assertEquals(BeatKind.RESCUE, run.beats.last())
+        // The rescue cues no clip (descoped 2026-10-19): the danger clip holds its last frame.
+        assertEquals(RunPhase.Rescue(0), run.phase)
+        assertEquals(BeatKind.DANGER, run.beats.last())
+    }
+
+    @Test
+    fun companionEntrance_cuesNoClip_andStillWaitsForContinue() {
+        val run = RunDriver().at(0L).start()
+        run.proceed()
+        assertEquals(RunPhase.Meeting, run.phase)
+        assertEquals(listOf(BeatKind.SETTING), run.beats)
+        assertEquals(RunConfig.INTRO_MIN_MS + RunConfig.BEAT_MIN_MS, run.state.deadlineAtMs)
     }
 
     @Test

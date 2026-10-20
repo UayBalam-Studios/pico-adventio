@@ -46,12 +46,11 @@ object ContentValidator {
             when (ability.abilityKind) {
                 null -> add(ValidationError(id, "ability.kind", "unknown kind ${ability.kind}"))
                 AbilityKind.REVEAL ->
-                    if (ability.rescueLine != null || ability.failLine != null || ability.videoCue != null) {
-                        add(ValidationError(id, "ability", "REVEAL has no rescueLine, failLine or videoCue"))
+                    if (ability.rescueLine != null || ability.failLine != null) {
+                        add(ValidationError(id, "ability", "REVEAL has no rescueLine or failLine"))
                     }
                 AbilityKind.GUARD, AbilityKind.GAMBLE -> {
                     if (ability.rescueLine.isNullOrBlank()) add(ValidationError(id, "ability.rescueLine", "${ability.kind} needs a rescueLine"))
-                    if (ability.videoCue.isNullOrBlank()) add(ValidationError(id, "ability.videoCue", "${ability.kind} needs a videoCue"))
                     if (ability.abilityKind == AbilityKind.GAMBLE && ability.failLine.isNullOrBlank()) {
                         add(ValidationError(id, "ability.failLine", "GAMBLE needs a failLine"))
                     }
@@ -63,13 +62,10 @@ object ContentValidator {
             length(id, "personality.tag", companion.personality.tag, ContentLimits.PERSONALITY_TAG)
             length(id, "personality.line", companion.personality.line, ContentLimits.PERSONALITY_LINE)
             length(id, "equipment.name", companion.equipment.name, ContentLimits.EQUIPMENT_NAME)
-            length(id, "equipment.visual", companion.equipment.visual, ContentLimits.EQUIPMENT_VISUAL)
-            length(id, "visual", companion.visual, ContentLimits.VISUAL)
             length(id, "presentation", companion.presentation, ContentLimits.PRESENTATION)
             length(id, "ability.name", ability.name, ContentLimits.ABILITY_NAME)
             length(id, "ability.rescueLine", ability.rescueLine, ContentLimits.RESCUE_LINE)
             length(id, "ability.failLine", ability.failLine, ContentLimits.FAIL_LINE)
-            length(id, "ability.videoCue", ability.videoCue, ContentLimits.VIDEO_CUE)
         }
 
     /** One story's structure, props and lengths; [genreIds] and [catalog] come from the already-validated files. */

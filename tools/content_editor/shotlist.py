@@ -1,10 +1,9 @@
 """The studio's shot list (PRD §6.5): one row per clip with its file names, beat, timing and shot brief.
 
-Story brief:     "{genre.style}: {camera} of {setting.anchor}. {Action}."  (the action is the beat's `video` field)
-Companion brief: same formula with a fixed style, anchor and camera; the action comes from `visual`,
-                 `equipment.visual` and `ability.videoCue`.
-Rows: companions in file order (presentation, then rescue), then stories by id (intro, each scene followed by
-its options, epilogue). The CSV uses Python's default dialect (CRLF, minimal quoting), like the v1.4 file.
+Brief: "{genre.style}: {camera} of {setting.anchor}. {Action}."  (the action is the beat's `video` field)
+Rows: stories by id (intro, each scene followed by its options, epilogue). Companions have no clips: their
+entrance and rescue clips were descoped on 2026-10-19. The CSV uses Python's default dialect (CRLF, minimal
+quoting), like the v1.4 file.
 
 Standalone, this is the PRD's `clips.py shotlist`:
     python3.11 -I -B tools/content_editor/shotlist.py --self-test
@@ -29,9 +28,6 @@ CAMERAS = {
     "DANGER": "slow first-person push-in",
     "EPILOGUE": "slow wide shot",
 }
-COMPANION_STYLE = "Cinematic film portrait, soft warm key light, shallow depth of field"
-COMPANION_ANCHOR = "a softly lit dark studio backdrop with drifting dust motes"
-COMPANION_CAMERA = "steady medium shot"
 MAX_BRIEF = 450
 COLUMNS = ["clip_id", "file", "thumbnail", "beat", "loop", "target_s", "brief"]
 
@@ -73,7 +69,7 @@ class Row:
     folder: str
     name: str
     beat: str
-    owner: str  # "story" or "companion"
+    owner: str  # "story"
     owner_id: str
     brief: str
     # (path within the owner, text) of every content field the brief is built from.
@@ -146,49 +142,10 @@ def story_rows(story, style):
     return rows
 
 
-def companion_rows(companion, rescues):
-    companion_id = _s(companion.get("id"))
-    folder = f"{config.COMPANIONS_FOLDER}/{companion_id}"
-    visual = _s(companion.get("visual"))
-    holding = _s(_dict(companion.get("equipment")).get("visual"))
-    cue = _s(_dict(companion.get("ability")).get("videoCue"))
-    rows = [
-        Row(
-            clip_id=f"{folder}/presentation",
-            folder=folder,
-            name="presentation",
-            beat="PRESENTATION",
-            owner="companion",
-            owner_id=companion_id,
-            brief=compose(COMPANION_STYLE, COMPANION_CAMERA, COMPANION_ANCHOR, f"{visual}, holding {holding}, turns toward the camera"),
-            sources=[("visual", visual), ("equipment.visual", holding)],
-            action_path="visual",
-        )
-    ]
-    if rescues:
-        rows.append(
-            Row(
-                clip_id=f"{folder}/rescue",
-                folder=folder,
-                name="rescue",
-                beat="RESCUE",
-                owner="companion",
-                owner_id=companion_id,
-                brief=compose(COMPANION_STYLE, COMPANION_CAMERA, COMPANION_ANCHOR, f"{visual} steps in front of the camera, {cue}"),
-                sources=[("visual", visual), ("ability.videoCue", cue)],
-                action_path="ability.videoCue",
-            )
-        )
-    return rows
-
-
-def rows_for(companions, stories, genres, facts):
-    """All rows: companions in order, then stories sorted by id. [stories] is a list of story objects."""
+def rows_for(stories, genres):
+    """All rows: stories sorted by id. [stories] is a list of story objects."""
     styles = {g.get("id"): _s(g.get("style")) for g in genres if isinstance(g, dict)}
     rows = []
-    for companion in companions:
-        companion = _dict(companion)
-        rows += companion_rows(companion, facts.rescues(_s(_dict(companion.get("ability")).get("kind"))))
     for story in sorted((_dict(s) for s in stories), key=lambda s: _s(s.get("id"))):
         rows += story_rows(story, styles.get(story.get("genre"), ""))
     return rows
@@ -207,16 +164,14 @@ def _main(argv):
     import argparse
 
     import content_io
-    import kotlin_facts
 
     parser = argparse.ArgumentParser(description="Adventio shot list (PRD §6.5)")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument("--self-test", action="store_true", help="check the PRD's Sunlit Grove s1 brief and the deny-list")
     parser.add_argument("--write", action="store_true", help=f"write {config.SHOTLIST}")
     args = parser.parse_args(argv)
-    facts = kotlin_facts.load(args.root)
     snap = content_io.Repo(args.root).load()
-    rows = rows_for(snap.companions, list(snap.stories.values()), snap.genres, facts)
+    rows = rows_for(list(snap.stories.values()), snap.genres)
     longest = max(rows, key=lambda r: len(r.brief)) if rows else None
     print(f"{len(rows)} rows; longest brief {len(longest.brief) if longest else 0} characters ({longest.clip_id if longest else '-'})")
     if args.self_test:

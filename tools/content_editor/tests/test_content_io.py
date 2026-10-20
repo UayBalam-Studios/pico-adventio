@@ -16,7 +16,7 @@ class ContentIoTest(unittest.TestCase):
 
     def test_normalize_orders_keys_and_drops_null_optionals(self):
         companion = {
-            "ability": {"videoCue": None, "name": "N", "kind": "REVEAL", "rescueLine": None},
+            "ability": {"failLine": None, "name": "N", "kind": "REVEAL", "rescueLine": None},
             "extra": 1,
             "id": "x",
         }
@@ -24,6 +24,20 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["version", "companions"], list(out))
         self.assertEqual(["id", "ability", "extra"], list(out["companions"][0]))
         self.assertEqual({"kind": "REVEAL", "name": "N"}, out["companions"][0]["ability"])
+
+    def test_normalize_drops_the_descoped_clip_briefs(self):
+        # The companion clips are descoped (2026-10-19): their briefs go on save; other unknown keys stay.
+        companion = {
+            "id": "x",
+            "visual": "a look",
+            "equipment": {"name": "E", "visual": "a prop", "note": 2},
+            "ability": {"kind": "GUARD", "name": "N", "rescueLine": "R", "videoCue": "a rescue"},
+            "extra": 1,
+        }
+        out = content_io.normalize({"version": 1, "companions": [companion]}, content_io.COMPANIONS_FILE)["companions"][0]
+        self.assertEqual(["id", "equipment", "ability", "extra"], list(out))
+        self.assertEqual({"name": "E", "note": 2}, out["equipment"])
+        self.assertEqual({"kind": "GUARD", "name": "N", "rescueLine": "R"}, out["ability"])
 
     def test_loads_rejects_bom_and_nan(self):
         with self.assertRaisesRegex(content_io.LoadError, "BOM"):

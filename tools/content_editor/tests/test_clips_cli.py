@@ -38,7 +38,7 @@ class ClipsCliTest(unittest.TestCase):
     def test_stills_only_pass_unless_finals_are_required(self):
         code, out = self.run_cli("check", "--all")
         self.assertEqual(0, code, out)
-        self.assertIn("89 clips: 0 final, 0 placeholder-video, 89 still", out)
+        self.assertIn("84 clips: 0 final, 0 placeholder-video, 84 still", out)
         self.assertIn("check passed (0 errors, 0 warnings)", out)
         code, out = self.run_cli("check", "--story", STORY, "--require-final")
         self.assertEqual(1, code)
@@ -104,11 +104,12 @@ class ClipsCliTest(unittest.TestCase):
             self.assertIn("(3 errors, 0 warnings)", out)
 
     def test_scope_and_unknown_stories(self):
-        code, out = self.run_cli("check", "--story", STORY, "--companions")
+        code, out = self.run_cli("check", "--story", STORY)
         self.assertEqual(0, code, out)
         clip_rows = [line for line in out.splitlines() if " still " in line]
-        self.assertTrue(clip_rows)
-        self.assertTrue(all(line.startswith((f"{STORY}/", "companions/")) for line in clip_rows))
+        self.assertEqual(14, len(clip_rows))
+        self.assertTrue(all(line.startswith(f"{STORY}/") for line in clip_rows))
+        self.assertIn(f"clips.py check: --story {STORY}", out)
         code, out = self.run_cli("check", "--story", "no-such-story")
         self.assertEqual(2, code)
         self.assertIn("unknown story id: no-such-story", out)
@@ -121,16 +122,16 @@ class ClipsCliTest(unittest.TestCase):
 
     def test_report_file_holds_the_printed_report(self):
         target = self.root / "out" / "clips_check.txt"
-        code, out = self.run_cli("check", "--companions", "--report", str(target))
+        code, out = self.run_cli("check", "--story", STORY, "--report", str(target))
         self.assertEqual(0, code)
         text = target.read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("# python3.11 -I -B tools/clips.py check --companions --report"))
+        self.assertTrue(text.startswith(f"# python3.11 -I -B tools/clips.py check --story {STORY} --report"))
         self.assertTrue(text.endswith(out))
 
     def test_shotlist_delegates_to_the_editor(self):
         code, out = self.run_cli("shotlist")
         self.assertEqual(0, code)
-        self.assertIn("89 rows", out)
+        self.assertIn("84 rows", out)
 
 
 if __name__ == "__main__":

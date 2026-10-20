@@ -88,7 +88,7 @@ function editor(companion) {
   heading.addEventListener("refresh", refreshHeading);
   refreshHeading();
   companion.personality ??= { tag: "", line: "" };
-  companion.equipment ??= { name: "", visual: "" };
+  companion.equipment ??= { name: "" };
   companion.ability ??= { kind: state.facts.kinds[0], name: "" };
   const ability = companion.ability;
   const rescues = !state.facts.nonRescueKinds.includes(ability.kind);
@@ -106,14 +106,6 @@ function editor(companion) {
             text: "Portrait",
             title: "The portrait image (Art tab)",
             onclick: () => import("./app.js").then((app) => app.go("art", `companion/${state.companionOrigin.get(companion)}`)),
-          })
-        : null,
-      saved
-        ? h("button", {
-            type: "button",
-            class: "btn small",
-            text: "Clips",
-            onclick: () => import("./app.js").then((app) => app.go("clips", `companions/${state.companionOrigin.get(companion)}`)),
           })
         : null,
       h("button", { type: "button", class: "btn small danger", text: "Delete", onclick: () => deleteCompanion(companion) }),
@@ -146,7 +138,7 @@ function editor(companion) {
       h(
         "div",
         { class: "grid2" },
-        textField({ label: "Id", path: `${base}.id`, obj: companion, key: "id", readOnly: saved, hint: saved ? "Fixed after the first save (it names the media folder)." : "Lowercase letters, digits and hyphens." }),
+        textField({ label: "Id", path: `${base}.id`, obj: companion, key: "id", readOnly: saved, hint: saved ? "Fixed after the first save (it names the portrait and keys saved progress)." : "Lowercase letters, digits and hyphens." }),
         textField({ label: "Name", path: `${base}.name`, obj: companion, key: "name", max: limits.name }),
       ),
       textField({ label: "Title (e.g. “the Oathbound Knight”)", path: `${base}.title`, obj: companion, key: "title", max: limits.title }),
@@ -162,15 +154,8 @@ function editor(companion) {
     h(
       "section",
       { class: "card" },
-      h("h2", { text: "Equipment and look" }),
+      h("h2", { text: "Equipment" }),
       textField({ label: "Equipment (shown as “Carries …”)", path: `${base}.equipment.name`, obj: companion.equipment, key: "name", max: limits["equipment.name"] }),
-      h(
-        "details",
-        { class: "brief" },
-        h("summary", { text: "Shot brief for the entrance clip (never shown to players)" }),
-        textField({ label: "Look: how they appear on camera", path: `${base}.visual`, obj: companion, key: "visual", max: limits.visual, multiline: true, brief: true }),
-        textField({ label: "Equipment on camera", path: `${base}.equipment.visual`, obj: companion.equipment, key: "visual", max: limits["equipment.visual"], multiline: true, brief: true }),
-      ),
     ),
     abilityCard(companion, ability, base, limits, rescues),
   );
@@ -216,16 +201,8 @@ function abilityCard(companion, ability, base, limits, rescues) {
     if (ability.kind === "GAMBLE") {
       fields.push(textField({ label: "Fail line (the 50/50 goes wrong)", path: `${base}.ability.failLine`, obj: ability, key: "failLine", max: limits["ability.failLine"], multiline: true }));
     }
-    fields.push(
-      h(
-        "details",
-        { class: "brief" },
-        h("summary", { text: "Shot brief for the rescue clip" }),
-        textField({ label: "Rescue clip action", path: `${base}.ability.videoCue`, obj: ability, key: "videoCue", max: limits["ability.videoCue"], multiline: true, brief: true }),
-      ),
-    );
   } else {
-    fields.push(h("p", { class: "field-hint", text: "REVEAL marks the losing card; it has no rescue line and no rescue clip." }));
+    fields.push(h("p", { class: "field-hint", text: "REVEAL marks the losing card; it has no rescue line." }));
   }
   return h("section", { class: "card" }, h("h2", { text: "Ability" }), fields);
 }
@@ -237,7 +214,7 @@ function kindLabel(kind) {
 function switchKind(companion, kind) {
   const ability = companion.ability;
   const kept = stash.get(companion) || {};
-  for (const key of ["rescueLine", "failLine", "videoCue"]) {
+  for (const key of ["rescueLine", "failLine"]) {
     if (key in ability) kept[key] = ability[key];
     delete ability[key];
   }
@@ -245,13 +222,9 @@ function switchKind(companion, kind) {
   const rescues = !state.facts.nonRescueKinds.includes(kind);
   if (rescues) {
     ability.rescueLine = kept.rescueLine ?? "";
-    ability.videoCue = kept.videoCue ?? "";
     if (kind === "GAMBLE") ability.failLine = kept.failLine ?? "";
   }
   stash.set(companion, kept);
-  if (state.companionOrigin.get(companion) && !rescues) {
-    toast("On Save, this companion's rescue clip (if any) moves to the trash.", "", 6000);
-  }
   markStructure();
 }
 
@@ -267,7 +240,7 @@ async function newCompanion() {
   const body = h(
     "div",
     null,
-    h("p", { text: "Creates an empty companion. Fill in every field, then Save; placeholder stills are drawn for their clips." }),
+    h("p", { text: "Creates an empty companion. Fill in every field, then Save." }),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Name" }), name),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Id (fixed once saved)" }), id),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Ability" }), kind),
@@ -282,7 +255,6 @@ async function newCompanion() {
   if (!state.facts.nonRescueKinds.includes(kind.value)) {
     ability.rescueLine = "";
     if (kind.value === "GAMBLE") ability.failLine = "";
-    ability.videoCue = "";
   }
   const companion = {
     id: newId,
@@ -290,8 +262,7 @@ async function newCompanion() {
     title: "",
     backstory: "",
     personality: { tag: "", line: "" },
-    equipment: { name: "", visual: "" },
-    visual: "",
+    equipment: { name: "" },
     presentation: "",
     ability,
   };
@@ -303,7 +274,7 @@ async function newCompanion() {
 async function deleteCompanion(companion) {
   const origin = state.companionOrigin.get(companion);
   const text = origin
-    ? `Remove ${label(companion)}? On Save they leave companions.json and their media folder (app/src/main/assets/video/companions/${origin}) moves to the editor's trash.`
+    ? `Remove ${label(companion)}? On Save they leave companions.json, and their portrait (if any) moves to the editor's trash.`
     : `Discard the new companion ${label(companion)}? They were never saved.`;
   if ((await dialog("Remove companion", h("p", { text }), [["cancel", "Cancel"], ["delete", "Remove", "danger"]])) !== "delete") return;
   const companions = state.model.companionsFile.companions;

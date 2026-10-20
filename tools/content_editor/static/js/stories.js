@@ -36,14 +36,11 @@ const FIELD_LABELS = {
   "personality.tag": "Personality tag",
   "personality.line": "Personality line",
   "equipment.name": "Equipment",
-  "equipment.visual": "Equipment brief",
-  visual: "Look brief",
   presentation: "Entrance line",
   "ability.kind": "Ability kind",
   "ability.name": "Ability name",
   "ability.rescueLine": "Rescue line",
   "ability.failLine": "Fail line",
-  "ability.videoCue": "Rescue clip brief",
 };
 
 export function storyLabel(entry) {

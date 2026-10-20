@@ -33,8 +33,9 @@ class ClipsTest(unittest.TestCase):
 
     def test_listing_groups_and_statuses(self):
         clips = self.editor.clips()
-        self.assertEqual(89, sum(len(g["clips"]) for g in clips["groups"]))
-        self.assertEqual(["companion", "companion", "companion"], [g["kind"] for g in clips["groups"][:3]])
+        self.assertEqual(84, sum(len(g["clips"]) for g in clips["groups"]))
+        self.assertEqual({"story"}, {g["kind"] for g in clips["groups"]})  # companions have no clips (2026-10-19)
+        self.assertEqual(6, len(clips["groups"]))
         clip = next(c for g in clips["groups"] for c in g["clips"] if c["clipId"] == "scifi-red-dust/s1")
         self.assertEqual(("still", "PH_s1.jpg", False), (clip["status"], clip["thumbnail"]["name"], clip["thumbnail"]["final"]))
         self.assertIn("first-person", clip["brief"])

@@ -7,11 +7,11 @@ Adventio shows a clip's thumbnail as a still when the clip has no video (D-06), 
 every beat its own picture until the final clips arrive. ffmpeg isn't installed (the human's decision), so
 this uses .NET System.Drawing, which ships with Windows; nothing is installed.
 
-For every story in content/stories/ and every companion in content/companions.json it lists the expected
-clip ids (FR-16: a story's intro, s1-s3, the 9 options and the epilogue; a companion's presentation, plus
-rescue for GUARD and GAMBLE). For each id with no <name>.mp4/.mov, no PH_<name>.mp4 and no thumbnail, it
-writes PH_<name>.jpg: 640x360, JPEG quality 85, the genre accent at 60% brightness (companions #7A6FB0 at
-60%), a "PH" tag, the clip id, and "{BEAT} - loop|once - {target}s" with middle dots (beats and lengths from PRD section 6.5).
+For every story in content/stories/ it lists the expected clip ids (FR-16: the intro, s1-s3, the 9 options
+and the epilogue; companions have no clips since 2026-10-19). For each id with no <name>.mp4/.mov, no
+PH_<name>.mp4 and no thumbnail, it writes PH_<name>.jpg: 640x360, JPEG quality 85, the genre accent at 60%
+brightness (#7A6FB0 at 60% for an unknown genre), a "PH" tag, the clip id, and "{BEAT} - loop|once - {target}s"
+with middle dots (beats and lengths from PRD section 6.5).
 A final <name>.jpg or a real clip later wins over the still (FR-16). -Force rewrites existing PH_ stills.
 
 .EXAMPLE
@@ -25,7 +25,7 @@ param(
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 
-$CompanionAccent = "#7A6FB0"
+$FallbackAccent = "#7A6FB0"
 $Dot = [char]0x00B7  # middle dot; kept out of the source so Windows PowerShell 5.1 reads this file as ASCII
 $Width = 640
 $Height = 360
@@ -101,7 +101,7 @@ foreach ($storyFile in Get-ChildItem (Join-Path $content "stories") -Filter *.js
     $story = Read-Json $storyFile.FullName
     $folder = Join-Path $video $story.id
     $accent = $genres[$story.genre]
-    if (-not $accent) { $accent = $CompanionAccent }
+    if (-not $accent) { $accent = $FallbackAccent }
     $background = Get-Dimmed $accent
     $clips = New-Object System.Collections.ArrayList
     [void]$clips.Add(@("intro", "SETTING $Dot loop $Dot 8s"))
@@ -117,12 +117,4 @@ foreach ($storyFile in Get-ChildItem (Join-Path $content "stories") -Filter *.js
     }
 }
 
-$companionBackground = Get-Dimmed $CompanionAccent
-foreach ($companion in (Read-Json (Join-Path $content "companions.json")).companions) {
-    $folder = Join-Path (Join-Path $video "companions") $companion.id
-    if (Write-Still $folder "presentation" "companions/$($companion.id)/presentation" "PRESENTATION $Dot loop $Dot 6s" $companionBackground) { $written++ }
-    if ($companion.ability.kind -eq "GUARD" -or $companion.ability.kind -eq "GAMBLE") {
-        if (Write-Still $folder "rescue" "companions/$($companion.id)/rescue" "RESCUE $Dot once $Dot 4s" $companionBackground) { $written++ }
-    }
-}
 Write-Output "placeholder stills written: $written"

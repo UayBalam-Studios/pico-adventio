@@ -90,26 +90,24 @@ def validate_companions(report, companions_file, facts):
         base = f"companions[{i}]"
         c = _object(report, base, companion)
         check_id(report, f"{base}.id", c.get("id"), "companion")
-        for key in ("name", "title", "backstory", "visual", "presentation"):
+        for key in ("name", "title", "backstory", "presentation"):
             _text(report, f"{base}.{key}", c.get(key), limits[key])
         personality = _object(report, f"{base}.personality", c.get("personality"))
         for key in ("tag", "line"):
             _text(report, f"{base}.personality.{key}", personality.get(key), limits[f"personality.{key}"])
         equipment = _object(report, f"{base}.equipment", c.get("equipment"))
-        for key in ("name", "visual"):
-            _text(report, f"{base}.equipment.{key}", equipment.get(key), limits[f"equipment.{key}"])
+        _text(report, f"{base}.equipment.name", equipment.get("name"), limits["equipment.name"])
         ability = _object(report, f"{base}.ability", c.get("ability"))
         kind = ability.get("kind")
         _text(report, f"{base}.ability.name", ability.get("name"), limits["ability.name"])
         if kind not in facts.kinds:
             report.error(f"{base}.ability.kind", f"must be one of {', '.join(facts.kinds)}")
         elif not facts.rescues(kind):
-            for key in ("rescueLine", "failLine", "videoCue"):
+            for key in ("rescueLine", "failLine"):
                 if key in ability:
                     report.error(f"{base}.ability.{key}", f"{kind} has no {key}; leave it out")
         else:
-            for key in ("rescueLine", "videoCue"):
-                _text(report, f"{base}.ability.{key}", ability.get(key), limits[f"ability.{key}"])
+            _text(report, f"{base}.ability.rescueLine", ability.get("rescueLine"), limits["ability.rescueLine"])
             if kind == FAIL_LINE_KIND:
                 _text(report, f"{base}.ability.failLine", ability.get("failLine"), limits["ability.failLine"])
             elif "failLine" in ability:
@@ -211,22 +209,15 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
 
 
-def validate_briefs(report, companions, stories, genres, facts):
+def validate_briefs(report, stories, genres):
     """PRD §6.5: each brief at most 450 characters, and no deny-list word in any field a brief is built from."""
     story_index = {}
     for i, story in enumerate(stories):
         if isinstance(story, dict) and isinstance(story.get("id"), str):
             story_index.setdefault(story["id"], i)
-    companion_index = {}
-    for i, companion in enumerate(companions):
-        if isinstance(companion, dict) and isinstance(companion.get("id"), str):
-            companion_index.setdefault(companion["id"], i)
     reported = set()
-    for row in shotlist.rows_for(companions, stories, genres, facts):
-        if row.owner == "story":
-            owner = f"stories[{story_index.get(row.owner_id, 0)}]"
-        else:
-            owner = f"companions[{companion_index.get(row.owner_id, 0)}]"
+    for row in shotlist.rows_for(stories, genres):
+        owner = f"stories[{story_index.get(row.owner_id, 0)}]"
         action = f"{owner}.{row.action_path}"
         report.briefs.setdefault(action, row.brief)
         if row.name == "intro":
@@ -265,5 +256,5 @@ def validate(companions_file, stories, genres, catalog_ids, facts):
                 f"{genre} has {count} stories: the Story screen shows them side by side, so past "
                 f"{config.SOFT_MAX_STORIES_PER_GENRE} the cards get narrow; check it",
             )
-    validate_briefs(report, companions if isinstance(companions, list) else [], stories, genres, facts)
+    validate_briefs(report, stories, genres)
     return report

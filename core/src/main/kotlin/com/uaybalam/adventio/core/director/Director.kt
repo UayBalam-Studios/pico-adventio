@@ -3,8 +3,11 @@ package com.uaybalam.adventio.core.director
 import com.uaybalam.adventio.core.config.PlaybackConfig
 import com.uaybalam.adventio.core.content.ClipIds
 
-/** The story beats that cue a clip (FR-06, FR-15). */
-enum class BeatKind { SETTING, COMPANION, SCENARIO, SAFE, DANGER, RESCUE, LOSS, EPILOGUE }
+/**
+ * The story beats that cue a clip (FR-06, FR-15). The companion's entrance (COMPANION) and rescue (RESCUE) phases
+ * cue none: their clips are descoped (2026-10-19), so the clip already on screen stays.
+ */
+enum class BeatKind { SETTING, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE }
 
 /** A beat of the run; [scene] is 0-based, [optionId] is set for SAFE, DANGER and LOSS. */
 data class Beat(val kind: BeatKind, val scene: Int? = null, val optionId: String? = null)
@@ -14,14 +17,12 @@ data class Beat(val kind: BeatKind, val scene: Int? = null, val optionId: String
  * black; ClipPlayback doesn't reload a clip that's already playing, so only the fade is applied.
  */
 object Director {
-    fun cue(beat: Beat, storyId: String, companionId: String): ClipCue =
+    fun cue(beat: Beat, storyId: String): ClipCue =
         when (beat.kind) {
             BeatKind.SETTING -> ClipCue(ClipIds.storyClip(storyId, ClipIds.INTRO), loop = true)
-            BeatKind.COMPANION -> ClipCue(ClipIds.companionClip(companionId, ClipIds.PRESENTATION), loop = true)
             BeatKind.SCENARIO -> ClipCue(ClipIds.storyClip(storyId, "s${requireNotNull(beat.scene) + 1}"), loop = true)
             BeatKind.SAFE -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = true)
             BeatKind.DANGER -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = false)
-            BeatKind.RESCUE -> ClipCue(ClipIds.companionClip(companionId, ClipIds.RESCUE), loop = false)
             BeatKind.LOSS -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = false, fadeToBlackMs = PlaybackConfig.LOSS_FADE_MS)
             BeatKind.EPILOGUE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.EPILOGUE), loop = true)
         }

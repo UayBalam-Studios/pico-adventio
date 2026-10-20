@@ -1,7 +1,6 @@
 package com.uaybalam.adventio.data.video
 
 import android.content.res.AssetManager
-import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +13,7 @@ import kotlinx.coroutines.launch
 data class ClipAsset(val clipId: String, val video: String?, val thumbnail: String?, val placeholder: Boolean)
 
 /**
- * Indexes `assets/video/` once on IO (FR-16): one folder per story and per companion. For each clip
+ * Indexes `assets/video/` once on IO (FR-16): one folder per story (companions have no clips). For each clip
  * `<name>.mp4` beats `<name>.mov` beats `PH_<name>.mp4`, and `<name>.jpg` beats `PH_<name>.jpg`, so final
  * clips replace placeholders by name. Debug builds can hide one clip (DBG `hide_clip`): its video is missing.
  */
@@ -69,13 +68,7 @@ class ClipLibrary(
     private fun build(): Map<String, Set<String>> =
         buildMap {
             for (folder in assets.list(ROOT).orEmpty()) {
-                if (folder == ClipIds.COMPANIONS_FOLDER) {
-                    for (companion in assets.list("$ROOT/$folder").orEmpty()) {
-                        put("$folder/$companion", assets.list("$ROOT/$folder/$companion").orEmpty().toSet())
-                    }
-                } else {
-                    put(folder, assets.list("$ROOT/$folder").orEmpty().toSet())
-                }
+                put(folder, assets.list("$ROOT/$folder").orEmpty().toSet())
             }
         }
 

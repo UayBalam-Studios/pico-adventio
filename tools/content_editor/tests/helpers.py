@@ -9,7 +9,6 @@ from pathlib import Path
 import config
 import content_io
 import shotlist
-import kotlin_facts
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "core" / "src" / "test" / "resources" / "fixtures"
@@ -154,13 +153,11 @@ class FakeStills:
         root = Path(root)
         repo = content_io.Repo(root)
         snap = repo.load()
-        facts = kotlin_facts.load(root)
         # The real script reads the app's copy of the content.
         assets = root / config.ASSETS_CONTENT
-        companions = json.loads((assets / config.COMPANIONS_FILE).read_text(encoding="utf-8"))["companions"]
         stories = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((assets / config.STORIES_DIR).glob("*.json"))]
         written = 0
-        for row in shotlist.rows_for(companions, stories, snap.genres, facts):
+        for row in shotlist.rows_for(stories, snap.genres):
             folder = root / config.VIDEO_DIR / row.folder
             names = {p.name for p in folder.iterdir()} if folder.is_dir() else set()
             if names & {f"{row.name}.mp4", f"{row.name}.mov", f"PH_{row.name}.mp4", f"{row.name}.jpg", f"PH_{row.name}.jpg"}:

@@ -2,7 +2,8 @@
 
 Files are written exactly as `json.dumps(obj, indent=2, ensure_ascii=False) + "\\n"` in UTF-8 with LF, which is
 how every content file already looks, so untouched files round-trip byte for byte. Keys follow the Kotlin
-data classes' order; unknown keys are kept after the known ones.
+data classes' order; unknown keys are kept after the known ones, except an object's `dropped` keys: fields that
+were removed from the app, which a save leaves out (the companion clips' shot-brief fields, descoped 2026-10-19).
 """
 import hashlib
 import json
@@ -13,11 +14,12 @@ import config
 
 
 class Obj:
-    """An object's known keys in order; each with a child spec or None."""
+    """An object's known keys in order, each with a child spec or None, and the keys a save drops."""
 
-    def __init__(self, *fields):
+    def __init__(self, *fields, dropped=()):
         self.fields = fields
         self.keys = [key for key, _ in fields]
+        self.dropped = frozenset(dropped)
 
 
 class ListOf:
@@ -43,8 +45,8 @@ STORY = Obj(
     ("epilogue", EPILOGUE),
 )
 PERSONALITY = Obj(("tag", None), ("line", None))
-EQUIPMENT = Obj(("name", None), ("visual", None))
-ABILITY = Obj(("kind", None), ("name", None), ("rescueLine", None), ("failLine", None), ("videoCue", None))
+EQUIPMENT = Obj(("name", None), dropped=("visual",))
+ABILITY = Obj(("kind", None), ("name", None), ("rescueLine", None), ("failLine", None), dropped=("videoCue",))
 COMPANION = Obj(
     ("id", None),
     ("name", None),
@@ -52,9 +54,9 @@ COMPANION = Obj(
     ("backstory", None),
     ("personality", PERSONALITY),
     ("equipment", EQUIPMENT),
-    ("visual", None),
     ("presentation", None),
     ("ability", ABILITY),
+    dropped=("visual",),
 )
 COMPANIONS_FILE = Obj(("version", None), ("draft", None), ("companions", ListOf(COMPANION)))
 
@@ -72,7 +74,7 @@ def normalize(value, spec):
         if key in value and value[key] is not None:
             out[key] = normalize(value[key], child)
     for key, item in value.items():
-        if key not in spec.keys:
+        if key not in spec.keys and key not in spec.dropped:
             out[key] = item
     return out
 

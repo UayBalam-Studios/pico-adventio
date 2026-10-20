@@ -4,7 +4,6 @@ from pathlib import Path
 
 import config
 import content_io
-import kotlin_facts
 import media
 import shotlist
 from tests import helpers
@@ -13,9 +12,8 @@ from tests import helpers
 class MediaTest(unittest.TestCase):
     def setUp(self):
         self.root = helpers.make_root()
-        self.facts = kotlin_facts.load(self.root)
         snap = content_io.Repo(self.root).load()
-        self.rows = shotlist.rows_for(snap.companions, list(snap.stories.values()), snap.genres, self.facts)
+        self.rows = shotlist.rows_for(list(snap.stories.values()), snap.genres)
         self.grove = self.root / config.VIDEO_DIR / "fantasy-sunlit-grove"
 
     def tearDown(self):
@@ -26,8 +24,8 @@ class MediaTest(unittest.TestCase):
 
     def test_placeholder_stills_everywhere(self):
         inv = media.inventory(self.root, self.rows)
-        self.assertEqual(89, len(inv.clips))
-        self.assertEqual(89, len(inv.pending()))
+        self.assertEqual(84, len(inv.clips))
+        self.assertEqual(84, len(inv.pending()))
         self.assertEqual({"still"}, {c.status for c in inv.clips})
         self.assertEqual([], inv.orphans)
 

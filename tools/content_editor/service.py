@@ -63,19 +63,19 @@ class Editor:
     def load(self):
         return self.repo.load()
 
-    def rows(self, snap, facts):
-        return shotlist.rows_for(snap.companions, list(snap.stories.values()), snap.genres, facts)
+    def rows(self, snap):
+        return shotlist.rows_for(list(snap.stories.values()), snap.genres)
 
-    def derived(self, companions, stories, genres, facts):
-        """(shotlist bytes, pending bytes, rows) for a model and the media now on disk."""
-        rows = shotlist.rows_for(companions, stories, genres, facts)
+    def derived(self, stories, genres):
+        """(shotlist bytes, pending bytes, rows) for the stories and the media now on disk."""
+        rows = shotlist.rows_for(stories, genres)
         inventory = media.inventory(self.root, rows)
         return shotlist.csv_bytes(rows), media.pending_bytes(inventory.pending()), rows
 
     def content(self):
         facts = self.facts()
         snap = self.load()
-        shot, pending, _ = self.derived(snap.companions, list(snap.stories.values()), snap.genres, facts)
+        shot, pending, _ = self.derived(list(snap.stories.values()), snap.genres)
         facts_json = facts.to_json()
         facts_json.update(
             {
@@ -85,7 +85,6 @@ class Editor:
                 "reservedIds": sorted(config.RESERVED_IDS),
                 "softMaxCompanions": config.SOFT_MAX_COMPANIONS,
                 "softMaxStoriesPerGenre": config.SOFT_MAX_STORIES_PER_GENRE,
-                "shotStyles": {"companion": shotlist.COMPANION_STYLE},
                 "maxBrief": shotlist.MAX_BRIEF,
             }
         )
@@ -200,7 +199,6 @@ class Editor:
         report = validate.validate(new_companions_file, new_stories, snap.genres, snap.catalog_ids, facts)
         if report.errors:
             raise ApiError(422, "invalid", f"{len(report.errors)} problems block saving", errors=report.errors)
-        new_companions = new_companions_file["companions"]
 
         # File writes: docs first, then the assets copy, then the derived files; deletions last.
         docs_writes, asset_writes = [], []
@@ -215,7 +213,7 @@ class Editor:
         stage(config.COMPANIONS_FILE, content_io.dumps(new_companions_file))
         for story in new_stories:
             stage(self.repo.story_name(story["id"]), content_io.dumps(story))
-        shot, pending, rows = self.derived(new_companions, new_stories, snap.genres, facts)
+        shot, pending, rows = self.derived(new_stories, snap.genres)
         derived_writes = []
         for rel, data in ((config.SHOTLIST, shot), (config.PENDING, pending)):
             if fsops.read_bytes(self.root / rel) != data:
@@ -230,29 +228,12 @@ class Editor:
         for sid in story_deletes:
             if (video / sid).exists():
                 trash_moves.append(video / sid)
+        # Companions have no clips (descoped 2026-10-19); a deleted companion's portrait goes to the trash.
         for cid in companion_deletes:
-            folder = video / config.COMPANIONS_FOLDER / cid
-            if folder.exists():
-                trash_moves.append(folder)
             portrait = art.folder(self.root, "companion") / art.file_name(cid)
             if portrait.is_file():
                 trash_moves.append(portrait)
-        old_companions = {c.get("id"): c for c in snap.companions if isinstance(c, dict)}
         needs_stills = False
-        for companion in new_companions:
-            cid = companion["id"]
-            old = old_companions.get(cid)
-            rescues = facts.rescues(companion["ability"]["kind"])
-            if old is None:
-                needs_stills = True
-                continue
-            if not rescues and facts.rescues(old.get("ability", {}).get("kind")):
-                folder = video / config.COMPANIONS_FOLDER / cid
-                names = media.listing(folder)
-                trash_moves += [folder / n for n in ("rescue.mp4", "rescue.mov", "rescue.jpg", "PH_rescue.mp4") if n in names]
-                ph_deletes += [folder / "PH_rescue.jpg"] if "PH_rescue.jpg" in names else []
-            elif rescues and not facts.rescues(old.get("ability", {}).get("kind")):
-                needs_stills = True
         for story in new_stories:
             old = snap.stories.get(story["id"])
             folder = video / story["id"]
@@ -352,7 +333,7 @@ class Editor:
     # ----- clips -----
 
     def _row(self, snap, facts, clip_id):
-        for row in self.rows(snap, facts):
+        for row in self.rows(snap):
             if row.clip_id == clip_id:
                 return row
         raise ApiError(404, "unknown_clip", f"{clip_id} isn't a clip of the saved content (save new stories first)")
@@ -414,23 +395,21 @@ class Editor:
     def clips(self):
         facts = self.facts()
         snap = self.load()
-        rows = self.rows(snap, facts)
+        rows = self.rows(snap)
         inventory = media.inventory(self.root, rows)
         titles = {sid: s.get("title") for sid, s in snap.stories.items()}
         genres = {sid: s.get("genre") for sid, s in snap.stories.items()}
-        names = {c.get("id"): c.get("name") for c in snap.companions if isinstance(c, dict)}
         groups = []
         for clip in inventory.clips:
             row = clip.row
             if not groups or (groups[-1]["kind"], groups[-1]["id"]) != (row.owner, row.owner_id):
-                story = row.owner == "story"
                 groups.append(
                     {
                         "kind": row.owner,
                         "id": row.owner_id,
                         "folder": row.folder,
-                        "title": titles.get(row.owner_id) if story else names.get(row.owner_id),
-                        "genre": genres.get(row.owner_id) if story else None,
+                        "title": titles.get(row.owner_id),
+                        "genre": genres.get(row.owner_id),
                         "clips": [],
                     }
                 )
@@ -585,7 +564,7 @@ class Editor:
         with self.writing():
             facts = self.facts()
             snap = self.load()
-            inventory = media.inventory(self.root, self.rows(snap, facts))
+            inventory = media.inventory(self.root, self.rows(snap))
             unused = set(inventory.orphans) | set(art.listing(self.root, snap.companions, snap.genres)["orphans"])
             unused |= set(props.orphans(self.root, snap.catalog)) | {f"{config.PROPS_DIR}/{n}" for n in props.wrong_case(self.root, snap.catalog)}
             if path not in unused:
@@ -830,7 +809,7 @@ class Editor:
                     else:
                         fsops.atomic_write(asset_path, data)
                     written.append(self.repo.rel(asset_path) if asset_path.exists() else asset_path.as_posix())
-            shot, pending, _ = self.derived(snap.companions, list(snap.stories.values()), snap.genres, facts)
+            shot, pending, _ = self.derived(list(snap.stories.values()), snap.genres)
             for rel, data in ((config.SHOTLIST, shot), (config.PENDING, pending)):
                 if fsops.read_bytes(self.root / rel) != data:
                     fsops.atomic_write(self.root / rel, data)
@@ -840,7 +819,7 @@ class Editor:
     def write_pending(self):
         facts = self.facts()
         snap = self.load()
-        _, pending, _ = self.derived(snap.companions, list(snap.stories.values()), snap.genres, facts)
+        _, pending, _ = self.derived(list(snap.stories.values()), snap.genres)
         if fsops.read_bytes(self.root / config.PENDING) != pending:
             fsops.atomic_write(self.root / config.PENDING, pending)
             return True
@@ -880,7 +859,7 @@ class Editor:
         for item in report.warnings:
             lines.append(f"WARN  {_name_path(item['path'], index)}: {item['message']}")
         lines.append(f"validation: {len(report.errors)} errors, {len(report.warnings)} warnings")
-        shot, pending, rows = self.derived(snap.companions, stories, snap.genres, facts)
+        shot, pending, rows = self.derived(stories, snap.genres)
         for rel, data, what in ((config.SHOTLIST, shot, f"{len(rows)} rows"), (config.PENDING, pending, "pending clips")):
             current = fsops.read_bytes(self.root / rel)
             if current != data:
