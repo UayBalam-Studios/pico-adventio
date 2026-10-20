@@ -4,14 +4,14 @@
     {
       "id": "pine_tree",
       "heightDp": 760,
-      "halfWidthFrac": 0.3,
+      "halfWidthFrac": 0.37,
       "file": "pine_tree.glb",
       "ph": "PH_pine_tree.glb"
     },
     {
       "id": "rock_cluster",
       "heightDp": 180,
-      "halfWidthFrac": 1.1,
+      "halfWidthFrac": 0.99,
       "file": "rock_cluster.glb",
       "ph": "PH_rock_cluster.glb"
     },
@@ -70,6 +70,12 @@
       "halfWidthFrac": 0.1,
       "file": "lantern_post.glb",
       "ph": "PH_lantern_post.glb"
+    },
+    {
+      "id": "forest_bush",
+      "heightDp": 300,
+      "halfWidthFrac": 0.75,
+      "file": "forest_bush.glb"
     }
   ]
 }
