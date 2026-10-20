@@ -22,12 +22,12 @@
       "yawDeg": 25
     },
     {
-      "asset": "crystal_cluster",
+      "asset": "forest_bush",
       "slot": "LEFT_FRONT",
       "yawDeg": 20
     },
     {
-      "asset": "lantern_post",
+      "asset": "rock_cluster",
       "slot": "RIGHT_FRONT",
       "yawDeg": 0
     },
@@ -87,10 +87,10 @@
         },
         {
           "id": "s2-b",
-          "text": "Climb the old oak for a look ahead",
+          "text": "Cast a rain spell on the fairies",
           "losing": false,
-          "outcome": "From the high branches you spot the path out of the clearing. You climb down on the far side, well away from the fairy ring.",
-          "video": "looking down from high oak branches at a winding forest path in golden light"
+          "outcome": "You whisper an ancient spell, and rain begins to fall over the fairy ring. The fairies squeal and scatter, their endless dance broken. With the path clear, you slip past the ring and leave the clearing safely.",
+          "video": "The player raises a hand or staff toward the dancing fairies. Enchanted rain cloud forms above the ring, releasing raindrops. The fairies scatter in different directions."
         },
         {
           "id": "s2-c",
