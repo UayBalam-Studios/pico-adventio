@@ -1,0 +1,75 @@
+10-20 15:45:05.414  4012  4012 I Adventio: EVT app_started
+10-20 15:45:05.489  4012  4033 I Adventio: EVT settings_loaded sfx=true text_scale=1.00 reduce_motion=false
+10-20 15:45:05.523  4012  4032 I Adventio: EVT progress_loaded runs=17 wins=12 completed=7 corrupt=false ms=46
+10-20 15:45:05.697  4012  4036 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 lobby_props=2 ms=225
+10-20 15:45:14.197  4012  4012 I Adventio: EVT art_missing kind=genre id=FANTASY
+10-20 15:45:14.197  4012  4012 I Adventio: EVT art_missing kind=genre id=SCIFI
+10-20 15:45:14.197  4012  4012 I Adventio: EVT art_missing kind=genre id=ACTION
+10-20 15:45:14.198  4012  4012 I Adventio: EVT art_missing kind=companion id=aldric
+10-20 15:45:14.198  4012  4012 I Adventio: EVT art_missing kind=companion id=rook
+10-20 15:45:14.198  4012  4012 I Adventio: EVT art_missing kind=companion id=mara
+10-20 15:45:14.202  4012  4012 I Adventio: EVT clips_indexed final=11 ph=0 missing=73 ms=48
+10-20 15:45:14.203  4012  4012 I Adventio: EVT lobby_defaults difficulty=EASY companion=rook genre=FANTASY
+10-20 15:45:14.507  4012  4012 I Adventio: EVT lifecycle container=theater state=foreground
+10-20 15:45:14.792  4012  4012 I Adventio: EVT launch_window_shown elapsed_ms=9667
+10-20 15:45:14.807  4012  4012 I Adventio: EVT meters_per_dp value=0.000800
+10-20 15:45:14.872  4012  4012 I Adventio: EVT video_panel_created w_m=1.28 h_m=0.72 y_m=0.32 z_m=0.00
+10-20 15:45:15.351  4012  4012 I Adventio: EVT prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+10-20 15:45:15.370  4012  4012 I Adventio: EVT prop_bounds asset=lantern_post slot=LEFT_FLANK min=-0.784,-0.035,0.020 max=-0.704,0.541,0.100
+10-20 15:45:15.377  4012  4012 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FLANK min=0.704,-0.035,0.020 max=0.784,0.541,0.100
+10-20 15:45:15.377  4012  4012 I Adventio: EVT props_placed set=lobby run=- count=2 front_allowed=true behind_allowed=false instancing=clone ms=487
+10-20 15:46:05.923  4012  4012 I Adventio: EVT debug_cmd cmd=route arg=settings
+10-20 15:46:05.937  4012  4012 I Adventio: EVT lobby_route from=TITLE to=SETTINGS
+10-20 15:46:15.713  4012  4012 I Adventio: EVT debug_cmd cmd=route arg=difficulty
+10-20 15:46:15.714  4012  4012 I Adventio: EVT lobby_route from=SETTINGS to=DIFFICULTY
+10-20 15:46:35.347  4012  4012 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-20 15:46:35.350  4012  4012 I Adventio: EVT state route=DIFFICULTY run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=2 charges=- selection=EASY/rook/FANTASY/- last=EASY/rook/FANTASY saved_scene=- resume=- sfx=true text_scale=1.00 reduce_motion=false
+10-20 15:46:41.169  4012  4012 I Adventio: EVT debug_cmd cmd=difficulty arg=normal
+10-20 15:46:41.170  4012  4012 I Adventio: EVT difficulty_selected id=NORMAL
+10-20 15:46:41.170  4012  4012 I Adventio: EVT lobby_route from=DIFFICULTY to=COMPANION
+10-20 15:46:41.190  4012  4036 I Adventio: EVT progress_saved runs=17 completed=7 ms=20
+10-20 15:46:46.289  4012  4012 I Adventio: EVT debug_cmd cmd=companion arg=rook
+10-20 15:46:46.290  4012  4012 I Adventio: EVT companion_selected id=rook
+10-20 15:46:46.290  4012  4012 I Adventio: EVT lobby_route from=COMPANION to=GENRE
+10-20 15:46:51.527  4012  4012 I Adventio: EVT debug_cmd cmd=genre arg=FANTASY
+10-20 15:46:51.527  4012  4012 I Adventio: EVT genre_selected id=FANTASY
+10-20 15:46:51.528  4012  4012 I Adventio: EVT lobby_route from=GENRE to=STORY
+10-20 15:46:57.401  4012  4012 I Adventio: EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-20 15:46:57.402  4012  4012 I Adventio: EVT story_selected id=fantasy-sunlit-grove
+10-20 15:47:02.668  4012  4012 I Adventio: EVT debug_cmd cmd=begin arg=-
+10-20 15:47:02.668  4012  4012 I Adventio: EVT theater_open_requested story=fantasy-sunlit-grove companion=rook difficulty=NORMAL
+10-20 15:47:02.668  4012  4012 I Adventio: EVT lobby_route from=STORY to=RUN
+10-20 15:47:02.686  4012  4012 I Adventio: EVT run_started run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c story=fantasy-sunlit-grove companion=rook difficulty=NORMAL seed=1333176564
+10-20 15:47:02.687  4012  4012 I Adventio: EVT run_phase run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c from=IDLE to=INTRO scene=-
+10-20 15:47:02.687  4012  4012 I Adventio: EVT clip_cued run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c beat=SETTING clip=fantasy-sunlit-grove/intro loop=true
+10-20 15:47:02.885  4012  4012 I Adventio: EVT theater_opened ms=217
+10-20 15:47:02.967  4012  4012 I Adventio: EVT video_size w=2560 h=1440 load=1
+10-20 15:47:03.525  4012  4012 I Adventio: EVT clip_prepared clip=fantasy-sunlit-grove/intro ms=829
+10-20 15:47:03.644  4012  4012 I Adventio: EVT clip_first_frame clip=fantasy-sunlit-grove/intro ms=956
+10-20 15:47:06.772  4012  4012 I Adventio: EVT prop_loaded asset=pine_tree file=pine_tree.glb root=tripo_node_f07c5215-df58-4611-bb93-ff485ffe542a children= size=0.704,1.000,0.724 min_y=0.000
+10-20 15:47:06.775  4012  4012 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_FLANK min=-0.958,-0.035,-0.160 max=-0.530,0.573,0.280
+10-20 15:47:06.779  4012  4012 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.457,-0.035,-0.230 max=1.031,0.573,0.350
+10-20 15:47:09.159  4012  4012 I Adventio: EVT prop_loaded asset=forest_bush file=forest_bush.glb root=adventio_normalize children=tripo_node_a9b5a69a-4940-475a-99ce-64ef8889b900 size=1.000,0.676,0.702 min_y=0.000
+10-20 15:47:09.162  4012  4012 I Adventio: EVT prop_bounds asset=forest_bush slot=LEFT_FRONT min=-0.818,-0.035,-0.018 max=-0.398,0.205,0.338
+10-20 15:47:11.517  4012  4012 I Adventio: EVT prop_loaded asset=rock_cluster file=rock_cluster.glb root=adventio_normalize children=tripo_node_a246ccda-a552-4d6f-9bca-e323fc9adccc size=1.000,0.554,0.874 min_y=0.000
+10-20 15:47:11.522  4012  4012 I Adventio: EVT prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.478,-0.035,0.046 max=0.738,0.109,0.274
+10-20 15:47:11.531  4012  4012 I Adventio: EVT prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-1.068,-0.035,-0.148 max=-0.724,0.109,0.188
+10-20 15:47:11.531  4012  4012 I Adventio: EVT prop_scaled_to_fit asset=pine_tree slot=RIGHT_OUTER fit=0.65
+10-20 15:47:11.535  4012  4012 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_OUTER min=0.715,-0.035,-0.163 max=1.077,0.363,0.203
+10-20 15:47:11.535  4012  4012 I Adventio: EVT props_placed set=story run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c count=6 front_allowed=true behind_allowed=false instancing=clone ms=8846
+10-20 15:47:13.823  4012  4012 I Adventio: EVT video_end via=callback load=1
+10-20 15:47:14.035  4012  4012 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/intro gap_ms=212
+10-20 15:47:18.307  4012  4012 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-20 15:47:18.308  4012  4012 I Adventio: EVT state route=RUN run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c phase=INTRO scene=- clip=fantasy-sunlit-grove/intro clip_state=Playing clip_pos_ms=4334 props=6 charges=1 selection=NORMAL/rook/FANTASY/fantasy-sunlit-grove last=NORMAL/rook/FANTASY saved_scene=- resume=- sfx=true text_scale=1.00 reduce_motion=false
+10-20 15:47:24.512  4012  4012 I Adventio: EVT video_end via=callback load=1
+10-20 15:47:24.752  4012  4012 I Adventio: EVT clip_looped clip=fantasy-sunlit-grove/intro gap_ms=239
+10-20 15:47:26.433  4012  4012 I Adventio: EVT debug_cmd cmd=exit_story arg=-
+10-20 15:47:26.434  4012  4012 I Adventio: EVT run_phase run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c from=INTRO to=ABANDONED scene=-
+10-20 15:47:26.434  4012  4012 I Adventio: EVT run_abandoned run=e5124dc7-bdd7-4554-8a5b-62dc2d52917c reason=user
+10-20 15:47:26.450  4012  4012 I Adventio: EVT lobby_route from=RUN to=STORY
+10-20 15:47:26.450  4012  4012 I Adventio: EVT theater_closed reason=user
+10-20 15:47:26.458  4012  4012 I Adventio: EVT prop_bounds asset=lantern_post slot=LEFT_FLANK min=-0.784,-0.035,0.020 max=-0.704,0.541,0.100
+10-20 15:47:26.463  4012  4012 I Adventio: EVT prop_bounds asset=lantern_post slot=RIGHT_FLANK min=0.704,-0.035,0.020 max=0.784,0.541,0.100
+10-20 15:47:26.463  4012  4012 I Adventio: EVT props_placed set=lobby run=- count=2 front_allowed=true behind_allowed=false instancing=clone ms=13
+10-20 15:47:44.889  4012  4012 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+10-20 15:47:44.889  4012  4012 I Adventio: EVT state route=STORY run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=1718 props=2 charges=- selection=NORMAL/rook/FANTASY/fantasy-sunlit-grove last=NORMAL/rook/FANTASY saved_scene=- resume=- sfx=true text_scale=1.00 reduce_motion=false

@@ -931,3 +931,49 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] On the headset: the window is 0.2 m taller and the screen sits 0.1 m higher above the window's center. Check that the screen and the console are both comfortable to read without tilting your head.
 - [ ] The console text at 35 sp, the buttons and the cards read well at arm's length, including at 125% and 150% Text size.
+
+## Lobby props (2026-10-20)
+
+### Human decisions (2026-10-20)
+- **Props in the lobby too**, which the human adds in the content editor.
+- **Every lobby screen** (Title, the setup steps, Settings) shows them. A story's props replace them while it runs, and they come back in the lobby.
+- **One lobby set**, on its own editor page.
+- **The same six slots and rules** as a story's props.
+
+### Done
+- **Content:** `docs/content/lobby.json`, mirrored in `app/src/main/assets/content/`. It has the same `props` shape as a story (asset, slot, yawDeg). The starting set is Claude's draft (two lantern posts on the flanks, as in the mockups' Title), flagged `"draft"` until Mark reviewed. The frozen test fixture has the same two props.
+- **Core:**
+  - `Lobby`, `ContentCodec.lobby`, `ContentBundle.lobby`.
+  - `ContentValidator.lobby` shares the story's prop rules through one `props()` helper: at most 6, known and unique slots, catalog assets.
+  - Tests:
+    - the lobby's rules;
+    - an unknown slot and 7 props, which the stories lacked too;
+    - an empty lobby decodes;
+    - `PropPlannerAllStoriesTest` now covers the lobby as well (inside the window, fit ≥ 0.6, on the ground line, z ≥ 0).
+  - 142 `:core` tests (139 before).
+- **App:**
+  - `AssetContentRepository` reads the lobby after the catalog. A missing or invalid file shows no lobby props (`lobby_invalid`) and never fails the load; `content_loaded` adds `lobby_props`.
+  - `PropRenderer.place` takes a set key (`lobby` or `story:<id>`), and `props_placed` logs `set=lobby|story`.
+  - `TheaterSession.setLobby` places the lobby set whenever no story runs. `enterStory` swaps in the story's set, and `leaveStory` puts the lobby's back.
+  - `TheaterViewModel` hands over the lobby on `attach` and when the content becomes ready, whichever comes last.
+- **Content editor:**
+  - A **Lobby** tab with the story's six-slot picker (`propsCard`, now shared), the draft banner and Mark reviewed.
+  - `lobby.json` is loaded like `companions.json` and written byte-identically to both copies on Save. It is part of the fingerprint, the divergence check, `--sync --mirror` and `--check`'s round-trip.
+  - The save payload's `lobbyFile` is optional: without it, the file is left alone.
+  - `validate_props` serves stories and the lobby.
+  - The Props tab lists the lobby's placements and a "Lobby" triangle row. `--check` prints the lobby's count and triangles, and warns over 60k. Deleting a prop the lobby uses is refused, on the server and in the page.
+  - 139 editor tests (133 before).
+
+### Checks — docs/evidence/lobby-props/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle and tools | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green (142 and 14 tests; lint 38 warnings, as before). Editor suite 139 pass. `--check`: 9 of 9 files round-trip, 0 validation errors, "lobby: 2 props, 152 triangles" | — |
+| Editor (browser pane, on a scratch copy built from the fixtures) | **The Lobby tab** showed the two lanterns. I added a pine in the left outer slot, turned the left lantern 30° and removed the right one. Save wrote both `lobby.json` copies, byte-identical.<br>**The Props tab** listed "Lobby · LEFT_OUTER · fit 0.81" and a "Lobby 236" triangle row.<br>**Deleting the pine** was refused, naming the stories and "the lobby". No console errors | 01_editor_lobby_saved.jpg, 02_editor_delete_refused.jpg |
+| Emulator (emulator-5554, debug, after a cold boot) | **Cold launch:** `content_loaded … lobby_props=2`, then `props_placed set=lobby count=2` on the Title (the lanterns flank the screen).<br>**Settings and Difficulty:** the set stays up, not placed again (`dump_state props=2`).<br>**Begin story** (the Sunlit Grove): `props_placed set=story count=6`.<br>**Exit story:** `props_placed set=lobby count=2` again, 13 ms from the cache.<br>0 FATAL, ANR, StrictMode, AndroidRuntime, Adventio E/W or `lobby_invalid` lines | 03_title_lobby_props.png, 04_difficulty.png, 05_back_in_lobby.png, 06_cycle.txt, 07_error_scan.txt |
+
+### Deviations
+- **PRD v1.5 isn't changed.** D-16 and SP-05 describe props per story only; the lobby set is new.
+
+### Human checklist
+- [ ] In the content editor's Lobby tab, pick the lobby's props and facings, then Mark reviewed. Check the Props tab's "Lobby" row for fits and triangles.
+- [ ] On the headset: the lobby props frame the Title and setup screens without crowding them, and the swap to a story's props reads well.
