@@ -1,0 +1,138 @@
+# pico-cli log -n 0 -b all, filtered: FATAL, ANR, StrictMode, AndroidRuntime, and E/W lines from the app's process (2026-10-19 21:16)
+# FATAL 0, ANR 0, StrictMode 0, AndroidRuntime 0, Adventio E/W 0.
+# The 134 E lines below are the emulator's player and audio stack (CypressPlayer options, OpenSLES, MediaCodec), as in docs/evidence/phase-1/99_errors.txt.
+
+10-19 21:11:49.868  3788  3859 E SPC-adve21-NativeVideoPlayerWrapper: unknown state 2
+10-19 21:11:49.907  3788  3994 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option audio_cache_ptr not found.
+10-19 21:11:49.908  3788  3994 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:11:49.947  3788  3994 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:11:49.948  3788  3994 E SPC-adve21-DynamicVideoModule: [CypressPlayer] amc: no suitable codec
+10-19 21:11:50.019  3788  3994 E MediaCodec: Media Quality Service not found.
+10-19 21:11:50.038  3788  4002 E ybalam.adventio: Failed to query component interface for required system resources: 6
+10-19 21:11:50.989  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.403  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.432  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.511  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.571  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.593  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:54.801  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:55.158  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:11:55.178  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:02.895  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:07.189  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:08.412  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:10.933  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:12.858  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:27.408  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:32.548  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:35.032  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:42.868  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:12:43.098  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:08.127  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:18.094  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:18.116  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:23.451  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:24.317  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:24.350  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:24.370  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:24.383  3788  3997 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.709  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.710  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:26.771  3788  3859 E SPC-adve21-NativeVideoPlayerWrapper: unknown state 2
+10-19 21:13:26.809  3788  4218 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option audio_cache_ptr not found.
+10-19 21:13:26.809  3788  4218 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:13:26.832  3788  4218 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:13:26.832  3788  4218 E SPC-adve21-DynamicVideoModule: [CypressPlayer] amc: no suitable codec
+10-19 21:13:26.905  3788  4218 E MediaCodec: Media Quality Service not found.
+10-19 21:13:26.915  3788  4224 E ybalam.adventio: Failed to query component interface for required system resources: 6
+10-19 21:13:26.988  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:27.367  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:27.793  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:28.074  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:30.384  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:49.157  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:50.712  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:57.279  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:57.414  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:57.460  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:57.793  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:58.423  3788  4221 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:13:59.698  3788  4221 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SL_RESULT_BUFFER_INSUFFICIENT
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.702  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.704  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:13:59.761  3788  3859 E SPC-adve21-NativeVideoPlayerWrapper: unknown state 2
+10-19 21:13:59.762  3788  4300 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option audio_cache_ptr not found.
+10-19 21:13:59.762  3788  4300 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:13:59.786  3788  4300 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:13:59.787  3788  4300 E SPC-adve21-DynamicVideoModule: [CypressPlayer] amc: no suitable codec
+10-19 21:13:59.806  3788  4300 E MediaCodec: Media Quality Service not found.
+10-19 21:13:59.812  3788  4305 E ybalam.adventio: Failed to query component interface for required system resources: 6
+10-19 21:14:57.343  3788  3859 E SPC-adve21-NativeVideoPlayerWrapper: unknown state 2
+10-19 21:14:57.344  3788  4410 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option audio_cache_ptr not found.
+10-19 21:14:57.344  3788  4410 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:14:57.363  3788  4410 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:14:57.364  3788  4410 E SPC-adve21-DynamicVideoModule: [CypressPlayer] amc: no suitable codec
+10-19 21:14:57.421  3788  4410 E MediaCodec: Media Quality Service not found.
+10-19 21:14:57.426  3788  4415 E ybalam.adventio: Failed to query component interface for required system resources: 6
+10-19 21:14:58.264  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:14:58.351  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:14:58.952  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.320  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.339  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.353  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.373  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.491  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.577  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.597  3788  4412 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.634  3788  3858 E SPC-adve21-DynamicVideoModule: [CypressPlayer] SDL_VoutAndroid_releaseBufferProxy_l: [0] invalid AMediaCodec buffer index -1
+10-19 21:15:01.788  3788  4445 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option audio_cache_ptr not found.
+10-19 21:15:01.788  3788  4445 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:15:01.790  3788  3859 E SPC-adve21-NativeVideoPlayerWrapper: unknown state 2
+10-19 21:15:01.861  3788  4445 E SPC-adve21-DynamicVideoModule: [CypressPlayer] Option threads not found.
+10-19 21:15:01.864  3788  4445 E SPC-adve21-DynamicVideoModule: [CypressPlayer] amc: no suitable codec
+10-19 21:15:01.915  3788  4445 E MediaCodec: Media Quality Service not found.
+10-19 21:15:01.922  3788  4450 E ybalam.adventio: Failed to query component interface for required system resources: 6
+10-19 21:15:02.336  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:02.504  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:02.660  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:02.680  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:02.743  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:03.463  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:03.484  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110
+10-19 21:15:03.514  3788  4447 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:133: pthread_mutex_lock_timeout_np returned 110

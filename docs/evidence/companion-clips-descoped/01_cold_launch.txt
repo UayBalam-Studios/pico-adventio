@@ -1,0 +1,5 @@
+10-19 21:10:43.242  3788  3788 I Adventio: EVT app_started
+10-19 21:10:43.363  3788  3812 I Adventio: EVT progress_loaded runs=11 wins=9 completed=6 corrupt=false ms=71
+10-19 21:10:43.568  3788  3816 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 ms=272
+10-19 21:10:51.182  3788  3788 I Adventio: EVT clips_indexed final=9 ph=0 missing=75 ms=50
+10-19 21:10:52.222  3788  3788 I Adventio: EVT launch_window_shown elapsed_ms=9318

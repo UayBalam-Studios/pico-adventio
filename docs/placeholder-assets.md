@@ -12,7 +12,7 @@ To supply the files yourself instead, put them at these exact paths with these s
 | --- | --- | --- | --- |
 | 0 | none | — | — |
 | 1 | Done (2026-10-12). Probe clips: replaced by the supplied Sunlit Grove clips (docs/PROGRESS.md, Phase 1). Props: the 10 GLBs + the unlit pine tree, generated with `python3.11 tools/gen_placeholder_props.py` | `clips.py probe`; `gen_placeholder_props.py` | ffmpeg + Python; Python |
-| 2 | 19 clips + 19 thumbnails (The Sunlit Grove ×14, companions ×5) | `clips.py placeholders` | ffmpeg + Python |
+| 2 | 14 clips + 14 thumbnails (The Sunlit Grove). The 5 companion clips were descoped on 2026-10-19 | `clips.py placeholders` | ffmpeg + Python |
 | 4 | 70 clips + 70 thumbnails (the other 5 stories). Thumbnails done early (2026-10-14): 70 labeled `PH_` stills from `tools/gen_placeholder_stills.ps1`, as for the Sunlit Grove's missing clips. The 70 videos are still needed | `clips.py placeholders --all` | ffmpeg + Python |
 | 5 | 6 WAV sound effects | `gen_placeholder_audio.py` | Python |
 
@@ -24,7 +24,7 @@ Checks that also need the tools: `clips.py shotlist --self-test` (Python, Phase 
 - Silent stereo AAC-LC, 48 kHz.
 - Duration = the target length in the tables (±0.5 s).
 - Look:
-  - Background: the genre accent at 60% brightness. Companion clips use `#7A6FB0` at 60%.
+  - Background: the genre accent at 60% brightness.
   - Centered white text: the clip id (44 px), `{BEAT} · loop|once · {target}s` (32 px), and the elapsed time `t=3.2` (32 px, updated every frame).
   - A 24 px white square that crosses the bottom edge left to right once per clip duration, so a loop restart is visible.
   - A `PH` tag top-left.
@@ -69,7 +69,7 @@ One table value doesn't match its recipe: `console_pillar`'s 0.40 × 0.30 body p
 | `PH_lantern_post.glb` | 720 | 0.10 | post cylinder r 0.03 h 0.85; lantern box 0.14×0.18×0.14 at y 0.82 | post #2B2B2B, lantern #F2C14E |
 | `PH_pine_tree_unlit.glb` | 760 | 0.30 | same as `PH_pine_tree.glb`, with `KHR_materials_unlit` | same |
 
-## Phase 2 — The Sunlit Grove and the companions (19 clips + 19 thumbnails)
+## Phase 2 — The Sunlit Grove (14 clips + 14 thumbnails)
 `app/src/main/assets/video/fantasy-sunlit-grove/PH_<name>.mp4` and `.jpg`. Background: the Fantasy accent at 60%.
 
 | Names | Beat | Loop | Target |
@@ -80,12 +80,7 @@ One table value doesn't match its recipe: `console_pillar`'s 0.40 × 0.30 body p
 | `s1-b`, `s2-c`, `s3-a` (losing options) | DANGER | once | 4 s |
 | `epilogue` | EPILOGUE | loop | 8 s |
 
-`app/src/main/assets/video/companions/<id>/PH_<name>.mp4` and `.jpg`. Background: `#7A6FB0` at 60%.
-
-| Files | Beat | Loop | Target |
-| --- | --- | --- | --- |
-| `aldric/PH_presentation`, `rook/PH_presentation`, `mara/PH_presentation` | PRESENTATION | loop | 6 s |
-| `rook/PH_rescue`, `mara/PH_rescue` | RESCUE | once | 4 s |
+No companion clips: the entrance and rescue clips (`companions/<id>/presentation` and `rescue`) were descoped on 2026-10-19 (the human's decision). The screen keeps the story's clip through those beats.
 
 ## Phase 4 — the other five stories (70 clips + 70 thumbnails)
 - Same 14 names per story: `intro`, `s1`–`s3`, `s1-a` … `s3-c`, `epilogue`.

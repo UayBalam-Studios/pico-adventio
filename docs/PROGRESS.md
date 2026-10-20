@@ -767,3 +767,50 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Upload the companion portraits and genre images in the Art tab, and your prop GLBs in the Props tab. For each model, turn it with Facing until its front faces the arrow. Then tell Claude Code, which re-runs `--check`, the tests and the emulator.
 - [ ] If a model's fit drops under 0.6 anywhere, lower its display height, or move it to a slot nearer the screen.
 - [ ] On the headset: the props stand on the floor line at a sensible size, and the portraits look sharp on the companion tiles and the console avatar.
+
+## Companion clips descoped (2026-10-19)
+
+### Human decisions (2026-10-19)
+- **The companion entrance and rescue clips are descoped:** `companions/<id>/presentation` (×3) and `companions/<id>/rescue` (Rook, Mara). Each story's own clips, intro included, stay.
+- **The screen keeps the clip already on.** The story's intro keeps looping through the entrance line, and the danger clip plays out and holds its last frame through the rescue line. The COMPANION and RESCUE phases are unchanged: the console text, the 2.5 s minimum and Continue.
+- **The shot-brief fields that only fed those clips are removed:** companion `visual`, `equipment.visual` and `ability.videoCue`.
+
+### Done (70e01d8)
+- **Core:**
+  - `RunEngine` enters MEETING and RESCUE with a Continue deadline and no cue, so `StoryDirector` keeps the clip that's showing, also on window re-attach and Resume.
+  - `BeatKind` loses COMPANION and RESCUE, and `Director.cue(beat, storyId)` no longer takes a companion. `ClipIds` lists the story clips only.
+  - `Companion` drops the three fields; older files still load (`ignoreUnknownKeys`). `ContentValidator` and `ContentLimits` drop their limits and the "GUARD and GAMBLE need a videoCue" rule.
+- **App:** `ClipLibrary` indexes the story folders only. The five `PH_` companion stills are deleted.
+- **Content:** `companions.json` (docs, assets and the frozen fixture) was rewritten through the editor's writer. Only the three fields go, plus the draft note's mention of them. The shot list has 84 rows, and the pending list lost the five companion ids.
+- **Content editor and tools:**
+  - `shotlist.py` has no companion rows, and the media inventory no companion folder (an old `video/companions/` shows as unused).
+  - Save has no companion clip follow-ups; a deleted companion's portrait still goes to the trash.
+  - The Companions page keeps only the equipment name. Save drops the three fields and keeps other unknown keys.
+  - `tools/clips.py` loses `--companions`, and `gen_placeholder_stills.ps1` its companion section.
+- **Tests:**
+  - `RunEngineTest`: the entrance cues no clip and still waits for Continue; in a rescue, DANGER stays the last beat.
+  - `DirectorTest`, `ClipCompletenessTest` and the editor tests follow (89 → 84 clips; Save leaves media alone; the descoped keys are dropped).
+  - 138 `:core` tests (137 before), 14 app tests, 133 editor tests (131 before).
+
+### Checks — docs/evidence/companion-clips-descoped/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green; lint 0 errors, 38 warnings, as before.<br>**The commit on its own**, in a temporary worktree without the human's uncommitted files: `:core:test` 138 pass, and `--check` passes (84 clips, 79 pending) | — |
+| Tools | Editor suite 133 pass. `serve.py --check` passes. `tools/clips.py check --all`: 84 clips, 0 errors; 18 warnings, because the human's new Sunlit Grove clips are 10 s at about 10 Mbps. Design-style verifier: PASS, 0 errors, 0 warnings | — |
+| Emulator (emulator-5554, debug, after a cold boot) | The build included the human's uncommitted Sunlit Grove clips, story edits and three prop models.<br>**Cold launch:** `clips_indexed final=9 ph=0 missing=75`, so 84 clips.<br>**Entrance** (Rook on Normal, the Sunlit Grove): COMPANION logged no `clip_cued`, and `dump_state` gave `clip=fantasy-sunlit-grove/intro clip_state=Playing` twice (at 1141 ms, then 9282 ms).<br>**Rescue** (the losing card `s1-b`): `clip_cued beat=DANGER`, then `rescue kind=GUARD result=saved` 3.5 s later with no `clip_cued`. During RESCUE, `dump_state` gave `clip=fantasy-sunlit-grove/s1-b clip_state=Holding clip_pos_ms=10005`.<br>**Then** `autoplay safe` to `run_won`. The run logged 8 `clip_cued`, all story clips. 0 FATAL, ANR, StrictMode, AndroidRuntime or Adventio E/W lines | 01_cold_launch.txt, 02_entrance_over_intro.png, 03_rescue_over_danger.png, 04_run.txt, 05_error_scan.txt |
+
+### Deviations
+- **PRD v1.5 isn't changed**, as with the achievements. These parts no longer apply:
+  - D-04's 89 clips (84 now) and `ClipCompletenessTest`'s 89 ids;
+  - FR-15's COMPANION and RESCUE rows: those beats cue nothing;
+  - FR-21's "GUARD and GAMBLE have `videoCue`", and the `visual`, `equipment.visual` and `videoCue` limits;
+  - §6.2's companion `visual`, `equipment.visual` and `videoCue` fields;
+  - §6.5's PRESENTATION and RESCUE rows, companion clip paths and companion brief formula.
+
+### Findings
+- **F27. A danger clip longer than `DANGER_MS` plays on under the rescue line.** RESCUE starts 3.5 s after DANGER, so the human's 10 s `s1-b` was still playing when the rescue line appeared; it ended at 10 s and held its last frame. With the shot list's 4 s, the hold starts about half a second into RESCUE. To have the rescue line land on a still frame, keep danger clips near 4 s.
+
+### Human checklist
+- [ ] In the content editor, check the descoping: the Companions page has no look or rescue briefs, and the Clips tab lists the six stories only.
+- [ ] On the headset: the entrance line reads well over the looping intro, and the rescue line over the held danger frame.
+- [ ] Your Sunlit Grove clips, story edits and prop models are still uncommitted. The working tree's shot list and pending list already include them, so commit those two files with them.
