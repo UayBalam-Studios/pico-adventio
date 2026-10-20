@@ -102,8 +102,8 @@ MAX_STORY_TRIANGLES = 60_000
 MODEL_WARN_BYTES = 10 * 1024 * 1024
 MAX_TEXTURE_PX = 2048
 FACINGS = (0, 90, 180, 270)
-# A display height above this can't fit any slot (the window is 1460 dp tall).
-MAX_PROP_HEIGHT_DP = 1460
+# A display height above this can't fit any slot (the window is 1712 dp tall).
+MAX_PROP_HEIGHT_DP = 1712
 
 # tools/clips.py check (PERF-08): every clip and thumbnail together, and each clip's overall bitrate. Warnings
 # unless --strict, because the final clips are 2K (2026-10-13).

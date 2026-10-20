@@ -56,7 +56,7 @@ fun CompanionScreen(
     art: Map<String, String> = emptyMap(),
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = UiConfig.PANEL_SCREEN_PADDING_H_DP.dp, vertical = UiConfig.PANEL_SCREEN_PADDING_V_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
     ) {
         Column(
@@ -93,7 +93,7 @@ private fun CompanionTile(companion: Companion, art: String?) {
             Text(
                 text = companion.name,
                 color = PicoTheme.colorScheme.labelPrimary,
-                style = PicoTheme.typography.titleLarge,
+                style = PicoTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -130,7 +130,7 @@ private fun CompanionDetail(
                 PlaceholderArt(monogram = monogramOf(companion.id), gradient = AdventioArt.companion(companion.id), modifier = Modifier.fillMaxSize())
             }
             Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
-                Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displaySmall)
+                Text(text = companion.name, color = colors.labelPrimary, style = PicoTheme.typography.displayMedium)
                 Text(text = companion.title, color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge), fontStyle = FontStyle.Italic)
                 Spacer(Modifier.size(UiConfig.CHIP_PADDING_V_DP.dp))
                 // Stacked: side by side, the longer lines don't fit the detail pane.

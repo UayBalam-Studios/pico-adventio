@@ -39,7 +39,7 @@ fun DifficultyScreen(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = UiConfig.DIFFICULTY_PADDING_H_DP.dp, vertical = UiConfig.DIFFICULTY_PADDING_V_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
     ) {
         Difficulty.entries.forEach { difficulty ->
@@ -60,7 +60,7 @@ private fun DifficultyCardContent(difficulty: Difficulty) {
     Column(modifier = Modifier.fillMaxSize().padding(UiConfig.CARD_PADDING_DP.dp)) {
         DifficultyPips(level = difficulty.ordinal + 1)
         Spacer(Modifier.height(UiConfig.CARD_INNER_GAP_DP.dp))
-        Text(text = difficultyName(difficulty), color = colors.labelPrimary, style = PicoTheme.typography.displayMedium)
+        Text(text = difficultyName(difficulty), color = colors.labelPrimary, style = PicoTheme.typography.displayLarge)
         Spacer(Modifier.height(UiConfig.CARD_INNER_GAP_DP.dp))
         Text(text = difficultyBlurb(difficulty), color = colors.labelSecondary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
         Spacer(Modifier.weight(1f))

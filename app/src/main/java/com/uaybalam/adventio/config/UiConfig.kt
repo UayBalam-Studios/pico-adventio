@@ -1,29 +1,45 @@
 package com.uaybalam.adventio.config
 
 /**
- * UI sizes in dp (UI-01–UI-10, SP-08) and interaction timings. The setup screens fill the 1600×900 dp screen
- * region the way docs/ui/mockups lays them out (1120×630 design px → × 1.43); the PRD's lobby-window card
- * sizes (UI-02–UI-05) were for a 1440×900 window and are not used by the one-window design.
- *
- * Corner radii are the mockups' at the same scales: × 1.43 on the screen region (1120 → 1600) and × 1.6 on the
- * console (1000 → 1600), rounded to whole dp.
+ * UI sizes in dp (UI-01–UI-10, SP-08) and interaction timings, taken from docs/ui/mockups at each region's scale
+ * and rounded to whole dp: × 1.43 on the screen region (1120×630 design px → 1600×900 dp) and × 1.6 on the console
+ * (1000 px → 1600 dp). The comments give the mockups' px. The PRD's lobby-window card sizes (UI-02–UI-05) were for
+ * a 1440×900 window and are not used by the one-window design; the console follows the mockups' sizes rather than
+ * UI-09's (the human's decision, 2026-10-19).
  */
 object UiConfig {
     const val MIN_TARGET_DP = 56
     const val CONFIRM_ARM_MS = 3_000L
 
-    // Screen region (1600×900) content.
+    // Screen region (1600×900) content, × 1.43.
     /** The mockups' 30 px screen; matches the video panel's corner radius (TheaterConfigCore.VIDEO_CORNER_DP) so setup and story line up. */
     const val SCREEN_CORNER_DP = 43
-    const val SCREEN_PADDING_DP = 56
+
+    /** Genre and Story screens (40 px). */
+    const val SCREEN_PADDING_DP = 57
+
+    /** Difficulty screen (44 px 40 px). */
+    const val DIFFICULTY_PADDING_V_DP = 63
+    const val DIFFICULTY_PADDING_H_DP = 57
+
+    /** Companion and Settings screens (34 px 36 px). */
+    const val PANEL_SCREEN_PADDING_V_DP = 49
+    const val PANEL_SCREEN_PADDING_H_DP = 51
+
     /** Difficulty and genre cards (32 px). */
     const val CARD_CORNER_DP = 46
 
     /** Story cards (30 px). */
     const val STORY_CARD_CORNER_DP = 43
-    const val CARD_GAP_DP = 32
+
+    /** Between cards and panels (24 px); the Story screen's two cards (26 px). */
+    const val CARD_GAP_DP = 34
+    const val STORY_CARD_GAP_DP = 37
     const val CARD_PADDING_DP = 40
-    const val CARD_INNER_GAP_DP = 20
+
+    /** Inside cards and panels (16 px). */
+    const val CARD_INNER_GAP_DP = 23
+
     /** Settings panels (28 px). */
     const val PANEL_CORNER_DP = 40
 
@@ -35,17 +51,11 @@ object UiConfig {
     const val CHIP_GAP_DP = 12
     const val OVERLAY_CHIP_MARGIN_DP = 28
 
-    // UI-01 Title.
+    // UI-01 Title (on the screen region).
     const val LOGO_DP = 156
     const val LOGO_DIAMOND_INSET_DP = 24
     const val LOGO_CORNER_DP = 28
     const val TITLE_GAP_DP = 36
-
-    // Action buttons (UI-01 Play is 360×72 dp; every console action uses the same height).
-    const val PRIMARY_BUTTON_HEIGHT_DP = 72
-    const val ACTION_BUTTON_MIN_WIDTH_DP = 200
-    const val ACTION_ICON_DP = 28
-    const val ACTION_ICON_GAP_DP = 12
 
     // UI-02 Difficulty.
     const val DIFFICULTY_PIP_DP = 22
@@ -71,8 +81,10 @@ object UiConfig {
 
     // UI-07 Settings.
     const val SETTINGS_PANEL_PADDING_DP = 16
-    const val SETTINGS_ROW_PADDING_DP = 32
-    const val SETTINGS_ROW_MIN_HEIGHT_DP = 104
+
+    /** Rows (24 px sides, 78 px tall). */
+    const val SETTINGS_ROW_PADDING_DP = 34
+    const val SETTINGS_ROW_MIN_HEIGHT_DP = 111
     const val SEGMENT_HEIGHT_DP = 72
 
     /** A pill, as in the mockups: (72 dp items + 2 × 4 dp container padding) ÷ 2. */
@@ -87,44 +99,108 @@ object UiConfig {
     const val OVERLAY_Z_DP = 8
     const val PAUSED_ICON_DP = 40
 
-    // UI-09 Console.
-    const val CONSOLE_PADDING_DP = 24
-    /** The mockups' 40 px console. */
+    // UI-09 Console, × 1.6.
+    /** The mockups' 28 px 36 px 30 px padding and 40 px corners. */
+    const val CONSOLE_PADDING_TOP_DP = 45
+    const val CONSOLE_PADDING_H_DP = 58
+    const val CONSOLE_PADDING_BOTTOM_DP = 48
     const val CONSOLE_CORNER_DP = 64
 
-    /** The entrance row "{name} is with you…" (22 px). */
+    /** Between the console's rows (18 px). */
+    const val CONSOLE_GAP_DP = 29
+
+    /** The Title's buttons: 76 px tall, 16 px apart; the play icon 18 px, 10 px from its label. */
+    const val TITLE_BUTTON_HEIGHT_DP = 122
+    const val TITLE_BUTTON_GAP_DP = 26
+    const val ACTION_ICON_DP = 29
+    const val ACTION_ICON_GAP_DP = 16
+
+    /** The setup step bar: 20 px gaps, a 64 px back button with a 22 px icon, the 72 px main action. */
+    const val STEP_ROW_GAP_DP = 32
+    const val BACK_BUTTON_DP = 102
+    const val BACK_ICON_DP = 35
+    const val STEP_BUTTON_HEIGHT_DP = 115
+
+    /** Step dots 30×6 px, 8 px apart; the story's scene dots 34×6 px, 6 px apart. */
+    const val STEP_DOT_WIDTH_DP = 48
+    const val STEP_DOT_HEIGHT_DP = 10
+    const val STEP_DOT_GAP_DP = 13
+    const val SCENE_DOT_WIDTH_DP = 54
+    const val SCENE_DOT_GAP_DP = 10
+
+    /** Continue, the results' routes and the pause menu (64 px); the narrowest one, so short labels keep a pill. */
+    const val ACTION_BUTTON_HEIGHT_DP = 102
+    const val ACTION_BUTTON_MIN_WIDTH_DP = 240
+
+    /** The results' routes are 14 px apart. */
+    const val RESULT_BUTTON_GAP_DP = 22
+
+    /** Story header: 16 px gaps; a 56 px avatar, ability chip and Hard chip; a 60 px pause button with a 20 px icon. */
+    const val STORY_HEADER_GAP_DP = 26
+    const val CONSOLE_AVATAR_DP = 90
+    const val ABILITY_CHIP_HEIGHT_DP = 90
+    const val PAUSE_BUTTON_DP = 96
+    const val PAUSE_ICON_DP = 32
+
+    /** The Hard countdown ring (34 px) and its chip's sides (20 px). */
+    const val TIMER_RING_DP = 54
+    const val COUNTDOWN_PADDING_H_DP = 32
+    const val CHARGE_PIP_DP = 19
+    const val CHARGE_PIP_GAP_DP = 10
+
+    /** Between the story's rows (18 px). */
+    const val STORY_ROW_GAP_DP = 29
+
+    /** Gaps inside a row: the hint, the losing note, the countdown, the ability line (10–12 px). */
+    const val CONSOLE_INLINE_GAP_DP = 19
+
+    /** The entrance row "{name} is with you…": 14 px 20 px padding, 14 px gap, a 44 px avatar, 22 px corners. */
+    const val ENTRANCE_PADDING_V_DP = 22
+    const val ENTRANCE_PADDING_H_DP = 32
+    const val ENTRANCE_GAP_DP = 22
+    const val ENTRANCE_AVATAR_DP = 70
     const val ENTRANCE_CORNER_DP = 35
-    const val CONSOLE_GAP_DP = 20
-    const val CONSOLE_AVATAR_DP = 56
-    const val BACK_BUTTON_DP = 72
-    const val STEP_DOT_WIDTH_DP = 40
-    const val STEP_DOT_HEIGHT_DP = 8
-    const val STEP_DOT_GAP_DP = 10
-    const val STORY_ROW_GAP_DP = 16
-    const val CHARGE_PIP_DP = 12
-    const val CHARGE_PIP_GAP_DP = 6
-    const val ABILITY_CHIP_HEIGHT_DP = 56
-    const val TIMER_RING_DP = 36
-    const val ENTRANCE_AVATAR_DP = 44
+
+    /** The "Hint" pill: 6 px 12 px padding, a 14 px icon 6 px from its label. */
+    const val HINT_CHIP_PADDING_V_DP = 10
+    const val HINT_CHIP_PADDING_H_DP = 19
+    const val HINT_ICON_DP = 22
+    const val HINT_ICON_GAP_DP = 10
+
+    /** The losing note's warning icon (18 px). */
+    const val CONSOLE_NOTE_ICON_DP = 29
+
     /** How tall the fade at the foot of the narration block is while more text follows (UI-15). */
-    const val NARRATION_FADE_DP = 40
+    const val NARRATION_FADE_DP = 64
     const val NOTE_ICON_DP = 24
     const val TINT_ALPHA = 0.25f
 
-    // UI-10 Option card.
-    const val OPTION_CARD_GAP_DP = 24
-    /** The mockups' 28 px cards at the console's mockup-to-dp scale (× 1.6); UI-10 says 16 dp. */
-    const val OPTION_CARD_CORNER_DP = 44
-    /** UI-10's height, now the minimum at 100% Text size; divided by the Text size, so larger text hugs the cards (UI-15). */
-    const val OPTION_CARD_HEIGHT_DP = 200
-    const val OPTION_CARD_PADDING_DP = 24
+    // UI-10 Option card, × 1.6.
+    /** 140 px tall, 20 px apart, 22 px 24 px padding, 28 px corners. */
+    const val OPTION_CARD_GAP_DP = 32
+    const val OPTION_CARD_CORNER_DP = 45
+
+    /** The minimum at 100% Text size; divided by the Text size, so larger text hugs the cards (UI-15). */
+    const val OPTION_CARD_HEIGHT_DP = 224
+    const val OPTION_CARD_PADDING_V_DP = 35
+    const val OPTION_CARD_PADDING_H_DP = 38
+
+    /** REVEAL's "Danger" pill: 6 px 14 px padding, a 16 px icon 8 px from its label. */
+    const val DANGER_PADDING_V_DP = 10
+    const val DANGER_PADDING_H_DP = 22
+    const val DANGER_ICON_DP = 26
+    const val DANGER_GAP_DP = 13
+
+    /** The back face's 26 px icon, 10 px from its title. */
+    const val FACE_ICON_DP = 42
+    const val FACE_GAP_DP = 16
     const val OPTION_DIMMED_ALPHA = 0.4f
     const val OPTION_MARK_BORDER_DP = 3
     const val FLIP_CAMERA_DISTANCE = 16f
 
-    // UI-11 Pause menu (over the console, as in the mockups).
-    const val PAUSE_MENU_GAP_DP = 28
-    const val PAUSE_MENU_MIN_HEIGHT_DP = 280
+    // UI-11 Pause menu (over the console, as in the mockups; 26 px gaps).
+    const val PAUSE_MENU_GAP_DP = 42
+    const val PAUSE_MENU_MIN_HEIGHT_DP = 448
 
     // UI-13 Placeholder art: the genre glyph behind the monogram.
     const val GLYPH_ALPHA = 0.25f

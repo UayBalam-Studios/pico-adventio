@@ -45,7 +45,7 @@ fun StoryScreen(
 ) {
     Row(
         modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
-        horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.STORY_CARD_GAP_DP.dp),
     ) {
         stories.forEach { card ->
             val story = card.story
@@ -105,7 +105,7 @@ private fun WonBadge(difficulty: Difficulty, modifier: Modifier) {
         Text(
             text = stringResource(R.string.won_on, difficultyName(difficulty)),
             color = PicoTheme.colorScheme.labelPrimaryLight,
-            style = PicoTheme.typography.labelLarge,
+            style = PicoTheme.typography.labelMedium,
         )
     }
 }

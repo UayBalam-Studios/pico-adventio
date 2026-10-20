@@ -882,3 +882,52 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Not changed
 - The console's padding stays 24 dp; the mockups' is 28/36/30 px (45/58/48 dp). Content near the 64 dp corners stays inside them.
 - Colors: the mockups' dark glass and white text are a separate decision (asked on 2026-10-19).
+
+## Padding and sizes from the mockups (2026-10-19)
+
+### Human decisions (2026-10-19)
+- **Text sat too close to the console's new 64 dp corners.** The padding and sizes should follow docs/ui/mockups.
+- **"Mockup padding and sizes"**, chosen over keeping the PRD's sizes: the console takes the mockups' proportions even though the window grows (about 1740 dp tall was quoted; 1712 dp was enough).
+
+### How the mockups map to dp
+- The mockups render through a local server now (`ui-mockups` in `.claude/launch.json`, port 8777), so every state was measured in the browser pane rather than read from CSS.
+- **Screen region × 1.43** (1120×630 px → 1600×900 dp); **console × 1.6** (1000 px → 1600 dp). UiConfig gives each value's mockup px.
+- PICO's base type sizes, logged once from the app: display 40/32/28, headline 24/20/16, title 20/16/14, body 16/14/12/10 and label 14/12/11 sp. The theater scales them by 1.625.
+
+### Done
+- **Console** (`ConsoleArea`, `StoryConsole`, `OptionCard`, `PauseMenu`, `ActionButtons`):
+  - Padding 45 / 58 / 48 dp (top / sides / bottom; it was 24 dp), 29 dp between rows.
+  - Its own type sizes: `AdventioType.ConsoleSp`, swapped in by `ConsoleTheme`, so the composables keep their roles. Narration and option text 35 sp (was 26), buttons 34, labels 25, step title 58, results headline 74 (`displayLarge`).
+  - Buttons: the Title's 122 dp tall, the step bar's 115, Continue, the results' and the pause menu's 102 (all were 72).
+  - Header: avatar 90, ability and Hard chips 90, pause button 96, scene dots 54×10. Option cards: 224 dp minimum, 35/38 dp padding, 32 dp apart, 45 dp corners. The entrance row, the hint pill, the "Danger" pill and the card backs follow the same scale.
+- **Window:** the console may grow to 780 dp (was 528), so the window is 2640×1712 dp (was 1460): the manifest's `defaultsize`, `TheaterConfigCore` and `windowConstraints`.
+  - The screen center moves to 406 dp above the window center (was 280) and the ground line to −44 dp (was −170). The screen and the props keep their places relative to each other.
+  - The props' headroom above the ground line stays 900 dp, so no fit changes.
+  - `TheaterGeometryTest` gets a test that the window, center and ground line follow from the regions.
+- **Setup screens** (already within a few dp):
+  - Per-screen padding: Difficulty 63/57 dp, Companion and Settings 49/51, Genre and Story 57.
+  - Gaps 34 dp (Story 37); inner gaps 23; Settings rows 34 dp sides and 111 dp tall.
+  - Roles one step closer to the mockups: Difficulty names `displayLarge`, the companion detail name `displayMedium`, tile names `titleMedium`, Settings section headers and the "Won" badge `labelMedium`.
+
+### Checks — docs/evidence/ui-sizing/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green: 139 `:core` tests (one new), 14 app tests; lint 38 warnings, as before. Design-style verifier PASS. Editor suite 133 pass, `--check` passes | — |
+| Emulator (emulator-5554, debug, Text size 100%) | **Title, Difficulty, the entrance, the pause menu, a lost run's results, Companion, Story and Settings:** nothing reaches the corners.<br>**The tallest state at 100%** (Easy, the longest situation, its hint, Sir Aldric's ability chip and the cards): about 676 dp tall, inside the 780 dp cap. Narration runs about 88 characters a line (the mockups' 84).<br>**At 150% Text size** the narration scrolls inside the console, as UI-15 says (09_*). 0 FATAL, ANR, AndroidRuntime or Adventio E/W lines | 01_title … 07_settings, 09_choose_easy_hint_150.png |
+| Mockup for comparison | The same state in the mockups, rendered by `ui-mockups` | 08_mockup_easy_hint.png |
+
+### Deviations
+- **PRD v1.5 isn't changed.** These numbers no longer apply:
+  - D-18, SP-02 and SP-03's 2640×1460 window and 1600×528 console (now 1712 and up to 780);
+  - UI-01's 360×72 Play;
+  - UI-09's 24 dp padding, 26 sp body, 56 dp header and 360×72 Continue;
+  - UI-10's 480×200 cards with 24 dp gaps;
+  - UI-11's 560×360 pause menu.
+  The screen region (1600×900) and the wings (520 dp) are unchanged.
+
+### Findings
+- **F29. The emulator kept 150% Text size from an earlier DBG run.** The first screenshots looked oversized for that reason. Check `dump_state`'s `text_scale` before judging sizes on the emulator.
+
+### Human checklist
+- [ ] On the headset: the window is 0.2 m taller and the screen sits 0.1 m higher above the window's center. Check that the screen and the console are both comfortable to read without tilting your head.
+- [ ] The console text at 35 sp, the buttons and the cards read well at arm's length, including at 125% and 150% Text size.

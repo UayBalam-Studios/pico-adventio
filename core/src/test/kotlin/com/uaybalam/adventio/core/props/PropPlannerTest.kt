@@ -26,7 +26,7 @@ class PropPlannerTest {
     @Test
     fun pineAtLeftFlank_fitsWithoutShrinking() {
         val placement = plan(TheaterSlot.LEFT_FLANK)
-        assertVec(Vec3(-0.93f, -0.17f, 0.06f), placement.position)
+        assertVec(Vec3(-0.93f, -0.044f, 0.06f), placement.position)
         assertEquals(0.76f, placement.scale, 1e-4f)
         assertEquals(1f, placement.fit, 0f)
     }
@@ -42,7 +42,7 @@ class PropPlannerTest {
     @Test
     fun frontNotAllowed_movesFrontsAndFlanksBehind() {
         val behind = PropConstraints(frontAllowed = false)
-        assertVec(Vec3(-0.87f, -0.17f, -0.04f), plan(TheaterSlot.LEFT_FRONT, behind).position)
+        assertVec(Vec3(-0.87f, -0.044f, -0.04f), plan(TheaterSlot.LEFT_FRONT, behind).position)
         assertEquals(-0.04f, plan(TheaterSlot.LEFT_FLANK, behind).position.z, 0f)
         assertEquals(-0.04f, plan(TheaterSlot.RIGHT_FLANK, behind).position.z, 0f)
     }
@@ -50,7 +50,7 @@ class PropPlannerTest {
     @Test
     fun behindNotAllowed_bringsOutersJustInFront() {
         val noBehind = PropConstraints(frontAllowed = true, behindAllowed = false)
-        assertVec(Vec3(1.12f, -0.17f, PropPlanner.OUTER_FALLBACK_Z_M), plan(TheaterSlot.RIGHT_OUTER, noBehind).position)
+        assertVec(Vec3(1.12f, -0.044f, PropPlanner.OUTER_FALLBACK_Z_M), plan(TheaterSlot.RIGHT_OUTER, noBehind).position)
         assertEquals(PropPlanner.OUTER_FALLBACK_Z_M, plan(TheaterSlot.LEFT_OUTER, noBehind).position.z, 0f)
         assertEquals(0.06f, plan(TheaterSlot.LEFT_FLANK, noBehind).position.z, 0f)
         assertEquals(0.16f, plan(TheaterSlot.RIGHT_FRONT, noBehind).position.z, 0f)

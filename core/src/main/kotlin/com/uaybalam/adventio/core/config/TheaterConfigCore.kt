@@ -6,21 +6,21 @@ package com.uaybalam.adventio.core.config
  */
 object TheaterConfigCore {
     const val WINDOW_WIDTH_DP = 2640f
-    const val WINDOW_HEIGHT_DP = 1460f
+    const val WINDOW_HEIGHT_DP = 1712f
     const val WING_WIDTH_DP = 520f
     const val SCREEN_WIDTH_DP = 1600f
     const val SCREEN_HEIGHT_DP = 900f
     const val CONSOLE_GAP_DP = 32f
-    const val CONSOLE_HEIGHT_DP = 528f
+    const val CONSOLE_HEIGHT_DP = 780f
     /** The mockups' 30 px screen corner at × 1.43 (1120 → 1600 dp); UiConfig.SCREEN_CORNER_DP matches it. */
     const val VIDEO_CORNER_DP = 43f
     const val VIDEO_Z_M = -0.02f
 
-    /** Screen center relative to the window center (730 − 450), +y up. */
-    const val SCREEN_CENTER_Y_DP = 280f
+    /** Screen center relative to the window center (856 − 450), +y up. */
+    const val SCREEN_CENTER_Y_DP = 406f
 
-    /** Screen bottom edge relative to the window center (730 − 900): the props' ground line. */
-    const val GROUND_LINE_Y_DP = -170f
+    /** Screen bottom edge relative to the window center (856 − 900): the props' ground line. */
+    const val GROUND_LINE_Y_DP = -44f
 }
 
 /** Prop slots around the screen (SP-05): dx from the screen's center line in dp, z in meters. */

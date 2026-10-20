@@ -8,6 +8,12 @@
       "port": 8766
     },
     {
+      "name": "ui-mockups",
+      "runtimeExecutable": "python3.11",
+      "runtimeArgs": ["-I", "-B", "-m", "http.server", "8777", "--bind", "127.0.0.1", "--directory", "docs/ui/mockups"],
+      "port": 8777
+    },
+    {
       "name": "content-editor-lan",
       "runtimeExecutable": "python3.11",
       "runtimeArgs": ["-I", "-B", "tools/content_editor/serve.py", "--lan", "--no-browser", "--strict-port", "--port", "8766"],

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonColors
@@ -26,8 +27,9 @@ fun PrimaryActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: Painter? = null,
+    height: Dp = UiConfig.ACTION_BUTTON_HEIGHT_DP.dp,
 ) {
-    ActionButton(text, onClick, modifier, enabled, icon, ButtonDefaults.buttonColors())
+    ActionButton(text, onClick, modifier, enabled, icon, ButtonDefaults.buttonColors(), height)
 }
 
 /**
@@ -42,13 +44,14 @@ fun SecondaryActionButton(
     enabled: Boolean = true,
     icon: Painter? = null,
     subtitle: String? = null,
+    height: Dp = UiConfig.ACTION_BUTTON_HEIGHT_DP.dp,
 ) {
     val colors =
         ButtonDefaults.buttonColors(
             containerColor = PicoTheme.colorScheme.fillTertiary,
             contentColor = PicoTheme.colorScheme.labelPrimary,
         )
-    ActionButton(text, onClick, modifier, enabled, icon, colors, subtitle)
+    ActionButton(text, onClick, modifier, enabled, icon, colors, height, subtitle)
 }
 
 @Composable
@@ -59,6 +62,7 @@ private fun ActionButton(
     enabled: Boolean,
     icon: Painter?,
     colors: ButtonColors,
+    height: Dp,
     subtitle: String? = null,
 ) {
     Button(
@@ -68,7 +72,7 @@ private fun ActionButton(
         size =
             ButtonDefaults.buttonSize(
                 minWidth = UiConfig.ACTION_BUTTON_MIN_WIDTH_DP.dp,
-                height = UiConfig.PRIMARY_BUTTON_HEIGHT_DP.dp,
+                height = height,
             ),
         colors = colors,
         shape = AdventioShapes.Pill,

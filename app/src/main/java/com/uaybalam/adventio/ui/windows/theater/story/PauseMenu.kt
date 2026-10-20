@@ -35,7 +35,7 @@ fun PauseMenu(
         verticalArrangement = Arrangement.spacedBy(UiConfig.PAUSE_MENU_GAP_DP.dp, Alignment.CenterVertically),
     ) {
         Text(text = stringResource(R.string.paused), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.displayMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.RESULT_BUTTON_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryActionButton(
                 text = stringResource(R.string.resume),
                 onClick = { onEvent(TheaterEvent.ResumeRun) },

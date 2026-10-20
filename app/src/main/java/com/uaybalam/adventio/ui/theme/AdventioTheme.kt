@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
@@ -20,6 +21,9 @@ import com.uaybalam.adventio.ui.common.LocalBitmapCache
  * PICO's. The PRD-role → PicoTheme-role mapping is recorded in CLAUDE.md:
  * display → displayLarge, headline → displayMedium, title → displaySmall, body → bodyLarge,
  * label → labelLarge, caption → bodySmall.
+ *
+ * The console has its own sizes ([LocalConsoleTypography], the mockups' console at × 1.6): [ConsoleTheme] swaps
+ * them in, so its composables keep using the same roles.
  */
 @Composable
 fun AdventioTheme(content: @Composable () -> Unit) {
@@ -27,8 +31,21 @@ fun AdventioTheme(content: @Composable () -> Unit) {
     PicoTheme {
         val picoTypography = PicoTheme.typography
         val typography = remember(picoTypography) { picoTypography.scaledBy(AdventioType.THEATER_SCALE) }
-        PicoTheme(typography = typography, content = content)
+        val console = remember(picoTypography) { picoTypography.consoleSized() }
+        CompositionLocalProvider(LocalConsoleTypography provides console) {
+            PicoTheme(typography = typography, content = content)
+        }
     }
+}
+
+/** The console's type roles (UI-09), sized by [AdventioType.ConsoleSp]. */
+val LocalConsoleTypography = staticCompositionLocalOf<Typography?> { null }
+
+/** Gives [content] the console's type sizes; the colors and everything else stay the theater's. */
+@Composable
+fun ConsoleTheme(content: @Composable () -> Unit) {
+    val console = LocalConsoleTypography.current
+    if (console == null) content() else PicoTheme(typography = console, content = content)
 }
 
 /** UI-15 Text size: the factor (1.0, 1.25 or 1.5) for narration, option text and lobby body text. */
@@ -63,6 +80,43 @@ object AdventioType {
     fun wordmark(display: TextStyle): TextStyle = display.scaledBy(WORDMARK_SCALE)
 
     /**
+     * The console's roles in sp: the mockups' console text (Theater.dc.html, px in the comments) at × 1.6, one size
+     * per role as the console uses it. Roles the console doesn't use follow [OTHER_SCALE].
+     */
+    object ConsoleSp {
+        /** Results headline (46 px). */
+        const val DISPLAY_LARGE = 74f
+
+        /** Step title (36 px), "Paused" (40 px). */
+        const val DISPLAY_MEDIUM = 58f
+
+        /** A flipped card's "You press on" / "A losing choice" (25–26 px). */
+        const val DISPLAY_SMALL = 41f
+
+        /** Buttons (19–23 px), the countdown (20 px), the header avatar's letter. */
+        const val TITLE_LARGE = 34f
+
+        /** Resume (20 px), the entrance avatar's letter. */
+        const val TITLE_MEDIUM = 32f
+
+        /** Narration (22 px), option text (21 px), the companion's name and entrance line (20 px). */
+        const val BODY_LARGE = 35f
+
+        /** The ability line (15 px), the step subtitle and losing note (17 px), a flipped card's text (16 px). */
+        const val BODY_MEDIUM = 26f
+        const val BODY_SMALL = 22f
+
+        /** The scene label and "Danger" (15 px), the stats line (17 px), the "Hint" pill (14 px). */
+        const val LABEL_LARGE = 25f
+
+        /** Resume's subtitle (14 px). */
+        const val LABEL_MEDIUM = 22f
+
+        /** PICO's bodyLarge (16 sp) → [BODY_LARGE]. */
+        const val OTHER_SCALE = BODY_LARGE / 16f
+    }
+
+    /**
      * UI-15: [style] at the Text size setting. Only reading text uses it: narration (with the hint and the rescue
      * or fail line), option text and lobby body text. Titles, labels, buttons and the console's header don't grow.
      */
@@ -70,6 +124,31 @@ object AdventioType {
     @ReadOnlyComposable
     fun reading(style: TextStyle): TextStyle = style.scaledBy(LocalTextScale.current)
 }
+
+private fun Typography.consoleSized(): Typography =
+    Typography(
+        bodyLarge = bodyLarge.sizedTo(AdventioType.ConsoleSp.BODY_LARGE),
+        bodyLargeMultiline = bodyLargeMultiline.sizedTo(AdventioType.ConsoleSp.BODY_LARGE),
+        bodyMedium = bodyMedium.sizedTo(AdventioType.ConsoleSp.BODY_MEDIUM),
+        bodyMediumMultiline = bodyMediumMultiline.sizedTo(AdventioType.ConsoleSp.BODY_MEDIUM),
+        bodySmall = bodySmall.sizedTo(AdventioType.ConsoleSp.BODY_SMALL),
+        bodyTiny = bodyTiny.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+        displayLarge = displayLarge.sizedTo(AdventioType.ConsoleSp.DISPLAY_LARGE),
+        displayMedium = displayMedium.sizedTo(AdventioType.ConsoleSp.DISPLAY_MEDIUM),
+        displaySmall = displaySmall.sizedTo(AdventioType.ConsoleSp.DISPLAY_SMALL),
+        headlineLarge = headlineLarge.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+        headlineMedium = headlineMedium.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+        headlineSmall = headlineSmall.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+        labelLarge = labelLarge.sizedTo(AdventioType.ConsoleSp.LABEL_LARGE),
+        labelMedium = labelMedium.sizedTo(AdventioType.ConsoleSp.LABEL_MEDIUM),
+        labelSmall = labelSmall.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+        titleLarge = titleLarge.sizedTo(AdventioType.ConsoleSp.TITLE_LARGE),
+        titleMedium = titleMedium.sizedTo(AdventioType.ConsoleSp.TITLE_MEDIUM),
+        titleSmall = titleSmall.scaledBy(AdventioType.ConsoleSp.OTHER_SCALE),
+    )
+
+/** [this] at [sp], its line height and letter spacing in proportion. */
+private fun TextStyle.sizedTo(sp: Float): TextStyle = if (fontSize.type == TextUnitType.Sp) scaledBy(sp / fontSize.value) else this
 
 private fun Typography.scaledBy(factor: Float): Typography =
     Typography(

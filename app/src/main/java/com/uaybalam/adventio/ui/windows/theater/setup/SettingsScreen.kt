@@ -54,7 +54,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(UiConfig.SCREEN_PADDING_DP.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = UiConfig.PANEL_SCREEN_PADDING_H_DP.dp, vertical = UiConfig.PANEL_SCREEN_PADDING_V_DP.dp),
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp),
     ) {
         SettingsPanel(Modifier.weight(1f).fillMaxHeight()) {
@@ -123,7 +123,7 @@ private fun SectionHeader(text: String) {
     Text(
         text = text.uppercase(),
         color = PicoTheme.colorScheme.labelTertiary,
-        style = PicoTheme.typography.labelLarge,
+        style = PicoTheme.typography.labelMedium,
         modifier = Modifier.padding(horizontal = UiConfig.SETTINGS_ROW_PADDING_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
     )
 }

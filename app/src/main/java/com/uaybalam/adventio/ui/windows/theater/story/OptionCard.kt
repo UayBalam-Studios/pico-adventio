@@ -103,7 +103,7 @@ fun OptionCard(
                 .spatialHoverEffect(enabled = card.enabled)
                 .clickable(enabled = card.enabled, interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
                 .controllerHapticFeedback(interactionSource = interactionSource)
-                .padding(UiConfig.OPTION_CARD_PADDING_DP.dp),
+                .padding(horizontal = UiConfig.OPTION_CARD_PADDING_H_DP.dp, vertical = UiConfig.OPTION_CARD_PADDING_V_DP.dp),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -124,7 +124,7 @@ private fun FrontFace(card: CardUi, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.FACE_GAP_DP.dp),
     ) {
         // Option text is never cut (FR-21 keeps it short); at larger Text sizes the card grows instead.
         Text(
@@ -145,14 +145,14 @@ private fun DangerMark() {
             Modifier
                 .clip(AdventioShapes.Pill)
                 .background(PicoTheme.colorScheme.error)
-                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
+                .padding(horizontal = UiConfig.DANGER_PADDING_H_DP.dp, vertical = UiConfig.DANGER_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.DANGER_GAP_DP.dp),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_warning),
             contentDescription = null,
-            modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp),
+            modifier = Modifier.size(UiConfig.DANGER_ICON_DP.dp),
             tint = PicoTheme.colorScheme.labelPrimaryLight,
         )
         Text(
@@ -170,9 +170,9 @@ private fun BackFace(card: CardUi, modifier: Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.FACE_GAP_DP.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.FACE_GAP_DP.dp)) {
             FaceIcon(painterResource(if (safe) R.drawable.ic_check else R.drawable.ic_warning))
             Text(
                 text = stringResource(if (safe) R.string.you_press_on else R.string.losing_choice),
@@ -195,7 +195,7 @@ private fun FaceIcon(painter: Painter) {
     Icon(
         painter = painter,
         contentDescription = null,
-        modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp),
+        modifier = Modifier.size(UiConfig.FACE_ICON_DP.dp),
         tint = PicoTheme.colorScheme.labelPrimary,
     )
 }

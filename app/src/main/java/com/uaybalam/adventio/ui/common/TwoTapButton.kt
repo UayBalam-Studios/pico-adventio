@@ -27,7 +27,7 @@ fun TwoTapButton(
     modifier: Modifier = Modifier,
     armedCaption: String? = null,
     destructiveText: Boolean = false,
-    height: Dp = UiConfig.PRIMARY_BUTTON_HEIGHT_DP.dp,
+    height: Dp = UiConfig.ACTION_BUTTON_HEIGHT_DP.dp,
     minWidth: Dp = UiConfig.ACTION_BUTTON_MIN_WIDTH_DP.dp,
 ) {
     val colors = PicoTheme.colorScheme

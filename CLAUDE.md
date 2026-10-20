@@ -29,15 +29,15 @@ Project: Adventio. A choose-your-own-adventure game for PICO OS 6: each scene pl
 | kotlinx-serialization-json | 1.8.1 with the Kotlin serialization plugin 2.1.20 (`:core`, Phase 1) |
 | Git LFS | yes (3.4.0); `git lfs install --local` done; patterns in .gitattributes |
 
-Window size unit: dp. One window (the human's choice in Phase 1, following the mockups): the default container `theater`, `defaultsize` 2640x1460, `resizetype` 2 (ContentSize) with `windowConstraints` on the root (min = max), `worldscaletype` 2 (Fixed), `materialbackground` 0 (the wings stay transparent; the screen region and the console carry their own glass).
+Window size unit: dp. One window (the human's choice in Phase 1, following the mockups): the default container `theater`, `defaultsize` 2640x1712 (1460 until the console took the mockups' sizes on 2026-10-19), `resizetype` 2 (ContentSize) with `windowConstraints` on the root (min = max), `worldscaletype` 2 (Fixed), `materialbackground` 0 (the wings stay transparent; the screen region and the console carry their own glass).
 
 Emulator video (Phase 1 probe, docs/evidence/phase-1/04_probe*.txt): H.264 plays through `CypressMediaPlayer` + `VideoPlayerComponent` on the emulator. Standard MP4/MOV files report their position and duration; fragmented MP4s play through but report position 0 and duration 0, so their first frame is never detected and the thumbnail stays up (D-06). The supplied `intro.mp4` and `s1.mp4` were fragmented; on 2026-10-15 they were remuxed losslessly into regular MP4s (`ffmpeg -i in.mp4 -map 0 -c copy -movflags +faststart out.mp4`; identical packets) and now report a first frame. Fix any new fragmented clip the same way; the content editor flags them. `onCompleted` arrives after a clean boot; after hours of uptime the emulator's audio path stalls and only the position-stall fallback ends clips (CypressVideoBackend).
 
 Recorded in Phase 1 (2026-10-12/13, emulator):
-- METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.22 m above the window center. The SpatialView origin is the window center in x and y (the 5 cm crate marker showed there); in depth, see Phase 2.
+- METERS_PER_DP: 0.000800 (`dpToLength(1000 dp)` in the theater window), so the 1600×900 dp video panel is 1.28 × 0.72 m and its center is 0.325 m above the window center (0.22 m in the 1460 dp window). The SpatialView origin is the window center in x and y (the 5 cm crate marker showed there); in depth, see Phase 2.
 - SOURCE_MODE: ASSET_FD (first mode with ok=true; FILE_COPY also works; ASSET_URI isn't documented for CypressMediaPlayer and is skipped). HOLD_MODE: LAST_FRAME (the position stays at the end, 10006 ms of 10006 ms).
 - Loop gap: 206–212 ms with the completion callback; about 620 ms when the stall fallback has to end the clip (it waits END_STALL_MS = 500 ms).
-- PicoTheme type roles: every role is PICO's, scaled by 26/16 for the 2640 dp theater (`AdventioTheme`; PRD body role = 26 sp). PRD role → PicoTheme role: display → displayLarge (65 sp; the Title wordmark is displayLarge × 3), headline → displayMedium (52 sp), title → displaySmall (45.5 sp), body → bodyLarge (26 sp), label → labelLarge (22.75 sp), caption → bodySmall (19.5 sp). Buttons use titleLarge.
+- PicoTheme type roles: every role is PICO's, scaled by 26/16 for the 2640 dp theater (`AdventioTheme`; PRD body role = 26 sp). PRD role → PicoTheme role: display → displayLarge (65 sp; the Title wordmark is displayLarge × 3), headline → displayMedium (52 sp), title → displaySmall (45.5 sp), body → bodyLarge (26 sp), label → labelLarge (22.75 sp), caption → bodySmall (19.5 sp). Buttons use titleLarge. The console has its own sizes since 2026-10-19: the mockups' console at × 1.6 (`AdventioType.ConsoleSp`, swapped in by `ConsoleTheme`; narration 35 sp).
 - Memory baseline (debug build, x86_64 emulator, `dumpsys meminfo`): TOTAL PSS 226,223 KB on the Title screen; 244,664 KB 10 s into the probe's loop clip.
 - Cold start to `launch_window_shown`: 6.6–8.4 s on the emulator.
 
@@ -92,6 +92,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - Stills pass unless `--require-final`. Lengths, bitrates and the 150 MB total (PERF-08) are warnings unless `--strict`.
   - There's no `placeholders` or `probe` subcommand (the human's decision, 2026-10-16: the labeled stills stay until the final clips arrive).
   - Its tests run in the editor's suite (`test_clips_cli.py`).
+- UI mockups: the pages in docs/ui/mockups load a script, so they need a server: `ui-mockups` in `.claude/launch.json` serves them on http://127.0.0.1:8777 (`Adventio Mockups.dc.html` shows every state). Measure sizes there with the browser pane's JavaScript; the app's dp are the mockups' px × 1.43 on the screen region and × 1.6 on the console (UiConfig).
 - Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
 
 **Emulator**

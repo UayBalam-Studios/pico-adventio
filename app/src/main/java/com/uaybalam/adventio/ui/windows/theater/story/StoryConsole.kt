@@ -87,11 +87,11 @@ fun ColumnScope.StoryConsole(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
 @Composable
 private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -> Unit) {
     val colors = PicoTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.STORY_ROW_GAP_DP.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.STORY_HEADER_GAP_DP.dp)) {
         CompanionAvatar(header.companionId, UiConfig.CONSOLE_AVATAR_DP.dp, art = header.companionArt, monogramStyle = PicoTheme.typography.titleLarge)
         Column {
             Text(text = header.companionName, color = colors.labelPrimary, style = PicoTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_INLINE_GAP_DP.dp)) {
                 Text(
                     text = pluralStringResource(abilityLeftRes(header.abilityKind), run.charges, header.abilityName, run.charges),
                     color = colors.labelSecondary,
@@ -110,7 +110,7 @@ private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
                 onClick = { onEvent(TheaterEvent.UseAbility) },
                 leadingIcon = {
                     // design-style: inherited-content-color ButtonChip
-                    Icon(painter = painterResource(R.drawable.ic_ability), contentDescription = null, modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp))
+                    Icon(painter = painterResource(R.drawable.ic_ability), contentDescription = null, modifier = Modifier.size(UiConfig.CONSOLE_NOTE_ICON_DP.dp))
                 },
                 enabled = run.revealEnabled,
                 chipSize = ChipsDefaults.chipSize(UiConfig.ABILITY_CHIP_HEIGHT_DP.dp),
@@ -123,13 +123,13 @@ private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
         if (run.outcome == null) {
             IconButton(
                 onClick = { onEvent(TheaterEvent.PauseRun) },
-                size = IconButtonDefaults.iconButtonSize(UiConfig.MIN_TARGET_DP.dp),
+                size = IconButtonDefaults.iconButtonSize(UiConfig.PAUSE_BUTTON_DP.dp),
             ) {
                 // design-style: inherited-content-color IconButton
                 Icon(
                     painter = painterResource(R.drawable.ic_pause),
                     contentDescription = stringResource(R.string.pause),
-                    modifier = Modifier.size(UiConfig.ACTION_ICON_DP.dp),
+                    modifier = Modifier.size(UiConfig.PAUSE_ICON_DP.dp),
                 )
             }
         }
@@ -153,14 +153,14 @@ private fun SceneProgress(header: StoryHeader, run: RunUi) {
             epilogue -> RunConfig.SCENES
             else -> 0
         }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(UiConfig.STEP_DOT_GAP_DP.dp)) {
         Text(
             text = stringResource(R.string.story_progress, stage, difficultyName(header.difficulty)),
             color = PicoTheme.colorScheme.labelSecondary,
             style = PicoTheme.typography.labelLarge,
             maxLines = 1,
         )
-        Pips(total = RunConfig.SCENES, filled = filled, width = UiConfig.STEP_DOT_WIDTH_DP, height = UiConfig.STEP_DOT_HEIGHT_DP, gap = UiConfig.STEP_DOT_GAP_DP)
+        Pips(total = RunConfig.SCENES, filled = filled, width = UiConfig.SCENE_DOT_WIDTH_DP, height = UiConfig.STEP_DOT_HEIGHT_DP, gap = UiConfig.SCENE_DOT_GAP_DP)
     }
 }
 
@@ -177,9 +177,9 @@ private fun CountdownChip(timer: TimerUi, totalMs: Long) {
                 .clip(shape)
                 .background(if (timer.warning) colors.alert.copy(alpha = UiConfig.TINT_ALPHA) else colors.fillTertiary)
                 .border(1.dp, if (timer.warning) colors.alert else colors.dividerLine, shape)
-                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp),
+                .padding(horizontal = UiConfig.COUNTDOWN_PADDING_H_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_INLINE_GAP_DP.dp),
     ) {
         CircularProgressIndicator(
             progress = { (timer.remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) },
@@ -243,13 +243,13 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
         Text(
             text = if (won) stringResource(R.string.you_won, story.header.storyTitle) else stringResource(R.string.story_ends),
             color = PicoTheme.colorScheme.labelPrimary,
-            style = PicoTheme.typography.displayMedium,
+            style = PicoTheme.typography.displayLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         NarrationBlock(run.narration, notice = run.failLine, modifier = Modifier.weight(1f, fill = false))
         run.losingChoice?.let { LosingNote(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.RESULT_BUTTON_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             val actions =
                 if (won) {
                     listOf(ResultAction.PLAY_AGAIN, ResultAction.CHANGE_STORY, ResultAction.LOBBY)
@@ -313,9 +313,9 @@ private fun EntranceRow(header: StoryHeader) {
             Modifier
                 .clip(RoundedCornerShape(UiConfig.ENTRANCE_CORNER_DP.dp))
                 .background(PicoTheme.colorScheme.fillTertiary)
-                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
+                .padding(horizontal = UiConfig.ENTRANCE_PADDING_H_DP.dp, vertical = UiConfig.ENTRANCE_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.ENTRANCE_GAP_DP.dp),
     ) {
         CompanionAvatar(header.companionId, UiConfig.ENTRANCE_AVATAR_DP.dp, art = header.companionArt, monogramStyle = PicoTheme.typography.titleMedium)
         Text(
@@ -332,18 +332,18 @@ private fun EntranceRow(header: StoryHeader) {
 private fun HintRow(hint: String) {
     val colors = PicoTheme.colorScheme
     val shape = AdventioShapes.Pill
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_INLINE_GAP_DP.dp)) {
         Row(
             modifier =
                 Modifier
                     .clip(shape)
                     .background(colors.alert.copy(alpha = UiConfig.TINT_ALPHA))
                     .border(1.dp, colors.alert, shape)
-                    .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
+                    .padding(horizontal = UiConfig.HINT_CHIP_PADDING_H_DP.dp, vertical = UiConfig.HINT_CHIP_PADDING_V_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(UiConfig.HINT_ICON_GAP_DP.dp),
         ) {
-            Icon(painter = painterResource(R.drawable.ic_hint), contentDescription = null, modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp), tint = colors.labelPrimary)
+            Icon(painter = painterResource(R.drawable.ic_hint), contentDescription = null, modifier = Modifier.size(UiConfig.HINT_ICON_DP.dp), tint = colors.labelPrimary)
             Text(text = stringResource(R.string.hint), color = colors.labelPrimary, style = PicoTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
         // Part of the scene's narration (FR-06), so it follows the Text size.
@@ -364,11 +364,11 @@ private fun Notice(text: String) {
 
 @Composable
 private fun LosingNote(optionText: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_INLINE_GAP_DP.dp)) {
         Icon(
             painter = painterResource(R.drawable.ic_warning),
             contentDescription = null,
-            modifier = Modifier.size(UiConfig.NOTE_ICON_DP.dp),
+            modifier = Modifier.size(UiConfig.CONSOLE_NOTE_ICON_DP.dp),
             tint = PicoTheme.colorScheme.error,
         )
         Text(
