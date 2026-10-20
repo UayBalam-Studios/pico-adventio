@@ -54,10 +54,10 @@ object AdventioArt {
             "mara" to ArtGradient(Color(0xFF86C5FA), Color(0xFF285077)), // design-style: fixed-figma-color Setup.dc.html avatar
         )
 
+    /** The mockups' story stills; any other story (Castle Defense since 2026-10-19) uses its genre's gradient. */
     private val stories =
         mapOf(
             "fantasy-sunlit-grove" to ArtGradient(Color(0xFFDECC60), Color(0xFF244D26)), // design-style: fixed-figma-color Setup.dc.html still
-            "fantasy-glass-wyrm" to ArtGradient(Color(0xFF87D1E8), Color(0xFF1E3A56)), // design-style: fixed-figma-color Setup.dc.html still
         )
 
     /**

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props.",
+  "id": "fantasy-castle-defense",
+  "genre": "FANTASY",
+  "title": "Castle Defense",
+  "logline": "A dragon of legend and a goblin army are coming for your castle, and you're the guard on the wall.",
+  "setting": {
+    "intro": "You're a royal guard walking the walls of Highcrest Castle at sunset when the sky turns red. Rukul, the crimson dragon of legend, is flying straight for the castle, and behind it a goblin army pours out of the forest, beating drums and waving ragged banners. The alarm bells ring. The kingdom is counting on you.",
+    "anchor": "a grey stone castle with tall towers and fluttering banners on a green hill, under a glowing red sunset sky",
+    "video": "a great red dragon circles in the sunset sky above the castle as a goblin army marches out of the dark forest below",
+    "audio": "Alarm bells, distant goblin drums, banners snapping in the wind and the deep, slow beat of enormous dragon wings."
+  },
+  "props": [
+    {
+      "asset": "lantern_post",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "lantern_post",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "oil_barrel",
+      "slot": "LEFT_FRONT",
+      "yawDeg": 15
+    },
+    {
+      "asset": "road_barrier",
+      "slot": "RIGHT_FRONT",
+      "yawDeg": -15
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "LEFT_OUTER",
+      "yawDeg": 10
+    },
+    {
+      "asset": "cargo_crate",
+      "slot": "RIGHT_OUTER",
+      "yawDeg": -20
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "situation": "The goblins reach the foot of the wall, swinging grappling hooks and propping up rickety ladders. A squad of archers waits for your order, and the gate tower behind you looks a lot safer than the wall. Above it all, Rukul circles closer, watching to see who blinks first.",
+      "video": "a goblin army props wobbly wooden ladders against the castle wall as a red dragon circles overhead",
+      "hint": "“A wall only stands while someone stands on it.”",
+      "options": [
+        {
+          "id": "s1-a",
+          "text": "Order the archers to loose their arrows",
+          "losing": false,
+          "outcome": "At your word, the archers send a whistling volley over the battlements. The goblins at the front throw their shields over their heads and scramble back from the wall, tripping over their own ladders in their hurry.",
+          "video": "a volley of arrows arcs over the battlements and goblins scramble back from the wall behind their round shields"
+        },
+        {
+          "id": "s1-b",
+          "text": "Stand and fight the goblin horde",
+          "losing": false,
+          "outcome": "You plant your feet and raise your shield. Every goblin who pokes a head over the top finds you waiting, and every ladder you shove topples back into the moat with a mighty splash. The wall holds.",
+          "video": "goblin ladders topple away from the castle wall and splash down into the moat below"
+        },
+        {
+          "id": "s1-c",
+          "text": "Fall back to the gate tower",
+          "losing": true,
+          "outcome": "You dash for the safety of the gate tower. Behind you, goblins swarm over the empty wall, throw open the gate and carry you off to their camp, where you'll spend the rest of your days stirring their lumpy soup.",
+          "video": "goblins swarm over an empty castle wall and pull open the great wooden gate"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "situation": "A huge forest troll lumbers out of the trees with moss on its shoulders and squeezes through the main gate. The lance guard waits in the courtyard for your order, and a crate of grease bottles from the castle kitchens sits by the gatehouse wall.",
+      "video": "a huge mossy forest troll lumbers through the main gate of the castle, ducking under the stone archway",
+      "hint": "“A troll is stronger than any one guard.”",
+      "options": [
+        {
+          "id": "s2-a",
+          "text": "Stand and fight the troll",
+          "losing": true,
+          "outcome": "You raise your shield and stand your ground. The troll blinks down at you, scoops you up like a lost mitten and tucks you under its arm. It wanders back into the forest, and you become its very favorite pet.",
+          "video": "a huge mossy troll reaches down toward the camera in the castle gateway"
+        },
+        {
+          "id": "s2-b",
+          "text": "Order the lance guard to charge",
+          "losing": false,
+          "outcome": "The lance guard lowers a bristling hedge of long lances and marches forward in step. The troll takes one look at all those sharp points, yelps like a puppy and backs out through the gate the way it came.",
+          "video": "a line of guards with long lances marches forward as a huge troll backs out through the castle gate"
+        },
+        {
+          "id": "s2-c",
+          "text": "Throw a grease bottle at its feet",
+          "losing": false,
+          "outcome": "The bottle smashes on the cobblestones, and the troll's huge feet fly out from under it. It slides backward, arms windmilling, all the way out of the gate and into the moat with a tremendous splash.",
+          "video": "a huge troll slips on greasy cobblestones and slides backward out of the castle gate into the moat"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "situation": "You race up the winding stairs to the top of the tallest tower, where the great ballista stands loaded and ready. Rukul dives out of the red sky toward the keep, wings spread wide, the scales on its chest gleaming like plate armor. You'll only get one shot.",
+      "video": "a great red dragon dives out of the sunset sky toward the top of the tallest castle tower, its wings spread wide",
+      "hint": "“A dragon's scales are thickest over its heart.”",
+      "options": [
+        {
+          "id": "s3-a",
+          "text": "Aim for the head",
+          "losing": false,
+          "outcome": "The bolt clangs off Rukul's horned crown like a gong. The dragon's eyes cross, its wings fold, and it tumbles out of the sky into the forest with a crash that shakes every tower in the castle.",
+          "video": "a dazed red dragon tumbles out of the sunset sky toward the forest beyond the castle walls"
+        },
+        {
+          "id": "s3-b",
+          "text": "Aim for its wings",
+          "losing": false,
+          "outcome": "The bolt punches a hole through one great wing like a stone through a sail. Rukul roars, flaps in lopsided circles over the towers and spirals down into the forest, far beyond the walls.",
+          "video": "a red dragon flaps in lopsided circles above the castle towers and spirals down into the far forest"
+        },
+        {
+          "id": "s3-c",
+          "text": "Aim for the chest",
+          "losing": true,
+          "outcome": "The bolt bounces off Rukul's armored chest like a twig off a shield. The dragon lands on your tower, plucks you off the battlements and flies you home to its mountain, where you'll guard its treasure for the rest of your days.",
+          "video": "a great red dragon lands on top of the castle tower and curls its tail around the battlements"
+        }
+      ]
+    }
+  ],
+  "epilogue": {
+    "text": "As Rukul crashes into the forest, the goblin drums fall silent. One by one the goblins drop their banners and run for the trees, and the troll lumbers after them. Bells ring across Highcrest as the sun goes down, and the king himself climbs the tower to shake your hand. You've defended your kingdom.",
+    "video": "goblins run back into the forest under a golden sunset as banners wave from the castle towers"
+  }
+}
