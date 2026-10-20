@@ -3,14 +3,24 @@
   "draft": "Claude draft (2026-10-20): a starting set of two lantern posts on the flanks, as in the mockups' Title. Change it in the content editor's Lobby tab; Mark reviewed removes this note.",
   "props": [
     {
-      "asset": "lantern_post",
-      "slot": "LEFT_FLANK",
+      "asset": "wooden_book_shelf",
+      "slot": "LEFT_OUTER",
       "yawDeg": 0
     },
     {
-      "asset": "lantern_post",
-      "slot": "RIGHT_FLANK",
+      "asset": "wooden_book_shelf",
+      "slot": "RIGHT_OUTER",
       "yawDeg": 0
+    },
+    {
+      "asset": "book_stack",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 5
+    },
+    {
+      "asset": "book_stack",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": -45
     }
   ]
 }

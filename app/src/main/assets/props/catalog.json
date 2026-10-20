@@ -76,6 +76,24 @@
       "heightDp": 300,
       "halfWidthFrac": 0.75,
       "file": "forest_bush.glb"
+    },
+    {
+      "id": "book_stack",
+      "heightDp": 300,
+      "halfWidthFrac": 0.77,
+      "file": "book_stack.glb"
+    },
+    {
+      "id": "wooden_book_shelf",
+      "heightDp": 500,
+      "halfWidthFrac": 0.32,
+      "file": "wooden_book_shelf.glb"
+    },
+    {
+      "id": "forest_pine_tree",
+      "heightDp": 400,
+      "halfWidthFrac": 0.27,
+      "file": "forest_pine_tree.glb"
     }
   ]
 }

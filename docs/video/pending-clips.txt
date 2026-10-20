@@ -42,9 +42,6 @@ fantasy-castle-defense/s3-a
 fantasy-castle-defense/s3-b
 fantasy-castle-defense/s3-c
 fantasy-castle-defense/epilogue
-fantasy-sunlit-grove/s3-b
-fantasy-sunlit-grove/s3-c
-fantasy-sunlit-grove/epilogue
 scifi-arcology-nine/intro
 scifi-arcology-nine/s1
 scifi-arcology-nine/s1-a
