@@ -68,6 +68,7 @@ fun CompanionScreen(
                     selected = companion.id == selectedId,
                     onClick = { onSelect(companion.id) },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    shape = RoundedCornerShape(UiConfig.COMPANION_TILE_CORNER_DP.dp),
                 ) {
                     CompanionTile(companion, art[companion.id])
                 }
@@ -113,7 +114,7 @@ private fun CompanionDetail(
     modifier: Modifier = Modifier,
 ) {
     val colors = PicoTheme.colorScheme
-    val panelShape = RoundedCornerShape(UiConfig.PANEL_CORNER_DP.dp)
+    val panelShape = RoundedCornerShape(UiConfig.COMPANION_PANEL_CORNER_DP.dp)
     Column(
         modifier = modifier.clip(panelShape).background(colors.fillTertiary).padding(UiConfig.CARD_PADDING_DP.dp),
         verticalArrangement = Arrangement.spacedBy(UiConfig.CARD_INNER_GAP_DP.dp),
@@ -124,7 +125,7 @@ private fun CompanionDetail(
                 modifier =
                     Modifier
                         .size(UiConfig.COMPANION_PORTRAIT_WIDTH_DP.dp, UiConfig.COMPANION_PORTRAIT_HEIGHT_DP.dp)
-                        .clip(RoundedCornerShape(UiConfig.PANEL_CORNER_DP.dp)),
+                        .clip(RoundedCornerShape(UiConfig.PORTRAIT_CORNER_DP.dp)),
             ) {
                 PlaceholderArt(monogram = monogramOf(companion.id), gradient = AdventioArt.companion(companion.id), modifier = Modifier.fillMaxSize())
             }

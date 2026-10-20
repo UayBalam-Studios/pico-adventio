@@ -311,7 +311,7 @@ private fun EntranceRow(header: StoryHeader) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(UiConfig.BLOCK_CORNER_DP.dp))
+                .clip(RoundedCornerShape(UiConfig.ENTRANCE_CORNER_DP.dp))
                 .background(PicoTheme.colorScheme.fillTertiary)
                 .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ fun StoryScreen(
                 selected = story.id == selectedId,
                 onClick = { onSelect(story.id) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(UiConfig.STORY_CARD_CORNER_DP.dp),
             ) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     AssetImage(assetPath = card.thumbnail, modifier = Modifier.fillMaxSize()) {

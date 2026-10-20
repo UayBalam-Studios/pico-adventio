@@ -4,21 +4,31 @@ package com.uaybalam.adventio.config
  * UI sizes in dp (UI-01–UI-10, SP-08) and interaction timings. The setup screens fill the 1600×900 dp screen
  * region the way docs/ui/mockups lays them out (1120×630 design px → × 1.43); the PRD's lobby-window card
  * sizes (UI-02–UI-05) were for a 1440×900 window and are not used by the one-window design.
+ *
+ * Corner radii are the mockups' at the same scales: × 1.43 on the screen region (1120 → 1600) and × 1.6 on the
+ * console (1000 → 1600), rounded to whole dp.
  */
 object UiConfig {
     const val MIN_TARGET_DP = 56
     const val CONFIRM_ARM_MS = 3_000L
 
     // Screen region (1600×900) content.
-    /** Matches the video panel's corner radius (TheaterConfigCore.VIDEO_CORNER_DP) so setup and story line up. */
-    const val SCREEN_CORNER_DP = 24
+    /** The mockups' 30 px screen; matches the video panel's corner radius (TheaterConfigCore.VIDEO_CORNER_DP) so setup and story line up. */
+    const val SCREEN_CORNER_DP = 43
     const val SCREEN_PADDING_DP = 56
-    const val CARD_CORNER_DP = 40
+    /** Difficulty and genre cards (32 px). */
+    const val CARD_CORNER_DP = 46
+
+    /** Story cards (30 px). */
+    const val STORY_CARD_CORNER_DP = 43
     const val CARD_GAP_DP = 32
     const val CARD_PADDING_DP = 40
     const val CARD_INNER_GAP_DP = 20
+    /** Settings panels (28 px). */
     const val PANEL_CORNER_DP = 40
-    const val BLOCK_CORNER_DP = 32
+
+    /** The companion's ability block (22 px); the Settings rows' hover shape uses it too. */
+    const val BLOCK_CORNER_DP = 31
     const val BLOCK_PADDING_DP = 28
     const val CHIP_PADDING_H_DP = 20
     const val CHIP_PADDING_V_DP = 8
@@ -48,6 +58,11 @@ object UiConfig {
     const val COMPANION_TILE_GAP_DP = 20
     const val TILE_PADDING_DP = 28
     const val COMPANION_AVATAR_DP = 104
+
+    /** Companion tiles (26 px), the detail panel (32 px) and the portrait (24 px). */
+    const val COMPANION_TILE_CORNER_DP = 37
+    const val COMPANION_PANEL_CORNER_DP = 46
+    const val PORTRAIT_CORNER_DP = 34
     const val COMPANION_PORTRAIT_WIDTH_DP = 180
     const val COMPANION_PORTRAIT_HEIGHT_DP = 212
 
@@ -74,7 +89,11 @@ object UiConfig {
 
     // UI-09 Console.
     const val CONSOLE_PADDING_DP = 24
-    const val CONSOLE_CORNER_DP = 24
+    /** The mockups' 40 px console. */
+    const val CONSOLE_CORNER_DP = 64
+
+    /** The entrance row "{name} is with you…" (22 px). */
+    const val ENTRANCE_CORNER_DP = 35
     const val CONSOLE_GAP_DP = 20
     const val CONSOLE_AVATAR_DP = 56
     const val BACK_BUTTON_DP = 72

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -64,7 +65,7 @@ fun ScreenArea(
     val shape = RoundedCornerShape(UiConfig.SCREEN_CORNER_DP.dp)
     val story = state.story
     if (story != null) {
-        StoryOverlays(story, overlay, debug, modifier.clip(shape))
+        StoryOverlays(story, overlay, debug, shape, modifier)
         return
     }
     Box(
@@ -108,10 +109,12 @@ private fun StoryOverlays(
     story: StoryUi,
     overlay: ScreenOverlayState,
     debug: Boolean,
+    shape: Shape,
     modifier: Modifier,
 ) {
-    // The overlays float just in front of the video panel, so they always draw on top of it (UI-08).
-    Box(modifier = modifier.fillMaxSize().offset(z = UiConfig.OVERLAY_Z_DP.dp)) {
+    // The overlays float just in front of the video panel, so they always draw on top of it (UI-08). The clip goes
+    // after the z offset: clipped before it, the lifted layer kept square corners over the rounded panel.
+    Box(modifier = modifier.fillMaxSize().offset(z = UiConfig.OVERLAY_Z_DP.dp).clip(shape)) {
         // D-23: under Reduce motion the thumbnail goes at once; the loss still fades to black (SP-09).
         val thumbAlpha by animateFloatAsState(
             targetValue = if (overlay.thumbVisible) 1f else 0f,

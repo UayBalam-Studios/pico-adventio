@@ -851,3 +851,34 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Two briefs show weapons at a distance: s1-a (a volley of arrows) and s2-b (guards with long lances). PRD §6.5's authoring rule says no weapons on screen. Keep them or reword them before the clips are made. Scene 3's briefs show only the dragon; the ballista is only in the narration.
 - [ ] Make the 14 clips (`fantasy-castle-defense/*` in docs/video/shotlist.csv) and add them through the Clips tab.
 - [ ] On the headset: the lanterns, the oil barrel, the barricade and the crate read as a castle wall's props.
+
+## Corner radii from the mockups (2026-10-19)
+
+### Human request (2026-10-19)
+- **The UI's corner radii should match docs/ui/mockups**, starting with the console (40 px in the mockups).
+
+### Done
+- **Conversion:** each radius uses its region's mockup scale, rounded to whole dp: × 1.6 on the console (1000 px → 1600 dp) and × 1.43 on the screen region (1120 px → 1600 dp). `UiConfig`'s header records this.
+
+| Element | Mockup | Before | Now |
+| --- | --- | --- | --- |
+| Console (and the pause menu inside it) | 40 px | 24 dp | 64 dp |
+| Screen region and video panel (`VIDEO_CORNER_DP`) | 30 px | 24 dp | 43 dp |
+| Difficulty and genre cards | 32 px | 40 dp | 46 dp |
+| Story cards | 30 px | 40 dp | 43 dp |
+| Companion tiles, detail panel, portrait | 26 / 32 / 24 px | 40 / 40 / 40 dp | 37 / 46 / 34 dp |
+| Ability block (and the Settings rows' hover shape) | 22 px | 32 dp | 31 dp |
+| Entrance row in the console | 22 px | 32 dp | 35 dp |
+| Option cards, Settings panels, logo diamond | 28 / 28 / 20 px | 44 / 40 / 28 dp | unchanged |
+
+- **F28. The story overlays kept square corners (fixed).** In a story, the screen's overlays (the thumbnail, the labeled still, the loss fade) were clipped before their `offset(z)`, and the lifted layer drew outside the clip. `ScreenArea` now clips after the offset. It showed with every labeled still; at 24 dp it was easy to miss.
+
+### Checks — docs/evidence/ui-radii/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green (138 and 14 tests; lint 38 warnings, as before). Design-style verifier: PASS, 0 errors, 0 warnings | — |
+| Emulator (emulator-5554, debug) | Title, Companion and Story picker screens; the console with the entrance row; scene 1's cards; the Sunlit Grove's video panel. Nothing near the rounder corners is clipped. 0 FATAL, ANR, AndroidRuntime or Adventio E/W lines | 01_title.png … 06_video_panel.png |
+
+### Not changed
+- The console's padding stays 24 dp; the mockups' is 28/36/30 px (45/58/48 dp). Content near the 64 dp corners stays inside them.
+- Colors: the mockups' dark glass and white text are a separate decision (asked on 2026-10-19).

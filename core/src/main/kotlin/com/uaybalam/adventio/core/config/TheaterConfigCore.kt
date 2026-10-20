@@ -12,7 +12,8 @@ object TheaterConfigCore {
     const val SCREEN_HEIGHT_DP = 900f
     const val CONSOLE_GAP_DP = 32f
     const val CONSOLE_HEIGHT_DP = 528f
-    const val VIDEO_CORNER_DP = 24f
+    /** The mockups' 30 px screen corner at × 1.43 (1120 → 1600 dp); UiConfig.SCREEN_CORNER_DP matches it. */
+    const val VIDEO_CORNER_DP = 43f
     const val VIDEO_Z_M = -0.02f
 
     /** Screen center relative to the window center (730 − 450), +y up. */
