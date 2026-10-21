@@ -1,0 +1,43 @@
+Props kept inside the window's box: emulator check, 2026-10-21 (Pico_Emulator_6_1, debug build, the human's current content)
+
+The box: from the window plane (z = 0, its back wall) to 640 dp in front (0.512 m at 0.0008 m/dp). PropPlanner.depthFit keeps
+every prop between 0.005 and 0.507 m, from the bounds each placed prop measures (its depth, turn and scale all count).
+
+Before (the first build of this change moved props forward only; the right-flank pine's front reached past the box)
+prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.457,-0.035,0.005 max=1.031,0.573,0.585
+
+Lobby
+prop_depth_fit asset=wooden_book_shelf slot=LEFT_FLANK dz=0.050 scale=1.000
+prop_bounds asset=wooden_book_shelf slot=LEFT_FLANK min=-0.872,-0.035,0.005 max=-0.616,0.365,0.215
+prop_depth_fit asset=book_stack slot=RIGHT_FLANK dz=0.074 scale=1.000
+prop_bounds asset=book_stack slot=RIGHT_FLANK min=0.575,-0.035,0.005 max=0.913,0.205,0.262
+props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=4969
+
+The Sunlit Grove (01_sunlit_grove.png)
+prop_depth_fit asset=pine_tree slot=LEFT_FLANK dz=0.165 scale=1.000
+prop_bounds asset=pine_tree slot=LEFT_FLANK min=-0.958,-0.035,0.005 max=-0.530,0.573,0.445
+prop_depth_fit asset=pine_tree slot=RIGHT_FLANK dz=0.196 scale=0.866
+prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.495,-0.035,0.005 max=0.993,0.491,0.507
+prop_depth_fit asset=forest_bush slot=LEFT_FRONT dz=0.023 scale=1.000
+prop_bounds asset=forest_bush slot=LEFT_FRONT min=-0.818,-0.035,0.005 max=-0.398,0.205,0.361
+prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.478,-0.035,0.046 max=0.738,0.109,0.274
+prop_depth_fit asset=rock_cluster slot=LEFT_OUTER dz=0.153 scale=1.000
+prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-1.068,-0.035,0.005 max=-0.724,0.109,0.340
+prop_depth_fit asset=pine_tree slot=RIGHT_OUTER dz=0.168 scale=1.000
+prop_bounds asset=pine_tree slot=RIGHT_OUTER min=0.715,-0.035,0.005 max=1.077,0.363,0.371
+props_placed set=story run=32358e2a-0a69-490e-b0c5-5f31a57ceff0 count=6 moved=5 front_allowed=true behind_allowed=false instancing=clone ms=8664
+
+Rukul's Wrath (02_rukuls_wrath.png)
+prop_depth_fit asset=forest_pine_tree slot=LEFT_FLANK dz=0.019 scale=1.000
+prop_bounds asset=forest_pine_tree slot=LEFT_FLANK min=-0.827,-0.035,0.005 max=-0.661,0.285,0.152
+prop_depth_fit asset=forest_pine_tree slot=RIGHT_FLANK dz=0.019 scale=1.000
+prop_bounds asset=forest_pine_tree slot=RIGHT_FLANK min=0.661,-0.035,0.005 max=0.827,0.285,0.152
+prop_bounds asset=rock_cluster slot=LEFT_FRONT min=-0.763,-0.035,0.017 max=-0.453,0.109,0.303
+prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.453,-0.035,0.017 max=0.763,0.109,0.303
+prop_depth_fit asset=bell_tower slot=LEFT_OUTER dz=0.101 scale=1.000
+prop_bounds asset=bell_tower slot=LEFT_OUTER min=-1.018,-0.035,0.005 max=-0.774,0.510,0.238
+prop_depth_fit asset=bell_tower slot=RIGHT_OUTER dz=0.115 scale=1.000
+prop_bounds asset=bell_tower slot=RIGHT_OUTER min=0.762,-0.035,0.005 max=1.030,0.510,0.264
+props_placed set=story run=674ae78e-7d56-4d64-9e9c-c2b121f2cbf5 count=6 moved=4 front_allowed=true behind_allowed=false instancing=clone ms=7012
+
+dumpsys dropbox: no data_app_crash or data_app_anr entry for com.uaybalam.adventio.

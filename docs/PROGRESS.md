@@ -1083,3 +1083,39 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] In the content editor, set each story's difficulty and Mark reviewed where it applies; try a 2-choice scene or a second losing card where a story wants one.
 - [ ] On the headset: the setup reads well in its new order, and the story cards' difficulty labels are legible.
+
+## Props kept inside the window's box (2026-10-21)
+
+### Human request and decision (2026-10-21)
+- **Request:** props were cut flat where they reached behind the screen (a screenshot of the lobby bookshelf from the side).
+- **Why it happens:**
+  - Adventio runs in one Planar `WindowContainer`. PICO documents it as a box with a clearly defined boundary, and content beyond it "is automatically clipped".
+  - A Planar window's depth is fixed at 640 dp in front of the window's surface, so that surface is the box's back wall.
+  - The emulator's room isn't app content, so it isn't clipped. Unbounded 3D needs a Stage, which would take over the space.
+  - The slots stand only 6 cm (flanks) or 2 cm (outers, the behind fallback) in front of the plane, while the models reach further back. From the GLBs: the bookshelf turned 30° reaches about 10 cm back, the book stack 13 cm, the pine 22 cm.
+- **Decision:** move props, keeping their size and turn, rather than shrink them or change the container.
+
+### Done
+- **Core:**
+  - `TheaterConfigCore.WINDOW_DEPTH_DP = 640`.
+  - `PropPlanner.PLANE_CLEARANCE_M = 0.005`.
+  - `PropPlanner.depthFit(pivotZ, backZ, frontZ, boxDepthM, constraints)`: a prop whose back crosses the plane comes forward, and one whose front crosses the box's front goes back. Only a prop deeper than the box shrinks about its pivot, like the width fit. Nothing changes while `behindAllowed`.
+  - Tests: the bookshelf, a prop already inside, one past the front, the 0.58 m-deep turned pine, and behind allowed. 157 `:core` tests.
+- **App:**
+  - `PropRenderer` measures each placed prop's bounds (its depth, turn and scale all count) and applies `depthFit` to the holder.
+  - It logs `prop_depth_fit asset slot dz scale` and `props_placed moved=<n>`.
+  - The slot table, the width fit and the content editor are unchanged.
+- **Finding:** the first build only moved props forward. The Sunlit Grove's right-flank pine, turned 25°, is 0.58 m deep, more than the box, so its front then reached 0.585 m. Hence the front limit and the shrink-only-when-deeper rule.
+
+### Checks — docs/evidence/props-depth-fit/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green (157 and 14 tests; lint 39 warnings, as before). The editor's `test_kotlin_facts` passes | — |
+| Emulator (debug, the human's current content) | **Lobby:** the bookshelf came forward 5.0 cm and the book stack 7.4 cm.<br>**The Sunlit Grove:** 5 of 6 props moved; the right-flank pine shrank to 0.866.<br>**Rukul's Wrath:** 4 of 6 moved, the bell towers by 10–11.5 cm.<br>Every `prop_bounds` lies between z 0.005 and 0.507. No crash or ANR | 01_sunlit_grove.png, 02_rukuls_wrath.png, 03_events.txt |
+
+### Deviations
+- SP-05's slot depths are now where a prop's pivot starts; the prop's own depth decides where it ends up.
+
+### Human checklist
+- [ ] On the emulator or the headset, look at the props from the side: their backs and fronts are whole.
+- [ ] The composition still reads well with props a little further out from the window (pines up to about 20 cm).
