@@ -977,3 +977,37 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] In the content editor's Lobby tab, pick the lobby's props and facings, then Mark reviewed. Check the Props tab's "Lobby" row for fits and triangles.
 - [ ] On the headset: the lobby props frame the Title and setup screens without crowding them, and the swap to a story's props reads well.
+
+## Companion entrance beat removed (2026-10-20)
+
+### Human decisions (2026-10-20)
+- **The entrance lines go.** After playtesting they didn't feel good. The intro's Continue goes straight to scene 1, which saves one tap per story.
+- **The `presentation` lines stay in `companions.json` and the editor, unused**, in case the beat comes back.
+- **Rescues stay as they are:** the lead-in, then the companion's rescue or fail line.
+
+### Done
+- **Core:**
+  - `RunPhase.Meeting` (COMPANION) is gone. `RunEngine` goes from INTRO to PRESENT(0), and `RunUi` loses the beat's narration and `entrance` flag.
+  - Saved runs are unaffected: `run.json` stores the scene to restart from, never a phase.
+  - Tests:
+    - `RunDriver.toFirstChoice` and the tests that pressed Continue twice to reach scene 1 press it once;
+    - `introContinue_goesStraightToScene1` replaces the entrance test (`run_phase` IDLE→INTRO→PRESENT);
+    - 142 `:core` tests.
+- **App:** `StoryConsole` loses the "{name} is with you…" row; `UiConfig` loses its `ENTRANCE_*` sizes and `strings.xml` loses `companion_entrance`. Autoplay, DBG `continue` and Resume follow the engine, so they needed no change.
+- **Content editor:** the entrance line's label says the app doesn't show it (since 2026-10-20). Its length rule and the `companions.json` text are unchanged. The README is updated.
+
+### Checks — docs/evidence/entrance-removed/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle and tools | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green (142 and 14 tests; lint 38 warnings, as before). Editor suite 139 pass, `--check` passes | — |
+| Emulator (emulator-5554, debug, Text size 100%) | **Rook on Normal, the Sunlit Grove:** one `continue` after the intro logs `run_phase from=INTRO to=PRESENT scene=0`, and scene 1's narration and cards show. The run has no COMPANION phase; the only "COMPANION" lines are the setup screen's `lobby_route`.<br>**The losing card `s1-b`:** `rescue kind=GUARD result=saved`, with the lead-in and Rook's line on screen.<br>**`autoplay safe`:** to `run_won`.<br>**Resume:** a run killed in scene 2 (`kill_now`) comes back at scene 2 (`snapshot_loaded scene=1`, IDLE→PRESENT).<br>0 FATAL, ANR, StrictMode, AndroidRuntime or Adventio E/W lines | 01_scene1_after_intro.png, 02_rescue.png, 03_run.txt, 04_resume.txt, 05_error_scan.txt |
+
+### Deviations
+- **PRD v1.5 isn't changed.** These no longer apply:
+  - the flow's step 7 ("Continue → the companion beat");
+  - FR-06's COMPANION row in the run-phase table, and INTRO's Continue → COMPANION;
+  - the PRD's test and Phase 2 steps that press Continue twice to reach scene 1.
+  The mockups' entrance row isn't used.
+
+### Human checklist
+- [ ] On the headset: from the intro, Continue lands on scene 1 and the story reads well without the entrance line.
