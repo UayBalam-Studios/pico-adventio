@@ -3,6 +3,7 @@
   "draft": "Claude draft (2026-10-14), not the validated file. Id, title, losing options and props from PRD section 6.4; logline from the Product PRD's pitch; shot-brief fields (anchor, setting.video, scenes[].video, options[].video, epilogue.video) verbatim from the v1.4 shot list. Drafted: intro, situations, hints, option texts, outcomes, epilogue text, setting.audio and prop yaws. Replace with the validated file unchanged.",
   "id": "action-avalanche-run",
   "genre": "ACTION",
+  "difficulty": "NORMAL",
   "title": "Avalanche Run",
   "logline": "The mountain is about to come down. Your skis had better be faster.",
   "setting": {

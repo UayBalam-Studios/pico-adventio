@@ -3,6 +3,7 @@
   "draft": "Claude draft (2026-10-14), not the validated file. Id, title, losing options and props from PRD section 6.4; logline from the Product PRD's pitch; shot-brief fields (anchor, setting.video, scenes[].video, options[].video, epilogue.video) verbatim from the v1.4 shot list. Drafted: intro, situations, hints, option texts, outcomes, epilogue text, setting.audio, the AI's name (Nine) and prop yaws. Replace with the validated file unchanged.",
   "id": "scifi-arcology-nine",
   "genre": "SCIFI",
+  "difficulty": "NORMAL",
   "title": "Arcology Nine",
   "logline": "A neon megatower has locked its doors, and its AI would love for you to stay.",
   "setting": {

@@ -3,6 +3,7 @@
   "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props.",
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
+  "difficulty": "NORMAL",
   "title": "Castle Defense",
   "logline": "A dragon of legend and a goblin army are coming for your castle, and you're the guard on the wall.",
   "setting": {

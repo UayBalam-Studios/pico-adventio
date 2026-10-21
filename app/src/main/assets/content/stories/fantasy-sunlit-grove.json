@@ -2,6 +2,7 @@
   "version": 1,
   "id": "fantasy-sunlit-grove",
   "genre": "FANTASY",
+  "difficulty": "NORMAL",
   "title": "The Sunlit Grove",
   "logline": "The brightest woods have rules. Break one and the forest keeps you forever.",
   "setting": {
