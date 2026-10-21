@@ -73,8 +73,7 @@ class RunDriver(
     /** From INTRO to CHOOSE(0). */
     fun toFirstChoice(): RunDriver = apply {
         if (state.phase == RunPhase.Idle) start()
-        proceed() // INTRO → COMPANION
-        proceed() // COMPANION → PRESENT(0)
+        proceed() // INTRO → PRESENT(0)
         elapse() // PRESENT(0) → CHOOSE(0)
     }
 

@@ -36,8 +36,6 @@ data class RunUi(
     /** 0-based; null outside the scenes. */
     val scene: Int?,
     val narration: String,
-    /** The COMPANION beat: "{name} is with you…". */
-    val entrance: Boolean,
     val rescue: RescueUi?,
     val hint: String?,
     /** DANGER and LOST: the losing option's text, for the "A losing choice · {text}" note. */
@@ -69,7 +67,6 @@ object RunUiProjection {
         val narration =
             when (phase) {
                 RunPhase.Idle, RunPhase.Intro, is RunPhase.Abandoned -> story.setting.intro
-                RunPhase.Meeting -> companion.presentation
                 is RunPhase.Present, is RunPhase.Choose, is RunPhase.Flip -> sceneData?.situation.orEmpty()
                 is RunPhase.Safe, is RunPhase.Danger, is RunPhase.Lost -> chosenOption?.outcome.orEmpty()
                 is RunPhase.Rescue -> companion.ability.rescueLine.orEmpty()
@@ -81,7 +78,6 @@ object RunUiProjection {
             phase = phase.label,
             scene = scene,
             narration = narration,
-            entrance = phase == RunPhase.Meeting,
             rescue = if (phase is RunPhase.Rescue) RescueUi(companion.name, companion.ability.name) else null,
             hint = if (showHint) sceneData?.hint else null,
             losingChoice = if (phase is RunPhase.Danger || phase is RunPhase.Lost) chosenOption?.text else null,

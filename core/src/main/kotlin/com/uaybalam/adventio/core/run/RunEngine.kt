@@ -45,7 +45,7 @@ object RunEngine {
     fun minContinueMs(phase: RunPhase): Long? =
         when (phase) {
             RunPhase.Intro -> RunConfig.INTRO_MIN_MS
-            RunPhase.Meeting, is RunPhase.Safe, is RunPhase.Rescue -> RunConfig.BEAT_MIN_MS
+            is RunPhase.Safe, is RunPhase.Rescue -> RunConfig.BEAT_MIN_MS
             RunPhase.Epilogue -> RunConfig.EPILOGUE_MIN_MS
             else -> null
         }
@@ -107,7 +107,7 @@ private class Reduction(var state: RunState) {
                     now,
                 )
             is RunPhase.Danger -> resolveDanger(phase, now)
-            // Intro, Meeting, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes.
+            // Intro, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes.
             else -> state = state.copy(deadlineAtMs = null)
         }
     }
@@ -117,8 +117,8 @@ private class Reduction(var state: RunState) {
         val min = RunEngine.minContinueMs(phase) ?: return false
         if (now - state.phaseAtMs < min) return false
         when (phase) {
-            RunPhase.Intro -> enter(RunPhase.Meeting, now)
-            RunPhase.Meeting -> enter(RunPhase.Present(0), now)
+            // The companion's entrance beat was removed (2026-10-20): the intro leads straight to scene 1.
+            RunPhase.Intro -> enter(RunPhase.Present(0), now)
             is RunPhase.Safe -> next(phase.scene, now)
             is RunPhase.Rescue -> next(phase.scene, now)
             RunPhase.Epilogue -> enter(RunPhase.Won, now)
@@ -247,8 +247,6 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to phase.label, "scene" to phase.scene)
         when (phase) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
-            // The companion's entrance and rescue have no clip (descoped 2026-10-19): the clip on screen stays.
-            RunPhase.Meeting -> deadline(now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Present -> {
                 state = state.copy(sceneStart = SceneStart(phase.scene, state.charges, state.revealed, state.rngDraws - state.orderDraws))
                 effects += RunEffect.Cue(Beat(BeatKind.SCENARIO, phase.scene))
@@ -260,6 +258,7 @@ private class Reduction(var state: RunState) {
             is RunPhase.Flip -> deadline(now + RunConfig.FLIP_MS)
             is RunPhase.Safe -> cueWithDeadline(Beat(BeatKind.SAFE, phase.scene, phase.optionId), now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Danger -> cueWithDeadline(Beat(BeatKind.DANGER, phase.scene, phase.optionId), now + RunConfig.DANGER_MS)
+            // The rescue has no clip (descoped 2026-10-19): the danger clip holds its last frame.
             is RunPhase.Rescue -> deadline(now + RunConfig.BEAT_MIN_MS)
             RunPhase.Epilogue -> cueWithDeadline(Beat(BeatKind.EPILOGUE), now + RunConfig.EPILOGUE_MIN_MS)
             RunPhase.Won -> {

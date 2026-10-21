@@ -84,7 +84,7 @@ class AutoplayTest {
     fun timedPhases_idleAndFinishedRuns_haveNoMove() {
         val run = RunDriver()
         assertNull(Autoplay.next(run.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS)) // IDLE
-        run.start().proceed().proceed()
+        run.start().proceed()
         assertTrue(run.phase is RunPhase.Present)
         assertNull(Autoplay.next(run.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS))
         run.elapse().choose(run.state.script.scenes[0].losingId)

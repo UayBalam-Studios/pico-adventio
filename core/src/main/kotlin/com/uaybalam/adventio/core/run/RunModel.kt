@@ -32,10 +32,7 @@ sealed interface RunPhase {
         override val label = "INTRO"
     }
 
-    /** The companion's presentation beat (the PRD's COMPANION phase). */
-    data object Meeting : RunPhase {
-        override val label = "COMPANION"
-    }
+    // No COMPANION phase: the intro's Continue goes straight to scene 1 (the entrance beat was removed, 2026-10-20).
 
     data class Present(override val scene: Int) : RunPhase {
         override val label = "PRESENT"

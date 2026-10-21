@@ -154,13 +154,6 @@ object UiConfig {
     /** Gaps inside a row: the hint, the losing note, the countdown, the ability line (10–12 px). */
     const val CONSOLE_INLINE_GAP_DP = 19
 
-    /** The entrance row "{name} is with you…": 14 px 20 px padding, 14 px gap, a 44 px avatar, 22 px corners. */
-    const val ENTRANCE_PADDING_V_DP = 22
-    const val ENTRANCE_PADDING_H_DP = 32
-    const val ENTRANCE_GAP_DP = 22
-    const val ENTRANCE_AVATAR_DP = 70
-    const val ENTRANCE_CORNER_DP = 35
-
     /** The "Hint" pill: 6 px 12 px padding, a 14 px icon 6 px from its label. */
     const val HINT_CHIP_PADDING_V_DP = 10
     const val HINT_CHIP_PADDING_H_DP = 19

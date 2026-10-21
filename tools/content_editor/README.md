@@ -29,8 +29,9 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 **Companions**
 - Edit them, and add, delete or reorder them. The order is the app's order.
+- The entrance line (`presentation`) isn't shown in the app since the entrance beat was removed (2026-10-20); it stays in `companions.json` in case the beat comes back.
 - The ability fields follow the kind: REVEAL has no rescue line, and only GAMBLE has a fail line.
-- Companions have no clips (descoped 2026-10-19): the screen keeps the story's clip through the entrance and the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
+- Companions have no clips (descoped 2026-10-19): the screen keeps the story's danger clip through the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
 
 **Lobby**
 - The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.

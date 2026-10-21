@@ -199,7 +199,6 @@ private fun CountdownChip(timer: TimerUi, totalMs: Long) {
 @Composable
 private fun StoryBody(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UiConfig.STORY_ROW_GAP_DP.dp)) {
-        if (run.entrance) EntranceRow(header)
         // The narration row takes what the hint and the cards leave, so they always show; its block scrolls (UI-15).
         Row(
             modifier = Modifier.weight(1f, fill = false),
@@ -303,28 +302,6 @@ private fun NarrationBlock(
 @Composable
 private fun Narration(text: String) {
     Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(PicoTheme.typography.bodyLarge))
-}
-
-/** The COMPANION beat: "{name} is with you…" (mockups). */
-@Composable
-private fun EntranceRow(header: StoryHeader) {
-    Row(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(UiConfig.ENTRANCE_CORNER_DP.dp))
-                .background(PicoTheme.colorScheme.fillTertiary)
-                .padding(horizontal = UiConfig.ENTRANCE_PADDING_H_DP.dp, vertical = UiConfig.ENTRANCE_PADDING_V_DP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(UiConfig.ENTRANCE_GAP_DP.dp),
-    ) {
-        CompanionAvatar(header.companionId, UiConfig.ENTRANCE_AVATAR_DP.dp, art = header.companionArt, monogramStyle = PicoTheme.typography.titleMedium)
-        Text(
-            text = stringResource(R.string.companion_entrance, header.companionName),
-            color = PicoTheme.colorScheme.labelPrimary,
-            style = PicoTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-        )
-    }
 }
 
 /** Easy's hint (FR-07): a "Hint" pill and the hint in italics. */

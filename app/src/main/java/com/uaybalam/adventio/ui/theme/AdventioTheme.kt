@@ -96,10 +96,10 @@ object AdventioType {
         /** Buttons (19–23 px), the countdown (20 px), the header avatar's letter. */
         const val TITLE_LARGE = 34f
 
-        /** Resume (20 px), the entrance avatar's letter. */
+        /** Resume (20 px). */
         const val TITLE_MEDIUM = 32f
 
-        /** Narration (22 px), option text (21 px), the companion's name and entrance line (20 px). */
+        /** Narration (22 px), option text (21 px), the companion's name (20 px). */
         const val BODY_LARGE = 35f
 
         /** The ability line (15 px), the step subtitle and losing note (17 px), a flipped card's text (16 px). */

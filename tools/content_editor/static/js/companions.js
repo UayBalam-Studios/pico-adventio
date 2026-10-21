@@ -149,7 +149,7 @@ function editor(companion) {
         textField({ label: "Personality tag", path: `${base}.personality.tag`, obj: companion.personality, key: "tag", max: limits["personality.tag"] }),
         textField({ label: "Personality line", path: `${base}.personality.line`, obj: companion.personality, key: "line", max: limits["personality.line"] }),
       ),
-      textField({ label: "Entrance line (shown when they join the story)", path: `${base}.presentation`, obj: companion, key: "presentation", max: limits.presentation, multiline: true }),
+      textField({ label: "Entrance line (not shown in the app since 2026-10-20; kept in case the entrance beat comes back)", path: `${base}.presentation`, obj: companion, key: "presentation", max: limits.presentation, multiline: true }),
     ),
     h(
       "section",

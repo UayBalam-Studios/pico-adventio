@@ -103,9 +103,9 @@ class RunEngineRestoreTest {
 
     @Test
     fun everyPhaseChangeFromScene1_savesTheRun_andTheWinDeletesIt() {
-        val run = RunDriver().start().proceed() // INTRO → COMPANION
+        val run = RunDriver().start() // INTRO
         assertTrue(run.saved.isEmpty())
-        run.proceed() // → PRESENT(0)
+        run.proceed() // INTRO → PRESENT(0)
         assertEquals(listOf(SceneStart(scene = 0, charges = 1, revealed = emptySet(), rngDraws = 0)), run.saved)
         run.elapse().pick("s1-a").toNextChoice().pick("s2-a").toNextChoice().pick("s3-b").proceed().proceed()
         assertEquals(RunPhase.Won, run.phase)

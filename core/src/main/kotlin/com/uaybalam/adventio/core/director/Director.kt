@@ -4,8 +4,8 @@ import com.uaybalam.adventio.core.config.PlaybackConfig
 import com.uaybalam.adventio.core.content.ClipIds
 
 /**
- * The story beats that cue a clip (FR-06, FR-15). The companion's entrance (COMPANION) and rescue (RESCUE) phases
- * cue none: their clips are descoped (2026-10-19), so the clip already on screen stays.
+ * The story beats that cue a clip (FR-06, FR-15). The rescue (RESCUE) cues none: its clip is descoped
+ * (2026-10-19), so the danger clip holds. There's no companion entrance beat any more (2026-10-20).
  */
 enum class BeatKind { SETTING, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE }
 

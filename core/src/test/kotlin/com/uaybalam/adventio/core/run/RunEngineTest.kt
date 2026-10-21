@@ -1,6 +1,5 @@
 package com.uaybalam.adventio.core.run
 
-import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -17,12 +16,12 @@ class RunEngineTest {
         assertEquals(RunPhase.Intro, run.phase)
         assertEquals("continue", fieldOf(run.eventsNamed("run_ignored").last(), "action"))
         run.at(4_000).press()
-        assertEquals(RunPhase.Meeting, run.phase)
+        assertEquals(RunPhase.Present(0), run.phase)
     }
 
     @Test
     fun present_autoAdvancesToChoose_at2500() {
-        val run = RunDriver().start().proceed().proceed()
+        val run = RunDriver().start().proceed()
         assertEquals(RunPhase.Present(0), run.phase)
         val presentAt = run.state.phaseAtMs
         run.at(presentAt + 2_499).tick()
@@ -33,7 +32,7 @@ class RunEngineTest {
 
     @Test
     fun choose_inPresent_isIgnored() {
-        val run = RunDriver().start().proceed().proceed()
+        val run = RunDriver().start().proceed()
         run.choose("s1-a")
         assertEquals(RunPhase.Present(0), run.phase)
         assertTrue(run.eventsNamed("choice_made").isEmpty())
@@ -50,7 +49,7 @@ class RunEngineTest {
         assertEquals(RunEffect.Finished(won = true, scene = null), run.effects.filterIsInstance<RunEffect.Finished>().single())
         val expected =
             listOf(
-                BeatKind.SETTING, // the companion's entrance cues no clip: the intro stays
+                BeatKind.SETTING,
                 BeatKind.SCENARIO, BeatKind.SAFE,
                 BeatKind.SCENARIO, BeatKind.SAFE,
                 BeatKind.SCENARIO, BeatKind.SAFE,
@@ -101,12 +100,14 @@ class RunEngineTest {
     }
 
     @Test
-    fun companionEntrance_cuesNoClip_andStillWaitsForContinue() {
+    fun introContinue_goesStraightToScene1() {
+        // The companion's entrance beat was removed (2026-10-20).
         val run = RunDriver().at(0L).start()
         run.proceed()
-        assertEquals(RunPhase.Meeting, run.phase)
-        assertEquals(listOf(BeatKind.SETTING), run.beats)
-        assertEquals(RunConfig.INTRO_MIN_MS + RunConfig.BEAT_MIN_MS, run.state.deadlineAtMs)
+        assertEquals(RunPhase.Present(0), run.phase)
+        assertEquals(listOf(BeatKind.SETTING, BeatKind.SCENARIO), run.beats)
+        val phases = run.eventsNamed("run_phase").map { fieldOf(it, "from") to fieldOf(it, "to") }
+        assertEquals(listOf("IDLE" to "INTRO", "INTRO" to "PRESENT"), phases)
     }
 
     @Test
@@ -196,7 +197,7 @@ class RunEngineTest {
     fun paused_ignoresContinueAndChoose() {
         val run = RunDriver().start().at(5_000).pause(PauseReason.USER).press()
         assertEquals(RunPhase.Intro, run.phase)
-        run.resume(PauseReason.USER).proceed().proceed().elapse()
+        run.resume(PauseReason.USER).proceed().elapse()
         assertEquals(RunPhase.Choose(0), run.phase)
         run.pause(PauseReason.USER).choose("s1-a")
         assertEquals(RunPhase.Choose(0), run.phase)

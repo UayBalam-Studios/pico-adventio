@@ -3,7 +3,7 @@ package com.uaybalam.adventio.core.director
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** FR-15 for The Sunlit Grove. The companion's entrance and rescue cue no clip (descoped 2026-10-19). */
+/** FR-15 for The Sunlit Grove. The rescue cues no clip (descoped 2026-10-19); there's no entrance beat (2026-10-20). */
 class DirectorTest {
     private val story = "fantasy-sunlit-grove"
 
