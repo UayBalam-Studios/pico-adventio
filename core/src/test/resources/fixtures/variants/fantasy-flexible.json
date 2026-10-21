@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "id": "fantasy-flexible",
+  "genre": "FANTASY",
+  "difficulty": "HARD",
+  "title": "The Shifting Grove",
+  "logline": "A frozen test story: a two-choice scene, a scene with two losing cards, on Hard.",
+  "setting": {
+    "intro": "You step into the Sunlit Grove, a vibrant forest where the leaves shimmer like emeralds and the air smells of crushed pine and sweet nectar. But even the brightest woods have rules that must be respected by travelers.",
+    "anchor": "a sunlit enchanted forest of giant trees with shimmering emerald leaves, golden light shafts and drifting pollen",
+    "video": "a mossy path winds between giant trees whose emerald leaves shimmer as pollen drifts through golden shafts of light",
+    "audio": "Bright birdsong, leaves rustling in a warm breeze, a distant babbling brook and soft chimes."
+  },
+  "props": [
+    {
+      "asset": "pine_tree",
+      "slot": "LEFT_FLANK",
+      "yawDeg": 0
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "RIGHT_FLANK",
+      "yawDeg": 25
+    },
+    {
+      "asset": "crystal_cluster",
+      "slot": "LEFT_FRONT",
+      "yawDeg": 20
+    },
+    {
+      "asset": "lantern_post",
+      "slot": "RIGHT_FRONT",
+      "yawDeg": 0
+    },
+    {
+      "asset": "rock_cluster",
+      "slot": "LEFT_OUTER",
+      "yawDeg": 35
+    },
+    {
+      "asset": "pine_tree",
+      "slot": "RIGHT_OUTER",
+      "yawDeg": -20
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "situation": "A wide, babbling brook blocks your path. You can hop across a series of oversized, perfectly flat lily pads, or wade the shallow, clear ford downstream.",
+      "video": "a wide babbling brook crossed by a glowing bridge of woven sunbeams, with giant flat lily pads and a shallow stony ford downstream",
+      "hint": "“Nature's stepping stones often have teeth.”",
+      "options": [
+        {
+          "id": "s1-b",
+          "text": "Hop across the giant lily pads",
+          "losing": true,
+          "outcome": "The lily pads are actually the open mouths of a giant River-Toad. It swallows you whole in a single, wet gulp.",
+          "video": "giant lily pads ripple and rise as an enormous green river toad surfaces beneath them"
+        },
+        {
+          "id": "s1-c",
+          "text": "Wade across the shallow ford",
+          "losing": false,
+          "outcome": "The water is cold and only knee-deep. Tiny silver fish dart around your boots as you splash across to the far bank.",
+          "video": "wading through a shallow clear stream over smooth stones as tiny silver fish dart past"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "situation": "In a sun-drenched clearing, a ring of dancing fairies invites you to join their lively jig. Nearby, a solitary, glowing badger gestures for you to follow it down a root-tangled path. Behind you, an old oak offers low branches to climb for a look ahead.",
+      "video": "a sun-drenched clearing where tiny glowing fairies dance in a ring of flowers while a glowing badger waits by a root-tangled path",
+      "hint": "“Never step into a ring that has no end.”",
+      "options": [
+        {
+          "id": "s2-a",
+          "text": "Follow the glowing badger",
+          "losing": false,
+          "outcome": "The badger trundles ahead, lighting the way between twisting roots, and leads you out of the clearing without a single wrong turn.",
+          "video": "following a softly glowing badger along a root-tangled forest path"
+        },
+        {
+          "id": "s2-b",
+          "text": "Climb the old oak for a look ahead",
+          "losing": true,
+          "outcome": "The old oak's branches curl shut around you like fingers. By morning you are just another knot in its bark.",
+          "video": "the branches of an ancient oak curl inward like fingers around a climber"
+        },
+        {
+          "id": "s2-c",
+          "text": "Join the fairies' lively jig",
+          "losing": true,
+          "outcome": "Fairy dances last for centuries. You dance until your boots wear through and you turn into a hollow, moss-covered log.",
+          "video": "a ring of glowing fairies spins faster and faster as moss slowly creeps over a pair of worn boots"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "situation": "At the forest's edge, a massive tree offers two fruits: a bright, sparkling golden apple and a fuzzy, ordinary-looking blue peach. Its bark folds into a sleepy, patient face, as if waiting to be asked.",
+      "video": "a massive ancient tree at the forest edge holds a sparkling golden apple and a fuzzy blue peach, a sleepy face in its bark",
+      "hint": "“The forest hides its truest gifts in humble packages.”",
+      "options": [
+        {
+          "id": "s3-a",
+          "text": "Take the sparkling golden apple",
+          "losing": true,
+          "outcome": "The golden apple is pure, concentrated sunlight. Taking a bite turns you instantly into a beautiful, but inanimate, crystal statue.",
+          "video": "a sparkling golden apple blazes with light as the hand holding it turns to glittering crystal"
+        },
+        {
+          "id": "s3-b",
+          "text": "Eat the ordinary blue peach",
+          "losing": false,
+          "outcome": "The peach is soft and impossibly sweet. Juice runs down your chin, and the whole grove seems to sigh with approval.",
+          "video": "biting into a fuzzy blue peach as warm golden light washes over the forest"
+        },
+        {
+          "id": "s3-c",
+          "text": "Ask the tree to choose for you",
+          "losing": false,
+          "outcome": "The tree yawns, shakes one branch, and drops the fuzzy blue peach into your hands. You take a big, juicy bite.",
+          "video": "a sleepy face in the bark of a giant tree yawns and drops a fuzzy blue peach into waiting hands"
+        }
+      ]
+    }
+  ],
+  "epilogue": {
+    "text": "The juice of the blue peach fills you with a warm, buoyant energy. The giant trees part, revealing a clear, safe path out of the grove, leaving you with a pocketful of stardust and the cheerful song of the forest in your heart.",
+    "video": "giant trees part to reveal a clear sunlit path out of the grove as glittering stardust drifts through the air"
+  }
+}

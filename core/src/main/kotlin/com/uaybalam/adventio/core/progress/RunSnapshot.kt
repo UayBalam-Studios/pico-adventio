@@ -52,6 +52,9 @@ data class RunSnapshot(
 object SnapshotPolicy {
     const val EXPIRED = "expired"
     const val STORY_MISSING = "story_missing"
+
+    /** The story's difficulty was changed in the content since the run was saved (2026-10-20). */
+    const val DIFFICULTY_CHANGED = "difficulty_changed"
     const val COMPANION_MISSING = "companion_missing"
     const val INVALID = "invalid"
 
@@ -67,6 +70,7 @@ object SnapshotPolicy {
     fun check(snapshot: RunSnapshot, nowEpochMs: Long, bundle: ContentBundle): String? {
         if (abs(nowEpochMs - snapshot.savedAtEpochMs) > RunConfig.RESUME_MAX_AGE_MS) return EXPIRED
         val story = bundle.story(snapshot.storyId) ?: return STORY_MISSING
+        if (story.level != snapshot.difficulty) return DIFFICULTY_CHANGED
         val companion = bundle.companion(snapshot.companionId) ?: return COMPANION_MISSING
         val fits =
             snapshot.scene in story.scenes.indices &&

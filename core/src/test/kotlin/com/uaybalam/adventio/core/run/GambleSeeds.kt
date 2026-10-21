@@ -15,7 +15,7 @@ object GambleSeeds {
         var seed = 1L
         while (win == null || loss == null) {
             val driver = RunDriver(companionId = "mara", seed = seed).toFirstChoice()
-            val losing = driver.state.script.scenes[0].losingId
+            val losing = driver.state.script.scenes[0].losingIds.single()
             driver.pick(losing)
             when (driver.phase) {
                 is RunPhase.Rescue -> if (win == null) win = seed

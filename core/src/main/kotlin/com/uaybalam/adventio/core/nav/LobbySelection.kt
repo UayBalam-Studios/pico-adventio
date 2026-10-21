@@ -1,16 +1,11 @@
 package com.uaybalam.adventio.core.nav
 
-import com.uaybalam.adventio.core.run.Difficulty
-
-/** The picks that set up a run (FR-02). */
+/** The picks that set up a run (FR-02). The difficulty is the story's (2026-10-20). */
 data class LobbySelection(
-    val difficulty: Difficulty? = null,
     val companionId: String? = null,
     val genreId: String? = null,
     val storyId: String? = null,
 ) {
-    fun withDifficulty(difficulty: Difficulty): LobbySelection = copy(difficulty = difficulty)
-
     fun withCompanion(companionId: String): LobbySelection = copy(companionId = companionId)
 
     /** Changing the genre clears the story. */
@@ -19,6 +14,5 @@ data class LobbySelection(
     /** Picking a story also picks its genre. */
     fun withStory(storyId: String, genreId: String): LobbySelection = copy(genreId = genreId, storyId = storyId)
 
-    fun beginEnabled(storyValid: Boolean = true): Boolean =
-        difficulty != null && companionId != null && genreId != null && storyId != null && storyValid
+    fun beginEnabled(storyValid: Boolean = true): Boolean = companionId != null && genreId != null && storyId != null && storyValid
 }

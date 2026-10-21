@@ -37,6 +37,7 @@ STORY = Obj(
     ("draft", None),
     ("id", None),
     ("genre", None),
+    ("difficulty", None),
     ("title", None),
     ("logline", None),
     ("setting", SETTING),

@@ -48,6 +48,15 @@ class SnapshotPolicyTest {
         assertEquals(SnapshotPolicy.COMPANION_MISSING, check(snapshot.copy(companionId = "nobody")))
     }
 
+    /** The difficulty is the story's (2026-10-20): a run saved before its story's difficulty changed can't resume. */
+    @Test
+    fun aStoryWhoseDifficultyChanged_discardsIt() {
+        assertEquals(SnapshotPolicy.DIFFICULTY_CHANGED, check(snapshot.copy(difficulty = Difficulty.HARD)))
+        val easy = bundle.copy(stories = listOf(Fixtures.sunlitGrove.copy(difficulty = "EASY")))
+        assertEquals(SnapshotPolicy.DIFFICULTY_CHANGED, SnapshotPolicy.check(snapshot, savedAt, easy))
+        assertNull(SnapshotPolicy.check(snapshot.copy(difficulty = Difficulty.EASY, chargesLeft = 2), savedAt, easy))
+    }
+
     @Test
     fun valuesThatDontFitTheRules_areInvalid() {
         listOf(
@@ -56,7 +65,6 @@ class SnapshotPolicyTest {
             snapshot.copy(revealedScenes = setOf(1)),
             snapshot.copy(rngDraws = 3),
         ).forEach { assertEquals(it.toString(), SnapshotPolicy.INVALID, check(it)) }
-        assertNull(check(snapshot.copy(difficulty = Difficulty.EASY, chargesLeft = 2)))
         assertNull(check(snapshot.copy(scene = 2, rngDraws = 4, revealedScenes = setOf(0, 1))))
     }
 }

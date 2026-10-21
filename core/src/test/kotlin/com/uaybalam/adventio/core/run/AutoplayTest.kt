@@ -1,6 +1,7 @@
 package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -68,7 +69,24 @@ class AutoplayTest {
         run.toFirstChoice()
         val move = Autoplay.next(run.state, AutoplayMode.LOSING, CHOOSE_DELAY_MS) as AutoplayMove.Choose
         assertEquals(run.state.phaseAtMs + CHOOSE_DELAY_MS, move.atMs)
-        assertEquals(run.state.script.scenes[0].losingId, move.optionId)
+        assertEquals(run.state.script.scenes[0].losingIds.single(), move.optionId)
+    }
+
+    /** Two losing cards (2026-10-20): LOSING takes the first one in the shown order, SAFE the only safe one. */
+    @Test
+    fun theFlexibleStory_autoplaysByTheShownOrder() {
+        for (seed in 1L..20L) {
+            val losing = RunDriver("rook", seed = seed, story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice()
+            val move = Autoplay.next(losing.state, AutoplayMode.LOSING, CHOOSE_DELAY_MS) as AutoplayMove.Choose
+            assertEquals(losing.state.order[1].first { it != "s2-a" }, move.optionId)
+            assertEquals("s2-a", (Autoplay.next(losing.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS) as AutoplayMove.Choose).optionId)
+        }
+        for (companion in companions) {
+            val won = RunDriver(companion, story = Fixtures.flexible).autoplay(AutoplayMode.SAFE)
+            assertEquals(companion, RunPhase.Won, won.phase)
+            assertEquals(listOf("s1-c", "s2-a"), won.eventsNamed("choice_made").take(2).map { fieldOf(it, "option") })
+            assertTrue(companion, RunDriver(companion, story = Fixtures.flexible).autoplay(AutoplayMode.LOSING).phase is RunPhase.Lost)
+        }
     }
 
     @Test
@@ -87,7 +105,7 @@ class AutoplayTest {
         run.start().proceed()
         assertTrue(run.phase is RunPhase.Present)
         assertNull(Autoplay.next(run.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS))
-        run.elapse().choose(run.state.script.scenes[0].losingId)
+        run.elapse().choose(run.state.script.scenes[0].losingIds.first())
         assertTrue(run.phase is RunPhase.Flip)
         assertNull(Autoplay.next(run.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS))
         run.elapse()

@@ -84,13 +84,13 @@ export function textField({ label, path, obj, key, max, multiline = false, hint,
   return wrap;
 }
 
-export function selectField({ label, path, value, options, onChange, disabled = false }) {
+export function selectField({ label, path, value, options, onChange, disabled = false, hint }) {
   const select = h("select", { disabled }, options.map(([v, text]) => h("option", { value: v, text })));
   select.value = value ?? "";
   select.addEventListener("change", () => onChange(select.value));
   const error = h("div", { class: "field-error" });
   const warn = h("div", { class: "field-warn" });
-  const wrap = h("label", { class: "field" }, h("span", { class: "field-label" }, h("span", { text: label })), select, error, warn);
+  const wrap = h("label", { class: "field" }, h("span", { class: "field-label" }, h("span", { text: label })), select, hint && h("span", { class: "field-hint", text: hint }), error, warn);
   if (path) fields.set(path, { wrap, error, warn, input: select });
   return wrap;
 }

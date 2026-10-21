@@ -35,8 +35,8 @@ enum class ContentStatus { LOADING, READY, FAILED }
 /** A genre card (UI-04); [art] is its bundled image (§6.10), or null for placeholder art. */
 data class GenreUi(val genre: Genre, val enabled: Boolean, val won: Int, val total: Int, val art: String? = null)
 
-/** A story card (UI-05): the intro thumbnail from the ClipLibrary and the "Won on" badge from progress. */
-data class StoryCardUi(val story: Story, val thumbnail: String?, val wonOn: Difficulty?)
+/** A story card (UI-05): the intro thumbnail from the ClipLibrary and the "Won" badge from progress. */
+data class StoryCardUi(val story: Story, val thumbnail: String?, val won: Boolean)
 
 /**
  * What the setup screens show, from the loaded content, the clip library, the bundled art and progress.
@@ -108,10 +108,8 @@ sealed interface TheaterEvent {
 
     data object Back : TheaterEvent
 
-    /** The console's main action on a setup step (Continue, Choose {name}, Begin story, Done). */
+    /** The console's main action on a setup step (Continue, Begin story, Done). */
     data object PrimaryAction : TheaterEvent
-
-    data class SelectDifficulty(val difficulty: Difficulty) : TheaterEvent
 
     data class SelectCompanion(val companionId: String) : TheaterEvent
 

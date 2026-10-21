@@ -23,7 +23,7 @@ class FileProgressStoreTest {
             wins = 1,
             losses = 1,
             completed = mapOf("fantasy-sunlit-grove" to StoryRecord(Difficulty.NORMAL, wins = 1, firstAtEpochMs = now)),
-            last = LastPicks(Difficulty.NORMAL, "aldric", "FANTASY"),
+            last = LastPicks("aldric", "FANTASY"),
         )
 
     private fun store() = FileProgressStore({ folder.root }, { now })

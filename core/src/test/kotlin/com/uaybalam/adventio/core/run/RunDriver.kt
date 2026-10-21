@@ -1,21 +1,27 @@
 package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.content.Fixtures
+import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.log.Evt
 
-/** Plays a run of the Sunlit Grove fixture through [RunEngine], collecting every effect, with time under test control. */
+/**
+ * Plays a run of a fixture story (the Sunlit Grove unless given) through [RunEngine], collecting every effect, with
+ * time under test control. A run's difficulty is its story's (2026-10-20): [difficulty], when given, is set on a
+ * copy of [story]; the Sunlit Grove fixture has none, so NORMAL.
+ */
 class RunDriver(
     companionId: String = "aldric",
-    difficulty: Difficulty = Difficulty.NORMAL,
+    difficulty: Difficulty? = null,
     seed: Long = 4242L,
+    story: Story = Fixtures.sunlitGrove,
 ) {
-    val story = Fixtures.sunlitGrove
+    val story: Story = if (difficulty == null) story else story.copy(difficulty = difficulty.name)
     val companion = Fixtures.companion(companionId)
     var state: RunState =
         RunState.initial(
-            RunSetup("run-1", story.id, companionId, difficulty, seed, runNumber = 1),
-            RunScript.of(story, requireNotNull(companion.ability.abilityKind), difficulty),
+            RunSetup("run-1", this.story.id, companionId, requireNotNull(this.story.level), seed, runNumber = 1),
+            RunScript.of(this.story, requireNotNull(companion.ability.abilityKind)),
         )
         private set
     val effects = mutableListOf<RunEffect>()

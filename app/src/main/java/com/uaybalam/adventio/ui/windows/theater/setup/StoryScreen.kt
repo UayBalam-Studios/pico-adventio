@@ -23,7 +23,6 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
-import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.common.PlaceholderArt
 import com.uaybalam.adventio.ui.common.SelectableCard
@@ -34,7 +33,10 @@ import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.theme.AdventioType
 import com.uaybalam.adventio.ui.windows.theater.StoryCardUi
 
-/** UI-05: the selected genre's stories, each with its intro thumbnail (or placeholder art) and "Won on". */
+/**
+ * UI-05: the selected genre's stories, each with its intro thumbnail (or placeholder art), its difficulty (the
+ * story's own since 2026-10-20) and "Won".
+ */
 @Composable
 fun StoryScreen(
     stories: List<StoryCardUi>,
@@ -64,12 +66,13 @@ fun StoryScreen(
                             glyph = genreGlyph(story.genre),
                         )
                     }
-                    card.wonOn?.let { WonBadge(it, Modifier.align(Alignment.TopStart)) }
+                    if (card.won) WonBadge(Modifier.align(Alignment.TopStart))
                 }
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(UiConfig.CARD_PADDING_DP.dp),
                     verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_PADDING_V_DP.dp),
                 ) {
+                    story.level?.let { DifficultyLabel(it) }
                     Text(text = story.title, color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.displaySmall)
                     // Never cut (FR-21 keeps it to 110 characters): at larger Text sizes the art above gives way.
                     Text(
@@ -83,9 +86,9 @@ fun StoryScreen(
     }
 }
 
-/** "Won on {difficulty}" with a check icon, on a scrim over the art (UI-05, Setup.dc.html). */
+/** "Won" with a check icon, on a scrim over the art (UI-05, Setup.dc.html, which says "Won on {difficulty}"). */
 @Composable
-private fun WonBadge(difficulty: Difficulty, modifier: Modifier) {
+private fun WonBadge(modifier: Modifier) {
     Row(
         modifier =
             modifier
@@ -103,7 +106,7 @@ private fun WonBadge(difficulty: Difficulty, modifier: Modifier) {
             tint = PicoTheme.colorScheme.labelPrimaryLight,
         )
         Text(
-            text = stringResource(R.string.won_on, difficultyName(difficulty)),
+            text = stringResource(R.string.won_badge),
             color = PicoTheme.colorScheme.labelPrimaryLight,
             style = PicoTheme.typography.labelMedium,
         )

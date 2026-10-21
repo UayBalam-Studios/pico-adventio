@@ -18,15 +18,11 @@ object UiConfig {
     /** Genre and Story screens (40 px). */
     const val SCREEN_PADDING_DP = 57
 
-    /** Difficulty screen (44 px 40 px). */
-    const val DIFFICULTY_PADDING_V_DP = 63
-    const val DIFFICULTY_PADDING_H_DP = 57
-
     /** Companion and Settings screens (34 px 36 px). */
     const val PANEL_SCREEN_PADDING_V_DP = 49
     const val PANEL_SCREEN_PADDING_H_DP = 51
 
-    /** Difficulty and genre cards (32 px). */
+    /** Genre cards (32 px). */
     const val CARD_CORNER_DP = 46
 
     /** Story cards (30 px). */
@@ -57,11 +53,10 @@ object UiConfig {
     const val LOGO_CORNER_DP = 28
     const val TITLE_GAP_DP = 36
 
-    // UI-02 Difficulty.
+    // UI-05 Story cards: the story's difficulty pips (the removed UI-02 Difficulty screen's, 2026-10-20).
     const val DIFFICULTY_PIP_DP = 22
     const val DIFFICULTY_PIP_GAP_DP = 12
     const val DIFFICULTY_PIP_CORNER_DP = 6
-    const val RULE_ROW_PADDING_DP = 6
 
     // UI-03 Companion.
     const val COMPANION_COLUMN_WIDTH_DP = 470

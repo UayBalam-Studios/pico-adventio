@@ -29,6 +29,9 @@ object ContentLimits {
     const val FAIL_LINE = 100
 
     const val SCENES_PER_STORY = 3
-    const val OPTIONS_PER_SCENE = 3
+
+    /** A scene has 2 or 3 options (2026-10-20), with ids from `sN-a` up to the MAX_OPTIONS_PER_SCENE-th letter. */
+    const val MIN_OPTIONS_PER_SCENE = 2
+    const val MAX_OPTIONS_PER_SCENE = 3
     const val MAX_PROPS = 6
 }

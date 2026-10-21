@@ -202,13 +202,13 @@ function abilityCard(companion, ability, base, limits, rescues) {
       fields.push(textField({ label: "Fail line (the 50/50 goes wrong)", path: `${base}.ability.failLine`, obj: ability, key: "failLine", max: limits["ability.failLine"], multiline: true }));
     }
   } else {
-    fields.push(h("p", { class: "field-hint", text: "REVEAL marks the losing card; it has no rescue line." }));
+    fields.push(h("p", { class: "field-hint", text: "REVEAL marks a losing card; it has no rescue line." }));
   }
   return h("section", { class: "card" }, h("h2", { text: "Ability" }), fields);
 }
 
 function kindLabel(kind) {
-  return { REVEAL: "REVEAL: marks the losing card", GUARD: "GUARD: saves you from a losing choice", GAMBLE: "GAMBLE: a 50/50 chance to save you" }[kind] || kind;
+  return { REVEAL: "REVEAL: marks a losing card", GUARD: "GUARD: saves you from a losing choice", GAMBLE: "GAMBLE: a 50/50 chance to save you" }[kind] || kind;
 }
 
 function switchKind(companion, kind) {

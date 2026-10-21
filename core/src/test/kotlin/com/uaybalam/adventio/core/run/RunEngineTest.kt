@@ -1,5 +1,7 @@
 package com.uaybalam.adventio.core.run
 
+import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -241,6 +243,74 @@ class RunEngineTest {
         assertEquals(RunPhase.Abandoned("user"), run.phase)
         assertEquals("user", fieldOf(run.eventsNamed("run_abandoned").single(), "reason"))
         assertTrue(run.effects.none { it is RunEffect.Finished })
+    }
+
+    /** Flexible options (2026-10-20): the frozen variant has a two-choice scene 1 and two losing cards in scene 2. */
+    @Test
+    fun flexible_eitherLosingCardEndsTheRun_theSafeOneGoesOn() {
+        for (losing in listOf("s2-b", "s2-c")) {
+            val run = RunDriver(story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick(losing)
+            assertEquals(RunPhase.Lost(1, losing, gambleFailed = false), run.phase)
+            assertEquals(true, fieldOf(run.eventsNamed("choice_made").last(), "losing"))
+        }
+        val rescued = RunDriver("rook", story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick("s2-b")
+        assertEquals(RunPhase.Rescue(1), rescued.phase)
+        val safe = RunDriver(story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick("s2-a")
+        assertEquals(RunPhase.Safe(1, "s2-a"), safe.phase)
+    }
+
+    @Test
+    fun flexible_aTwoChoiceScene_isShuffledAndPlayed() {
+        val orders = (1L..40L).map { seed -> RunDriver(seed = seed, story = Fixtures.flexible).start().state.order[0] }.toSet()
+        assertEquals(setOf(listOf("s1-b", "s1-c"), listOf("s1-c", "s1-b")), orders)
+        val run = RunDriver(story = Fixtures.flexible).toFirstChoice()
+        assertEquals(2, run.state.order[0].size)
+        assertEquals(2, RunUiProjection.project(run.state, run.story, run.companion, run.now).cards.size)
+        run.pick("s1-b")
+        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.phase)
+    }
+
+    @Test
+    fun reveal_marksOnlyTheFirstLosingCardInTheShownOrder() {
+        val marked =
+            (1L..40L).map { seed ->
+                val run = RunDriver("aldric", seed = seed, story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice()
+                assertEquals(null, run.state.revealedCard(1))
+                run.ability()
+                val expected = run.state.order[1].first { it != "s2-a" }
+                assertEquals(expected, run.state.revealedCard(1))
+                val ui = RunUiProjection.project(run.state, run.story, run.companion, run.now)
+                assertEquals(listOf(expected), ui.cards.filter { it.marked }.map { it.optionId })
+                // Marking costs no draw: the RNG is where the orders left it.
+                assertEquals(run.state.orderDraws, run.state.rngDraws)
+                expected
+            }
+        // Random to the player: either losing card can be the marked one.
+        assertEquals(setOf("s2-b", "s2-c"), marked.toSet())
+    }
+
+    @Test
+    fun theStorysDifficulty_setsChargesHintsAndTheTimer() {
+        val hard = RunDriver(story = Fixtures.flexible)
+        assertEquals(Difficulty.HARD, hard.state.setup.difficulty)
+        assertEquals(1, hard.state.script.charges)
+        assertFalse(hard.state.script.hints)
+        assertEquals(RunConfig.DECISION_MS, hard.state.script.decisionMs)
+        assertEquals("HARD", fieldOf(hard.start().eventsNamed("run_started").single(), "difficulty"))
+        val easy = RunDriver(story = Fixtures.flexible.copy(difficulty = "EASY")).state.script
+        assertEquals(2, easy.charges)
+        assertTrue(easy.hints)
+        assertEquals(null, easy.decisionMs)
+        assertEquals(1, RunDriver().state.script.charges) // the Sunlit Grove fixture has no difficulty: NORMAL
+    }
+
+    @Test
+    fun hard_timeoutInATwoChoiceScene_picksOneOfTheTwo() {
+        (1L..10L).forEach { seed ->
+            val run = RunDriver(seed = seed, story = Fixtures.flexible).toFirstChoice()
+            run.elapse()
+            assertTrue(fieldOf(run.eventsNamed("choice_made").single(), "option") in setOf("s1-b", "s1-c"))
+        }
     }
 
     @Test

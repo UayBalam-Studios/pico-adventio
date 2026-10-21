@@ -21,8 +21,8 @@ sealed interface AutoplayMove {
 }
 
 /**
- * Debug autoplay (PRD Phase 4 task 5), pure. In CHOOSE it picks the first safe card in the shown order (or the losing
- * one) [chooseDelayMs] after the cards are enabled; in a phase that waits for Continue it presses Continue as soon as
+ * Debug autoplay (PRD Phase 4 task 5), pure. In CHOOSE it picks the first safe card in the shown order (or the first
+ * losing one) [chooseDelayMs] after the cards are enabled; in a phase that waits for Continue it presses Continue as soon as
  * that is allowed. PRESENT, FLIP and DANGER move on by themselves, and a paused or finished run does nothing.
  */
 object Autoplay {

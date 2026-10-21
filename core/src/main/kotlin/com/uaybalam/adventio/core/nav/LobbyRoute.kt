@@ -6,10 +6,9 @@ package com.uaybalam.adventio.core.nav
  */
 enum class LobbyRoute {
     TITLE,
-    DIFFICULTY,
-    COMPANION,
     GENRE,
     STORY,
+    COMPANION,
     SETTINGS,
     RUN,
     LICENSE_BLOCKED,

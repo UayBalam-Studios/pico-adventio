@@ -204,6 +204,83 @@ class ServiceTest(unittest.TestCase):
         self.assertTrue((folder / "PH_s1-a.jpg").is_file())
         self.assertNotEqual(before, (folder / "PH_s1-a.jpg").stat().st_mtime_ns)
 
+    def test_removing_a_choice_trashes_its_media_and_keeps_the_others(self):
+        folder = self.root / config.VIDEO_DIR / "scifi-red-dust"
+        (folder / "s2-b.mp4").write_bytes(helpers.mp4())
+        (folder / "s2-b.jpg").write_bytes(helpers.jpeg())
+        (folder / "PH_s2-b.jpg").unlink()
+        kept = {name: (folder / name).read_bytes() for name in ("PH_s2-a.jpg", "PH_s2-c.jpg")}
+        payload = self.payload()
+        scene = self.story(payload, "scifi-red-dust")["scenes"][1]
+        removed = next(o for o in scene["options"] if o["id"] == "s2-b")
+        scene["options"].remove(removed)
+        if not any(o["losing"] for o in scene["options"]):
+            scene["options"][0]["losing"] = True
+        if all(o["losing"] for o in scene["options"]):
+            scene["options"][0]["losing"] = False
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual(
+            ["app/src/main/assets/video/scifi-red-dust/s2-b.jpg", "app/src/main/assets/video/scifi-red-dust/s2-b.mp4"],
+            sorted(t["path"] for t in plan["trash"]),
+        )
+        result = self.editor.save(payload)
+        self.assertFalse((folder / "s2-b.mp4").exists() or (folder / "s2-b.jpg").exists())
+        self.assertTrue(all(any(p.endswith(f"/scifi-red-dust/{n}") for p in result["trashed"]) for n in ("s2-b.mp4", "s2-b.jpg")))
+        for name, data in kept.items():
+            self.assertEqual(data, (folder / name).read_bytes(), name)  # the ids don't shift, so neither does any media
+        self.assertNotIn("scifi-red-dust/s2-b,", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
+        self.assertTrue(self.editor.check()[0])
+
+    def test_removing_a_placeholder_choice_deletes_its_still(self):
+        folder = self.root / config.VIDEO_DIR / "scifi-red-dust"
+        payload = self.payload()
+        scene = self.story(payload, "scifi-red-dust")["scenes"][2]
+        safe = next(o for o in scene["options"] if not o["losing"])
+        scene["options"].remove(safe)
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual([f"app/src/main/assets/video/scifi-red-dust/PH_{safe['id']}.jpg"], plan["phDeletes"])
+        self.assertEqual([], plan["trash"])
+        self.editor.save(payload)
+        self.assertFalse((folder / f"PH_{safe['id']}.jpg").exists())
+        self.assertTrue(self.editor.check()[0])
+
+    def test_adding_a_choice_draws_its_still(self):
+        folder = self.root / config.VIDEO_DIR / "scifi-red-dust"
+        payload = self.payload()
+        scene = self.story(payload, "scifi-red-dust")["scenes"][0]
+        dropped = scene["options"].pop(1)
+        if not any(o["losing"] for o in scene["options"]):
+            scene["options"][0]["losing"] = True
+        if all(o["losing"] for o in scene["options"]):
+            scene["options"][0]["losing"] = False
+        self.editor.save(payload)
+        self.assertFalse((folder / f"PH_{dropped['id']}.jpg").exists())
+        self.stills.calls = 0
+        payload = self.payload()
+        scene = self.story(payload, "scifi-red-dust")["scenes"][0]
+        scene["options"].insert(1, dict(dropped, text="Try the other hatch", losing=False))
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertTrue(plan["stills"])
+        self.editor.save(payload)
+        self.assertEqual(1, self.stills.calls)
+        self.assertTrue((folder / f"PH_{dropped['id']}.jpg").is_file())
+        self.assertTrue(self.editor.check()[0])
+
+    def test_two_losing_cards_and_a_difficulty_save_in_place(self):
+        payload = self.payload()
+        story = self.story(payload, "scifi-red-dust")
+        story["difficulty"] = "HARD"
+        for option in story["scenes"][1]["options"][:2]:
+            option["losing"] = True
+        story["scenes"][1]["options"][2]["losing"] = False
+        self.editor.save(payload)
+        saved = helpers.load_json(self.docs("stories/scifi-red-dust.json"))
+        self.assertEqual(["version", "id", "genre", "difficulty"], [k for k in saved if k in ("version", "id", "genre", "difficulty")])
+        self.assertEqual("HARD", saved["difficulty"])
+        self.assertEqual([True, True, False], [o["losing"] for o in saved["scenes"][1]["options"]])
+        self.assertEqual(self.docs("stories/scifi-red-dust.json").read_bytes(), self.assets("stories/scifi-red-dust.json").read_bytes())
+        self.assertTrue(self.editor.check()[0])
+
     def test_new_companion_and_delete_companion(self):
         payload = self.payload()
         companion = copy.deepcopy(next(c for c in payload["companionsFile"]["companions"] if c["id"] == "mara"))

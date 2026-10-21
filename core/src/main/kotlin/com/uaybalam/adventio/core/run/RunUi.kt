@@ -12,7 +12,7 @@ data class CardUi(
     val optionId: String,
     val text: String,
     val enabled: Boolean,
-    /** REVEAL marked this losing card: warning icon + "Danger" + error border (UI-10). */
+    /** REVEAL marked this losing card (one per scene): warning icon + "Danger" + error border (UI-10). */
     val marked: Boolean,
     val face: CardFace,
     /** Not the chosen card, from FLIP on: 40% opacity (FR-10). */
@@ -115,15 +115,15 @@ object RunUiProjection {
         if (phase is RunPhase.Lost) return emptyList()
         val chosen = state.chosen[scene]
         val choosing = phase is RunPhase.Choose && !state.paused
+        val marked = state.revealedCard(scene)
         return state.order[scene].map { optionId ->
-            val option = requireNotNull(story.option(optionId))
             val isChosen = optionId == chosen
             CardUi(
                 optionId = optionId,
-                text = option.text,
+                text = requireNotNull(story.option(optionId)).text,
                 enabled = choosing,
-                marked = scene in state.revealed && option.losing,
-                face = if (isChosen) (if (option.losing) CardFace.LOSING else CardFace.SAFE) else CardFace.FRONT,
+                marked = optionId == marked,
+                face = if (isChosen) (if (state.isLosing(scene, optionId)) CardFace.LOSING else CardFace.SAFE) else CardFace.FRONT,
                 dimmed = chosen != null && !isChosen,
             )
         }

@@ -132,7 +132,7 @@ class TheaterViewModel(private val container: AppContainer) {
 
     fun onEvent(event: TheaterEvent) {
         when (event) {
-            TheaterEvent.Play -> navigate { push(LobbyRoute.DIFFICULTY) }
+            TheaterEvent.Play -> navigate { push(LobbyRoute.GENRE) }
             TheaterEvent.RestoreRun -> restoreRun()
             TheaterEvent.OpenSettings -> navigate { push(LobbyRoute.SETTINGS) }
             TheaterEvent.Back -> {
@@ -140,7 +140,6 @@ class TheaterViewModel(private val container: AppContainer) {
                 navigate { pop() }
             }
             TheaterEvent.PrimaryAction -> primaryAction()
-            is TheaterEvent.SelectDifficulty -> selectDifficulty(event.difficulty)
             is TheaterEvent.SelectCompanion -> selectCompanion(event.companionId)
             is TheaterEvent.SelectGenre -> selectGenre(event.genreId)
             is TheaterEvent.SelectStory -> selectStory(event.storyId)
@@ -211,7 +210,7 @@ class TheaterViewModel(private val container: AppContainer) {
                     stories =
                         bundle.stories.map { story ->
                             val thumbnail = if (mediaReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
-                            StoryCardUi(story, thumbnail, progress.completed[story.id]?.best)
+                            StoryCardUi(story, thumbnail, won = story.id in progress.completed)
                         },
                     storiesTotal = bundle.stories.size,
                     companionArt = if (mediaReady) bundle.companions.mapNotNull { c -> art.companion(c.id)?.let { c.id to it } }.toMap() else emptyMap(),
@@ -257,26 +256,20 @@ class TheaterViewModel(private val container: AppContainer) {
                 playableGenreIds = catalog.genres.filter { it.enabled }.map { it.genre.id }.toSet(),
             )
         _state.update { it.copy(selection = selection) }
-        CyLog.evt("lobby_defaults", "difficulty" to selection.difficulty?.name, "companion" to selection.companionId, "genre" to selection.genreId)
+        CyLog.evt("lobby_defaults", "companion" to selection.companionId, "genre" to selection.genreId)
     }
 
+    /** Genre, then Story, then Companion, whose main action begins the story (FR-01; the story's difficulty, 2026-10-20). */
     private fun primaryAction() {
         val s = _state.value
         when (s.nav.current) {
             LobbyRoute.TITLE -> onEvent(TheaterEvent.Play)
-            LobbyRoute.DIFFICULTY -> if (s.selection.difficulty != null) navigate { advance() }
-            LobbyRoute.COMPANION -> if (s.selection.companionId != null) navigate { advance() }
             LobbyRoute.GENRE -> if (s.selection.genreId != null) navigate { advance() }
-            LobbyRoute.STORY -> beginStory()
+            LobbyRoute.STORY -> if (s.selection.storyId != null) navigate { advance() }
+            LobbyRoute.COMPANION -> beginStory()
             LobbyRoute.SETTINGS -> onEvent(TheaterEvent.Back)
             LobbyRoute.RUN, LobbyRoute.LICENSE_BLOCKED -> Unit
         }
-    }
-
-    private fun selectDifficulty(difficulty: Difficulty): Boolean {
-        select { it.withDifficulty(difficulty) }
-        CyLog.evt("difficulty_selected", "id" to difficulty.name)
-        return true
     }
 
     private fun selectCompanion(companionId: String): Boolean {
@@ -296,7 +289,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun selectStory(storyId: String): Boolean {
         val story = bundle()?.story(storyId) ?: return false
         select { it.withStory(story.id, story.genre) }
-        CyLog.evt("story_selected", "id" to story.id)
+        CyLog.evt("story_selected", "id" to story.id, "difficulty" to story.difficulty)
         return true
     }
 
@@ -312,7 +305,8 @@ class TheaterViewModel(private val container: AppContainer) {
         val bundle = bundle() ?: return
         val story = bundle.story(s.selection.storyId) ?: return
         val companion = bundle.companion(s.selection.companionId) ?: return
-        val difficulty = s.selection.difficulty ?: return
+        // The story's own difficulty (2026-10-20); a loaded story has passed FR-21, so it's a known one.
+        val difficulty = story.level ?: return
         CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to difficulty.name)
         openRequestedAtMs = clock()
         navigate { runStarted() }
@@ -337,7 +331,7 @@ class TheaterViewModel(private val container: AppContainer) {
         snapshots.clear(REASON_RESUMED)
         runNumber = maxOf(runNumber, snapshot.runNumber)
         // The run's picks become the selection, so Results can route back to Companion or Story (FR-11).
-        select { LobbySelection(snapshot.difficulty, companion.id, story.genre, story.id) }
+        select { LobbySelection(companion.id, story.genre, story.id) }
         CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to snapshot.difficulty.name, "restore" to true)
         openRequestedAtMs = clock()
         navigate { runStarted() }
@@ -501,10 +495,11 @@ class TheaterViewModel(private val container: AppContainer) {
         val arg = command.arg?.trim().orEmpty()
         when (command.cmd.trim().lowercase()) {
             "route" -> LobbyRoute.parse(arg)?.let(::goTo)
-            "difficulty" -> Difficulty.parse(arg)?.let { if (selectDifficulty(it)) goTo(LobbyRoute.COMPANION) }
-            "companion" -> if (selectCompanion(arg)) goTo(LobbyRoute.GENRE)
+            // Setup is Genre → Story → Companion since 2026-10-20: each pick goes on to the next step, and the
+            // companion, the last one, stays on its screen for `begin`.
             "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
-            "story" -> if (selectStory(arg)) goTo(LobbyRoute.STORY)
+            "story" -> if (selectStory(arg)) goTo(LobbyRoute.COMPANION)
+            "companion" -> if (selectCompanion(arg)) goTo(LobbyRoute.COMPANION)
             "begin" -> beginStory()
             "restore" -> restoreRun()
             "seed" -> arg.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.let { forcedSeed = it }
@@ -578,9 +573,8 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     private fun completeStory(storyId: String) {
-        val bundle = bundle() ?: return
-        if (bundle.story(storyId) == null) return
-        progress.recordWin(storyId, _state.value.selection.difficulty ?: Difficulty.NORMAL)
+        val story = bundle()?.story(storyId) ?: return
+        progress.recordWin(story.id, story.level ?: return)
     }
 
     private fun dumpState() {
@@ -598,8 +592,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip_pos_ms" to session?.clipPositionMs,
             "props" to session?.propsPlaced,
             "charges" to run?.charges,
-            "selection" to listOf(s.selection.difficulty?.name, s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
-            "last" to listOf(last.difficulty?.name, last.companionId, last.genreId).joinToString("/") { it ?: "-" },
+            "selection" to listOf(s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
+            "last" to listOf(last.companionId, last.genreId).joinToString("/") { it ?: "-" },
             "saved_scene" to (snapshots.state.value as? SnapshotState.Saved)?.snapshot?.scene,
             "resume" to s.resume?.let { "${it.storyTitle} · ${it.sceneNumber}" },
             "sfx" to s.settings.soundEffects,

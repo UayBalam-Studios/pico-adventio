@@ -1,7 +1,6 @@
 package com.uaybalam.adventio.core.nav
 
 import com.uaybalam.adventio.core.nav.LobbyRoute.COMPANION
-import com.uaybalam.adventio.core.nav.LobbyRoute.DIFFICULTY
 import com.uaybalam.adventio.core.nav.LobbyRoute.GENRE
 import com.uaybalam.adventio.core.nav.LobbyRoute.LICENSE_BLOCKED
 import com.uaybalam.adventio.core.nav.LobbyRoute.RUN
@@ -23,7 +22,7 @@ data class LobbyNav(val stack: List<LobbyRoute> = listOf(TITLE)) {
 
     fun resetTo(route: LobbyRoute): LobbyNav = LobbyNav(listOf(route))
 
-    /** The step after the current setup route (DIFFICULTY → COMPANION → GENRE → STORY), or no change. */
+    /** The step after the current setup route (GENRE → STORY → COMPANION), or no change. */
     fun advance(): LobbyNav {
         val index = SETUP_ORDER.indexOf(current)
         return if (index in 1 until SETUP_ORDER.lastIndex) push(SETUP_ORDER[index + 1]) else this
@@ -39,6 +38,7 @@ data class LobbyNav(val stack: List<LobbyRoute> = listOf(TITLE)) {
     }
 
     companion object {
-        val SETUP_ORDER = listOf(TITLE, DIFFICULTY, COMPANION, GENRE, STORY)
+        /** The story comes before the companion since it sets the difficulty, and so the ability's uses (2026-10-20). */
+        val SETUP_ORDER = listOf(TITLE, GENRE, STORY, COMPANION)
     }
 }

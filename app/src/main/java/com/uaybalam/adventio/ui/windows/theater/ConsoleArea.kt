@@ -168,32 +168,25 @@ private fun stepFor(state: TheaterUiState): StepUi {
     val selection = state.selection
     val catalog = state.catalog
     val continueLabel = stringResource(R.string.continue_action)
+    // Genre → Story → Companion (2026-10-20): the story sets the difficulty, so the companion screen can show its
+    // ability's uses, and the companion step begins the story.
     return when (state.nav.current) {
-        LobbyRoute.DIFFICULTY ->
-            StepUi(1, stringResource(R.string.difficulty_title), stringResource(R.string.difficulty_subtitle), continueLabel, selection.difficulty != null)
-        LobbyRoute.COMPANION -> {
-            val companion = catalog.companion(selection.companionId)
-            StepUi(
-                2,
-                stringResource(R.string.companion_title),
-                stringResource(R.string.companion_subtitle),
-                companion?.let { stringResource(R.string.choose_companion, it.name) } ?: continueLabel,
-                companion != null,
-            )
-        }
         LobbyRoute.GENRE ->
             StepUi(
-                3,
+                1,
                 stringResource(R.string.genre_title),
                 stringResource(R.string.stories_won, state.storiesWon, catalog.storiesTotal),
                 continueLabel,
                 selection.genreId != null,
             )
-        LobbyRoute.STORY -> {
-            val parts = listOfNotNull(selection.difficulty?.let { difficultyName(it) }, catalog.companion(selection.companionId)?.name, catalog.genre(selection.genreId)?.name)
-            val subtitle = if (parts.size == 3) stringResource(R.string.story_subtitle, parts[0], parts[1], parts[2]) else parts.joinToString(" · ")
+        LobbyRoute.STORY ->
+            StepUi(2, stringResource(R.string.story_title), catalog.genre(selection.genreId)?.name.orEmpty(), continueLabel, selection.storyId != null)
+        LobbyRoute.COMPANION -> {
+            val story = catalog.story(selection.storyId)?.story
+            val level = story?.level
+            val subtitle = if (story != null && level != null) stringResource(R.string.companion_subtitle, story.title, difficultyName(level)) else ""
             val ready = state.contentStatus == ContentStatus.READY
-            StepUi(4, stringResource(R.string.story_title), subtitle, stringResource(R.string.begin_story), ready && selection.beginEnabled())
+            StepUi(3, stringResource(R.string.companion_title), subtitle, stringResource(R.string.begin_story), ready && selection.beginEnabled())
         }
         else -> StepUi(0, stringResource(R.string.settings), stringResource(R.string.settings_subtitle), stringResource(R.string.done), true)
     }
@@ -217,4 +210,4 @@ private fun StepDots(current: Int) {
     }
 }
 
-private const val STEP_COUNT = 4
+private const val STEP_COUNT = 3

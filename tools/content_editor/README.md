@@ -24,7 +24,10 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 **Stories**
 - Edit every field. Each one has a live `n/max` counter, and problems show on the field itself.
 - Shot-brief fields sit in collapsed sections, each with a preview of the full brief the studio gets.
-- Choose the six props and their yaw, and each scene's losing card.
+- **Difficulty** (next to Genre): Easy, Normal or Hard. It's the story's own since 2026-10-20 (the lobby no longer asks), and it sets the ability uses, the hints and Hard's timer. A file without one is Normal.
+- **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
+- **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
+- Choose the six props and their yaw.
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -99,10 +102,13 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
 ## Rules it checks
 
 `validate.py` runs on the server for every edit; the page only counts characters.
-- **The app's rules:** it mirrors `ContentValidator`. Length limits come from `ContentLimits.kt`, read at start-up, along with the slots, the ability kinds and the debug probe's clip paths. If a Kotlin source changes shape, the editor refuses to start rather than guess.
+- **The app's rules:** it mirrors `ContentValidator`. Length limits and the 2–3 choices a scene come from `ContentLimits.kt`, read at start-up, along with the slots, the ability kinds, the difficulties (`Difficulty.kt`, and `Story.kt`'s default) and the debug probe's clip paths. If a Kotlin source changes shape, the editor refuses to start rather than guess.
+  - a scene has 2 or 3 choices, with ids from `sN-a`, `sN-b`, `sN-c` in letter order;
+  - every scene has at least one safe card and one losing card;
+  - `difficulty`, when present, is EASY, NORMAL or HARD.
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
-  - scene and option ids are exactly `s1`…`s3` and `s1-a`…`s3-c`;
+  - scene ids are exactly `s1`…`s3`;
   - ids are slugs;
   - a GUARD companion has no fail line.
 - **Shot briefs (PRD §6.5):** at most 450 characters, and no deny-list word in any field a brief is built from. Only stories have briefs.

@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.core.content
 
+import com.uaybalam.adventio.core.run.Difficulty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,16 +32,50 @@ class ContentValidatorTest {
         assertEquals(emptyList<ValidationError>(), ContentValidator.lobby(TestContent.lobby, TestContent.catalog))
     }
 
+    /** Flexible options and the story's own difficulty (2026-10-20). */
     @Test
-    fun twoLosingOptions_fail() {
-        val broken = withScene(0) { scene -> scene.copy(options = scene.options.map { it.copy(losing = it.id != "s1-c") }) }
-        assertRejected(storyErrors(broken), "2 losing options")
+    fun theFlexibleFixture_passes() {
+        assertEquals(emptyList<ValidationError>(), storyErrors(Fixtures.flexible))
+        assertEquals(Difficulty.HARD, Fixtures.flexible.level)
     }
 
     @Test
-    fun fourOptions_fail() {
-        val broken = withScene(0) { scene -> scene.copy(options = scene.options + scene.options.last().copy(id = "s1-d", losing = false)) }
-        assertRejected(storyErrors(broken), "4 options")
+    fun twoOptions_pass_andKeepTheirIds() {
+        // Removing s1-a leaves s1-b (losing) and s1-c (safe): the ids don't shift.
+        assertEquals(emptyList<ValidationError>(), storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.drop(1)) }))
+    }
+
+    @Test
+    fun twoLosingOfThree_pass() {
+        assertEquals(emptyList<ValidationError>(), storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.map { it.copy(losing = it.id != "s1-c") }) }))
+    }
+
+    @Test
+    fun everyOptionLosing_orNone_fails() {
+        assertRejected(storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.map { it.copy(losing = true) }) }), "found 3 losing of 3")
+        assertRejected(storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.map { it.copy(losing = false) }) }), "found 0 losing of 3")
+        assertRejected(storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.take(2).map { it.copy(losing = true) }) }), "found 2 losing of 2")
+    }
+
+    @Test
+    fun oneOption_or_fourOptions_fail() {
+        assertRejected(storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.take(1)) }), "s1.options: expected 2 to 3 options, found 1")
+        val four = withScene(0) { scene -> scene.copy(options = scene.options + scene.options.last().copy(id = "s1-d", losing = false)) }
+        assertRejected(storyErrors(four), "expected 2 to 3 options, found 4")
+        assertRejected(storyErrors(four), "option id s1-d is not one of s1-a, s1-b, s1-c")
+    }
+
+    @Test
+    fun optionsOutOfLetterOrder_fail() {
+        assertRejected(storyErrors(withScene(0) { scene -> scene.copy(options = scene.options.reversed()) }), "option ids must be in letter order, found s1-c, s1-b, s1-a")
+    }
+
+    @Test
+    fun unknownDifficulty_fails_andAMissingOneIsNormal() {
+        assertRejected(storyErrors(story.copy(difficulty = "INSANE")), "difficulty: unknown difficulty INSANE")
+        assertRejected(storyErrors(story.copy(difficulty = "hard")), "unknown difficulty hard")
+        // The Sunlit Grove fixture predates the field.
+        assertEquals(Difficulty.NORMAL, story.level)
     }
 
     @Test

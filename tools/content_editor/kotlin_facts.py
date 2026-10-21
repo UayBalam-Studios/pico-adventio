@@ -1,11 +1,12 @@
 """Reads the app's own definitions from the Kotlin sources, so the editor's rules can't drift from the app's.
 
-- ContentLimits.kt: the FR-21 length limits and the structure counts.
+- ContentLimits.kt: the FR-21 length limits and the structure counts (2 or 3 options a scene since 2026-10-20).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
 - TheaterConfigCore.kt: the TheaterSlot names and offsets, the window size and the props' ground line.
 - PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, and the shipped probe
   answers (front and behind), so the editor's FR-24 fits match the app's.
 - AbilityKind.kt: the kinds, and which one can't rescue.
+- Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
 If a pattern is missing the editor refuses to run instead of guessing.
 """
@@ -44,7 +45,7 @@ COMPANION_LIMITS = {
     "ability.rescueLine": "RESCUE_LINE",
     "ability.failLine": "FAIL_LINE",
 }
-STRUCTURE_LIMITS = ("SCENES_PER_STORY", "OPTIONS_PER_SCENE", "MAX_PROPS")
+STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_PROPS")
 
 
 class ParseError(Exception):
@@ -56,11 +57,14 @@ class Facts:
     story_limits: dict = field(default_factory=dict)
     companion_limits: dict = field(default_factory=dict)
     scenes_per_story: int = 0
-    options_per_scene: int = 0
+    min_options: int = 0
+    max_options: int = 0
     max_props: int = 0
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
     non_rescue_kinds: list = field(default_factory=list)
+    difficulties: list = field(default_factory=list)
+    default_difficulty: str = ""
     probe_paths: list = field(default_factory=list)
     # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m), and the theater's constants.
     slot_offsets: dict = field(default_factory=dict)
@@ -70,8 +74,13 @@ class Facts:
     def scene_ids(self):
         return [f"s{k}" for k in range(1, self.scenes_per_story + 1)]
 
+    @property
+    def option_letters(self):
+        return [chr(ord("a") + i) for i in range(self.max_options)]
+
     def option_ids(self, scene_id):
-        return [f"{scene_id}-{chr(ord('a') + i)}" for i in range(self.options_per_scene)]
+        """Every id an option of [scene_id] may have, in order; a scene uses 2 or 3 of them (the ids stay stable)."""
+        return [f"{scene_id}-{letter}" for letter in self.option_letters]
 
     def rescues(self, kind):
         return kind in self.kinds and kind not in self.non_rescue_kinds
@@ -81,11 +90,15 @@ class Facts:
             "storyLimits": self.story_limits,
             "companionLimits": self.companion_limits,
             "scenesPerStory": self.scenes_per_story,
-            "optionsPerScene": self.options_per_scene,
+            "minOptions": self.min_options,
+            "maxOptions": self.max_options,
+            "optionLetters": self.option_letters,
             "maxProps": self.max_props,
             "slots": self.slots,
             "kinds": self.kinds,
             "nonRescueKinds": self.non_rescue_kinds,
+            "difficulties": self.difficulties,
+            "defaultDifficulty": self.default_difficulty,
             "probePaths": self.probe_paths,
             "sceneIds": self.scene_ids,
             "slotOffsets": {name: {"dxDp": dx, "zM": z} for name, (dx, z) in self.slot_offsets.items()},
@@ -138,8 +151,11 @@ def load(root):
     facts.story_limits = {path: limits[name] for path, name in STORY_LIMITS.items()}
     facts.companion_limits = {path: limits[name] for path, name in COMPANION_LIMITS.items()}
     facts.scenes_per_story = limits["SCENES_PER_STORY"]
-    facts.options_per_scene = limits["OPTIONS_PER_SCENE"]
+    facts.min_options = limits["MIN_OPTIONS_PER_SCENE"]
+    facts.max_options = limits["MAX_OPTIONS_PER_SCENE"]
     facts.max_props = limits["MAX_PROPS"]
+    if not 1 <= facts.min_options <= facts.max_options <= 26:
+        raise ParseError(f"{config.CONTENT_LIMITS_KT}: MIN_OPTIONS_PER_SCENE and MAX_OPTIONS_PER_SCENE don't make a range of letters")
 
     validator_text = _read(root, config.CONTENT_VALIDATOR_KT)
     used = set(re.findall(r"ContentLimits\.(\w+)", validator_text))
@@ -179,6 +195,14 @@ def load(root):
     if not rescue or rescue.group(1) not in facts.kinds:
         raise ParseError(f"{config.ABILITY_KIND_KT}: the `rescues` rule isn't `this != <KIND>` any more")
     facts.non_rescue_kinds = [rescue.group(1)]
+
+    difficulty_text = _read(root, config.DIFFICULTY_KT)
+    facts.difficulties = _enum_entries(difficulty_text, "Difficulty", config.DIFFICULTY_KT)
+    story_text = _read(root, config.STORY_KT)
+    default = re.search(r'val difficulty: String = "(\w+)"', story_text)
+    if not default or default.group(1) not in facts.difficulties:
+        raise ParseError(f"{config.STORY_KT}: `val difficulty: String = \"<DIFFICULTY>\"` not found")
+    facts.default_difficulty = default.group(1)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)
     facts.probe_paths = sorted(set(re.findall(r'"(video/[^"]+)"', video_text)))

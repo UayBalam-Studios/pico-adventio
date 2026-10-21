@@ -1,7 +1,6 @@
 package com.uaybalam.adventio.core.nav
 
 import com.uaybalam.adventio.core.nav.LobbyRoute.COMPANION
-import com.uaybalam.adventio.core.nav.LobbyRoute.DIFFICULTY
 import com.uaybalam.adventio.core.nav.LobbyRoute.GENRE
 import com.uaybalam.adventio.core.nav.LobbyRoute.LICENSE_BLOCKED
 import com.uaybalam.adventio.core.nav.LobbyRoute.RUN
@@ -13,10 +12,10 @@ import org.junit.Test
 
 class LobbyNavTest {
     @Test
-    fun play_pushesDifficulty() {
-        val nav = LobbyNav().push(DIFFICULTY)
-        assertEquals(DIFFICULTY, nav.current)
-        assertEquals(listOf(TITLE, DIFFICULTY), nav.stack)
+    fun play_pushesGenre() {
+        val nav = LobbyNav().push(GENRE)
+        assertEquals(GENRE, nav.current)
+        assertEquals(listOf(TITLE, GENRE), nav.stack)
     }
 
     @Test
@@ -31,10 +30,11 @@ class LobbyNavTest {
         assertEquals(nav, nav.pop())
     }
 
+    /** The story comes before the companion, and there's no difficulty step (2026-10-20). */
     @Test
     fun advance_walksTheSetupSteps() {
-        val nav = LobbyNav().push(DIFFICULTY).advance().advance().advance()
-        assertEquals(listOf(TITLE, DIFFICULTY, COMPANION, GENRE, STORY), nav.stack)
+        val nav = LobbyNav().push(GENRE).advance().advance()
+        assertEquals(listOf(TITLE, GENRE, STORY, COMPANION), nav.stack)
         assertEquals(nav, nav.advance())
     }
 
@@ -46,7 +46,7 @@ class LobbyNavTest {
 
     @Test
     fun runActive_stackIsRun() {
-        val nav = LobbyNav().push(DIFFICULTY).advance().advance().advance().runStarted()
+        val nav = LobbyNav().push(GENRE).advance().advance().runStarted()
         assertEquals(listOf(RUN), nav.stack)
         assertEquals(nav, nav.pop())
     }
@@ -54,7 +54,12 @@ class LobbyNavTest {
     @Test
     fun runEnded_changeCompanion_stackEndsAtCompanion() {
         val nav = LobbyNav().runStarted().runEnded(COMPANION)
-        assertEquals(listOf(TITLE, DIFFICULTY, COMPANION), nav.stack)
+        assertEquals(listOf(TITLE, GENRE, STORY, COMPANION), nav.stack)
+    }
+
+    @Test
+    fun runEnded_changeStory_stackEndsAtStory() {
+        assertEquals(listOf(TITLE, GENRE, STORY), LobbyNav().runStarted().runEnded(STORY).stack)
     }
 
     @Test

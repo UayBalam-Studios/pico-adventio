@@ -17,7 +17,7 @@ class ProgressCodecTest {
                     "fantasy-sunlit-grove" to StoryRecord(Difficulty.HARD, wins = 2, firstAtEpochMs = 1_760_000_000_000L),
                     "scifi-red-dust" to StoryRecord(Difficulty.EASY, wins = 1, firstAtEpochMs = 1_760_000_100_000L),
                 ),
-            last = LastPicks(Difficulty.NORMAL, "rook", "SCIFI"),
+            last = LastPicks("rook", "SCIFI"),
         )
 
     @Test
@@ -34,7 +34,7 @@ class ProgressCodecTest {
 
     @Test
     fun partialLastPicks_roundTrip() {
-        val picks = Progress(last = LastPicks(difficulty = Difficulty.EASY))
+        val picks = Progress(last = LastPicks(genreId = "SCIFI"))
         assertEquals(Decoded.Ok(picks), ProgressCodec.decode(ProgressCodec.encode(picks)))
     }
 
@@ -47,7 +47,18 @@ class ProgressCodecTest {
                 """"last":{"difficulty":"NORMAL","companionId":"rook","genreId":"FANTASY"},"later":{"x":1}}"""
         val loaded = (ProgressCodec.decode(text) as Decoded.Ok).value
         assertEquals(StoryRecord(Difficulty.NORMAL, wins = 1, firstAtEpochMs = 0), loaded.completed["fantasy-sunlit-grove"])
-        assertEquals(LastPicks(Difficulty.NORMAL, "rook", "FANTASY"), loaded.last)
+        assertEquals(LastPicks("rook", "FANTASY"), loaded.last)
+    }
+
+    @Test
+    fun aLastDifficulty_fromBeforeTheStoriesHadTheirOwn_isIgnored() {
+        // The lobby asked for a difficulty until 2026-10-20; an old file's pick, even an unknown one, is dropped.
+        listOf("NORMAL", "EXTREME").forEach { name ->
+            val text = """{"version":1,"runs":0,"wins":0,"losses":0,"completed":{},"last":{"difficulty":"$name","companionId":"mara"}}"""
+            assertEquals(Decoded.Ok(Progress(last = LastPicks(companionId = "mara"))), ProgressCodec.decode(text))
+        }
+        val written = ProgressCodec.encode(Progress(last = LastPicks(companionId = "mara")))
+        assertEquals("""{"version":1,"runs":0,"wins":0,"losses":0,"completed":{},"last":{"companionId":"mara"}}""", written)
     }
 
     @Test
@@ -63,7 +74,6 @@ class ProgressCodecTest {
             """{"version":1,"runs":1,"wins":1,"losses":0,"completed":{"x":{"best":"LEGENDARY","wins":1,"firstAtEpochMs":0}}}""",
             """{"version":1,"runs":1,"wins":1,"losses":0,"completed":{"x":{"best":"normal","wins":1,"firstAtEpochMs":0}}}""",
             """{"version":1,"runs":1,"wins":1,"losses":0,"completed":{"x":{"best":"NORMAL","wins":0,"firstAtEpochMs":0}}}""",
-            """{"version":1,"runs":0,"wins":0,"losses":0,"completed":{},"last":{"difficulty":"EXTREME"}}""",
         ).forEach { text -> assertTrue(text, ProgressCodec.decode(text) is Decoded.Corrupt) }
     }
 }

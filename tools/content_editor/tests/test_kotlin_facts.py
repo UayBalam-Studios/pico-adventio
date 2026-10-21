@@ -11,13 +11,32 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(40, facts.story_limits["title"])
         self.assertEqual(300, facts.story_limits["scene.situation"])
         self.assertEqual(24, facts.companion_limits["name"])
-        self.assertEqual((3, 3, 6), (facts.scenes_per_story, facts.options_per_scene, facts.max_props))
+        # 2 or 3 options a scene, with stable ids (2026-10-20).
+        self.assertEqual((3, 2, 3, 6), (facts.scenes_per_story, facts.min_options, facts.max_options, facts.max_props))
         self.assertEqual(["s1", "s2", "s3"], facts.scene_ids)
+        self.assertEqual(["a", "b", "c"], facts.option_letters)
         self.assertEqual(["s2-a", "s2-b", "s2-c"], facts.option_ids("s2"))
+        self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (facts.difficulties, facts.default_difficulty))
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
         self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
         self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))
         self.assertIn("video/fantasy-sunlit-grove/s1-a.mov", facts.probe_paths)
+
+    def test_the_page_gets_the_option_and_difficulty_facts(self):
+        page = kotlin_facts.load(helpers.REPO).to_json()
+        self.assertEqual((2, 3, ["a", "b", "c"]), (page["minOptions"], page["maxOptions"], page["optionLetters"]))
+        self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (page["difficulties"], page["defaultDifficulty"]))
+        self.assertNotIn("optionsPerScene", page)
+
+    def test_an_unknown_default_difficulty_refuses(self):
+        root = helpers.make_root(with_stills=False)
+        try:
+            path = root / config.STORY_KT
+            path.write_text(path.read_text(encoding="utf-8").replace('val difficulty: String = "NORMAL"', 'val difficulty: String = "LEGENDARY"'), encoding="utf-8")
+            with self.assertRaisesRegex(kotlin_facts.ParseError, "Story.kt"):
+                kotlin_facts.load(root)
+        finally:
+            helpers.remove_root(root)
 
     def test_missing_limit_refuses(self):
         root = helpers.make_root(with_stills=False)

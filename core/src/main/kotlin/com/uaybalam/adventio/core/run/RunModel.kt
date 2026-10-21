@@ -6,7 +6,10 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.log.Evt
 
-/** One run's fixed inputs (FR-04). [seed] is in 0..2_147_483_647; [runNumber] counts runs in this app session. */
+/**
+ * One run's fixed inputs (FR-04). [difficulty] is the story's (2026-10-20); [seed] is in 0..2_147_483_647;
+ * [runNumber] counts runs in this app session.
+ */
 data class RunSetup(
     val runId: String,
     val storyId: String,
@@ -155,10 +158,10 @@ sealed interface RunEffect {
  */
 data class SceneStart(val scene: Int, val charges: Int, val revealed: Set<Int>, val rngDraws: Int)
 
-/** One scene as the engine needs it: option ids in content order, the losing one, and whether it has a hint. */
-data class SceneScript(val optionIds: List<String>, val losingId: String, val hasHint: Boolean)
+/** One scene as the engine needs it: option ids in content order (2 or 3), the losing ones, and whether it has a hint. */
+data class SceneScript(val optionIds: List<String>, val losingIds: Set<String>, val hasHint: Boolean)
 
-/** The static facts of a run, from the story, the companion's ability and the difficulty (FR-03, FR-08). */
+/** The static facts of a run, from the story (its scenes and difficulty) and the companion's ability (FR-03, FR-08). */
 data class RunScript(
     val scenes: List<SceneScript>,
     val abilityKind: AbilityKind,
@@ -168,13 +171,15 @@ data class RunScript(
     val gambleWinChance: Double,
 ) {
     companion object {
-        fun of(story: Story, abilityKind: AbilityKind, difficulty: Difficulty): RunScript =
-            RunScript(
+        /** [story] has passed FR-21, so its difficulty is a known one. */
+        fun of(story: Story, abilityKind: AbilityKind): RunScript {
+            val difficulty = requireNotNull(story.level) { "unknown difficulty ${story.difficulty}" }
+            return RunScript(
                 scenes =
                     story.scenes.map { scene ->
                         SceneScript(
                             optionIds = scene.options.map { it.id },
-                            losingId = scene.options.first { it.losing }.id,
+                            losingIds = scene.options.filter { it.losing }.map { it.id }.toSet(),
                             hasHint = scene.hint.isNotBlank(),
                         )
                     },
@@ -184,6 +189,7 @@ data class RunScript(
                 decisionMs = RunConfig.decisionMs(difficulty),
                 gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
             )
+        }
     }
 }
 
@@ -216,7 +222,14 @@ data class RunState(
 
     val finished: Boolean get() = phase is RunPhase.Won || phase is RunPhase.Lost || phase is RunPhase.Abandoned
 
-    fun isLosing(scene: Int, optionId: String): Boolean = script.scenes[scene].losingId == optionId
+    fun isLosing(scene: Int, optionId: String): Boolean = optionId in script.scenes[scene].losingIds
+
+    /**
+     * The card REVEAL marked in [scene] (FR-08), or null while it isn't used there. With two losing cards it marks
+     * the first one in the shown order, which is random to the player but costs no RNG draw, so seeds and Resume
+     * replay the same runs (2026-10-20).
+     */
+    fun revealedCard(scene: Int): String? = if (scene in revealed) order[scene].firstOrNull { isLosing(scene, it) } else null
 
     companion object {
         fun initial(setup: RunSetup, script: RunScript): RunState = RunState(setup = setup, script = script)

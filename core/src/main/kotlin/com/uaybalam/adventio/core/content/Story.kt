@@ -1,16 +1,21 @@
 package com.uaybalam.adventio.core.content
 
 import com.uaybalam.adventio.core.config.TheaterSlot
+import com.uaybalam.adventio.core.run.Difficulty
 import kotlinx.serialization.Serializable
 
 /**
  * A story (§6.2, §6.4). Player-facing fields: title, logline, setting.intro, scene situation and hint, option
  * text and outcome, epilogue text. The other text fields are shot briefs and are never shown.
+ *
+ * [difficulty] is the story's own since 2026-10-20 (the lobby no longer asks for one), NORMAL when the file has
+ * none. It stays a string so an unknown name is a validation error (FR-21); [level] is null then.
  */
 @Serializable
 data class Story(
     val id: String,
     val genre: String,
+    val difficulty: String = "NORMAL",
     val title: String,
     val logline: String,
     val setting: Setting,
@@ -18,6 +23,8 @@ data class Story(
     val scenes: List<Scene>,
     val epilogue: Epilogue,
 ) {
+    val level: Difficulty? get() = Difficulty.entries.firstOrNull { it.name == difficulty }
+
     fun scene(index: Int): Scene = scenes[index]
 
     fun option(optionId: String): Option? = scenes.firstNotNullOfOrNull { scene -> scene.options.firstOrNull { it.id == optionId } }
@@ -26,6 +33,7 @@ data class Story(
 @Serializable
 data class Setting(val intro: String, val anchor: String, val video: String, val audio: String)
 
+/** A scene shows 2 or 3 options, at least one safe and one losing (2026-10-20). */
 @Serializable
 data class Scene(
     val id: String,
@@ -33,9 +41,7 @@ data class Scene(
     val video: String,
     val hint: String,
     val options: List<Option>,
-) {
-    val losingOption: Option? get() = options.singleOrNull { it.losing }
-}
+)
 
 @Serializable
 data class Option(

@@ -44,7 +44,8 @@ import com.uaybalam.adventio.ui.theme.AdventioType
 
 /**
  * UI-03: three companion tiles and the detail pane of the selected one (the first one until a pick). [art] maps
- * a companion id to its bundled portrait (§6.10); the others show placeholder art.
+ * a companion id to its bundled portrait (§6.10); the others show placeholder art. [difficulty] is the selected
+ * story's, chosen before the companion since 2026-10-20, so the ability's uses are the run's (Normal without one).
  */
 @Composable
 fun CompanionScreen(

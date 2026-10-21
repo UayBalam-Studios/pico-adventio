@@ -258,6 +258,13 @@ class Editor:
                 ph_deletes += [folder / n for n in stale]
                 needs_stills = needs_stills or bool(stale)
             old_losing = {o.get("id"): o.get("losing") for sc in old.get("scenes", []) for o in sc.get("options", []) if isinstance(o, dict)}
+            # A removed choice (2026-10-20) takes its media to the trash; an added one gets a labeled still.
+            new_ids = {option["id"] for scene in story["scenes"] for option in scene["options"]}
+            for oid in sorted({oid for oid in old_losing if isinstance(oid, str)} - new_ids):
+                trash_moves += [folder / n for n in (f"{oid}.mp4", f"{oid}.mov", f"PH_{oid}.mp4", f"{oid}.jpg") if n in names]
+                if f"PH_{oid}.jpg" in names:
+                    ph_deletes.append(folder / f"PH_{oid}.jpg")
+            needs_stills = needs_stills or bool(new_ids - set(old_losing))
             for scene in story["scenes"]:
                 for option in scene["options"]:
                     oid = option["id"]

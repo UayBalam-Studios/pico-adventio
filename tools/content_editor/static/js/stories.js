@@ -3,6 +3,7 @@ import { clear, dialog, fields, h, selectField, slug, textField, toast } from ".
 import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+const DIFFICULTY_LABELS = { EASY: "Easy", NORMAL: "Normal", HARD: "Hard" };
 const SLOT_LAYOUT = [
   ["LEFT_OUTER", "RIGHT_OUTER", "Outer"],
   ["LEFT_FLANK", "RIGHT_FLANK", "Flank"],
@@ -11,6 +12,7 @@ const SLOT_LAYOUT = [
 const FIELD_LABELS = {
   id: "Id",
   genre: "Genre",
+  difficulty: "Difficulty",
   title: "Title",
   logline: "Logline",
   "setting.intro": "Introduction",
@@ -51,9 +53,10 @@ export function storyLabel(entry) {
 export function describePath(path) {
   const parts = [];
   let rest = path;
+  let entry = null;
   let m = /^stories\[(\d+)\]\.?/.exec(rest);
   if (m) {
-    const entry = state.model.stories[Number(m[1])];
+    entry = state.model.stories[Number(m[1])];
     parts.push(entry ? storyLabel(entry) : `Story ${Number(m[1]) + 1}`);
     rest = rest.slice(m[0].length);
   } else if ((m = /^companions\[(\d+)\]\.?/.exec(rest))) {
@@ -69,8 +72,11 @@ export function describePath(path) {
   if ((m = /^scenes\[(\d+)\]\.?/.exec(rest))) {
     parts.push(`Scene ${Number(m[1]) + 1}`);
     rest = rest.slice(m[0].length);
+    const scene = entry?.data.scenes?.[Number(m[1])];
     if ((m = /^options\[(\d+)\]\.?/.exec(rest))) {
-      parts.push(`Option ${LETTERS[Number(m[1])]}`);
+      // Ids are stable (2026-10-20): the second choice of a scene without `b` is `c`.
+      const id = scene?.options?.[Number(m[1])]?.id;
+      parts.push(`Option ${typeof id === "string" ? id.split("-").pop() : LETTERS[Number(m[1])]}`);
       rest = rest.slice(m[0].length);
     }
   } else if ((m = /^props\[(\d+)\]\.?/.exec(rest))) {
@@ -164,6 +170,10 @@ function editor(entry) {
 
   const genreOptions = state.genres.map((g) => [g.id, g.name]);
   if (!genreOf(s.genre)) genreOptions.unshift([s.genre ?? "", `${s.genre ?? "?"} (unknown)`]);
+  const difficulties = state.facts.difficulties;
+  const difficultyOptions = difficulties.map((d) => [d, DIFFICULTY_LABELS[d] || d]);
+  const difficulty = s.difficulty ?? state.facts.defaultDifficulty;
+  if (!difficulties.includes(difficulty)) difficultyOptions.unshift([difficulty, `${difficulty} (unknown)`]);
 
   const out = [
     h(
@@ -209,7 +219,7 @@ function editor(entry) {
       h("h2", { text: "Story" }),
       h(
         "div",
-        { class: "grid2" },
+        { class: "grid3" },
         textField({
           label: "Id",
           path: `${base}.id`,
@@ -226,6 +236,17 @@ function editor(entry) {
           onChange: (value) => {
             s.genre = value;
             markStructure();
+          },
+        }),
+        selectField({
+          label: "Difficulty",
+          path: `${base}.difficulty`,
+          value: difficulty,
+          options: difficultyOptions,
+          hint: "The story's own: it sets the ability uses, the hints and Hard's timer. The story card shows it.",
+          onChange: (value) => {
+            s.difficulty = value;
+            markEdited();
           },
         }),
       ),
@@ -310,7 +331,7 @@ export function propsCard(s, base) {
 
 function sceneCard(s, scene, k, base, limits) {
   const spath = `${base}.scenes[${k}]`;
-  const hintField = textField({ label: "Hint (Easy only; warns off the losing card)", path: `${spath}.hint`, obj: scene, key: "hint", max: limits["scene.hint"] });
+  const hintField = textField({ label: "Hint (shown on Easy stories; warns off a losing card)", path: `${spath}.hint`, obj: scene, key: "hint", max: limits["scene.hint"] });
   const hintInput = hintField.querySelector("input");
   const quote = h("button", {
     type: "button",
@@ -327,35 +348,72 @@ function sceneCard(s, scene, k, base, limits) {
   const hintRow = h("div", { class: "hint-row" });
   hintInput.before(hintRow);
   hintRow.append(hintInput, quote);
-  const options = scene.options.map((option, j) => optionCard(scene, option, j, spath, limits, k));
+  const facts = state.facts;
+  const removable = scene.options.length > facts.minOptions;
+  const options = scene.options.map((option, j) => optionCard(scene, option, j, spath, limits, removable));
+  const add =
+    scene.options.length < facts.maxOptions
+      ? h("button", { type: "button", class: "btn small add-choice", text: "+ Add choice", title: "A scene has 2 or 3 choices", onclick: () => addOption(s, scene, k) })
+      : null;
   return h(
     "section",
     { class: "card" },
     h("h2", { text: `Scene ${k + 1}` }),
-    textField({ label: "Situation (introduces all three choices)", path: `${spath}.situation`, obj: scene, key: "situation", max: limits["scene.situation"], multiline: true }),
+    textField({ label: "Situation (introduces the choices)", path: `${spath}.situation`, obj: scene, key: "situation", max: limits["scene.situation"], multiline: true }),
     hintField,
     briefDetails(`Shot brief for the ${scene.id} clip`, textField({ label: "Scene clip action", path: `${spath}.video`, obj: scene, key: "video", max: limits["scene.video"], multiline: true, brief: true })),
-    h("h3", { text: "Choices (shuffled in the app)" }),
-    h("div", { class: "grid3" }, options),
+    h("h3", { text: `Choices (${facts.minOptions} or ${facts.maxOptions}, shuffled in the app; at least one safe and one losing)` }),
+    h("div", { class: "grid3" }, options, add),
     issueSlot(`${spath}.options`),
   );
 }
 
-function optionCard(scene, option, j, spath, limits, k) {
+function optionCard(scene, option, j, spath, limits, removable) {
   const opath = `${spath}.options[${j}]`;
-  const radio = h("input", { type: "radio", name: `losing-${storyIndex(state.selectedStory)}-${k}`, checked: option.losing === true });
-  radio.addEventListener("change", () => {
-    for (const other of scene.options) other.losing = other === option;
+  const losing = h("input", { type: "checkbox", checked: option.losing === true });
+  losing.addEventListener("change", () => {
+    option.losing = losing.checked;
     markStructure();
   });
+  const remove = removable
+    ? h("button", { type: "button", class: "btn small danger", text: "Remove", title: "Remove this choice", onclick: () => removeOption(scene, option) })
+    : null;
   return h(
     "div",
     { class: `option ${option.losing ? "losing" : ""}` },
-    h("div", { class: "option-head" }, h("span", { text: `Option ${option.id}` }), h("label", { class: "losing-toggle" }, radio, option.losing ? "Losing card" : "Losing?")),
+    h(
+      "div",
+      { class: "option-head" },
+      h("span", { text: `Option ${option.id}` }),
+      h("span", { class: "option-tools" }, h("label", { class: "losing-toggle" }, losing, option.losing ? "Losing card" : "Losing?"), remove),
+    ),
     textField({ label: "Card text", path: `${opath}.text`, obj: option, key: "text", max: limits["option.text"] }),
     textField({ label: option.losing ? "Outcome (the danger, before any rescue)" : "Outcome", path: `${opath}.outcome`, obj: option, key: "outcome", max: limits["option.outcome"], multiline: true }),
     briefDetails(`Shot brief (${option.losing ? "DANGER, 4 s, plays once" : "SAFE, 6 s loop"})`, textField({ label: "Clip action", path: `${opath}.video`, obj: option, key: "video", max: limits["option.video"], multiline: true, brief: true })),
   );
+}
+
+/**
+ * Adds a choice under the first free letter, in letter order (ids are stable, so each choice keeps its clip). A letter
+ * whose choice was removed since the last save stays taken until Save trashes that choice's media.
+ */
+function addOption(s, scene, k) {
+  const ids = new Set(scene.options.map((o) => o.id));
+  const saved = state.content?.stories.find((e) => e.origin && e.origin === s.id)?.data.scenes?.[k]?.options?.map((o) => o.id) || [];
+  const letters = state.facts.optionLetters;
+  const id = letters.map((l) => `${scene.id}-${l}`).find((candidate) => !ids.has(candidate) && !saved.includes(candidate));
+  if (!id) return toast(`Save first: a choice of ${scene.id} was just removed, and Save moves its clip to the trash.`, "error");
+  const option = { id, text: "", losing: false, outcome: "", video: "" };
+  const at = scene.options.findIndex((o) => typeof o.id === "string" && o.id > id);
+  scene.options.splice(at < 0 ? scene.options.length : at, 0, option);
+  markStructure();
+}
+
+async function removeOption(scene, option) {
+  const text = `Remove choice ${option.id} (“${option.text?.trim() || "untitled"}”)? On Save its clip and thumbnail move to the editor's trash; the other choices keep their ids and clips.`;
+  if ((await dialog("Remove choice", h("p", { text }), [["cancel", "Cancel"], ["remove", "Remove", "danger"]])) !== "remove") return;
+  scene.options.splice(scene.options.indexOf(option), 1);
+  markStructure();
 }
 
 function blankStory(id, genre, title) {
@@ -364,6 +422,7 @@ function blankStory(id, genre, title) {
     version: 1,
     id,
     genre,
+    difficulty: facts.defaultDifficulty,
     title,
     logline: "",
     setting: { intro: "", anchor: "", video: "", audio: "" },
@@ -373,7 +432,7 @@ function blankStory(id, genre, title) {
       situation: "",
       video: "",
       hint: "",
-      options: Array.from({ length: facts.optionsPerScene }, (_, i) => ({ id: `${sid}-${LETTERS[i]}`, text: "", losing: false, outcome: "", video: "" })),
+      options: facts.optionLetters.map((letter) => ({ id: `${sid}-${letter}`, text: "", losing: false, outcome: "", video: "" })),
     })),
     epilogue: { text: "", video: "" },
   };
@@ -399,7 +458,7 @@ async function newStory(from) {
   const body = h(
     "div",
     null,
-    from ? h("p", { text: `Copies the text of “${storyLabel(from)}” into a new story (no media, no draft note).` }) : h("p", { text: "Creates an empty story with 3 scenes of 3 choices. Fill in every field, pick the losing card of each scene, then Save." }),
+    from ? h("p", { text: `Copies the text of “${storyLabel(from)}” into a new story (no media, no draft note).` }) : h("p", { text: "Creates an empty Normal story with 3 scenes of 3 choices. Fill in every field, mark the losing cards (one or two a scene), set the difficulty, then Save. A scene can drop to 2 choices." }),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Genre" }), genre),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Title" }), title),
     h("label", { class: "field" }, h("span", { class: "field-label", text: "Id (fixed once saved; names the media folder)" }), id),

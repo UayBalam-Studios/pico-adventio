@@ -7,8 +7,8 @@ Adventio shows a clip's thumbnail as a still when the clip has no video (D-06), 
 every beat its own picture until the final clips arrive. ffmpeg isn't installed (the human's decision), so
 this uses .NET System.Drawing, which ships with Windows; nothing is installed.
 
-For every story in content/stories/ it lists the expected clip ids (FR-16: the intro, s1-s3, the 9 options
-and the epilogue; companions have no clips since 2026-10-19). For each id with no <name>.mp4/.mov, no
+For every story in content/stories/ it lists the expected clip ids (FR-16: the intro, s1-s3, each scene's 2 or 3
+options and the epilogue; companions have no clips since 2026-10-19). For each id with no <name>.mp4/.mov, no
 PH_<name>.mp4 and no thumbnail, it writes PH_<name>.jpg: 640x360, JPEG quality 85, the genre accent at 60%
 brightness (#7A6FB0 at 60% for an unknown genre), a "PH" tag, the clip id, and "{BEAT} - loop|once - {target}s"
 with middle dots (beats and lengths from PRD section 6.5).

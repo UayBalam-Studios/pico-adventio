@@ -6,8 +6,9 @@ import kotlinx.serialization.json.Json
 
 /**
  * `progress.json` (DATA-03) without the descoped achievement fields. Unknown fields are ignored, so a file that
- * still has the PRD's `achievements`, `companionWins`, `rescues` or `gambleSaves` loads. A file that doesn't
- * decode, has another version, a negative count or an unknown difficulty is corrupt.
+ * still has the PRD's `achievements`, `companionWins`, `rescues` or `gambleSaves`, or a last pick's `difficulty`
+ * (dropped 2026-10-20), loads. A file that doesn't decode, has another version, a negative count or an unknown
+ * difficulty in a won story is corrupt.
  */
 object ProgressCodec {
     const val VERSION = 1
@@ -30,8 +31,7 @@ object ProgressCodec {
             completed[storyId] = StoryRecord(best, record.wins, record.firstAtEpochMs)
         }
         val last = file.last ?: LastPicksFile()
-        val lastDifficulty = last.difficulty?.let { difficultyOf(it) ?: return Decoded.Corrupt("difficulty $it") }
-        return Decoded.Ok(Progress(file.runs, file.wins, file.losses, completed, LastPicks(lastDifficulty, last.companionId, last.genreId)))
+        return Decoded.Ok(Progress(file.runs, file.wins, file.losses, completed, LastPicks(last.companionId, last.genreId)))
     }
 }
 
@@ -63,7 +63,7 @@ private data class ProgressFile(
                 wins = progress.wins,
                 losses = progress.losses,
                 completed = progress.completed.mapValues { (_, record) -> StoryRecordFile(record.best.name, record.wins, record.firstAtEpochMs) },
-                last = progress.last.takeIf { it != LastPicks() }?.let { LastPicksFile(it.difficulty?.name, it.companionId, it.genreId) },
+                last = progress.last.takeIf { it != LastPicks() }?.let { LastPicksFile(it.companionId, it.genreId) },
             )
     }
 }
@@ -72,4 +72,4 @@ private data class ProgressFile(
 private data class StoryRecordFile(val best: String, val wins: Int, val firstAtEpochMs: Long)
 
 @Serializable
-private data class LastPicksFile(val difficulty: String? = null, val companionId: String? = null, val genreId: String? = null)
+private data class LastPicksFile(val companionId: String? = null, val genreId: String? = null)

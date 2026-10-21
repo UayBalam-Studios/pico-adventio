@@ -47,6 +47,17 @@ class ShotlistTest(unittest.TestCase):
         self.assertEqual(["intro", "s1", "s1-a", "s1-b", "s1-c", "s2", "s2-a", "s2-b", "s2-c", "s3", "s3-a", "s3-b", "s3-c", "epilogue"], grove)
         self.assertEqual(347, max(len(row.brief) for row in self.rows))
 
+    def test_a_two_choice_scene_has_one_row_less(self):
+        # core's flexible fixture: s1 keeps s1-b (losing) and s1-c, and s2 has two losing cards (2026-10-20).
+        flexible = helpers.load_json(helpers.FIXTURES / "variants" / "fantasy-flexible.json")
+        rows = shotlist.rows_for([flexible], self.genres)
+        self.assertEqual(
+            ["intro", "s1", "s1-b", "s1-c", "s2", "s2-a", "s2-b", "s2-c", "s3", "s3-a", "s3-b", "s3-c", "epilogue"],
+            [row.name for row in rows],
+        )
+        beats = {row.name: row.beat for row in rows}
+        self.assertEqual(("DANGER", "SAFE", "SAFE", "DANGER", "DANGER"), (beats["s1-b"], beats["s1-c"], beats["s2-a"], beats["s2-b"], beats["s2-c"]))
+
     def test_csv_bytes_use_crlf_and_minimal_quoting(self):
         data = shotlist.csv_bytes(self.rows)
         self.assertTrue(data.startswith(b"clip_id,file,thumbnail,beat,loop,target_s,brief\r\n"))

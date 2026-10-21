@@ -54,15 +54,52 @@ class ValidateTest(unittest.TestCase):
         report = self.broken_story(lambda s: s.update(title="🐉" * 40))
         self.assertFalse([e for e in report.errors if e["path"].endswith(".title")])
 
-    def test_two_losing_options(self):
-        def edit(s):
-            s["scenes"][0]["options"][2]["losing"] = True
-        self.assert_error(self.broken_story(edit), "scenes[0].options", "2 losing options")
+    # Flexible options and the story's difficulty (2026-10-20). The Sunlit Grove's s1: a safe, b losing, c safe.
+    def test_two_losing_cards_of_three_pass(self):
+        self.assertEqual([], self.broken_story(lambda s: s["scenes"][0]["options"][2].update(losing=True)).errors)
+
+    def test_every_scene_needs_a_safe_and_a_losing_card(self):
+        def every(losing):
+            def edit(s):
+                for option in s["scenes"][0]["options"]:
+                    option["losing"] = losing
+            return edit
+
+        self.assert_error(self.broken_story(every(True)), "scenes[0].options", "a safe card and a losing card (3 of 3 lose)")
+        self.assert_error(self.broken_story(every(False)), "scenes[0].options", "(0 of 3 lose)")
+
+    def test_two_choices_pass_and_keep_their_ids(self):
+        # Without s1-a, the other two stay s1-b and s1-c (each keeps its clip).
+        self.assertEqual([], self.broken_story(lambda s: s["scenes"][0]["options"].pop(0)).errors)
+
+    def test_choice_count(self):
+        one = self.broken_story(lambda s: s["scenes"][0].update(options=s["scenes"][0]["options"][1:2]))
+        self.assert_error(one, "scenes[0].options", "a scene has 2 to 3 choices, not 1")
+
+        def four(s):
+            s["scenes"][0]["options"].append(dict(s["scenes"][0]["options"][0], id="s1-d"))
+
+        self.assert_error(self.broken_story(four), "scenes[0].options", "not 4")
+        self.assert_error(self.broken_story(four), "scenes[0].options", "s1-a, s1-b, s1-c")
 
     def test_option_ids_must_be_exact(self):
         def edit(s):
             s["scenes"][0]["options"][0]["id"] = "s1-x"
         self.assert_error(self.broken_story(edit), "scenes[0].options", "s1-a, s1-b, s1-c")
+
+    def test_option_ids_in_letter_order_and_unique(self):
+        self.assert_error(self.broken_story(lambda s: s["scenes"][0]["options"].reverse()), "scenes[0].options", "in that order")
+        self.assert_error(self.broken_story(lambda s: s["scenes"][0]["options"][1].update(id="s1-a")), "scenes[0].options", "in that order")
+
+    def test_difficulty(self):
+        self.assertEqual([], self.broken_story(lambda s: s.update(difficulty="HARD")).errors)
+        self.assertEqual([], self.broken_story(lambda s: s.pop("difficulty", None)).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(difficulty="hard")), ".difficulty", "must be one of EASY, NORMAL, HARD")
+
+    def test_the_apps_flexible_fixture_passes(self):
+        # core's frozen variant (a two-choice scene, two losing cards, Hard) passes the editor too.
+        flexible = helpers.load_json(helpers.FIXTURES / "variants" / "fantasy-flexible.json")
+        self.assertEqual([], self.run_on(stories=self.stories + [flexible]).errors)
 
     def test_props(self):
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(asset="castle")), "props[0].asset", "unknown prop asset")

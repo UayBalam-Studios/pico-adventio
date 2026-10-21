@@ -1,9 +1,10 @@
 """Content rules: the app's ContentValidator (FR-21), plus the editor's stricter rules and the shot-brief checks.
 
 Anything the editor accepts must also pass the app. The extra rules only ever reject more: text can't be
-empty or contain line breaks, scene and option ids must be exactly s1..s3 / s1-a..s3-c, ids are slugs, a GUARD
-companion has no failLine. A malformed companions file stops the whole app from loading content, so types are
-checked first. `realFiles_pass` in `:core:test` remains the final word.
+empty or contain line breaks, scene ids must be exactly s1..s3, ids are slugs, a GUARD companion has no failLine.
+Option ids are 2 or 3 of sN-a..sN-c in letter order, and a scene has a safe and a losing card, as in the app
+(2026-10-20). A malformed companions file stops the whole app from loading content, so types are checked first.
+`realFiles_pass` in `:core:test` remains the final word.
 
 Errors and warnings carry index paths into the posted arrays, e.g. `stories[2].scenes[0].options[1].video`.
 """
@@ -146,6 +147,9 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
         report.error(f"{base}.genre", f"must be one of {', '.join(sorted(genre_ids))}")
     elif isinstance(s.get("id"), str) and not s["id"].startswith(genre.lower() + "-"):
         report.warn(f"{base}.id", f"story ids usually start with the genre (`{genre.lower()}-`)")
+    # The story's own difficulty (2026-10-20); a file without one is the app's default.
+    if s.get("difficulty", facts.default_difficulty) not in facts.difficulties:
+        report.error(f"{base}.difficulty", f"must be one of {', '.join(facts.difficulties)}")
     for key in ("title", "logline"):
         _text(report, f"{base}.{key}", s.get(key), limits[key])
     setting = _object(report, f"{base}.setting", s.get("setting"))
@@ -171,9 +175,13 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
             report.error(f"{spath}.options", "the options are missing")
             continue
         scene_id = sc.get("id") if isinstance(sc.get("id"), str) else f"s{k + 1}"
-        if [o.get("id") if isinstance(o, dict) else None for o in options] != facts.option_ids(scene_id):
-            report.error(f"{spath}.options", f"the options must be {', '.join(facts.option_ids(scene_id))} in that order")
-        losing = 0
+        if not facts.min_options <= len(options) <= facts.max_options:
+            report.error(f"{spath}.options", f"a scene has {facts.min_options} to {facts.max_options} choices, not {len(options)}")
+        allowed = facts.option_ids(scene_id)
+        ids = [o.get("id") if isinstance(o, dict) else None for o in options]
+        if any(i not in allowed for i in ids) or ids != sorted(set(ids), key=allowed.index):
+            report.error(f"{spath}.options", f"the choices must be {', '.join(allowed)} (any {facts.min_options} or more), in that order")
+        losing = safe = 0
         for j, option in enumerate(options):
             opath = f"{spath}.options[{j}]"
             o = _object(report, opath, option)
@@ -183,8 +191,10 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
                 report.error(f"{opath}.losing", "must be true or false")
             elif o["losing"]:
                 losing += 1
-        if losing != 1:
-            report.error(f"{spath}.options", f"{losing} losing options; exactly one card per scene loses")
+            else:
+                safe += 1
+        if options and (losing == 0 or safe == 0) and losing + safe == len(options):
+            report.error(f"{spath}.options", f"every scene needs a safe card and a losing card ({losing} of {len(options)} lose)")
     epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
     for key in ("text", "video"):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])

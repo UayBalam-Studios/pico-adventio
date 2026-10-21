@@ -42,7 +42,6 @@ import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.theme.LocalReduceMotion
 import com.uaybalam.adventio.ui.windows.theater.setup.CompanionScreen
-import com.uaybalam.adventio.ui.windows.theater.setup.DifficultyScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.GenreScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.SettingsScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.StoryScreen
@@ -79,13 +78,11 @@ fun ScreenArea(
         val catalog = state.catalog
         when (state.nav.current) {
             LobbyRoute.TITLE -> TitleScreen()
-            LobbyRoute.DIFFICULTY ->
-                DifficultyScreen(selected = selection.difficulty, onSelect = { onEvent(TheaterEvent.SelectDifficulty(it)) })
             LobbyRoute.COMPANION ->
                 CompanionScreen(
                     companions = catalog.companions,
                     selectedId = selection.companionId,
-                    difficulty = selection.difficulty,
+                    difficulty = catalog.story(selection.storyId)?.story?.level,
                     onSelect = { onEvent(TheaterEvent.SelectCompanion(it)) },
                     art = catalog.companionArt,
                 )

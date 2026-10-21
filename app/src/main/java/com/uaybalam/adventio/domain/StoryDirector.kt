@@ -54,7 +54,7 @@ class StoryDirector(
     private val clips: ClipLibrary,
     private val logIgnored: Boolean,
 ) {
-    private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind), setup.difficulty)
+    private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind))
     private var state = RunState.initial(setup, script)
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()

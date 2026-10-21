@@ -15,6 +15,14 @@ class ContentIoTest(unittest.TestCase):
             out = content_io.dumps(content_io.normalize(obj, spec) if spec else obj)
             self.assertEqual(data, out, path.name)
 
+    def test_difficulty_follows_the_genre(self):
+        # The story's own difficulty (2026-10-20) keeps its place; core's flexible fixture is written that way.
+        out = content_io.normalize({"title": "T", "difficulty": "HARD", "genre": "FANTASY", "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "genre", "difficulty", "title"], list(out))
+        path = helpers.FIXTURES / "variants" / "fantasy-flexible.json"
+        data = path.read_bytes()
+        self.assertEqual(data, content_io.dumps(content_io.normalize(content_io.loads(data, path.name), content_io.STORY)))
+
     def test_normalize_orders_keys_and_drops_null_optionals(self):
         companion = {
             "ability": {"failLine": None, "name": "N", "kind": "REVEAL", "rescueLine": None},

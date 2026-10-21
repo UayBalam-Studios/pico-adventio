@@ -13,6 +13,7 @@ data class ValidationError(val id: String, val field: String, val message: Strin
  */
 object ContentValidator {
     private val SCENE_IDS = (1..ContentLimits.SCENES_PER_STORY).map { "s$it" }
+    private val OPTION_LETTERS = ('a' until 'a' + ContentLimits.MAX_OPTIONS_PER_SCENE).toList()
     private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
 
@@ -77,19 +78,13 @@ object ContentValidator {
         buildList {
             val id = story.id
             if (story.genre !in genreIds) add(ValidationError(id, "genre", "unknown genre ${story.genre}"))
+            if (story.level == null) add(ValidationError(id, "difficulty", "unknown difficulty ${story.difficulty}"))
             if (story.scenes.map { it.id } != SCENE_IDS) {
                 add(ValidationError(id, "scenes", "scene ids must be ${SCENE_IDS.joinToString()} in order, found ${story.scenes.joinToString { it.id }}"))
             }
             duplicates(story.scenes.flatMap { scene -> scene.options.map { it.id } }).forEach { add(ValidationError(id, "options", "duplicate option id $it")) }
             story.scenes.forEach { scene ->
-                if (scene.options.size != ContentLimits.OPTIONS_PER_SCENE) {
-                    add(ValidationError(id, "${scene.id}.options", "${scene.options.size} options, expected ${ContentLimits.OPTIONS_PER_SCENE}"))
-                }
-                val losing = scene.options.count { it.losing }
-                if (losing != 1) add(ValidationError(id, "${scene.id}.options", "$losing losing options, expected 1"))
-                scene.options.filterNot { it.id.startsWith("${scene.id}-") }.forEach {
-                    add(ValidationError(id, "${scene.id}.options", "option id ${it.id} does not start with ${scene.id}-"))
-                }
+                addAll(options(id, scene))
                 length(id, "${scene.id}.situation", scene.situation, ContentLimits.SITUATION)
                 length(id, "${scene.id}.video", scene.video, ContentLimits.SCENE_VIDEO)
                 length(id, "${scene.id}.hint", scene.hint, ContentLimits.HINT)
@@ -108,6 +103,34 @@ object ContentValidator {
             length(id, "setting.audio", story.setting.audio, ContentLimits.SETTING_AUDIO)
             length(id, "epilogue.text", story.epilogue.text, ContentLimits.EPILOGUE_TEXT)
             length(id, "epilogue.video", story.epilogue.video, ContentLimits.EPILOGUE_VIDEO)
+        }
+
+    /**
+     * A scene's options (2026-10-20): 2 or 3, at least one safe and one losing, with ids `sN-a`, `sN-b`, `sN-c` in
+     * letter order. Removing an option leaves the others' ids alone, so every option keeps its own clip.
+     */
+    private fun options(id: String, scene: Scene): List<ValidationError> =
+        buildList {
+            val field = "${scene.id}.options"
+            val count = scene.options.size
+            if (count !in ContentLimits.MIN_OPTIONS_PER_SCENE..ContentLimits.MAX_OPTIONS_PER_SCENE) {
+                add(ValidationError(id, field, "expected ${ContentLimits.MIN_OPTIONS_PER_SCENE} to ${ContentLimits.MAX_OPTIONS_PER_SCENE} options, found $count"))
+            }
+            val losing = scene.options.count { it.losing }
+            if (losing == 0 || losing == count) {
+                add(ValidationError(id, field, "expected at least 1 safe and 1 losing option, found $losing losing of $count"))
+            }
+            val allowed = OPTION_LETTERS.map { "${scene.id}-$it" }
+            scene.options.forEach {
+                when {
+                    !it.id.startsWith("${scene.id}-") -> add(ValidationError(id, field, "option id ${it.id} does not start with ${scene.id}-"))
+                    it.id !in allowed -> add(ValidationError(id, field, "option id ${it.id} is not one of ${allowed.joinToString()}"))
+                }
+            }
+            val known = scene.options.map { it.id }.filter { it in allowed }
+            if (known != known.sortedBy { allowed.indexOf(it) }) {
+                add(ValidationError(id, field, "option ids must be in letter order, found ${known.joinToString()}"))
+            }
         }
 
     /** Story ids must be unique across files; returns the ids that appear more than once. */

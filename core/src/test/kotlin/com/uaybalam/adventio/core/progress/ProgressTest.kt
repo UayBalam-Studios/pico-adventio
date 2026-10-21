@@ -54,9 +54,9 @@ class ProgressReducerTest {
 
     @Test
     fun picks_becomeTheLastPicks() {
-        val selection = LobbySelection().withDifficulty(Difficulty.HARD).withCompanion("mara").withStory("scifi-red-dust", "SCIFI")
+        val selection = LobbySelection().withStory("scifi-red-dust", "SCIFI").withCompanion("mara")
         val picked = ProgressReducer.picked(Progress(runs = 4), selection)
-        assertEquals(LastPicks(Difficulty.HARD, "mara", "SCIFI"), picked.last)
+        assertEquals(LastPicks("mara", "SCIFI"), picked.last)
         assertEquals(4, picked.runs)
     }
 
@@ -70,9 +70,9 @@ class ProgressReducerTest {
 
     @Test
     fun lastPicks_dropAMissingCompanionAndAnUnplayableGenre() {
-        val last = LastPicks(Difficulty.HARD, "mara", "ACTION")
-        assertEquals(LobbySelection(Difficulty.HARD, "mara", "ACTION"), last.toSelection(setOf("aldric", "mara"), setOf("FANTASY", "ACTION")))
-        assertEquals(LobbySelection(Difficulty.HARD), last.toSelection(setOf("aldric"), setOf("FANTASY")))
+        val last = LastPicks("mara", "ACTION")
+        assertEquals(LobbySelection("mara", "ACTION"), last.toSelection(setOf("aldric", "mara"), setOf("FANTASY", "ACTION")))
+        assertEquals(LobbySelection(), last.toSelection(setOf("aldric"), setOf("FANTASY")))
         assertEquals(LobbySelection(), LastPicks().toSelection(setOf("aldric"), setOf("FANTASY")))
     }
 }

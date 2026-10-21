@@ -1,6 +1,5 @@
 package com.uaybalam.adventio.core.nav
 
-import com.uaybalam.adventio.core.run.Difficulty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,17 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LobbySelectionTest {
+    /** Genre, story, then companion; the story brings its own difficulty (2026-10-20). */
     @Test
-    fun beginEnabled_onlyWithAllFour() {
+    fun beginEnabled_onlyWithAllThree() {
         var selection = LobbySelection()
-        assertFalse(selection.beginEnabled())
-        selection = selection.withDifficulty(Difficulty.NORMAL)
-        assertFalse(selection.beginEnabled())
-        selection = selection.withCompanion("aldric")
         assertFalse(selection.beginEnabled())
         selection = selection.withGenre("FANTASY")
         assertFalse(selection.beginEnabled())
         selection = selection.withStory("fantasy-sunlit-grove", "FANTASY")
+        assertFalse(selection.beginEnabled())
+        selection = selection.withCompanion("aldric")
         assertTrue(selection.beginEnabled())
         assertFalse(selection.beginEnabled(storyValid = false))
     }
