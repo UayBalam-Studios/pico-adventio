@@ -20,6 +20,9 @@ app/src/main/assets/content/**/*.json text eol=lf
 docs/video/pending-clips.txt text eol=lf
 docs/video/shotlist.csv text eol=crlf
 
+# Frozen test fixtures: the content editor's tests compare them byte for byte with its LF output (core.autocrlf is on)
+core/src/test/resources/fixtures/**/*.json text eol=lf
+
 # Keep the Gradle wrapper scripts runnable on every OS (core.autocrlf is on here)
 gradlew text eol=lf
 *.bat text eol=crlf
