@@ -9,6 +9,7 @@ import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
+import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
@@ -63,8 +64,10 @@ class PropRenderer(
             scope.launch {
                 val startedAt = clock()
                 val available = files ?: withContext(Dispatchers.IO) { assets.list(FOLDER).orEmpty().toSet() }.also { files = it }
-                val placements = PropPlanner.plan(props, catalog, PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED), metersPerDp, TheaterConfig.SCALE)
+                val constraints = PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED)
+                val placements = PropPlanner.plan(props, catalog, constraints, metersPerDp, TheaterConfig.SCALE)
                 var instancing = "clone"
+                var moved = 0
                 val entities = mutableListOf<Entity>()
                 for (placement in placements) {
                     if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.slot.name, "fit" to placement.fit)
@@ -85,6 +88,7 @@ class PropRenderer(
                     applyTransform(entity, placement)
                     entity.components.set(OpacityControllerComponent(0f))
                     content.addEntity(entity)
+                    if (fitDepth(asset, placement, entity, constraints, TheaterConfigCore.WINDOW_DEPTH_DP * metersPerDp)) moved++
                     logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
@@ -94,6 +98,7 @@ class PropRenderer(
                     "set" to set,
                     "run" to runId,
                     "count" to entities.size,
+                    "moved" to moved,
                     "front_allowed" to TheaterConfig.FRONT_ALLOWED,
                     "behind_allowed" to TheaterConfig.BEHIND_ALLOWED,
                     "instancing" to instancing,
@@ -132,6 +137,39 @@ class PropRenderer(
             .onFailure { CyLog.evt("prop_load_failed", "asset" to asset.id, "reason" to it.javaClass.simpleName) }
             .getOrNull()
             ?.also { logLoaded(asset, file, it) }
+    }
+
+    /**
+     * Keeps a placed prop inside the window's box (PropPlanner.depthFit, 2026-10-21): the window is a box from its
+     * plane to [boxDepthM] in front, and PICO clips 3D content outside it. The bounds are the model's own, so its
+     * depth, turn and scale all count. True when the prop moved or shrank.
+     */
+    private fun fitDepth(
+        asset: PropAsset,
+        placement: PropPlacement,
+        entity: Entity,
+        constraints: PropConstraints,
+        boxDepthM: Float,
+    ): Boolean {
+        val bounds = entity.getVisualBounds(null)
+        if (!(bounds.size.z > 0f)) return false
+        val transform = entity.components.get<TransformComponent>() ?: return false
+        val p = transform.position
+        val fit = PropPlanner.depthFit(p.z, bounds.min.z, bounds.max.z, boxDepthM, constraints)
+        if (fit.shiftM == 0f && fit.scale == 1f) return false
+        transform.position = Vector3(p.x, p.y, p.z + fit.shiftM)
+        if (fit.scale < 1f) {
+            val scale = placement.scale * fit.scale
+            transform.scaleVector = Vector3(scale, scale, scale)
+        }
+        CyLog.evt(
+            "prop_depth_fit",
+            "asset" to asset.id,
+            "slot" to placement.slot.name,
+            "dz" to "%.3f".format(fit.shiftM),
+            "scale" to "%.3f".format(fit.scale),
+        )
+        return true
     }
 
     /** Where a placed prop ended up, in the container's meters; empty bounds mean nothing drew. */

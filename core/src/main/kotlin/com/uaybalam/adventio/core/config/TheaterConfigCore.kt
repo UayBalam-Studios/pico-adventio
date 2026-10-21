@@ -16,6 +16,9 @@ object TheaterConfigCore {
     const val VIDEO_CORNER_DP = 43f
     const val VIDEO_Z_M = -0.02f
 
+    /** A Planar window's depth, fixed by PICO OS (6.1 design docs, "Planar Window"): the box 3D content must stay in. */
+    const val WINDOW_DEPTH_DP = 640f
+
     /** Screen center relative to the window center (856 − 450), +y up. */
     const val SCREEN_CENTER_Y_DP = 406f
 

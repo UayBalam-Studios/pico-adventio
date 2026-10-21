@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.core.props
 
+import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.content.PropRef
@@ -54,6 +55,31 @@ class PropPlannerTest {
         assertEquals(PropPlanner.OUTER_FALLBACK_Z_M, plan(TheaterSlot.LEFT_OUTER, noBehind).position.z, 0f)
         assertEquals(0.06f, plan(TheaterSlot.LEFT_FLANK, noBehind).position.z, 0f)
         assertEquals(0.16f, plan(TheaterSlot.RIGHT_FRONT, noBehind).position.z, 0f)
+    }
+
+    /** The window is a box from its plane (the back wall) to 640 dp in front (2026-10-21). */
+    @Test
+    fun depthFit_keepsPropsInsideTheWindowBox() {
+        val noBehind = PropConstraints(frontAllowed = true, behindAllowed = false)
+        val box = TheaterConfigCore.WINDOW_DEPTH_DP * 0.0008f // 0.512 m
+        val c = PropPlanner.PLANE_CLEARANCE_M
+        // The left-flank bookshelf turned 30 degrees, reaching 0.103 m back from its pivot at 0.06: forward, same size.
+        val shelf = PropPlanner.depthFit(0.06f, 0.06f - 0.103f, 0.163f, box, noBehind)
+        assertEquals(c + 0.043f, shelf.shiftM, 1e-5f)
+        assertEquals(1f, shelf.scale, 0f)
+        // Already inside: unchanged.
+        assertEquals(DepthFit(0f, 1f), PropPlanner.depthFit(0.16f, 0.1f, 0.3f, box, noBehind))
+        // Past the front: back.
+        val forward = PropPlanner.depthFit(0.4f, 0.2f, 0.6f, box, noBehind)
+        assertEquals(box - c - 0.6f, forward.shiftM, 1e-5f)
+        assertEquals(1f, forward.scale, 0f)
+        // The right-flank pine turned 25 degrees, 0.58 m deep: shrunk to the box, then forward to the plane.
+        val pine = PropPlanner.depthFit(0.06f, 0.06f - 0.29f, 0.06f + 0.29f, box, noBehind)
+        assertEquals((box - 2 * c) / 0.58f, pine.scale, 1e-4f)
+        assertEquals(c, 0.06f - 0.29f * pine.scale + pine.shiftM, 1e-5f)
+        assertEquals(box - c, 0.06f + 0.29f * pine.scale + pine.shiftM, 1e-4f)
+        // Content behind the plane shows: nothing changes.
+        assertEquals(DepthFit(0f, 1f), PropPlanner.depthFit(0.06f, -0.3f, 0.9f, box, PropConstraints(frontAllowed = true, behindAllowed = true)))
     }
 
     @Test

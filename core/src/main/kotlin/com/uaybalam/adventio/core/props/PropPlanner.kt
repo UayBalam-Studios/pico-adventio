@@ -14,6 +14,12 @@ import kotlin.math.min
  */
 data class PropConstraints(val frontAllowed: Boolean, val behindAllowed: Boolean = true)
 
+/**
+ * How a placed prop is adjusted to stand inside the window's box (2026-10-21): moved [shiftM] along z, then
+ * scaled by [scale] about its pivot (< 1 only for a prop deeper than the box).
+ */
+data class DepthFit(val shiftM: Float, val scale: Float)
+
 /** Where one prop stands, in SpatialView meters (D-22); [fit] < 1 means it was shrunk to stay inside the window. */
 data class PropPlacement(
     val assetId: String,
@@ -35,6 +41,40 @@ object PropPlanner {
     const val BEHIND_Z_M = -0.04f
     const val FRONT_FALLBACK_DX_DP = 870f
     const val OUTER_FALLBACK_Z_M = 0.02f
+
+    /** How far a prop stays inside the window's box, from its back wall (the window plane) and its front. */
+    const val PLANE_CLEARANCE_M = 0.005f
+
+    /**
+     * Keeps a placed prop inside the window's box (2026-10-21). A Planar WindowContainer is a box from the window
+     * plane (its back wall) to [boxDepthM] in front, and PICO clips 3D content outside it. The slots stand only a
+     * few cm in front of the plane while deep or turned models reach further back, so a prop whose back, at
+     * [backZ] (SpatialView meters), crosses the plane comes forward, and one whose front, at [frontZ], crosses the
+     * front goes back. A prop deeper than the box also shrinks about its pivot at [pivotZ], like the width fit.
+     * Nothing changes when [PropConstraints.behindAllowed] says content behind the plane shows.
+     */
+    fun depthFit(
+        pivotZ: Float,
+        backZ: Float,
+        frontZ: Float,
+        boxDepthM: Float,
+        constraints: PropConstraints,
+    ): DepthFit {
+        if (constraints.behindAllowed) return DepthFit(0f, 1f)
+        val near = PLANE_CLEARANCE_M
+        val far = boxDepthM - PLANE_CLEARANCE_M
+        val extent = frontZ - backZ
+        val scale = if (extent > far - near) (far - near) / extent else 1f
+        val back = pivotZ + (backZ - pivotZ) * scale
+        val front = pivotZ + (frontZ - pivotZ) * scale
+        val shift =
+            when {
+                back < near -> near - back
+                front > far -> far - front
+                else -> 0f
+            }
+        return DepthFit(shift, scale)
+    }
 
     fun plan(
         props: List<PropRef>,
