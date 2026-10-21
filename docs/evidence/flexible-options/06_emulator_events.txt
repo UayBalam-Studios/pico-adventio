@@ -1,0 +1,77 @@
+Flexible options and per-story difficulty: emulator check, 2026-10-20 (Pico_Emulator_6_1, debug builds)
+
+Scratch build: the app's copy of the Sunlit Grove temporarily set to "difficulty": "HARD", scene 1 without s1-c
+(s1-a safe, s1-b losing) and scene 2 with two losing cards (s2-b, s2-c; s2-a safe). The real content was restored
+right after the build (docs and assets identical again), and the real build was installed at the end.
+
+Launch (scratch build; the old progress.json still had a last difficulty, which is now ignored)
+10-20 18:57:28.895 12442 12465 I Adventio: EVT progress_loaded runs=20 wins=14 completed=7 corrupt=false ms=195
+10-20 18:57:29.066 12442 12466 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 lobby_props=4 ms=343
+10-20 18:57:40.267 12442 12442 I Adventio: EVT lobby_defaults companion=rook genre=FANTASY
+10-20 18:58:00.737 12442 12442 I Adventio: EVT state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=0 props=4 charges=- selection=rook/FANTASY/- last=rook/FANTASY saved_scene=- resume=- sfx=true text_scale=1.00 reduce_motion=false
+
+Setup: Genre -> Story -> Companion (01, 02)
+10-20 18:58:05.772 12442 12442 I Adventio: EVT genre_selected id=FANTASY
+10-20 18:58:05.774 12442 12442 I Adventio: EVT lobby_route from=TITLE to=STORY
+10-20 18:59:15.325 12442 12442 I Adventio: EVT story_selected id=fantasy-sunlit-grove difficulty=HARD
+10-20 18:59:15.326 12442 12442 I Adventio: EVT lobby_route from=STORY to=COMPANION
+
+Run 1, Aldric (REVEAL), seed 4242: a two-card scene 1 (03), REVEAL marks the first losing card of scene 2 (04)
+10-20 19:00:19.806 12442 12442 I Adventio: EVT lobby_route from=COMPANION to=RUN
+10-20 19:00:19.844 12442 12442 I Adventio: EVT run_started run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 story=fantasy-sunlit-grove companion=aldric difficulty=HARD seed=4242
+10-20 19:00:34.715 12442 12442 I Adventio: EVT options_shown run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 scene=0 order=s1-b,s1-a
+10-20 19:00:37.009 12442 12442 I Adventio: EVT run_phase run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 from=PRESENT to=CHOOSE scene=0
+10-20 19:00:57.023 12442 12442 I Adventio: EVT choice_made run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 scene=0 option=s1-a losing=false by=timeout
+10-20 19:02:16.262 12442 12442 I Adventio: EVT options_shown run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 scene=1 order=s2-b,s2-c,s2-a
+10-20 19:02:19.815 12442 12442 I Adventio: EVT ability_used run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 kind=REVEAL scene=1 charges_left=0
+10-20 19:02:38.616 12442 12442 I Adventio: EVT choice_made run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 scene=1 option=s2-b losing=true by=timeout
+10-20 19:02:43.024 12442 12442 I Adventio: EVT run_lost run=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 story=fantasy-sunlit-grove scene=1 ms=143181
+
+Run 2 (Restart): the other losing card of scene 2 ends the run too
+10-20 19:03:52.631 12442 12442 I Adventio: EVT run_restarted old=92907818-24a0-4b4f-a4ec-4dcbd7bd0a88 new=e0f1c9fa-1243-447d-929f-3aab6110ad5c
+10-20 19:03:58.148 12442 12442 I Adventio: EVT options_shown run=e0f1c9fa-1243-447d-929f-3aab6110ad5c scene=0 order=s1-a,s1-b
+10-20 19:04:01.724 12442 12442 I Adventio: EVT choice_made run=e0f1c9fa-1243-447d-929f-3aab6110ad5c scene=0 option=s1-a losing=false by=user
+10-20 19:04:06.444 12442 12442 I Adventio: EVT options_shown run=e0f1c9fa-1243-447d-929f-3aab6110ad5c scene=1 order=s2-a,s2-b,s2-c
+10-20 19:04:09.996 12442 12442 I Adventio: EVT choice_made run=e0f1c9fa-1243-447d-929f-3aab6110ad5c scene=1 option=s2-c losing=true by=user
+10-20 19:04:14.400 12442 12442 I Adventio: EVT run_lost run=e0f1c9fa-1243-447d-929f-3aab6110ad5c story=fantasy-sunlit-grove scene=1 ms=21767
+
+Run 3, Change companion -> Rook (GUARD, 1 save on Hard): the two-card scene's losing card is saved, the next one isn't
+10-20 19:04:43.311 12442 12442 I Adventio: EVT lobby_route from=RUN to=COMPANION
+10-20 19:04:45.385 12442 12442 I Adventio: EVT companion_selected id=rook
+10-20 19:04:47.444 12442 12442 I Adventio: EVT lobby_route from=COMPANION to=RUN
+10-20 19:04:47.454 12442 12442 I Adventio: EVT run_started run=63e62229-e075-4c0a-8c87-7c285cf68739 story=fantasy-sunlit-grove companion=rook difficulty=HARD seed=1712029866
+10-20 19:04:56.894 12442 12442 I Adventio: EVT choice_made run=63e62229-e075-4c0a-8c87-7c285cf68739 scene=0 option=s1-b losing=true by=user
+10-20 19:05:01.313 12442 12442 I Adventio: EVT rescue run=63e62229-e075-4c0a-8c87-7c285cf68739 scene=0 kind=GUARD result=saved
+10-20 19:05:01.314 12442 12442 I Adventio: EVT run_phase run=63e62229-e075-4c0a-8c87-7c285cf68739 from=DANGER to=RESCUE scene=0
+10-20 19:05:08.220 12442 12442 I Adventio: EVT choice_made run=63e62229-e075-4c0a-8c87-7c285cf68739 scene=1 option=s2-b losing=true by=user
+10-20 19:05:12.620 12442 12442 I Adventio: EVT run_lost run=63e62229-e075-4c0a-8c87-7c285cf68739 story=fantasy-sunlit-grove scene=1 ms=25166
+
+Run 4 (Try again), DBG autoplay safe: the only safe card of scene 2, then the win; progress records the story's difficulty
+10-20 19:05:38.060 12442 12442 I Adventio: EVT autoplay run=a72b0442-d253-4e3e-b066-0c6a4d350881 mode=safe
+10-20 19:05:44.155 12442 12442 I Adventio: EVT choice_made run=a72b0442-d253-4e3e-b066-0c6a4d350881 scene=0 option=s1-a losing=false by=user
+10-20 19:05:51.057 12442 12442 I Adventio: EVT choice_made run=a72b0442-d253-4e3e-b066-0c6a4d350881 scene=1 option=s2-a losing=false by=user
+10-20 19:05:58.028 12442 12442 I Adventio: EVT choice_made run=a72b0442-d253-4e3e-b066-0c6a4d350881 scene=2 option=s3-c losing=false by=user
+10-20 19:06:05.433 12442 12442 I Adventio: EVT run_won run=a72b0442-d253-4e3e-b066-0c6a4d350881 story=fantasy-sunlit-grove ms=28792
+10-20 19:06:05.433 12442 12524 I Adventio: EVT story_completed id=fantasy-sunlit-grove first=false difficulty=HARD
+
+Run 5 (Play again): saved at scene 2, the process killed (DBG kill_now), then Resume replays the same cards
+10-20 19:07:04.365 12442 12442 I Adventio: EVT options_shown run=e630e0e8-cc3a-4445-9f50-20085f110e13 scene=1 order=s2-b,s2-a,s2-c
+10-20 19:07:04.418 12442 12468 I Adventio: EVT snapshot_saved run=e630e0e8-cc3a-4445-9f50-20085f110e13 scene=1 ms=23
+10-20 19:07:06.007 12442 12442 I Adventio: EVT debug_cmd cmd=kill_now arg=-
+run.json: {"version":1,"runId":"e630e0e8-cc3a-4445-9f50-20085f110e13","storyId":"fantasy-sunlit-grove","companionId":"rook","difficulty":"HARD","seed":358704695,"runNumber":5,"scene":1,"chargesLeft":1,"revealedScenes":[],"rngDraws":0,"savedAtEpochMs":1792548424365}
+(relaunched; the Title offered "Resume · The Sunlit Grove · Scene 2")
+10-20 19:07:35.099 14121 14143 I Adventio: EVT snapshot_loaded run=e630e0e8-cc3a-4445-9f50-20085f110e13 story=fantasy-sunlit-grove scene=1
+10-20 19:08:09.661 14121 14121 I Adventio: EVT theater_open_requested story=fantasy-sunlit-grove companion=rook difficulty=HARD restore=true
+10-20 19:08:09.701 14121 14121 I Adventio: EVT snapshot_restored run=e630e0e8-cc3a-4445-9f50-20085f110e13 scene=1
+10-20 19:08:09.710 14121 14121 I Adventio: EVT options_shown run=e630e0e8-cc3a-4445-9f50-20085f110e13 scene=1 order=s2-b,s2-a,s2-c
+
+The real build (the Sunlit Grove back to Normal) meets that run, saved again on Hard (killed once more): dropped
+10-20 19:09:39.715 14500 14521 I Adventio: EVT snapshot_loaded run=e630e0e8-cc3a-4445-9f50-20085f110e13 story=fantasy-sunlit-grove scene=1
+10-20 19:09:39.912 14500 14525 I Adventio: EVT content_loaded genres=3 companions=3 stories=6 skipped=0 lobby_props=4 ms=357
+10-20 19:09:47.644 14500 14525 I Adventio: EVT snapshot_cleared reason=difficulty_changed
+10-20 19:09:47.646 14500 14500 I Adventio: EVT lobby_defaults companion=rook genre=FANTASY
+(files/ afterwards: progress.json and an old progress.json.corrupt-1792133220605; no run.json)
+
+Error scan of the real build (pico-cli app logcat -p com.uaybalam.adventio -n 0 -l E): only the platform's usual
+lines (SPC PerfProfiler and MetricsManager, PXR-HWUI spruntime.input, SurfaceComposerClient linkEntity,
+IPCClientService). dumpsys dropbox: no data_app_crash or data_app_anr entry for com.uaybalam.adventio.

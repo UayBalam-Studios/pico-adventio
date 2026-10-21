@@ -1011,3 +1011,75 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 
 ### Human checklist
 - [ ] On the headset: from the intro, Continue lands on scene 1 and the story reads well without the entrance line.
+
+## Flexible options and per-story difficulty (2026-10-20)
+
+### Human decisions (2026-10-20)
+- **A scene can have 2 or 3 options**, and **2 of 3 can lose**. The rule: at least one safe and one losing option per scene.
+- **Difficulty belongs to the story**, set in its JSON, instead of being picked in the lobby.
+- **Setup order: Title → Genre → Story → Companion → Begin story.** The story card shows its difficulty, and the companion screen shows the ability's uses for it.
+- **REVEAL marks one losing card.** With two, it marks the first one in the shown order: random to the player, with no RNG draw, so seeds and Resume replay the same runs (Claude's call, as planned).
+- **The six stories are Normal for now**; the human sets each one in the content editor.
+
+### Done
+- **Content format:**
+  - `stories/<id>.json` has `"difficulty": "EASY" | "NORMAL" | "HARD"` after `genre`. A file without one is Normal. The six stories got an explicit `"NORMAL"` through the editor's own save, so docs and assets stayed byte-identical; nothing else changed in them.
+  - Option ids stay stable: any 2 or 3 of `sN-a`, `sN-b`, `sN-c` in letter order. Removing `s1-b` leaves `s1-a` and `s1-c`, so every option keeps its own clip.
+  - Clips follow the options, so a 2-option scene has one clip less (the shot list, the pending list and the stills follow).
+- **Core:**
+  - `Story.difficulty` (a string, so a typo is a validation error) and `Story.level`.
+  - `ContentLimits.MIN_OPTIONS_PER_SCENE = 2` and `MAX_OPTIONS_PER_SCENE = 3` replace `OPTIONS_PER_SCENE`.
+  - `ContentValidator`: 2–3 options, ids from `sN-a..sN-c` in letter order, at least one safe and one losing, a known difficulty.
+  - `SceneScript.losingIds`. `RunScript.of(story, abilityKind)` takes the difficulty from the story, and `RunSetup.difficulty` is the story's.
+  - `RunState.revealedCard(scene)`: the first losing card in `order[scene]` once REVEAL is used there. `RunUi` marks only that card, and a card's back face comes from the run's own losing set.
+  - Autoplay was already by shown order: SAFE takes the first safe card, LOSING the first losing one. The Hard timeout already picked from the cards shown (`nextInt(size)`).
+  - `LastPicks` has no difficulty; an old `progress.json` with one still loads, even an unknown one. `StoryRecord.best` stays: it records the story's difficulty when won.
+  - `SnapshotPolicy.DIFFICULTY_CHANGED`: a saved run whose story's difficulty changed since is dropped, like `story_missing`.
+  - `LobbyRoute.DIFFICULTY` is gone. `SETUP_ORDER = TITLE, GENRE, STORY, COMPANION`, and `LobbySelection` has no difficulty (Begin needs genre, story and companion).
+  - `Scene.losingOption`, unused, is gone.
+  - Tests:
+    - a new frozen fixture, `fixtures/variants/fantasy-flexible.json` (`Fixtures.flexible`): Hard, scene 1 with `s1-b` (losing) and `s1-c`, scene 2 with `s2-b` and `s2-c` losing. It sits outside `fixtures/content/`, so the editor's tests keep their counts;
+    - the validator's new rules;
+    - either losing card loses and the safe one goes on; a 2-option scene shuffles and plays; REVEAL marks the first losing card in the shown order, without a draw, and either one over 40 seeds; the story's difficulty sets charges, hints and the timer; the Hard timeout in a 2-option scene; autoplay on the flexible story;
+    - `RunDriver` takes a story, and a difficulty sets it on a copy;
+    - nav, selection, last picks (an old file's difficulty is ignored) and `difficulty_changed`;
+    - 156 `:core` tests (142 before).
+- **App:**
+  - **Setup:** Play goes to Genre. Genre → Story → Companion, whose main action is Begin story. The step bar has 3 dots. Subtitles: Story shows the genre, and Companion "{story} · {difficulty}".
+  - **Begin story** takes the difficulty from the story, so the console header ("Scene 1 of 3 · Hard"), the hints, the charges and the timer follow it. Resume and Restart keep the run's own.
+  - **Story cards:** a difficulty label (the old screen's 1–3 diamond pips and the name, `DifficultyLabel.kt`) and a "Won" badge.
+  - **Companion screen:** the ability's uses come from the selected story's difficulty.
+  - **Removed:** `DifficultyScreen.kt`, its strings and `UiConfig` sizes, and the `difficulty_selected` event. `story_selected` logs the story's difficulty, and `lobby_defaults` and `dump_state` no longer have one.
+  - **Strings:** REVEAL "Marks a losing option"; `companion_subtitle` is "{story} · {difficulty}"; `won_badge` "Won" replaces `won_on`.
+  - **DBG:** `difficulty` and `route difficulty` are gone. `genre` goes to Story, `story` to Companion, and `companion` stays on Companion for `begin`.
+  - The cards row already lays out by weight, so two cards fill it.
+- **Content editor:**
+  - It reads `MIN_`/`MAX_OPTIONS_PER_SCENE`, the difficulties (`Difficulty.kt`) and `Story.kt`'s default; the page gets `minOptions`, `maxOptions`, `optionLetters`, `difficulties` and `defaultDifficulty`.
+  - `content_io` writes `difficulty` after `genre`. `validate.py` checks the same rules as the app.
+  - **Story page:** a Difficulty select next to Genre; "Losing?" checkboxes instead of radio buttons; Remove on each choice of a 3-choice scene and "+ Add choice" in a 2-choice scene (the free letter, in letter order; a letter removed since the last save stays taken until Save). Error paths name the real option letter.
+  - **Save:** a removed option's video and thumbnail move to the trash and its `PH_` still is deleted (listed in Save's summary); an added option gets its still drawn; the losing-flip redraw stays.
+  - 153 editor tests (139 before), including the flexible fixture through the editor's validator and shot list.
+- **Tools:** the stills script's comment ("each scene's 2 or 3 options"). `clips.py` already enumerated the real options.
+
+### Checks — docs/evidence/flexible-options/
+| Step | Result | Files |
+| --- | --- | --- |
+| Gradle and tools | `:core:test testDebugUnitTest :app:assembleDebug :app:lintDebug` green (156 and 14 tests). Lint has 39 warnings, none in a changed file; the one more than before is a newer-version notice. Editor suite 153 pass. `serve.py --check` passes (the six stories now `"difficulty": "NORMAL"`). `clips.py check --all`: 84 clips, 0 errors. Design-style verifier: 0 errors, 0 warnings | — |
+| Editor (browser pane, on a scratch copy of this repo's content) | **Red Dust Relay:** set it to Hard, removed choice `s1-b` and marked `s2-a` losing as well. Save's summary listed `PH_s1-b.jpg`, and `PH_s2-a.jpg` to redraw. Afterwards the JSON had `difficulty` after `genre`, scene 1 was `s1-a` and `s1-c`, the shot list had 13 rows for the story, docs and assets were identical, and `--check` passed.<br>**+ Add choice** brought back `s1-b` between them, and Save drew its still with the real stills script ("SAFE · loop · 6s").<br>**Three losing cards** in a scene: "every scene needs a safe card and a losing card (3 of 3 lose)", and Save was blocked | — |
+| Emulator (emulator-5554, debug), scratch build | The app's copy of the Sunlit Grove was set to Hard with a 2-choice scene 1 (`s1-a`, `s1-b` losing) and two losing cards in scene 2 (`s2-b`, `s2-c`), only for the build, then restored. 6 stories loaded, 0 skipped; an old `progress.json` with a last difficulty loaded (`corrupt=false`).<br>**Setup:** Genre → Story (Normal and Hard labels, Won badges, 3 step dots) → Companion ("The Sunlit Grove · Hard", Rook "1 save per story", Begin story).<br>**Aldric, seed 4242:** two cards in scene 1, "Scene 1 of 3 · Hard" with the countdown, which then picked a card (`by=timeout`). In scene 2, REVEAL marked only `s2-b`, the first losing card of the shown `s2-b,s2-c,s2-a`.<br>**Either losing card:** `s2-b` (by the timeout) and, in the next run, `s2-c` (by hand) both end the run.<br>**Rook:** Guard saved `s1-b` in the 2-choice scene, and the next losing pick ended the run.<br>**`autoplay safe`:** `s1-a`, `s2-a`, `s3-c`, then `run_won`, and `story_completed difficulty=HARD`.<br>**Resume:** after `kill_now` at scene 2, the Title offered "The Sunlit Grove · Scene 2", and `restore` showed the same `s2-b,s2-a,s2-c`. | 01_story_cards_difficulty.png, 02_companion_last_step_hard.png, 03_two_choice_scene_hard.png, 04_reveal_marks_one_of_two_losing.png, 06_emulator_events.txt |
+| Emulator, real build | The saved Hard run met the Normal Sunlit Grove: `snapshot_cleared reason=difficulty_changed`, and no `run.json` was left. The Story screen shows both Fantasy stories as Normal. No crash or ANR entries; the only E lines are the platform's usual ones | 05_real_content_story_cards_normal.png, 06_emulator_events.txt |
+
+### Deviations
+- **PRD v1.5 isn't changed.** These no longer apply as written:
+  - D-08 and FR-21: 3 options per scene with exactly one losing. A scene now has 2 or 3, with at least one safe and one losing, and a story has a `difficulty`.
+  - FR-01: the setup routes (DIFFICULTY is gone; the order is GENRE, STORY, COMPANION) and Results' rebuilt stacks.
+  - FR-02: the selection has no difficulty; the last picks keep the companion and genre.
+  - FR-03: the difficulty comes from the story.
+  - FR-08: REVEAL marks *a* losing card, the first one in the shown order.
+  - FR-09: the Hard timeout picks among the cards shown (`nextInt(2)` in a 2-option scene).
+  - UI-02 (the Difficulty screen) is gone. UI-03's uses follow the story, and UI-05's badge says "Won", with the story's difficulty on each card.
+- **The mockups' Difficulty screen and "Won on {difficulty}" badge** aren't used.
+
+### Human checklist
+- [ ] In the content editor, set each story's difficulty and Mark reviewed where it applies; try a 2-choice scene or a second losing card where a story wants one.
+- [ ] On the headset: the setup reads well in its new order, and the story cards' difficulty labels are legible.
