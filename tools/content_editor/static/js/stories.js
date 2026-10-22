@@ -3,6 +3,7 @@ import { clear, dialog, fields, h, selectField, slug, textField, toast } from ".
 import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+let scene = null; // static/js/scene.js, the props' 3D preview, once it has loaded
 const DIFFICULTY_LABELS = { EASY: "Easy", NORMAL: "Normal", HARD: "Hard" };
 const SLOT_LAYOUT = [
   ["LEFT_OUTER", "RIGHT_OUTER", "Outer"],
@@ -265,7 +266,7 @@ function editor(entry) {
         textField({ label: "Ambience note (clip audio is never played)", path: `${base}.setting.audio`, obj: s.setting, key: "audio", max: limits["setting.audio"], multiline: true }),
       ),
     ),
-    propsCard(s, base),
+    propsCard(s, base, { kind: "story", storyId: entry.origin }),
   );
   s.scenes.forEach((scene, k) => out.push(sceneCard(s, scene, k, base, limits)));
   out.push(
@@ -280,8 +281,12 @@ function editor(entry) {
   return out;
 }
 
-/** The six-slot prop picker of a story or of the lobby ([s] holds `props`; errors are reported under `${base}.props`). */
-export function propsCard(s, base) {
+/**
+ * The six-slot prop picker of a story or of the lobby ([s] holds `props`; errors are reported under `${base}.props`),
+ * with the 3D preview of how they'll stand around the window. [screen] says what the preview's screen shows:
+ * {kind: "story", storyId} (null until the story is saved) or {kind: "lobby"}.
+ */
+export function propsCard(s, base, screen) {
   if (!Array.isArray(s.props)) s.props = [];
   const assets = [["", "— none —"], ...state.catalogIds.map((id) => [id, id])];
   const row = (slot, label) => {
@@ -324,9 +329,30 @@ export function propsCard(s, base) {
     "section",
     { class: "card" },
     h("h2", { text: `Props (up to ${state.facts.maxProps}, standing around the screen)` }),
-    h("div", { class: "props-grid" }, h("div", null, left), h("div", null, right)),
+    h("div", { class: "props-layout" }, h("div", { class: "props-grid" }, h("div", null, left), h("div", null, right)), previewPane(s, screen)),
     issueSlot(`${base}.props`),
   );
+}
+
+/**
+ * The props in 3D, beside the picker: scene.js loads on first use, and if it can't start here the picker still works.
+ * It follows the picker's edits live (they're `edited` events), and a re-render of the page mounts it again.
+ */
+function previewPane(s, screen) {
+  const stage = h("div", { class: "scene-preview" });
+  const legend = h("div", { class: "scene-legend" });
+  import("./scene.js")
+    .then((module) => {
+      scene = module;
+      module.mountScene(stage, legend, { owner: s, screen, facts: state.facts, config: state.content.scene });
+    })
+    .catch((e) => clear(stage).append(h("p", { class: "scene-hint", text: `The 3D preview can't start in this browser (${e.message}).` })));
+  return h("div", { class: "scene-pane" }, stage, legend);
+}
+
+/** Before the view re-renders (app.js): parks the 3D preview, or frees it unless [keep] (Stories or Lobby again). */
+export function releasePreview(keep) {
+  scene?.releasePreview(keep);
 }
 
 function sceneCard(s, scene, k, base, limits) {

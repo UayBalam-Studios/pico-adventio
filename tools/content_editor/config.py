@@ -39,6 +39,7 @@ STORY_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/Story.kt"
 VIDEO_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/VideoConfig.kt"
 PROP_PLANNER_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/props/PropPlanner.kt"
 APP_THEATER_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/TheaterConfig.kt"
+UI_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/UiConfig.kt"
 
 # Request and upload limits.
 MAX_JSON_BODY = 8 * 1024 * 1024
@@ -108,6 +109,26 @@ MAX_TEXTURE_PX = 2048
 FACINGS = (0, 90, 180, 270)
 # A display height above this can't fit any slot (the window is 1712 dp tall).
 MAX_PROP_HEIGHT_DP = 1712
+
+# The Stories and Lobby tabs' 3D preview of the props around the theater window (2026-10-21). The app's layout and
+# prop rules come from the Kotlin sources (kotlin_facts); these are the numbers the app doesn't hold:
+# - metersPerDp: what the app measures at run time (`meters_per_dp value=0.000800` on the emulator, CLAUDE.md).
+# - The viewer: PICO opens a window about 1.75 m away, 2 degrees below the eye (the emulator's DefaultDistance and
+#   ContainerPosition (0, -0.061, -1.749)); the emulator's screenshots cover about 54 degrees vertically.
+# - The console follows its text: about 350 dp tall during a story's intro, 300 on the Title.
+# - A neutral room around it, and how many loaded models the preview keeps.
+PREVIEW = {
+    "metersPerDp": 0.0008,
+    "eyeDistanceM": 1.749,
+    "eyeAboveCenterM": 0.061,
+    "eyeFovDeg": 54,
+    "consoleStoryDp": 350,
+    "consoleLobbyDp": 300,
+    "floorBelowEyeM": 1.6,
+    "wallBehindM": 1.2,
+    "roomHalfWidthM": 3.0,
+    "cacheMax": 8,
+}
 
 # tools/clips.py check (PERF-08): every clip and thumbnail together, and each clip's overall bitrate. Warnings
 # unless --strict, because the final clips are 2K (2026-10-13).

@@ -1,0 +1,615 @@
+// The Stories and Lobby tabs' 3D preview (2026-10-21): a story's or the lobby's props around the app's theater window,
+// placed with the app's own rules (scene_math.js mirrors PropPlanner, and tests/test_scene_math.py checks it against
+// the app's cases), in a neutral room at real scale, seen from where PICO opens the window. Like PICO, it cuts props
+// at the window's box. The page keeps one WebGL renderer for every preview: a re-render moves its canvas into the new
+// card, and releasePreview frees it when you leave the Stories and Lobby tabs.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { api, assetUrl, mediaUrl } from "./api.js";
+import { clear, h } from "./dom.js";
+import { bus } from "./state.js";
+import { depthFit, logLines, placement, windowLayout } from "./scene_math.js";
+import { createEnvironment, createLoader, disposeTree } from "./three_common.js";
+
+// Geometry this far past a wall counts as cut (the app logs bounds to the millimetre).
+const CUT_EPSILON_M = 0.0005;
+const ROOM_WALL = 0xbdb7ac;
+const ROOM_FLOOR = 0x958b7b;
+const ROOM_SKY = 0xb9b4ab;
+const SCREEN_DARK = 0x121217;
+const GLASS = 0xffffff;
+const GLASS_EDGE = 0x6f6b78; // the panels' 1 dp border (PicoTheme's dividerLine)
+const GUIDE = 0x3a8fd8;
+
+let view = null; // the renderer and the scene, built once per page
+let mount = null; // what's showing: {container, legend, note, owner, screen, facts, config, observer}
+let listing = null; // a promise of the props listing (GET /api/props), fetched once per preview start
+let lastOwner = null; // whose props the slots hold, so a re-render of the same story keeps them and the camera
+const templates = new Map(); // model URL -> promise of its loaded scene; the most recently used last
+const slots = new Map(); // slot -> {asset, yawDeg, url, holder, result}
+let syncQueued = false;
+let renderQueued = false;
+const epoch = Date.now(); // the thumbnails' version: a new page load fetches them again
+
+/**
+ * Shows the preview in [container], with its legend in [legend], for [owner] (a story's data or the lobby file; the
+ * preview reads its `props`). [screen] is {kind: "story", storyId} (null until the story is first saved) or
+ * {kind: "lobby"}; [facts] and [config] are the page's facts and its `scene` block (config.PREVIEW).
+ */
+export function mountScene(container, legend, { owner, screen, facts, config }) {
+  if (!document.body.contains(container)) return;
+  if (mount) detach();
+  try {
+    view ??= buildView(facts, config);
+  } catch (e) {
+    clear(container).append(h("p", { class: "scene-hint", text: `The 3D preview can't start in this browser (${e.message}).` }));
+    return;
+  }
+  const note = h("div", { class: "scene-note", hidden: true });
+  container.append(view.renderer.domElement, tools(), note);
+  mount = { container, legend, note, owner, screen, facts, config, observer: new ResizeObserver(resize) };
+  mount.observer.observe(container);
+  resize();
+  if (owner !== lastOwner) {
+    for (const entry of slots.values()) removeHolder(entry);
+    slots.clear();
+    lastOwner = owner;
+    preset("eye");
+  }
+  setConsole(screen.kind === "lobby" ? config.consoleLobbyDp : config.consoleStoryDp);
+  setScreen(screen);
+  bus.addEventListener("edited", queueSync);
+  window.__adventioScene = { report };
+  sync(true);
+}
+
+/** Before the page re-renders: parks the preview, or frees it unless [keep] (you stay on Stories or Lobby). */
+export function releasePreview(keep) {
+  if (mount) detach();
+  if (keep || !view) return;
+  for (const entry of slots.values()) removeHolder(entry);
+  slots.clear();
+  lastOwner = null;
+  for (const promise of templates.values()) promise.then(disposeTree, () => {});
+  templates.clear();
+  view.disposing = true;
+  disposeTree(view.fixed);
+  view.screenTexture?.dispose();
+  view.controls.dispose();
+  view.loaders.dispose();
+  view.environment.dispose();
+  view.renderer.dispose();
+  view.renderer.forceContextLoss();
+  view = null;
+  listing = null;
+}
+
+function detach() {
+  bus.removeEventListener("edited", queueSync);
+  mount.observer.disconnect();
+  view?.renderer.domElement.remove();
+  delete window.__adventioScene;
+  mount = null;
+}
+
+// ---------- the scene ----------
+
+function buildView(facts, config) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.localClippingEnabled = true;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(ROOM_SKY);
+  const environment = createEnvironment(renderer);
+  scene.environment = environment.texture;
+  scene.environmentIntensity = 0.8;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 0.35));
+
+  const camera = new THREE.PerspectiveCamera(config.eyeFovDeg, 1, 0.01, 50);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  // The wheel zooms only after a click in the view, so scrolling the page over it still scrolls the page.
+  controls.enableZoom = false;
+  controls.addEventListener("change", requestRender);
+  renderer.domElement.addEventListener("pointerdown", () => (controls.enableZoom = true));
+  renderer.domElement.addEventListener("pointerleave", () => (controls.enableZoom = false));
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    if (!view?.disposing) lost();
+  });
+
+  const layout = windowLayout(facts.theater, config.metersPerDp, config.consoleStoryDp);
+  const fixed = new THREE.Group(); // the room, the window's outline and box, the screen and the console
+  fixed.add(room(config, layout));
+  const frame = windowOutline(layout);
+  const box = windowBox(layout);
+  box.visible = false;
+  fixed.add(frame, box);
+  const screenShape = roundedShape(layout.screen.width, layout.screen.height, layout.screen.corner);
+  const screen = new THREE.Mesh(shapeGeometry(screenShape, layout.screen.width, layout.screen.height), darkMaterial());
+  screen.position.set(0, layout.screen.centerY, layout.screen.z);
+  // The screen region's border, drawn while it's glass (the lobby); in a story the video panel fills it.
+  const screenEdge = outline(screenShape);
+  screenEdge.position.set(0, layout.screen.centerY, layout.screen.z + 0.0005);
+  fixed.add(screen, screenEdge);
+  const props = new THREE.Group();
+  scene.add(fixed, props);
+  return {
+    renderer,
+    scene,
+    camera,
+    controls,
+    environment,
+    loaders: createLoader(renderer),
+    layout,
+    planes: clipPlanes(layout),
+    fixed,
+    box,
+    screen,
+    screenEdge,
+    console: null,
+    screenTexture: null,
+    screenToken: null,
+    props,
+    disposing: false,
+  };
+}
+
+/** A neutral room: the floor below your eyes, a back wall behind the window and two side walls. */
+function room(config, layout) {
+  const group = new THREE.Group();
+  const eyeY = config.eyeAboveCenterM;
+  const floorY = eyeY - config.floorBelowEyeM;
+  const width = config.roomHalfWidthM * 2;
+  const depth = width; // from the back wall toward you, past your eyes
+  const wall = new THREE.MeshStandardMaterial({ color: ROOM_WALL, roughness: 1 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ color: ROOM_FLOOR, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, floorY, -config.wallBehindM + depth / 2);
+  const height = layout.halfHeightM * 2 + 1.6 + config.floorBelowEyeM;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(width, height), wall);
+  back.position.set(0, floorY + height / 2, -config.wallBehindM);
+  const left = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), wall);
+  left.rotation.y = Math.PI / 2;
+  left.position.set(-config.roomHalfWidthM, floorY + height / 2, -config.wallBehindM + depth / 2);
+  const right = left.clone();
+  right.rotation.y = -Math.PI / 2;
+  right.position.x = config.roomHalfWidthM;
+  const grid = new THREE.GridHelper(width, width * 2, 0x8f8676, 0x9f978a); // 0.5 m squares
+  grid.position.set(0, floorY + 0.001, -config.wallBehindM + depth / 2);
+  group.add(floor, back, left, right, grid);
+  return group;
+}
+
+/** The window's rectangle on its plane: the wings are transparent in the app, so it's only a faint guide here. */
+function windowOutline(layout) {
+  const { halfWidthM: w, halfHeightM: hgt } = layout;
+  const points = [new THREE.Vector3(-w, -hgt, 0), new THREE.Vector3(w, -hgt, 0), new THREE.Vector3(w, hgt, 0), new THREE.Vector3(-w, hgt, 0)];
+  const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineDashedMaterial({ color: GUIDE, dashSize: 0.04, gapSize: 0.03, transparent: true, opacity: 0.6 }));
+  line.computeLineDistances();
+  return line;
+}
+
+/** The box PICO clips the window's 3D content to: the window's rectangle, from its plane to its depth. */
+function windowBox(layout) {
+  const geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(layout.halfWidthM * 2, layout.halfHeightM * 2, layout.depthM));
+  const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: GUIDE, transparent: true, opacity: 0.7 }));
+  lines.position.z = layout.depthM / 2;
+  return lines;
+}
+
+/** Six inward-facing planes: a prop's fragments outside the window's box aren't drawn, as on the device. */
+function clipPlanes(layout) {
+  return [
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), layout.halfWidthM),
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), layout.halfWidthM),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), layout.halfHeightM),
+    new THREE.Plane(new THREE.Vector3(0, 1, 0), layout.halfHeightM),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), layout.depthM),
+  ];
+}
+
+/** A rounded rectangle centred on the origin, as the app's RoundedCornerShape draws it. */
+function roundedShape(width, height, radius) {
+  const x = -width / 2;
+  const y = -height / 2;
+  const r = Math.min(radius, width / 2, height / 2);
+  const shape = new THREE.Shape();
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + width - r, y);
+  shape.absarc(x + width - r, y + r, r, -Math.PI / 2, 0, false);
+  shape.lineTo(x + width, y + height - r);
+  shape.absarc(x + width - r, y + height - r, r, 0, Math.PI / 2, false);
+  shape.lineTo(x + r, y + height);
+  shape.absarc(x + r, y + height - r, r, Math.PI / 2, Math.PI, false);
+  shape.lineTo(x, y + r);
+  shape.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return shape;
+}
+
+/** The shape's surface, with UVs from 0 to 1 across it (ShapeGeometry's own are its positions). */
+function shapeGeometry(shape, width, height) {
+  const geometry = new THREE.ShapeGeometry(shape, 8);
+  const position = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (position.getX(i) + width / 2) / width, (position.getY(i) + height / 2) / height);
+  return geometry;
+}
+
+/** The shape's border line. */
+function outline(shape) {
+  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(8)), new THREE.LineBasicMaterial({ color: GLASS_EDGE, transparent: true, opacity: 0.9 }));
+}
+
+function darkMaterial() {
+  return new THREE.MeshBasicMaterial({ color: SCREEN_DARK });
+}
+
+/** The system glass of the screen region (Material.Regular) and the console (Material.Thin), roughly. */
+function glassMaterial(opacity) {
+  return new THREE.MeshStandardMaterial({ color: GLASS, roughness: 0.9, metalness: 0, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+}
+
+/** The console under the screen, [heightDp] tall (in the app it follows its text), with its border. */
+function setConsole(heightDp) {
+  const layout = windowLayout(mount.facts.theater, mount.config.metersPerDp, heightDp);
+  if (view.console) {
+    view.fixed.remove(view.console);
+    disposeTree(view.console);
+  }
+  const { width, height, corner, top } = layout.console;
+  const shape = roundedShape(width, height, corner);
+  view.console = new THREE.Group();
+  view.console.add(new THREE.Mesh(shapeGeometry(shape, width, height), glassMaterial(0.32)));
+  const edge = outline(shape);
+  edge.position.z = 0.0005;
+  view.console.add(edge);
+  view.console.position.set(0, top - height / 2, 0);
+  view.fixed.add(view.console);
+  requestRender();
+}
+
+/**
+ * The screen region: a saved story's intro thumbnail (intro.jpg, else its labeled still), else a dark panel; the lobby
+ * shows the region's glass, because the app hides the video panel there.
+ */
+function setScreen(screen) {
+  const token = {};
+  view.screenToken = token;
+  const show = (material, texture, note) => {
+    if (view?.screenToken !== token) {
+      texture?.dispose();
+      return;
+    }
+    view.screen.material.dispose();
+    view.screenTexture?.dispose();
+    view.screen.material = material;
+    view.screenTexture = texture;
+    setNote(note);
+    requestRender();
+  };
+  view.screenEdge.visible = screen.kind === "lobby";
+  if (screen.kind === "lobby") return show(glassMaterial(0.38), null, "");
+  if (!screen.storyId) return show(darkMaterial(), null, "Save the story to see its intro thumbnail on the screen.");
+  const urls = [`${screen.storyId}/intro.jpg`, `${screen.storyId}/PH_intro.jpg`].map((path) => mediaUrl(path, epoch));
+  const loader = new THREE.TextureLoader();
+  const attempt = (i) => {
+    if (i >= urls.length) return show(darkMaterial(), null, "This story has no intro thumbnail yet.");
+    loader.load(
+      urls[i],
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        show(new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }), texture, "");
+      },
+      undefined,
+      () => attempt(i + 1),
+    );
+  };
+  attempt(0);
+}
+
+function setNote(text) {
+  if (!mount) return;
+  mount.note.textContent = text;
+  mount.note.hidden = !text;
+}
+
+// ---------- the camera and the tools ----------
+
+/** Where the camera stands for each preset: your eyes as PICO opens the window, the right side, and above. */
+function preset(name) {
+  const { config } = mount;
+  const { layout, camera, controls } = view;
+  const at = {
+    eye: { position: [0, config.eyeAboveCenterM, config.eyeDistanceM], target: [0, config.eyeAboveCenterM, 0] },
+    side: { position: [layout.halfWidthM + 1.0, 0.45, 1.15], target: [layout.halfWidthM * 0.55, 0.05, 0.2] },
+    // A little in front of straight down: OrbitControls can't look exactly along its up axis.
+    top: { position: [0, 2.6, 0.5], target: [0, 0, 0.25] },
+  }[name];
+  camera.position.set(...at.position);
+  controls.target.set(...at.target);
+  controls.update();
+  requestRender();
+}
+
+function tools() {
+  const button = (label, name) => h("button", { type: "button", class: "btn small", text: label, onclick: () => preset(name) });
+  const toggle = (label, checked, apply) => {
+    const box = h("input", { type: "checkbox", checked });
+    box.addEventListener("change", () => {
+      apply(box.checked);
+      requestRender();
+    });
+    return h("label", { class: "scene-toggle" }, box, label);
+  };
+  return h(
+    "div",
+    { class: "scene-tools" },
+    button("Eye", "eye"),
+    button("Side", "side"),
+    button("Top", "top"),
+    toggle("Cut at the window", view.renderer.localClippingEnabled, (on) => (view.renderer.localClippingEnabled = on)),
+    toggle("Window box", view.box.visible, (on) => (view.box.visible = on)),
+  );
+}
+
+function lost() {
+  if (!mount) return;
+  const restart = h("button", {
+    type: "button",
+    class: "btn small",
+    text: "Restart preview",
+    onclick: () => {
+      const { container, legend, owner, screen, facts, config } = mount;
+      releasePreview(false);
+      clear(container);
+      mountScene(container, legend, { owner, screen, facts, config });
+    },
+  });
+  clear(mount.container).append(h("p", { class: "scene-hint", text: "The 3D preview stopped: the browser reset its graphics." }), restart);
+}
+
+function resize() {
+  if (!mount || !view) return;
+  const width = Math.max(mount.container.clientWidth, 1);
+  const height = Math.max(mount.container.clientHeight, 1);
+  view.renderer.setSize(width, height, false);
+  view.camera.aspect = width / height;
+  view.camera.updateProjectionMatrix();
+  requestRender();
+}
+
+function requestRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    if (view && mount) view.renderer.render(view.scene, view.camera);
+  });
+}
+
+// ---------- the props ----------
+
+function queueSync() {
+  if (syncQueued) return;
+  syncQueued = true;
+  requestAnimationFrame(() => {
+    syncQueued = false;
+    sync();
+  });
+}
+
+/**
+ * Brings the slots in line with the owner's props: only a slot whose asset or yaw changed is placed again. [force]
+ * redraws the legend anyway (a new mount has a new, empty legend).
+ */
+function sync(force = false) {
+  if (!mount) return;
+  const wanted = new Map();
+  for (const ref of mount.owner.props || []) if (ref?.slot) wanted.set(ref.slot, { asset: ref.asset, yawDeg: Number(ref.yawDeg) || 0 });
+  let changed = force;
+  for (const [slot, entry] of [...slots]) {
+    if (!wanted.has(slot)) {
+      removeHolder(entry);
+      slots.delete(slot);
+      changed = true;
+    }
+  }
+  for (const [slot, want] of wanted) {
+    const have = slots.get(slot);
+    if (have && have.asset === want.asset && have.yawDeg === want.yawDeg) continue;
+    place(slot, want);
+    changed = true;
+  }
+  if (!changed) return;
+  drawLegend();
+  requestRender();
+}
+
+function catalog() {
+  listing ??= api.props().then((res) => {
+    if (!res.ok) throw new Error(res.body.error || `HTTP ${res.status}`);
+    return { byId: new Map(res.body.props.map((p) => [p.id, p])), minFit: res.body.limits?.minFit ?? 0.6 };
+  });
+  return listing;
+}
+
+/** Places one slot as the app does: its placement, then the depth fit from its measured bounds (PropRenderer). */
+async function place(slot, want) {
+  const previous = slots.get(slot);
+  const entry = { ...want, url: null, holder: null, result: { state: "loading" } };
+  slots.set(slot, entry);
+  const current = () => slots.get(slot) === entry && mount && view;
+  let props;
+  try {
+    props = await catalog();
+  } catch (e) {
+    if (current()) settle(entry, previous, { state: "failed", note: `the catalog didn't load: ${e.message}` });
+    return;
+  }
+  if (!current()) return;
+  const asset = props.byId.get(want.asset);
+  const used = asset && (asset.final || asset.placeholder);
+  if (!used) return settle(entry, previous, { state: "failed", note: asset ? "no model file" : "not in the catalog" });
+  const p = placement({ slot, yawDeg: want.yawDeg }, asset, mount.facts.theater, mount.facts.slotOffsets, mount.config.metersPerDp);
+  if (!p) return settle(entry, previous, { state: "failed", note: "unknown slot" });
+  entry.url = assetUrl(used.path, used.version);
+  // A yaw change keeps the clone already standing; a new asset loads (once per page) and clones its model.
+  let holder = previous?.url === entry.url ? previous.holder : null;
+  if (!holder) {
+    let template;
+    try {
+      template = await loadTemplate(entry.url);
+    } catch (e) {
+      if (current()) settle(entry, previous, { state: "failed", note: `the model didn't load: ${e.message}` });
+      return;
+    }
+    if (!current()) return;
+    holder = new THREE.Group();
+    holder.add(template.clone(true));
+  }
+  if (previous && previous.holder !== holder) removeHolder(previous);
+  entry.holder = holder;
+  view.props.add(holder);
+  holder.position.set(p.position.x, p.position.y, p.position.z);
+  holder.rotation.set(0, THREE.MathUtils.degToRad(p.yawDeg), 0);
+  holder.scale.setScalar(p.scale);
+  holder.updateMatrixWorld(true);
+  // PICO's getVisualBounds is a box around the model's own box corners: Box3's default (not precise) matches it.
+  const measured = new THREE.Box3().setFromObject(holder);
+  let fit = { shiftM: 0, scale: 1 };
+  if (!measured.isEmpty() && measured.max.z - measured.min.z > 0) {
+    fit = depthFit(holder.position.z, measured.min.z, measured.max.z, view.layout.depthM, mount.facts.theater);
+    holder.position.z += fit.shiftM;
+    if (fit.scale < 1) holder.scale.setScalar(p.scale * fit.scale);
+    holder.updateMatrixWorld(true);
+  }
+  const bounds = new THREE.Box3().setFromObject(holder);
+  // Whether the real geometry, not just its box, crosses a wall: that's what PICO cuts.
+  const geometry = new THREE.Box3().setFromObject(holder, true);
+  settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit });
+}
+
+function settle(entry, previous, result) {
+  if (previous && previous.holder !== entry.holder) removeHolder(previous);
+  entry.result = result;
+  drawLegend();
+  requestRender();
+}
+
+function removeHolder(entry) {
+  if (entry?.holder) view?.props.remove(entry.holder);
+}
+
+function loadTemplate(url) {
+  let promise = templates.get(url);
+  if (promise) {
+    templates.delete(url);
+    templates.set(url, promise);
+    return promise;
+  }
+  promise = view.loaders.loader.loadAsync(url).then((gltf) => {
+    // Every clone shares these materials, so the window's box cuts every placement of the model.
+    gltf.scene.traverse((node) => {
+      for (const material of [].concat(node.material || [])) material.clippingPlanes = view.planes;
+    });
+    return gltf.scene;
+  });
+  templates.set(url, promise);
+  promise.catch(() => templates.delete(url));
+  evict();
+  return promise;
+}
+
+/** Frees the least recently used models beyond the cap, never one a slot shows. */
+function evict() {
+  const inUse = new Set([...slots.values()].map((entry) => entry.url));
+  for (const [url, promise] of [...templates]) {
+    if (templates.size <= mount.config.cacheMax) break;
+    if (inUse.has(url)) continue;
+    templates.delete(url);
+    promise.then(disposeTree, () => {});
+  }
+}
+
+/** The walls a prop's real geometry crosses. */
+function cuts(geometry) {
+  if (geometry.isEmpty()) return [];
+  const { halfWidthM: w, halfHeightM: hgt, depthM } = view.layout;
+  const e = CUT_EPSILON_M;
+  return [
+    geometry.min.x < -w - e && "left side",
+    geometry.max.x > w + e && "right side",
+    geometry.max.y > hgt + e && "top",
+    geometry.min.y < -hgt - e && "bottom",
+    geometry.min.z < -e && "back (the window plane)",
+    geometry.max.z > depthM + e && "front",
+  ].filter(Boolean);
+}
+
+// ---------- the legend ----------
+
+const vec3 = (v) => ({ x: v.x, y: v.y, z: v.z });
+
+/** The placed props in the owner's order, as PropRenderer logs them. */
+function placed() {
+  const list = [];
+  for (const ref of mount.owner.props || []) {
+    const entry = ref?.slot && slots.get(ref.slot);
+    if (entry?.result.state !== "ready") continue;
+    list.push({ assetId: ref.asset, slot: ref.slot, fit: entry.result.fit, bounds: { min: vec3(entry.result.bounds.min), max: vec3(entry.result.bounds.max) } });
+  }
+  return list;
+}
+
+function slotLabel(slot) {
+  const words = slot.toLowerCase().split("_");
+  return `${words[0][0].toUpperCase()}${words[0].slice(1)} ${words.slice(1).join(" ")}`;
+}
+
+function depthText(fit) {
+  const parts = [];
+  if (fit.shiftM !== 0) parts.push(`${fit.shiftM > 0 ? "forward" : "back"} ${(Math.abs(fit.shiftM) * 100).toFixed(1)} cm`);
+  if (fit.scale < 1) parts.push(`shrunk to ${fit.scale.toFixed(2)}`);
+  return parts.join(", ") || "as placed";
+}
+
+function row(slot, entry) {
+  const r = entry.result;
+  const cells = [h("td", { text: slotLabel(slot) }), h("td", { text: entry.asset }), h("td", { text: `${entry.yawDeg}°` })];
+  if (r.state !== "ready") {
+    return h("tr", null, cells, h("td", { text: "—" }), h("td", { text: "—" }), h("td", { class: r.state === "loading" ? "muted" : "bad", text: r.note || "loading…" }));
+  }
+  const fit = r.placement.fit;
+  const notes = [];
+  if (r.cuts.length) notes.push(`PICO cuts it at the window's ${r.cuts.join(", ")}`);
+  if (fit < r.minFit) notes.push(`width fit under ${r.minFit}`);
+  return h(
+    "tr",
+    null,
+    cells,
+    h("td", { class: fit < r.minFit ? "bad" : "", text: fit.toFixed(2) }),
+    h("td", { text: depthText(r.fit) }),
+    h("td", { class: notes.length ? "bad" : "muted", text: notes.join("; ") || "fits" }),
+  );
+}
+
+function drawLegend() {
+  if (!mount) return;
+  const rows = mount.facts.slots.filter((slot) => slots.has(slot)).map((slot) => row(slot, slots.get(slot)));
+  const head = ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"].map((text) => h("th", { text }));
+  clear(mount.legend).append(
+    rows.length ? h("table", null, h("thead", null, h("tr", null, head)), h("tbody", null, rows)) : h("p", { class: "muted", text: "No props here yet: pick some in the slots." }),
+    h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed()).join("\n") })),
+  );
+}
+
+/** For checks from the browser's console: what the preview placed, and the lines the app would log. */
+function report() {
+  return {
+    screen: mount?.screen,
+    lines: mount ? logLines(placed()) : [],
+    slots: [...slots].map(([slot, entry]) => ({ slot, asset: entry.asset, yawDeg: entry.yawDeg, state: entry.result.state, note: entry.result.note, fit: entry.result.fit, widthFit: entry.result.placement?.fit, cuts: entry.result.cuts })),
+  };
+}

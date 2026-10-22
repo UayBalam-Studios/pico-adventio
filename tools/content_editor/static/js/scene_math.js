@@ -1,0 +1,118 @@
+// The 3D preview's placement math, a mirror of the app's PropPlanner.kt (FR-24, and the depth fit of 2026-10-21)
+// and of props.py's fit. It has no imports, so tests/test_scene_math.py runs it in node against the app's own cases.
+//
+// Meters are the app's SpatialView meters: the origin at the window's centre, +x right, +y up, +z toward the viewer,
+// and z = 0 on the window plane. x and y scale with k = metersPerDp × SCALE; z values never do.
+
+/** dx (dp) and z (m) of a slot under the shipped probe answers (PropPlanner.slotOffset); null for an unknown slot. */
+export function slotOffset(slot, theater, offsets) {
+  const base = offsets[slot];
+  if (!base) return null;
+  const { dxDp, zM } = base;
+  if (theater.frontAllowed) {
+    const outer = slot === "LEFT_OUTER" || slot === "RIGHT_OUTER";
+    return { dxDp, zM: outer && !theater.behindAllowed ? theater.outerFallbackZM : zM };
+  }
+  if (slot === "LEFT_FLANK" || slot === "RIGHT_FLANK") return { dxDp, zM: theater.behindZM };
+  if (slot === "LEFT_FRONT") return { dxDp: -theater.frontFallbackDxDp, zM: theater.behindZM };
+  if (slot === "RIGHT_FRONT") return { dxDp: theater.frontFallbackDxDp, zM: theater.behindZM };
+  return { dxDp, zM };
+}
+
+/** FR-24's width fit: how much a prop shrinks so its half-width stays inside the window, 1 at most. */
+export function widthFit(dxDp, heightDp, halfWidthFrac, theater) {
+  const room = theater.windowWidthDp / 2 - theater.edgeMarginDp - Math.abs(dxDp);
+  const width = halfWidthFrac * heightDp;
+  return width <= 0 ? 1 : Math.min(1, room / width);
+}
+
+/**
+ * Where a prop reference ({asset, slot, yawDeg}) stands before the depth fit (PropPlanner.plan): its pivot (bottom
+ * centre) on the ground line, its yaw and its scale (the model is 1.0 unit tall). Null when the slot or asset is unknown.
+ */
+export function placement(ref, asset, theater, offsets, metersPerDp) {
+  const offset = slotOffset(ref.slot, theater, offsets);
+  if (!offset || !asset) return null;
+  const k = metersPerDp * theater.scale;
+  const fit = widthFit(offset.dxDp, asset.heightDp, asset.halfWidthFrac, theater);
+  return {
+    assetId: asset.id,
+    slot: ref.slot,
+    position: { x: offset.dxDp * k, y: theater.groundLineYDp * k, z: offset.zM },
+    yawDeg: Number(ref.yawDeg) || 0,
+    scale: ((asset.heightDp * k) / theater.nominalHeightM) * fit,
+    fit,
+  };
+}
+
+/** The window's box, which PICO clips 3D content to: x and y from the window's size, z from its plane to its depth. */
+export function boxDepthM(theater, metersPerDp) {
+  return theater.windowDepthDp * metersPerDp;
+}
+
+/**
+ * PropPlanner.depthFit: keeps a placed prop, whose bounds run from [backZ] to [frontZ] around its pivot at [pivotZ],
+ * inside the box from the plane to [depthM]. It moves the prop forward or back, and shrinks it about its pivot only
+ * when it's deeper than the box. Nothing changes while content behind the plane shows (behindAllowed).
+ */
+export function depthFit(pivotZ, backZ, frontZ, depthM, theater) {
+  if (theater.behindAllowed) return { shiftM: 0, scale: 1 };
+  const near = theater.planeClearanceM;
+  const far = depthM - theater.planeClearanceM;
+  const extent = frontZ - backZ;
+  const scale = extent > far - near ? (far - near) / extent : 1;
+  const back = pivotZ + (backZ - pivotZ) * scale;
+  const front = pivotZ + (frontZ - pivotZ) * scale;
+  const shiftM = back < near ? near - back : front > far ? far - front : 0;
+  return { shiftM, scale };
+}
+
+/**
+ * The window in meters (AdventioWindow.kt): the box, the screen region with its video panel, and the console below it
+ * after the gap, [consoleDp] tall (it follows its text in the app, up to consoleHeightDp).
+ */
+export function windowLayout(theater, metersPerDp, consoleDp) {
+  const k = metersPerDp * theater.scale;
+  const screenBottomDp = theater.screenCenterYDp - theater.screenHeightDp / 2;
+  const consoleHeightDp = Math.min(consoleDp, theater.consoleHeightDp);
+  return {
+    halfWidthM: (theater.windowWidthDp / 2) * k,
+    halfHeightM: (theater.windowHeightDp / 2) * k,
+    depthM: boxDepthM(theater, metersPerDp),
+    groundY: theater.groundLineYDp * k,
+    screen: {
+      centerY: theater.screenCenterYDp * k,
+      width: theater.screenWidthDp * k,
+      height: theater.screenHeightDp * k,
+      corner: theater.videoCornerDp * k,
+      z: theater.videoPlaneZM,
+    },
+    console: {
+      top: (screenBottomDp - theater.consoleGapDp) * k,
+      width: theater.screenWidthDp * k,
+      height: consoleHeightDp * k,
+      corner: theater.consoleCornerDp * k,
+    },
+  };
+}
+
+const f3 = (value) => value.toFixed(3);
+const vec = (v) => `${f3(v.x)},${f3(v.y)},${f3(v.z)}`;
+
+/**
+ * The lines the app would log for a placed set, in its format (PropRenderer: prop_depth_fit when a prop moved or shrank,
+ * then prop_bounds; props_placed last). [placed] is [{assetId, slot, fit: {shiftM, scale}, bounds: {min, max}}].
+ */
+export function logLines(placed) {
+  const lines = [];
+  let moved = 0;
+  for (const p of placed) {
+    if (p.fit && (p.fit.shiftM !== 0 || p.fit.scale !== 1)) {
+      moved += 1;
+      lines.push(`prop_depth_fit asset=${p.assetId} slot=${p.slot} dz=${f3(p.fit.shiftM)} scale=${f3(p.fit.scale)}`);
+    }
+    if (p.bounds) lines.push(`prop_bounds asset=${p.assetId} slot=${p.slot} min=${vec(p.bounds.min)} max=${vec(p.bounds.max)}`);
+  }
+  lines.push(`props_placed count=${placed.length} moved=${moved}`);
+  return lines;
+}

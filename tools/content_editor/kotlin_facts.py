@@ -2,9 +2,12 @@
 
 - ContentLimits.kt: the FR-21 length limits and the structure counts (2 or 3 options a scene since 2026-10-20).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
-- TheaterConfigCore.kt: the TheaterSlot names and offsets, the window size and the props' ground line.
-- PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, and the shipped probe
-  answers (front and behind), so the editor's FR-24 fits match the app's.
+- TheaterConfigCore.kt: the TheaterSlot names and offsets, the window's size, depth and layout (screen, console,
+  video panel), and the props' ground line.
+- PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, the depth fit's clearance,
+  the app's SCALE and video plane, and the shipped probe answers (front and behind), so the editor's FR-24 fits
+  and its 3D preview match the app's.
+- UiConfig.kt: the console's corner radius, for the 3D preview.
 - AbilityKind.kt: the kinds, and which one can't rescue.
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
@@ -131,6 +134,13 @@ def _float_const(text, name, relative):
     return float(match.group(1))
 
 
+def _int_const(text, name, relative):
+    match = re.search(r"const val " + name + r"\s*=\s*(-?\d+)\s*$", text, re.M)
+    if not match:
+        raise ParseError(f"{relative}: `const val {name} = <integer>` not found")
+    return int(match.group(1))
+
+
 def _bool_const(text, name, relative):
     match = re.search(r"const val " + name + r"\s*=\s*(true|false)\b", text)
     if not match:
@@ -177,6 +187,7 @@ def load(root):
     facts.slot_offsets = {name: offsets[name] for name in facts.slots}
     planner_text = _read(root, config.PROP_PLANNER_KT)
     app_theater_text = _read(root, config.APP_THEATER_CONFIG_KT)
+    ui_text = _read(root, config.UI_CONFIG_KT)
     facts.theater = {
         "windowWidthDp": _float_const(theater_text, "WINDOW_WIDTH_DP", config.THEATER_CONFIG_KT),
         "windowHeightDp": _float_const(theater_text, "WINDOW_HEIGHT_DP", config.THEATER_CONFIG_KT),
@@ -187,6 +198,19 @@ def load(root):
         "outerFallbackZM": _float_const(planner_text, "OUTER_FALLBACK_Z_M", config.PROP_PLANNER_KT),
         "frontAllowed": _bool_const(app_theater_text, "FRONT_ALLOWED", config.APP_THEATER_CONFIG_KT),
         "behindAllowed": _bool_const(app_theater_text, "BEHIND_ALLOWED", config.APP_THEATER_CONFIG_KT),
+        # The window's layout and depth, the depth fit and the app's scale (the 3D preview, 2026-10-21).
+        "screenWidthDp": _float_const(theater_text, "SCREEN_WIDTH_DP", config.THEATER_CONFIG_KT),
+        "screenHeightDp": _float_const(theater_text, "SCREEN_HEIGHT_DP", config.THEATER_CONFIG_KT),
+        "screenCenterYDp": _float_const(theater_text, "SCREEN_CENTER_Y_DP", config.THEATER_CONFIG_KT),
+        "consoleGapDp": _float_const(theater_text, "CONSOLE_GAP_DP", config.THEATER_CONFIG_KT),
+        "consoleHeightDp": _float_const(theater_text, "CONSOLE_HEIGHT_DP", config.THEATER_CONFIG_KT),
+        "videoCornerDp": _float_const(theater_text, "VIDEO_CORNER_DP", config.THEATER_CONFIG_KT),
+        "windowDepthDp": _float_const(theater_text, "WINDOW_DEPTH_DP", config.THEATER_CONFIG_KT),
+        "nominalHeightM": _float_const(planner_text, "NOMINAL_HEIGHT_M", config.PROP_PLANNER_KT),
+        "planeClearanceM": _float_const(planner_text, "PLANE_CLEARANCE_M", config.PROP_PLANNER_KT),
+        "scale": _float_const(app_theater_text, "SCALE", config.APP_THEATER_CONFIG_KT),
+        "videoPlaneZM": _float_const(app_theater_text, "VIDEO_PLANE_Z_M", config.APP_THEATER_CONFIG_KT),
+        "consoleCornerDp": _int_const(ui_text, "CONSOLE_CORNER_DP", config.UI_CONFIG_KT),
     }
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)

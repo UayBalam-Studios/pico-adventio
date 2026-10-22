@@ -92,6 +92,7 @@ class Editor:
             "root": str(self.root),
             "fingerprint": snap.fingerprint,
             "facts": facts_json,
+            "scene": config.PREVIEW,
             "genres": snap.genres,
             "catalogIds": snap.catalog_ids,
             "companionsFile": snap.companions_file,

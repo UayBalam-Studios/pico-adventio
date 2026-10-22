@@ -1,6 +1,6 @@
 # Adventio content editor
 
-A local web page for editing Adventio's stories, companions, lobby props, clip media, art and prop models. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg. The Props tab's 3D view uses three.js, which is vendored (see "Third-party code").
+A local web page for editing Adventio's stories, companions, lobby props, clip media, art and prop models. It is modelled on Dreadpick's `tools/editor`. It needs Python 3.11 only (standard library), with no npm, no build and no ffmpeg. The 3D views (the Props tab's, and the props preview on the Stories and Lobby tabs) use three.js, which is vendored (see "Third-party code").
 
 ```
 python3.11 -I -B tools/content_editor/serve.py
@@ -27,7 +27,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Difficulty** (next to Genre): Easy, Normal or Hard. It's the story's own since 2026-10-20 (the lobby no longer asks), and it sets the ability uses, the hints and Hard's timer. A file without one is Normal.
 - **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
-- Choose the six props and their yaw.
+- Choose the six props and their yaw, and see them in the **3D preview** beside the picker (see "3D preview").
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -38,7 +38,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 **Lobby**
 - The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.
-- The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules. Their fits and triangles are on the Props tab.
+- The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules and the same 3D preview, with the screen region as glass (the app hides the video in the lobby). Their triangles are on the Props tab.
 
 **Clips**
 - Every clip of the saved content, with its thumbnail, status, timing, brief and checks.
@@ -80,6 +80,23 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - It also regenerates `docs/video/shotlist.csv` and `docs/video/pending-clips.txt`.
 - If anything will be deleted or moved to the trash, Save shows a summary and asks first.
 - Clip changes apply immediately, and update the pending list themselves.
+
+**3D preview** (Stories and Lobby, 2026-10-21)
+- Shows a story's or the lobby's props around the theater window at real scale. The window stands 1.75 m in front of you at eye height in a neutral room, as PICO opens it.
+- The screen shows the story's intro thumbnail (or its labeled still), with the console's glass below. An unsaved story's screen stays dark until you save it.
+- It follows the picker as you edit: a new asset or yaw redraws that slot at once.
+- **Placement uses the app's own rules and numbers**, read from the Kotlin sources: the slot table, the ground line, FR-24's width fit, and the depth fit that keeps every prop inside the window's box (`PropPlanner.depthFit`).
+  - Like the app, it measures each placed prop as the box around the model's own box corners (PICO's `getVisualBounds`), then moves it forward or back, shrinking only a prop deeper than the box.
+  - "As the app will log it", under the legend, gives the `prop_depth_fit` and `prop_bounds` lines the app will log. For the Sunlit Grove, Rukul's Wrath and the lobby they matched the emulator's log exactly (`docs/evidence/scene-preview/`).
+- **Cut at the window** cuts props at the window's box (2112 × 1370 dp around the window's centre, and from the window plane to 640 dp in front, 512 mm at 0.8 mm per dp), as PICO does. **Window box** draws that box.
+- **Eye**, **Side** and **Top** move the camera; drag to orbit. The mouse wheel zooms after you click in the view, so scrolling the page over it still scrolls the page.
+- **Legend:** each slot's asset, yaw, width fit (red under 0.6), how far the depth fit moved or shrank it, and whether its real geometry crosses a wall of the box (PICO cuts it there).
+- **What isn't simulated:**
+  - PICO's lighting (the preview uses a soft room light);
+  - the console's exact height (it follows its text in the app: about 350 dp in a story, 300 on the Title);
+  - the player moving or resizing the window;
+  - the headset's view.
+- `window.__adventioScene.report()` in the browser's console returns what the preview placed.
 
 ## Files it writes
 
@@ -149,7 +166,7 @@ On your network (anyone on it can edit while this runs):
 
 ## Third-party code
 
-`static/vendor/three/` holds three.js 0.170.0 (MIT, `static/vendor/three/LICENSE`), fetched from `cdn.jsdelivr.net/npm/three@0.170.0/` on 2026-10-16. It holds `three.module.min.js` (the package's `build/` file), plus these files under `addons/` (the package's `examples/jsm/`): `GLTFLoader`, `DRACOLoader`, `KTX2Loader`, `OrbitControls`, `RoomEnvironment`, `BufferGeometryUtils`, `WorkerPool`, `ColorSpaces`, `ktx-parse`, `zstddec`, `meshopt_decoder`, and the Draco (wasm) and Basis decoders. The files are unchanged, and `.gitattributes` keeps them byte for byte. Only the Props tab loads them. To update, fetch the same files for the new version and check the import map in `static/index.html`.
+`static/vendor/three/` holds three.js 0.170.0 (MIT, `static/vendor/three/LICENSE`), fetched from `cdn.jsdelivr.net/npm/three@0.170.0/` on 2026-10-16. It holds `three.module.min.js` (the package's `build/` file), plus these files under `addons/` (the package's `examples/jsm/`): `GLTFLoader`, `DRACOLoader`, `KTX2Loader`, `OrbitControls`, `RoomEnvironment`, `BufferGeometryUtils`, `WorkerPool`, `ColorSpaces`, `ktx-parse`, `zstddec`, `meshopt_decoder`, and the Draco (wasm) and Basis decoders. The files are unchanged, and `.gitattributes` keeps them byte for byte. The Props, Stories and Lobby tabs load them (`static/js/three_common.js` holds what the views share). To update, fetch the same files for the new version and check the import map in `static/index.html`.
 
 ## Tests
 
@@ -158,3 +175,5 @@ python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/con
 ```
 
 The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner. The test models come from `tools/gen_placeholder_props.py`, wrapped in scaled, offset or turned root nodes.
+
+`tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit and the emulator's depth-fit numbers. It's skipped where `node` isn't installed (pico-cli brings it).

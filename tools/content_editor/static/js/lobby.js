@@ -13,7 +13,8 @@ export function renderLobby(view) {
       class: "field-hint",
       text:
         "These props stand around the screen on the Title, the setup steps and Settings. When a story starts, its own props " +
-        "replace them, and they come back when you return to the lobby. Fits and triangles are on the Props tab.",
+        "replace them, and they come back when you return to the lobby. The 3D view shows them as the app places them; " +
+        "triangles are on the Props tab.",
     }),
   ];
   if (typeof file.draft === "string") {
@@ -35,6 +36,6 @@ export function renderLobby(view) {
       ),
     );
   }
-  out.push(propsCard(file, "lobby"));
+  out.push(propsCard(file, "lobby", { kind: "lobby" }));
   view.append(h("div", { class: "content" }, out));
 }

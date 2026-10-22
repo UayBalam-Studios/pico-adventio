@@ -3,7 +3,7 @@
 import { api } from "./api.js";
 import { applyReport, clear, dialog, formatBytes, h, resetFields, toast, fields } from "./dom.js";
 import { on, state } from "./state.js";
-import { describePath, renderStories, selectStoryById, storyLabel } from "./stories.js";
+import { describePath, releasePreview, renderStories, selectStoryById, storyLabel } from "./stories.js";
 import { renderCompanions, selectCompanionById } from "./companions.js";
 import { renderLobby } from "./lobby.js";
 import { renderClips } from "./clips.js";
@@ -75,6 +75,7 @@ export function renderView() {
   for (const button of document.querySelectorAll("#tabs button")) button.classList.toggle("active", button.dataset.tab === state.tab);
   resetFields();
   disposePropsView();
+  releasePreview(state.tab === "stories" || state.tab === "lobby");
   clear(view);
   if (!state.model) return;
   if (state.tab === "stories") renderStories(view);

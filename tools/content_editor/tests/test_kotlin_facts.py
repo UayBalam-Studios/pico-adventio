@@ -28,6 +28,28 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (page["difficulties"], page["defaultDifficulty"]))
         self.assertNotIn("optionsPerScene", page)
 
+    def test_the_3d_preview_gets_the_windows_layout(self):
+        # The window's layout and depth, the depth fit and the app's scale (the Stories and Lobby 3D preview, 2026-10-21).
+        theater = kotlin_facts.load(helpers.REPO).theater
+        self.assertEqual(
+            {"screenWidthDp": 1600, "screenHeightDp": 900, "screenCenterYDp": 406, "consoleGapDp": 32, "consoleHeightDp": 780,
+             "videoCornerDp": 43, "windowDepthDp": 640, "nominalHeightM": 1.0, "planeClearanceM": 0.005, "scale": 1.0,
+             "videoPlaneZM": 0.001, "consoleCornerDp": 64},
+            {key: theater[key] for key in ("screenWidthDp", "screenHeightDp", "screenCenterYDp", "consoleGapDp", "consoleHeightDp",
+                                           "videoCornerDp", "windowDepthDp", "nominalHeightM", "planeClearanceM", "scale",
+                                           "videoPlaneZM", "consoleCornerDp")},
+        )
+
+    def test_a_missing_window_depth_refuses(self):
+        root = helpers.make_root(with_stills=False)
+        try:
+            path = root / config.THEATER_CONFIG_KT
+            path.write_text(path.read_text(encoding="utf-8").replace("const val WINDOW_DEPTH_DP = 640f", ""), encoding="utf-8")
+            with self.assertRaisesRegex(kotlin_facts.ParseError, "WINDOW_DEPTH_DP"):
+                kotlin_facts.load(root)
+        finally:
+            helpers.remove_root(root)
+
     def test_an_unknown_default_difficulty_refuses(self):
         root = helpers.make_root(with_stills=False)
         try:
