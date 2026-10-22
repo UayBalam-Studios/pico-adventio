@@ -28,10 +28,7 @@ action-night-express/s3-a
 action-night-express/s3-b
 action-night-express/s3-c
 action-night-express/epilogue
-fantasy-castle-defense/intro
 fantasy-castle-defense/s1
-fantasy-castle-defense/s1-a
-fantasy-castle-defense/s1-b
 fantasy-castle-defense/s1-c
 fantasy-castle-defense/s2
 fantasy-castle-defense/s2-a

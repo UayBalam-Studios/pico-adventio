@@ -4,23 +4,13 @@
   "props": [
     {
       "asset": "wooden_book_shelf",
-      "slot": "LEFT_OUTER",
-      "yawDeg": 0
-    },
-    {
-      "asset": "wooden_book_shelf",
-      "slot": "RIGHT_OUTER",
-      "yawDeg": 0
-    },
-    {
-      "asset": "book_stack",
       "slot": "LEFT_FLANK",
-      "yawDeg": 5
+      "yawDeg": 30
     },
     {
       "asset": "book_stack",
       "slot": "RIGHT_FLANK",
-      "yawDeg": -45
+      "yawDeg": -180
     }
   ]
 }

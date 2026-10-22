@@ -4,7 +4,7 @@
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
   "difficulty": "NORMAL",
-  "title": "Castle Defense",
+  "title": "Rukul's Wrath",
   "logline": "A dragon of legend and a goblin army are coming for your castle, and you're the guard on the wall.",
   "setting": {
     "intro": "You're a royal guard walking the walls of Highcrest Castle at sunset when the sky turns red. Rukul, the crimson dragon of legend, is flying straight for the castle, and behind it a goblin army pours out of the forest, beating drums and waving ragged banners. The alarm bells ring. The kingdom is counting on you.",
@@ -14,34 +14,34 @@
   },
   "props": [
     {
-      "asset": "lantern_post",
+      "asset": "bell_tower",
       "slot": "LEFT_FLANK",
       "yawDeg": 0
     },
     {
-      "asset": "lantern_post",
+      "asset": "bell_tower",
       "slot": "RIGHT_FLANK",
       "yawDeg": 0
     },
     {
-      "asset": "oil_barrel",
-      "slot": "LEFT_FRONT",
-      "yawDeg": 15
-    },
-    {
-      "asset": "road_barrier",
+      "asset": "rock_cluster",
       "slot": "RIGHT_FRONT",
       "yawDeg": -15
     },
     {
-      "asset": "pine_tree",
+      "asset": "forest_pine_tree",
       "slot": "LEFT_OUTER",
       "yawDeg": 10
     },
     {
-      "asset": "cargo_crate",
+      "asset": "forest_pine_tree",
       "slot": "RIGHT_OUTER",
       "yawDeg": -20
+    },
+    {
+      "asset": "rock_cluster",
+      "slot": "LEFT_FRONT",
+      "yawDeg": 0
     }
   ],
   "scenes": [
@@ -57,13 +57,6 @@
           "losing": false,
           "outcome": "At your word, the archers send a whistling volley over the battlements. The goblins at the front throw their shields over their heads and scramble back from the wall, tripping over their own ladders in their hurry.",
           "video": "a volley of arrows arcs over the battlements and goblins scramble back from the wall behind their round shields"
-        },
-        {
-          "id": "s1-b",
-          "text": "Stand and fight the goblin horde",
-          "losing": false,
-          "outcome": "You plant your feet and raise your shield. Every goblin who pokes a head over the top finds you waiting, and every ladder you shove topples back into the moat with a mighty splash. The wall holds.",
-          "video": "goblin ladders topple away from the castle wall and splash down into the moat below"
         },
         {
           "id": "s1-c",
