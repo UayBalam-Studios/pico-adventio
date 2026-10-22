@@ -1119,3 +1119,49 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] On the emulator or the headset, look at the props from the side: their backs and fronts are whole.
 - [ ] The composition still reads well with props a little further out from the window (pines up to about 20 cm).
+
+## 3D preview of prop placement in the content editor (2026-10-21)
+
+### Human request and decisions (2026-10-21)
+- **Request:** prop placement was blind. You picked an asset and a yaw per slot, then saved, rebuilt and looked on the emulator. You asked for a 3D visualizer in the content editor that simulates how the props will look in the PICO environment.
+- **Decisions:**
+  - Beside the six-slot picker, in each story's Props card and in the Lobby tab, updating live.
+  - Editing stays in the picker; the 3D view adds orbit, zoom and Eye, Side and Top presets.
+  - A neutral room at real scale, with the window 1.75 m away at eye height.
+  - The story's intro thumbnail on the screen and a glass console below.
+
+### Done
+- **App facts (`kotlin_facts.py`):**
+  - It also reads the window's screen, console, video-panel and depth sizes (TheaterConfigCore), `PLANE_CLEARANCE_M` and `NOMINAL_HEIGHT_M` (PropPlanner), `SCALE` and `VIDEO_PLANE_Z_M` (the app's TheaterConfig), and `UiConfig.CONSOLE_CORNER_DP` (a new `_int_const`).
+  - A renamed or missing constant still stops the editor.
+  - `config.PREVIEW` holds what the app doesn't:
+    - 0.8 mm per dp (the app measures it at run time);
+    - the eye 1.749 m away and 0.061 m above the window's centre, with a 54° field of view (from the emulator's log and screenshots);
+    - the console's typical height;
+    - the room.
+- **`static/js/scene_math.js`:** a pure mirror of `PropPlanner` and `props.py`: the slot offsets, the width fit, the placement, the depth fit, the window's layout, and the app's log lines.
+- **`static/js/scene.js`, the preview:**
+  - One WebGL renderer per page, moved into each re-rendered card, and freed when you leave Stories and Lobby.
+  - The models come from the Props listing (the final model, else the placeholder) and are cached.
+  - Each slot is placed and depth-fitted from its measured bounds, as `PropRenderer` does. The measure is three.js's box around the model's box corners, the same kind of box as PICO's `getVisualBounds`.
+  - Clipping planes cut props at the window's box. The legend reports width fits, depth moves and real cuts, and shows the log lines.
+- **`static/js/three_common.js`:** the loader, environment and dispose helpers, shared with the Props tab's viewer (unchanged).
+- **Tests:**
+  - `test_scene_math.py` runs the JS in node: the `PropPlannerTest` cases, `props.py` parity, the window's layout, the log format, and the emulator's pine (0.196, 0.866).
+  - `test_kotlin_facts.py` covers the new facts and a missing `WINDOW_DEPTH_DP`.
+  - 160 editor tests (153 before).
+
+### Checks — docs/evidence/scene-preview/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Editor suite 160 pass (the node test runs here), `serve.py --check` passes | — |
+| Log lines vs the emulator | The preview's "As the app will log it" lines for the Sunlit Grove (11), Rukul's Wrath (10) and the lobby (4) equal `docs/evidence/props-depth-fit/03_events.txt`, character for character, including the pine shrunk to 0.866 | 05_log_comparison.txt |
+| Views (browser pane, your current content, nothing saved) | **Eye:** the Sunlit Grove and Rukul's Wrath read like the emulator's screenshots (sizes, positions, facings, the console).<br>**Side and Top:** they show the depth and the window's box. The Lobby shows the glass screen | 01_sunlit_grove_eye.jpg, 02_sunlit_grove_side_box.jpg, 03_rukuls_wrath_eye_box.jpg, 04_lobby.jpg |
+| Live behaviour | **A yaw edit** (right-flank pine 25° → 0°) redrew that slot: forward 16.5 cm at full size, the left one's mirror.<br>**An asset swap** (right front → bell tower) loaded and placed it.<br>**Removing a prop** re-rendered the page and kept one canvas.<br>**Tab round trip** Stories → Props → Lobby → Stories: one canvas throughout, and the Props viewer still works.<br>**A new unsaved story** showed its "Save the story…" note.<br>No console errors besides the thumbnail fallback's expected 404; Revert dropped the test edits | — |
+
+### Deviations
+- None to the PRD; this is an editor tool.
+
+### Human checklist
+- [ ] Restart your running content editor (it was started before this change, and the server side changed), then try the preview on a story and the lobby.
+- [ ] Compare a few views with the headset when it's available. Lighting and the console's height are approximations.
