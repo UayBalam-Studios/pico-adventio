@@ -10,7 +10,8 @@ data class PropCatalog(val version: Int = 1, val props: List<PropAsset>) {
 
 /**
  * `halfWidthFrac`: the largest horizontal distance from the pivot ÷ the height, at any yaw (FR-24). [ph] is the
- * placeholder model; a prop added in the content editor has none, only its final [file].
+ * placeholder model; a prop added in the content editor has none, only its final [file]. [swing] is a part of the
+ * model that swings during the story moments a story picks (2026-10-22).
  */
 @Serializable
 data class PropAsset(
@@ -19,4 +20,13 @@ data class PropAsset(
     val halfWidthFrac: Float,
     val file: String,
     val ph: String? = null,
+    val swing: PropSwing? = null,
 )
+
+/**
+ * A part of a prop's model that swings like a bell (2026-10-22): [part] is its node name in the model. It pivots on
+ * the top centre of its own bounds and turns about the model's x axis, toward and away from the viewer at yaw 0,
+ * [degrees] each way; one swing there and back takes [periodS] seconds.
+ */
+@Serializable
+data class PropSwing(val part: String, val degrees: Float, val periodS: Float)

@@ -107,6 +107,35 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.lobby(lobby.copy(props = List(7) { lobby.props[0] }), catalog), "7 props, at most 6")
     }
 
+    /** The moments when a story's swinging props move (2026-10-22). */
+    @Test
+    fun swingDuring_knownMoments_pass() {
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(swingDuring = listOf("intro", "s1", "s2", "s3", "epilogue"))))
+        assertEquals(emptyList<String>(), story.swingDuring)
+    }
+
+    @Test
+    fun swingDuring_unknownOrTwice_fails() {
+        assertRejected(storyErrors(story.copy(swingDuring = listOf("s4"))), "swingDuring: unknown moment s4, expected one of intro, s1, s2, s3, epilogue")
+        assertRejected(storyErrors(story.copy(swingDuring = listOf("Intro"))), "unknown moment Intro")
+        assertRejected(storyErrors(story.copy(swingDuring = listOf("intro", "s2", "intro"))), "swingDuring: moment intro is listed twice")
+    }
+
+    /** A swinging part (2026-10-22): named, more than 0 and at most 45 degrees, a 1 to 10 s period. */
+    @Test
+    fun catalogSwing_rules() {
+        fun withSwing(swing: PropSwing) = catalog.copy(props = catalog.props.mapIndexed { i, prop -> if (i == 0) prop.copy(swing = swing) else prop })
+        val id = catalog.props[0].id
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withSwing(PropSwing("bell", 45f, 1f))))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withSwing(PropSwing("bell", 0.5f, 10f))))
+        val broken = ContentValidator.catalog(withSwing(PropSwing(" ", 0f, 0.5f)))
+        assertRejected(broken, "$id.swing.part: the swinging part has no name")
+        assertRejected(broken, "$id.swing.degrees: 0.0, expected more than 0 and at most 45")
+        assertRejected(broken, "$id.swing.periodS: 0.5 s, expected 1 to 10")
+        assertRejected(ContentValidator.catalog(withSwing(PropSwing("bell", 46f, 3f))), "swing.degrees: 46.0")
+        assertRejected(ContentValidator.catalog(withSwing(PropSwing("bell", 15f, 10.5f))), "swing.periodS: 10.5 s")
+    }
+
     @Test
     fun duplicateSlot_fails() {
         val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 1) prop.copy(slot = story.props[0].slot) else prop })

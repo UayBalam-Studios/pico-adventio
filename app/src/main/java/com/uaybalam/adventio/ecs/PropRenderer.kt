@@ -6,6 +6,15 @@ import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.animation.AnimationBindTarget
+import com.pico.spatial.core.ecs.animation.AnimationPlayConfig
+import com.pico.spatial.core.ecs.animation.AnimationPlaybackController
+import com.pico.spatial.core.ecs.animation.AnimationTransitionMode
+import com.pico.spatial.core.ecs.animation.EaseType
+import com.pico.spatial.core.ecs.animation.RepeatMode
+import com.pico.spatial.core.ecs.animation.SpatialAnimation
+import com.pico.spatial.core.ecs.animation.TweenAnimation
+import com.pico.spatial.core.ecs.resource.AnimationResource
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
@@ -13,9 +22,14 @@ import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.content.PropSwing
 import com.uaybalam.adventio.core.props.PropConstraints
 import com.uaybalam.adventio.core.props.PropPlacement
 import com.uaybalam.adventio.core.props.PropPlanner
+import com.uaybalam.adventio.core.props.SwingCommand
+import com.uaybalam.adventio.core.props.SwingControl
+import com.uaybalam.adventio.core.props.SwingState
+import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,12 +37,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.sqrt
 
 /**
  * One set of props around the screen (TECH-08, SP-05, FR-24): a story's, or the lobby's on the setup screens. Each catalog model loads once into a cache of
  * templates that are never shown; every placement is a recursive clone under a holder entity, which carries the
  * placement's TransformComponent and the OpacityControllerComponent fade (it covers the children). Final art
  * (`<id>.glb`) beats `PH_<id>.glb`. `prop_loaded` and `prop_bounds` show how each model loaded and where it stands.
+ * A catalog prop with a swing (2026-10-22) gets its part hung on a hinge in every copy, which a PICO tween swings
+ * while [setSwing]'s state is moving.
  */
 class PropRenderer(
     private val content: SpatialViewContent,
@@ -38,11 +55,50 @@ class PropRenderer(
 ) {
     private val templates = LinkedHashMap<String, Entity>(TheaterConfig.PROP_CACHE_MAX, 0.75f, true)
     private val placed = mutableListOf<Entity>()
+    private val rigs = mutableListOf<SwingRig>()
+    private var swing = SwingState()
     private var files: Set<String>? = null
     private var job: Job? = null
     private var placedKey: String? = null
 
+    /**
+     * One copy's swinging part: the [hinge] it hangs on, its own looping tween, and the [settle] tween that last
+     * brought it to rest. It takes commands once its set is [ready]; [stale] is the controller before the current one,
+     * closed at the next change so a crossfade keeps its source.
+     */
+    private class SwingRig(val hinge: Entity, val loop: AnimationResource) {
+        var ready = false
+        var settle: AnimationResource? = null
+        var controller: AnimationPlaybackController? = null
+        var stale: AnimationPlaybackController? = null
+    }
+
     val placedCount: Int get() = placed.size
+    val swingCount: Int get() = rigs.size
+
+    /**
+     * `dump_state`'s view of each swing: the hinge's pitch as its TransformComponent reads, then the current controller
+     * and the one before, with their state and time.
+     */
+    val swingControllers: String
+        get() = rigs.joinToString("|") { rig -> "%.1f:%s/%s".format(transformOf(rig.hinge).eulerAngles.pitch, describe(rig.controller), describe(rig.stale)) }
+
+    private fun describe(controller: AnimationPlaybackController?): String =
+        when {
+            controller == null -> "-"
+            !controller.valid -> "invalid"
+            else -> {
+                val state =
+                    when {
+                        controller.isPlaying() -> "playing"
+                        controller.isPaused() -> "paused"
+                        controller.isComplete() -> "complete"
+                        controller.isStopped() -> "stopped"
+                        else -> "idle"
+                    }
+                "$state@%.2f".format(controller.getTime())
+            }
+        }
 
     /**
      * Places [props] as the set [key] (`lobby`, or `story:<id>`); a no-op when that set is already up (Restart keeps
@@ -69,6 +125,7 @@ class PropRenderer(
                 var instancing = "clone"
                 var moved = 0
                 val entities = mutableListOf<Entity>()
+                val swinging = mutableListOf<SwingRig>()
                 for (placement in placements) {
                     if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.slot.name, "fit" to placement.fit)
                     val asset = catalog.asset(placement.assetId) ?: continue
@@ -92,6 +149,10 @@ class PropRenderer(
                     logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
+                    asset.swing?.let { rig(asset, placement, model, it, swinging.size) }?.let {
+                        swinging += it
+                        rigs += it
+                    }
                 }
                 CyLog.evt(
                     "props_placed",
@@ -104,8 +165,22 @@ class PropRenderer(
                     "instancing" to instancing,
                     "ms" to clock() - startedAt,
                 )
+                // The set's swings join the current state: moving, frozen by a pause, or still.
+                run(SwingControl.commands(SwingState(), swing), swinging)
+                swinging.forEach { it.ready = true }
                 fadeIn(entities)
             }
+    }
+
+    /**
+     * The props' swing (TheaterSession, 2026-10-22): the story's moment, Reduce Motion and the run's pause. The change
+     * goes to every placed swing; a set still loading picks up the state when it's placed.
+     */
+    @MainThread
+    fun setSwing(next: SwingState) {
+        val commands = SwingControl.commands(swing, next)
+        swing = next
+        run(commands, rigs.filter { it.ready })
     }
 
     @MainThread
@@ -118,6 +193,13 @@ class PropRenderer(
             entity.destroy()
         }
         placed.clear()
+        // Destroying the hinges closed their controllers; the tweens are released by hand.
+        rigs.forEach { rig ->
+            listOfNotNull(rig.controller, rig.stale).filter { it.valid }.forEach { it.close() }
+            rig.loop.close()
+            rig.settle?.close()
+        }
+        rigs.clear()
     }
 
     @MainThread
@@ -125,6 +207,131 @@ class PropRenderer(
         clear()
         templates.values.forEach { it.destroy() }
         templates.clear()
+    }
+
+    /**
+     * Hangs a copy's swinging part on a hinge (2026-10-22): an entity at the top centre of the part's bounds in its
+     * parent's frame. The part moves under it, shifted back by the hinge's offset so it stays where it was (`moved`
+     * logs how far it went, which should be 0), and turning the hinge about x swings it. The copy's own looping tween
+     * starts [index] steps into its sweep (SwingControl.offsetS).
+     */
+    private fun rig(
+        asset: PropAsset,
+        placement: PropPlacement,
+        model: Entity,
+        swing: PropSwing,
+        index: Int,
+    ): SwingRig? {
+        val part = model.findEntity(swing.part)
+        val parent = part?.getParent()
+        if (part == null || parent == null) {
+            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.slot.name, "part" to swing.part)
+            return null
+        }
+        val before = part.getVisualBounds(model)
+        val bounds = part.getVisualBounds(parent)
+        val pivot = SwingControl.pivot(Vec3(bounds.min.x, bounds.min.y, bounds.min.z), Vec3(bounds.max.x, bounds.max.y, bounds.max.z))
+        val hinge = Entity()
+        hinge.setName(HINGE_NAME)
+        transformOf(hinge).position = Vector3(pivot.x, pivot.y, pivot.z)
+        if (!parent.addChild(hinge) || !part.setParent(hinge)) {
+            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.slot.name, "part" to swing.part, "reason" to "reparent")
+            hinge.destroy(recursively = false)
+            return null
+        }
+        val partTransform = transformOf(part)
+        val p = partTransform.position
+        partTransform.position = Vector3(p.x - pivot.x, p.y - pivot.y, p.z - pivot.z)
+        val after = part.getVisualBounds(model)
+        val offsetS = SwingControl.offsetS(index, swing.periodS, TheaterConfig.SWING_PHASE_STEP)
+        val tween =
+            TweenAnimation.createTweenAnimation(
+                name = SWING_ANIMATION,
+                bindTarget = AnimationBindTarget.bindEulerAngles(),
+                from = EulerAngles(-swing.degrees, 0f, 0f),
+                to = EulerAngles(swing.degrees, 0f, 0f),
+                duration = swing.periodS / 2f,
+                repeatMode = RepeatMode.REVERSE,
+                repeatCount = SpatialAnimation.INFINITE,
+                easeType = EaseType.EASE_INOUT,
+                offset = offsetS,
+            )
+        CyLog.evt(
+            "prop_swing_rig",
+            "asset" to asset.id,
+            "slot" to placement.slot.name,
+            "part" to swing.part,
+            "pivot" to "%.3f,%.3f,%.3f".format(pivot.x, pivot.y, pivot.z),
+            "degrees" to swing.degrees,
+            "period_s" to swing.periodS,
+            "offset_s" to offsetS,
+            "moved" to "%.4f".format(maxOf(distance(before.min, after.min), distance(before.max, after.max))),
+        )
+        return SwingRig(hinge, AnimationResource.generateWithTweenAnimation(tween))
+    }
+
+    /**
+     * Runs [commands] on [targets]: START crossfades from rest into the loop, SETTLE stops it and eases back to rest
+     * ([settle]), and PAUSE and RESUME hold and continue the playing tween. Logs `prop_swing` when it touched any.
+     */
+    private fun run(commands: List<SwingCommand>, targets: List<SwingRig>) {
+        if (commands.isEmpty() || targets.isEmpty()) return
+        for (command in commands) {
+            for (rig in targets) {
+                when (command) {
+                    SwingCommand.START -> rig.play(rig.loop, AnimationPlayConfig(TheaterConfig.SWING_START_S, AnimationTransitionMode.CROSSFADE))
+                    SwingCommand.SETTLE -> settle(rig)
+                    SwingCommand.PAUSE -> rig.controller?.takeIf { it.valid }?.pause()
+                    SwingCommand.RESUME -> rig.controller?.takeIf { it.valid }?.resume()
+                }
+            }
+        }
+        CyLog.evt(
+            "prop_swing",
+            "state" to commands.joinToString("+") { it.name.lowercase() },
+            "count" to targets.size,
+            "reduce_motion" to swing.reduceMotion,
+            "paused" to swing.paused,
+        )
+    }
+
+    private fun SwingRig.play(resource: AnimationResource, config: AnimationPlayConfig) {
+        stale?.takeIf { it.valid }?.close()
+        stale = controller
+        controller = hinge.playAnimation(resource, config)
+    }
+
+    /**
+     * Back to rest over SWING_SETTLE_S, from where the hinge stands now: its TransformComponent reads the swing's
+     * current angle. On the emulator (2026-10-23) a tween with only `to` completed at once and the part snapped to
+     * rest, so the settle names its start; STOP_AND_CROSSFADE without a transition stops the loop as it begins.
+     */
+    private fun settle(rig: SwingRig) {
+        val pitch = transformOf(rig.hinge).eulerAngles.pitch
+        val settle =
+            AnimationResource.generateWithTweenAnimation(
+                TweenAnimation.createTweenAnimation(
+                    name = SETTLE_ANIMATION,
+                    bindTarget = AnimationBindTarget.bindEulerAngles(),
+                    from = EulerAngles(pitch, 0f, 0f),
+                    to = EulerAngles(0f, 0f, 0f),
+                    duration = TheaterConfig.SWING_SETTLE_S,
+                    easeType = EaseType.EASE_INOUT,
+                ),
+            )
+        rig.play(settle, AnimationPlayConfig(0f, AnimationTransitionMode.STOP_AND_CROSSFADE))
+        rig.settle?.close()
+        rig.settle = settle
+    }
+
+    private fun transformOf(entity: Entity): TransformComponent =
+        entity.components.get<TransformComponent>() ?: TransformComponent().also { entity.components.set(it) }
+
+    private fun distance(a: Vector3, b: Vector3): Float {
+        val dx = a.x - b.x
+        val dy = a.y - b.y
+        val dz = a.z - b.z
+        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
     private suspend fun load(asset: PropAsset, available: Set<String>): Entity? {
@@ -218,7 +425,7 @@ class PropRenderer(
     }
 
     private fun applyTransform(entity: Entity, placement: PropPlacement) {
-        val transform = entity.components.get<TransformComponent>() ?: TransformComponent().also { entity.components.set(it) }
+        val transform = transformOf(entity)
         val p = placement.position
         transform.position = Vector3(p.x, p.y, p.z)
         transform.eulerAngles = EulerAngles(0f, placement.yawDeg, 0f)
@@ -238,6 +445,9 @@ class PropRenderer(
         const val FOLDER = "props"
         const val GLB = ".glb"
         const val FADE_FRAME_MS = 16L
+        const val HINGE_NAME = "swing_hinge"
+        const val SWING_ANIMATION = "swing"
+        const val SETTLE_ANIMATION = "swing_settle"
 
         /** A model's child nodes come along (the default clone copies the root alone). */
         val RECURSIVE = Entity.CloneOptions(recursive = true)

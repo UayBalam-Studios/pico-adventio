@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
  *
  * [difficulty] is the story's own since 2026-10-20 (the lobby no longer asks for one), NORMAL when the file has
  * none. It stays a string so an unknown name is a validation error (FR-21); [level] is null then.
+ *
+ * [swingDuring] lists the moments when the story's swinging props move (2026-10-22): `intro`, scene ids and
+ * `epilogue`. They hang still the rest of the time.
  */
 @Serializable
 data class Story(
@@ -20,6 +23,7 @@ data class Story(
     val logline: String,
     val setting: Setting,
     val props: List<PropRef> = emptyList(),
+    val swingDuring: List<String> = emptyList(),
     val scenes: List<Scene>,
     val epilogue: Epilogue,
 ) {

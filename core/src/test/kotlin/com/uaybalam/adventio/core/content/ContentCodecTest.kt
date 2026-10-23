@@ -45,6 +45,29 @@ class ContentCodecTest {
         assertEquals("stone_arch.glb", catalog.props.single().file)
     }
 
+    /** A swinging part (2026-10-22) decodes; a prop without one has none. */
+    @Test
+    fun catalogSwing_decodes() {
+        val catalog =
+            ContentCodec.catalog(
+                """{"version":1,"props":[{"id":"bell_tower","heightDp":720,"halfWidthFrac":0.26,"file":"bell_tower.glb","swing":{"part":"tripo_part_3","degrees":15,"periodS":3}}]}""",
+            )
+        assertEquals(PropSwing("tripo_part_3", 15f, 3f), catalog.props.single().swing)
+        assertTrue(Fixtures.catalog.props.all { it.swing == null })
+    }
+
+    /** The moments when a story's swinging props move (2026-10-22); a story without any has none. */
+    @Test
+    fun storySwingDuring_decodes() {
+        val story =
+            ContentCodec.story(
+                """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"a"},""" +
+                    """"swingDuring":["intro","s2"],"scenes":[],"epilogue":{"text":"e","video":"v"}}""",
+            )
+        assertEquals(listOf("intro", "s2"), story.swingDuring)
+        assertEquals(emptyList<String>(), Fixtures.sunlitGrove.swingDuring)
+    }
+
     @Test
     fun unknownKey_isIgnored() {
         val genres = ContentCodec.genres("""{"version":1,"draft":"x","genres":[{"id":"G","name":"N","tagline":"T","style":"S","accent":"#000000","order":1,"extra":true}]}""")

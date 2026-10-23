@@ -13,6 +13,7 @@ data class ValidationError(val id: String, val field: String, val message: Strin
  */
 object ContentValidator {
     private val SCENE_IDS = (1..ContentLimits.SCENES_PER_STORY).map { "s$it" }
+    private val MOMENTS = listOf(ClipIds.INTRO) + SCENE_IDS + ClipIds.EPILOGUE
     private val OPTION_LETTERS = ('a' until 'a' + ContentLimits.MAX_OPTIONS_PER_SCENE).toList()
     private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
@@ -29,6 +30,19 @@ object ContentValidator {
             duplicates(catalog.props.map { it.id }).forEach { add(ValidationError(it, "id", "duplicate prop id")) }
             catalog.props.filter { it.heightDp <= 0f || it.halfWidthFrac <= 0f }.forEach {
                 add(ValidationError(it.id, "size", "heightDp and halfWidthFrac must be positive"))
+            }
+            catalog.props.forEach { asset -> asset.swing?.let { addAll(swing(asset.id, it)) } }
+        }
+
+    /** A swinging part (2026-10-22): a named part, up to MAX_SWING_DEG each way, one swing in a period in range. */
+    private fun swing(id: String, swing: PropSwing): List<ValidationError> =
+        buildList {
+            if (swing.part.isBlank()) add(ValidationError(id, "swing.part", "the swinging part has no name"))
+            if (!(swing.degrees > 0f && swing.degrees <= ContentLimits.MAX_SWING_DEG)) {
+                add(ValidationError(id, "swing.degrees", "${swing.degrees}, expected more than 0 and at most ${ContentLimits.MAX_SWING_DEG}"))
+            }
+            if (!(swing.periodS >= ContentLimits.MIN_SWING_PERIOD_S && swing.periodS <= ContentLimits.MAX_SWING_PERIOD_S)) {
+                add(ValidationError(id, "swing.periodS", "${swing.periodS} s, expected ${ContentLimits.MIN_SWING_PERIOD_S} to ${ContentLimits.MAX_SWING_PERIOD_S}"))
             }
         }
 
@@ -95,6 +109,7 @@ object ContentValidator {
                 }
             }
             addAll(props(id, story.props, catalog))
+            addAll(swingDuring(id, story.swingDuring))
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
             length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)
@@ -148,6 +163,13 @@ object ContentValidator {
             props.filter { it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
             duplicates(props.map { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
             props.filter { catalog.asset(it.asset) == null }.forEach { add(ValidationError(id, "props", "unknown asset ${it.asset}")) }
+        }
+
+    /** When the story's swinging props move (2026-10-22): each moment once, from intro, the scene ids and epilogue. */
+    private fun swingDuring(id: String, moments: List<String>): List<ValidationError> =
+        buildList {
+            moments.filter { it !in MOMENTS }.forEach { add(ValidationError(id, "swingDuring", "unknown moment $it, expected one of ${MOMENTS.joinToString()}")) }
+            duplicates(moments).forEach { add(ValidationError(id, "swingDuring", "moment $it is listed twice")) }
         }
 
     private fun duplicates(values: List<String>): List<String> = values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()

@@ -507,6 +507,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "choose" -> director?.let { run -> (arg.toIntOrNull()?.let(run::optionAt) ?: arg).let(run::choose) }
             "ability" -> director?.useAbility()
             "autoplay" -> autoplay(arg)
+            "swing_during" -> swingDuring(arg)
             "pause" -> director?.pause(PauseReason.USER)
             "resume" -> director?.resume(PauseReason.USER)
             "background" -> director?.pause(PauseReason.SYSTEM)
@@ -547,6 +548,19 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun autoplay(arg: String) {
         val run = director ?: return
         if (arg.equals(AUTOPLAY_OFF, ignoreCase = true)) run.autoplay(null) else AutoplayMode.parse(arg)?.let(run::autoplay)
+    }
+
+    /**
+     * DBG `swing_during intro,s1,…|none|story` (2026-10-22): the moments when the current run's swinging props move,
+     * in place of the story's (`story` goes back to them). The story file doesn't change.
+     */
+    private fun swingDuring(arg: String) {
+        val run = director ?: return
+        when (arg.lowercase()) {
+            SWING_STORY -> run.swingDuring(null)
+            SWING_NONE -> run.swingDuring(emptyList())
+            else -> run.swingDuring(arg.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+        }
     }
 
     private fun onOff(arg: String): Boolean? =
@@ -591,6 +605,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip_state" to session?.clipState,
             "clip_pos_ms" to session?.clipPositionMs,
             "props" to session?.propsPlaced,
+            "swing" to session?.swingSummary,
+            "swing_tweens" to session?.swingControllers,
             "charges" to run?.charges,
             "selection" to listOf(s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
             "last" to listOf(last.companionId, last.genreId).joinToString("/") { it ?: "-" },
@@ -636,3 +652,7 @@ private const val REASON_RESET = "reset"
 
 /** DBG `autoplay off`. */
 private const val AUTOPLAY_OFF = "off"
+
+/** DBG `swing_during story` and `swing_during none`. */
+private const val SWING_STORY = "story"
+private const val SWING_NONE = "none"

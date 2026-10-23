@@ -9,6 +9,7 @@ import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.ClipCue
+import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.video.ClipMedia
 import com.uaybalam.adventio.data.video.ClipAsset
 import com.uaybalam.adventio.data.video.ClipSource
@@ -23,11 +24,15 @@ import com.uaybalam.adventio.ecs.VideoProbe
 import com.uaybalam.adventio.platform.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * The window-scoped playback objects: one player, one video panel and the props (SP-04, SP-05): the lobby's set
  * on the setup screens, the story's while one runs. It lives as long as the theater window's composition; the
- * run itself lives in the StoryDirector. [dispose] releases the player and the props.
+ * run itself lives in the StoryDirector. [dispose] releases the player and the props. It also keeps the props'
+ * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion.
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -41,6 +46,15 @@ class TheaterSession(
     private var storyMode = false
     private var pendingProps: PropSet? = null
     private var lobby: PropSet? = null
+    private var swing = SwingState()
+
+    init {
+        scope.launch {
+            container.settingsRepository.settings.map { it.reduceMotion }.distinctUntilChanged().collect { reduce ->
+                updateSwing(swing.copy(reduceMotion = reduce))
+            }
+        }
+    }
 
     /** A set to place: [key] is `lobby` or `story:<id>`, [set] what `props_placed` logs. */
     private data class PropSet(val key: String, val set: String, val props: List<PropRef>, val catalog: PropCatalog, val runId: String?)
@@ -49,6 +63,12 @@ class TheaterSession(
     var metersPerDp: Float = 0f
         private set
     val propsPlaced: Int get() = props?.placedCount ?: 0
+
+    /** `dump_state`'s swing: moving or still, paused, and how many swinging parts stand. */
+    val swingSummary: String get() = listOfNotNull(if (swing.moving) "moving" else "still", "paused".takeIf { swing.paused }, "${props?.swingCount ?: 0}").joinToString(",")
+
+    /** `dump_state`'s swing tweens per swinging part: the current controller and the one before. */
+    val swingControllers: String? get() = props?.swingControllers
     val clipState: String get() = clipController.phaseName
     val clipPositionMs: Long get() = backend.positionMs()
 
@@ -63,7 +83,7 @@ class TheaterSession(
                     content.addEntity(it.entity)
                 }
         }
-        props = PropRenderer(content, context.assets, scope, container.clock)
+        props = PropRenderer(content, context.assets, scope, container.clock).also { it.setSwing(swing) }
         pendingProps?.let { placeProps(it) }
         pendingProps = null
     }
@@ -92,6 +112,7 @@ class TheaterSession(
         clipController.detach()
         backend.pause()
         panel?.show(false)
+        updateSwing(SwingState(reduceMotion = swing.reduceMotion))
         props?.clear()
         lobby?.let { placeProps(it) }
     }
@@ -99,9 +120,19 @@ class TheaterSession(
     @MainThread
     fun cue(cue: ClipCue, asset: ClipAsset) = clipController.cue(cue, ClipMedia(asset.video, asset.thumbnail))
 
-    fun pause(reason: String) = clipController.pause(reason)
+    /** Whether the story's moment wants its swinging props to move (StoryDirector, 2026-10-22). */
+    @MainThread
+    fun swing(wanted: Boolean) = updateSwing(swing.copy(wanted = wanted))
 
-    fun resume(reason: String) = clipController.resume(reason)
+    fun pause(reason: String) {
+        clipController.pause(reason)
+        updateSwing(swing.copy(paused = true))
+    }
+
+    fun resume(reason: String) {
+        clipController.resume(reason)
+        updateSwing(swing.copy(paused = false))
+    }
 
     /** Runs the playback probe on the theater's own player (debug, DBG `probe`). */
     suspend fun runProbe(onStatus: (String) -> Unit): List<ProbeResult> {
@@ -112,6 +143,11 @@ class TheaterSession(
     fun dispose() {
         clipController.stop()
         props?.dispose()
+    }
+
+    private fun updateSwing(next: SwingState) {
+        swing = next
+        props?.setSwing(next)
     }
 
     private fun placeProps(set: PropSet) {

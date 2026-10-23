@@ -34,4 +34,9 @@ object ContentLimits {
     const val MIN_OPTIONS_PER_SCENE = 2
     const val MAX_OPTIONS_PER_SCENE = 3
     const val MAX_PROPS = 6
+
+    /** A swinging part (2026-10-22): up to this many degrees each way, and one swing there and back in this many seconds. */
+    const val MAX_SWING_DEG = 45
+    const val MIN_SWING_PERIOD_S = 1
+    const val MAX_SWING_PERIOD_S = 10
 }

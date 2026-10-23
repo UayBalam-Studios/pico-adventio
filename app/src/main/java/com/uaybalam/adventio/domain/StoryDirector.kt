@@ -7,6 +7,7 @@ import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
 import com.uaybalam.adventio.core.progress.RunSnapshot
+import com.uaybalam.adventio.core.props.SwingMoments
 import com.uaybalam.adventio.core.run.Autoplay
 import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.AutoplayMove
@@ -40,7 +41,8 @@ import kotlinx.coroutines.launch
  * the Director to the window's clip player, ticks become Main delays, the finish updates progress, and the
  * snapshot effects save or delete the run for Resume (FR-22). A run starts at its introduction ([start]) or
  * again at the start of a saved scene ([restore]). It outlives a window recreation: [attach] re-cues the
- * current clip in the new window. DBG `autoplay` ([autoplay]) makes the run play itself. Main thread only.
+ * current clip in the new window. DBG `autoplay` ([autoplay]) makes the run play itself. After each step it tells
+ * the window whether the story's swinging props move in the current moment (2026-10-22). Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -65,6 +67,8 @@ class StoryDirector(
     private var refreshJob: Job? = null
     private var autoplayMode: AutoplayMode? = null
     private var autoplayJob: Job? = null
+    private var swingDuring: List<String> = story.swingDuring
+    private var swinging = false
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -75,6 +79,7 @@ class StoryDirector(
         this.session = session
         currentCue?.let { session.cue(it, clips.resolve(it.clipId)) }
         state.pauses.firstOrNull()?.let { session.pause(it.name) }
+        session.swing(swinging)
     }
 
     fun detach(session: TheaterSession) {
@@ -113,6 +118,13 @@ class StoryDirector(
         planAutoplay()
     }
 
+    /** DBG `swing_during`: this run's swinging props move in [moments] instead of the story's; null goes back to the story's. */
+    fun swingDuring(moments: List<String>?) {
+        swingDuring = moments ?: story.swingDuring
+        CyLog.evt("swing_during", "run" to setup.runId, "moments" to swingDuring.joinToString(",").ifEmpty { NO_MOMENTS })
+        updateSwing()
+    }
+
     fun dispose() {
         tickJob?.cancel()
         refreshJob?.cancel()
@@ -124,8 +136,18 @@ class StoryDirector(
     private fun applyStep(step: RunStep) {
         state = step.state
         step.effects.forEach(::execute)
+        updateSwing()
         publish()
         planAutoplay()
+    }
+
+    /** Tells the window when the current moment starts or stops the swinging props (SwingMoments). */
+    private fun updateSwing() {
+        val on = SwingMoments.on(state.phase, story, swingDuring)
+        if (on == swinging) return
+        swinging = on
+        CyLog.evt("prop_swing_moment", "run" to setup.runId, "moment" to SwingMoments.of(state.phase, story), "on" to on)
+        session?.swing(on)
     }
 
     private fun execute(effect: RunEffect) {
@@ -208,3 +230,4 @@ private const val RUN_IGNORED = "run_ignored"
 private const val RESUME_REASON = "RUN"
 private const val COUNTDOWN_REFRESH_MS = 250L
 private const val AUTOPLAY_OFF = "off"
+private const val NO_MOMENTS = "none"

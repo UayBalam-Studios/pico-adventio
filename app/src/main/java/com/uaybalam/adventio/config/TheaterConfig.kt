@@ -20,6 +20,14 @@ object TheaterConfig {
     const val PROP_CACHE_MAX = 8
 
     /**
+     * Swinging props (2026-10-22): a swing eases in over [SWING_START_S] and back to rest over [SWING_SETTLE_S]; each
+     * further swinging prop of a set starts [SWING_PHASE_STEP] of a sweep later, so two bells don't swing in step.
+     */
+    const val SWING_START_S = 1.0f
+    const val SWING_SETTLE_S = 1.5f
+    const val SWING_PHASE_STEP = 0.3f
+
+    /**
      * From the Phase 1 probe answers (R-05, R-06). The headset checks haven't run yet, so both keep the PRD's
      * default (true); see docs/PROGRESS.md.
      */
