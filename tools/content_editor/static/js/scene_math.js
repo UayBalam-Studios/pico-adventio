@@ -1,5 +1,6 @@
-// The 3D preview's placement math, a mirror of the app's PropPlanner.kt (FR-24, and the depth fit of 2026-10-21)
-// and of props.py's fit. It has no imports, so tests/test_scene_math.py runs it in node against the app's own cases.
+// The 3D preview's placement math, a mirror of the app's PropPlanner.kt (FR-24, and the depth fit of 2026-10-21),
+// of props.py's fit and of a swinging part's hinge and motion (Swing.kt and PropRenderer, 2026-10-22). It has no
+// imports, so tests/test_scene_math.py runs it in node against the app's own cases.
 //
 // Meters are the app's SpatialView meters: the origin at the window's centre, +x right, +y up, +z toward the viewer,
 // and z = 0 on the window plane. x and y scale with k = metersPerDp × SCALE; z values never do.
@@ -96,12 +97,36 @@ export function windowLayout(theater, metersPerDp, consoleDp) {
   };
 }
 
+/** A swinging part's hinge (SwingControl.pivot): the top centre of its bounds, in its parent's frame. */
+export function swingPivot(min, max) {
+  return { x: (min.x + max.x) / 2, y: max.y, z: (min.z + max.z) / 2 };
+}
+
+/**
+ * How far into its first sweep (half of [periodS]) a set's [index]th swinging part starts, in seconds
+ * (SwingControl.offsetS): each one [step] of a sweep after the one before, so two bells don't swing in step.
+ */
+export function swingOffsetS(index, periodS, step) {
+  return ((index * step) % 1) * (periodS / 2);
+}
+
+/**
+ * A swinging part's angle about x in degrees, [t] seconds after it started (PropRenderer's tween: from -degrees to
+ * +degrees in half of [periodS], eased in and out, then back, starting [offsetS] into the first sweep). PICO doesn't
+ * document its EASE_INOUT curve, so this eases with a cosine: the same ends, a close middle.
+ */
+export function swingAngle(t, degrees, periodS, offsetS = 0) {
+  return -degrees * Math.cos((2 * Math.PI * (t + offsetS)) / periodS);
+}
+
+const f2 = (value) => value.toFixed(2);
 const f3 = (value) => value.toFixed(3);
 const vec = (v) => `${f3(v.x)},${f3(v.y)},${f3(v.z)}`;
 
 /**
  * The lines the app would log for a placed set, in its format (PropRenderer: prop_depth_fit when a prop moved or shrank,
- * then prop_bounds; props_placed last). [placed] is [{assetId, slot, fit: {shiftM, scale}, bounds: {min, max}}].
+ * then prop_bounds, then prop_swing_rig for a swinging part; props_placed last). [placed] is
+ * [{assetId, slot, fit: {shiftM, scale}, bounds: {min, max}, swing?: {part, pivot, degrees, periodS, offsetS}}].
  */
 export function logLines(placed) {
   const lines = [];
@@ -112,6 +137,13 @@ export function logLines(placed) {
       lines.push(`prop_depth_fit asset=${p.assetId} slot=${p.slot} dz=${f3(p.fit.shiftM)} scale=${f3(p.fit.scale)}`);
     }
     if (p.bounds) lines.push(`prop_bounds asset=${p.assetId} slot=${p.slot} min=${vec(p.bounds.min)} max=${vec(p.bounds.max)}`);
+    const s = p.swing;
+    if (s) {
+      lines.push(
+        `prop_swing_rig asset=${p.assetId} slot=${p.slot} part=${s.part} pivot=${vec(s.pivot)} degrees=${f2(s.degrees)} ` +
+          `period_s=${f2(s.periodS)} offset_s=${f2(s.offsetS)} moved=0.0000`,
+      );
+    }
   }
   lines.push(`props_placed count=${placed.length} moved=${moved}`);
   return lines;

@@ -19,6 +19,7 @@ KOTLIN_FILES = (
     config.ABILITY_KIND_KT,
     config.DIFFICULTY_KT,
     config.STORY_KT,
+    config.CLIP_IDS_KT,
     config.VIDEO_CONFIG_KT,
     config.PROP_PLANNER_KT,
     config.APP_THEATER_CONFIG_KT,

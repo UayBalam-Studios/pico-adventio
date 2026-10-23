@@ -108,6 +108,14 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(yawDeg=True)), "props[0].yawDeg", "number")
         self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "7 props, at most 6")
 
+    def test_swing_during(self):
+        # When a story's swinging props move (2026-10-22): the app's moments, each once.
+        self.assertEqual([], self.broken_story(lambda s: s.update(swingDuring=["intro", "s1", "s2", "s3", "epilogue"])).errors)
+        self.assertEqual([], self.broken_story(lambda s: s.update(swingDuring=[])).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["s4"])), ".swingDuring", "unknown moment 's4'")
+        self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["intro", "intro"])), ".swingDuring", "intro is listed twice")
+        self.assert_error(self.broken_story(lambda s: s.update(swingDuring="intro")), ".swingDuring", "must be a list")
+
     def test_lobby_props(self):
         lobby = helpers.load_json(helpers.FIXTURES / "content" / "lobby.json")
 

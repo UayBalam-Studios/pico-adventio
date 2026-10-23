@@ -28,6 +28,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
 - Choose the six props and their yaw, and see them in the **3D preview** beside the picker (see "3D preview").
+- **Swinging props move during** (2026-10-22): tick the moments (Intro, Scene 1–3, Epilogue) when the story's swinging props move, such as the bell tower's bell. A prop swings once the Props tab gives it a swing. The ticks are saved as `swingDuring`, in that order, and left out when none is ticked; the props hang still at other times, on the results and with Reduce Motion.
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -39,6 +40,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 **Lobby**
 - The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.
 - The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules and the same 3D preview, with the screen region as glass (the app hides the video in the lobby). Their triangles are on the Props tab.
+- The lobby has no moments, so its props never swing.
 
 **Clips**
 - Every clip of the saved content, with its thumbnail, status, timing, brief and checks.
@@ -67,10 +69,12 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - **Facing** turns it 90°, 180° or 270° about the vertical so its front faces the arrow; the turn goes into the same kind of root node.
 - **Apply** writes `props/<id>.glb` and sets the catalog's `halfWidthFrac` to the measured value (rounded up), and the display height if you changed it.
 - **Back to placeholder** moves the final model to the trash and restores the placeholder's width. **Set height** changes the display height (dp, before the fit rule).
+- **Swing** (2026-10-22): pick a part of the model (its named nodes), how far it swings each way (up to 45°) and how long a swing there and back takes (1–10 s); **Set swing** writes `"swing": {"part", "degrees", "periodS"}` into the entry, and "— none —" removes it. Like the app, the part pivots on the top centre of its own bounds and swings toward and away from you (the model's x axis); the 3D view shows it, with a gold dot on the hinge. A part must be in the model the app loads (the final one, else the placeholder), and a model split into parts (Tripo's segmentation, Blender) has one node per part. Each story picks when it moves.
 - **+ New prop** adds a catalog entry with your model and no placeholder (the app's `ph` is optional). **Delete prop** works once no story uses it.
 - **Checks shown:**
   - from the PICO 6.1 loader's rules: a required glTF extension it doesn't support, points or lines, separate `.bin` or texture files, cameras, lights, skins, STEP animation, a Git LFS pointer;
   - a final model that isn't fitted, or a catalog width under the model's;
+  - a swing whose part isn't in the model, or whose angle or period is out of range; two parts with the swing's name (the app swings the first);
   - each placement's FR-24 fit with the shipped probe answers: under 0.6, or taller than the window, fails `PropPlannerAllStoriesTest`;
   - files over 10 MB, textures over 2048 px, and each story's triangles against the PRD's 60k gate.
 - Catalog and model changes apply at once, not with Save, and the stories' prop pickers list new props straight away.
@@ -91,6 +95,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Cut at the window** cuts props at the window's box (2112 × 1370 dp around the window's centre, and from the window plane to 640 dp in front, 512 mm at 0.8 mm per dp), as PICO does. **Window box** draws that box.
 - **Eye**, **Side** and **Top** move the camera; drag to orbit. The mouse wheel zooms after you click in the view, so scrolling the page over it still scrolls the page.
 - **Legend:** each slot's asset, yaw, width fit (red under 0.6), how far the depth fit moved or shrank it, and whether its real geometry crosses a wall of the box (PICO cuts it there).
+- **Swing** (stories only, 2026-10-22): a prop with a swing has its part hung on a hinge as the app does, and the toggle runs the motion: the parts ease in, swing their angle and period with each further bell a step behind (the app's `SWING_PHASE_STEP`), and ease back to rest when you untick it. The legend gives each swing, warns when one reaches past a wall of the window's box at either end, and says when the story's ticked moments make it swing in the app. The log lines add the app's `prop_swing_rig`. PICO doesn't document its tween's ease-in-out curve, so the preview eases with a cosine: the same ends, a close middle.
 - **What isn't simulated:**
   - PICO's lighting (the preview uses a soft room light);
   - the console's exact height (it follows its text in the app: about 350 dp in a story, 300 on the Title);
@@ -122,7 +127,8 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
 - **The app's rules:** it mirrors `ContentValidator`. Length limits and the 2–3 choices a scene come from `ContentLimits.kt`, read at start-up, along with the slots, the ability kinds, the difficulties (`Difficulty.kt`, and `Story.kt`'s default) and the debug probe's clip paths. If a Kotlin source changes shape, the editor refuses to start rather than guess.
   - a scene has 2 or 3 choices, with ids from `sN-a`, `sN-b`, `sN-c` in letter order;
   - every scene has at least one safe card and one losing card;
-  - `difficulty`, when present, is EASY, NORMAL or HARD.
+  - `difficulty`, when present, is EASY, NORMAL or HARD;
+  - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
   - scene ids are exactly `s1`…`s3`;
@@ -176,4 +182,4 @@ python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/con
 
 The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner. The test models come from `tools/gen_placeholder_props.py`, wrapped in scaled, offset or turned root nodes.
 
-`tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit and the emulator's depth-fit numbers. It's skipped where `node` isn't installed (pico-cli brings it).
+`tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit, the emulator's depth-fit numbers, and `SwingTest`'s pivot and offsets. It's skipped where `node` isn't installed (pico-cli brings it).

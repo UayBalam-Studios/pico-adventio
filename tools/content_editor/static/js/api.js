@@ -38,6 +38,7 @@ export const api = {
   propApply: (propId, upload, heightDp, facing) => call("POST", "/api/props/apply", { propId, upload, heightDp, facing }),
   propCreate: (propId, heightDp, upload, facing) => call("POST", "/api/props/create", { propId, heightDp, upload, facing }),
   propHeight: (propId, heightDp) => call("POST", "/api/props/height", { propId, heightDp }),
+  propSwing: (propId, swing) => call("POST", "/api/props/swing", { propId, swing }),
   propRemove: (propId) => call("POST", "/api/props/remove", { propId }),
   propDelete: (propId) => call("POST", "/api/props/delete", { propId }),
   art: () => call("GET", "/api/art"),

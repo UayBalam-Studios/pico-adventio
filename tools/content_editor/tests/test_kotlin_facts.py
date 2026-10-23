@@ -21,12 +21,39 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
         self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))
         self.assertIn("video/fantasy-sunlit-grove/s1-a.mov", facts.probe_paths)
+        # A swinging part's limits and a story's swing moments (2026-10-22).
+        self.assertEqual({"maxDegrees": 45, "minPeriodS": 1, "maxPeriodS": 10}, facts.swing)
+        self.assertEqual(["intro", "s1", "s2", "s3", "epilogue"], facts.moments)
 
     def test_the_page_gets_the_option_and_difficulty_facts(self):
         page = kotlin_facts.load(helpers.REPO).to_json()
         self.assertEqual((2, 3, ["a", "b", "c"]), (page["minOptions"], page["maxOptions"], page["optionLetters"]))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (page["difficulties"], page["defaultDifficulty"]))
         self.assertNotIn("optionsPerScene", page)
+        self.assertEqual((45, ["intro", "s1", "s2", "s3", "epilogue"]), (page["swing"]["maxDegrees"], page["moments"]))
+
+    def test_the_3d_preview_gets_the_swing_timing(self):
+        # The app's TheaterConfig: a swing eases in over 1 s and out over 1.5 s, and bells start 0.3 of a sweep apart.
+        theater = kotlin_facts.load(helpers.REPO).theater
+        self.assertEqual((1.0, 1.5, 0.3), (theater["swingStartS"], theater["swingSettleS"], theater["swingPhaseStep"]))
+
+    def test_a_missing_swing_limit_or_moment_name_refuses(self):
+        for relative, old, name in (
+            (config.CONTENT_LIMITS_KT, "const val MAX_SWING_DEG = 45", "MAX_SWING_DEG"),
+            (config.CLIP_IDS_KT, 'const val EPILOGUE = "epilogue"', "EPILOGUE"),
+            (config.APP_THEATER_CONFIG_KT, "const val SWING_PHASE_STEP = 0.3f", "SWING_PHASE_STEP"),
+        ):
+            with self.subTest(name):
+                root = helpers.make_root(with_stills=False)
+                try:
+                    path = root / relative
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, ""), encoding="utf-8")
+                    with self.assertRaisesRegex(kotlin_facts.ParseError, name):
+                        kotlin_facts.load(root)
+                finally:
+                    helpers.remove_root(root)
 
     def test_the_3d_preview_gets_the_windows_layout(self):
         # The window's layout and depth, the depth fit and the app's scale (the Stories and Lobby 3D preview, 2026-10-21).

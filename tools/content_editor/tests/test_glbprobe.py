@@ -64,6 +64,33 @@ class ProbeTest(unittest.TestCase):
         # Box corners are farther out than the cones' rims, so the estimate errs large.
         self.assertGreater(found["halfWidthAsIs"], 0.4)
 
+    def test_parts_list_the_named_nodes(self):
+        # What a swing can name (2026-10-22): every named node of the scene, in natural order, without the editor's root.
+        self.assertEqual(["PH_pine_tree"], glbprobe.probe_bytes(helpers.glb("pine_tree"))["parts"])
+
+        def add_parts(gltf):
+            root = gltf["scenes"][0]["nodes"][0]
+            for name in ("part_10", "part_2"):
+                gltf["nodes"].append({"name": name, "mesh": 0, "translation": [0, 0.5, 0]})
+                gltf["nodes"][root]["children"].append(len(gltf["nodes"]) - 1)
+
+        found = glbprobe.probe_bytes(helpers.glb("pine_tree", gltf_edit=add_parts))
+        self.assertEqual(["PH_pine_tree", "export_root", "part_2", "part_10"], found["parts"])
+        self.assertEqual([], found["warnings"])
+        fitted, _ = glbprobe.normalize(helpers.glb("pine_tree", scale=2.0, gltf_edit=add_parts))
+        self.assertNotIn(glbprobe.WRAPPER_NAME, glbprobe.probe_bytes(fitted)["parts"])
+
+    def test_a_repeated_part_name_warns(self):
+        def twins(gltf):
+            root = gltf["scenes"][0]["nodes"][0]
+            for _ in range(2):
+                gltf["nodes"].append({"name": "bell", "mesh": 0})
+                gltf["nodes"][root]["children"].append(len(gltf["nodes"]) - 1)
+
+        found = glbprobe.probe_bytes(helpers.glb("pine_tree", gltf_edit=twins))
+        self.assertIn("bell", found["parts"])
+        self.assertEqual(["several parts are named bell: a swing moves the first one the app finds"], found["warnings"])
+
     def test_textures_report_their_size(self):
         png = helpers.png(1024, 512)
 

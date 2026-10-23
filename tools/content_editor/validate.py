@@ -157,6 +157,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
         _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
 
     validate_props(report, base, s.get("props", []), catalog_ids, facts)
+    validate_swing_during(report, base, s.get("swingDuring", []), facts)
 
     scenes = s.get("scenes")
     if not isinstance(scenes, list):
@@ -245,6 +246,20 @@ def validate_props(report, base, props, catalog_ids, facts):
             report.error(f"{path}.yawDeg", "must be a number")
     for dup in _duplicates(slots):
         report.error(f"{base}.props", f"two props use the slot {dup}")
+
+
+def validate_swing_during(report, base, moments, facts):
+    """When a story's swinging props move (2026-10-22; the app's ContentValidator.swingDuring): each moment once, from
+    intro, the scene ids and epilogue."""
+    path = f"{base}.swingDuring"
+    if not isinstance(moments, list):
+        report.error(path, "must be a list of moments")
+        return
+    for moment in moments:
+        if moment not in facts.moments:
+            report.error(path, f"unknown moment {moment!r}: use {', '.join(facts.moments)}")
+    for dup in sorted(_duplicates(m for m in moments if isinstance(m, str))):
+        report.error(path, f"{dup} is listed twice")
 
 
 def validate_lobby(report, lobby_file, catalog_ids, facts):

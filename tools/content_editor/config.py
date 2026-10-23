@@ -36,6 +36,7 @@ THEATER_CONFIG_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/config/Thea
 ABILITY_KIND_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/AbilityKind.kt"
 DIFFICULTY_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/run/Difficulty.kt"
 STORY_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/Story.kt"
+CLIP_IDS_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/content/ClipIds.kt"
 VIDEO_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/VideoConfig.kt"
 PROP_PLANNER_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/props/PropPlanner.kt"
 APP_THEATER_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/TheaterConfig.kt"
@@ -111,6 +112,9 @@ MAX_TEXTURE_PX = 2048
 FACINGS = (0, 90, 180, 270)
 # A display height above this can't fit any slot (the window is 1712 dp tall).
 MAX_PROP_HEIGHT_DP = 1712
+# What the Props tab proposes for a new swing (2026-10-22): degrees each way and seconds for a swing there and back.
+# The app's limits come from ContentLimits.kt.
+SWING_DEFAULT = {"degrees": 15, "periodS": 3}
 
 # The Stories and Lobby tabs' 3D preview of the props around the theater window (2026-10-21). The app's layout and
 # prop rules come from the Kotlin sources (kotlin_facts); these are the numbers the app doesn't hold:

@@ -1,11 +1,13 @@
 // A prop model in 3D (three.js 0.170.0, vendored in static/vendor/three; MIT). The model stands on a grid at the
 // app's convention (PRD §6.6): a line marks 1.0 unit, a dot the pivot, a ring the catalog's half-width, and the arrow
-// points along +Z, where the viewer stands when a story's yaw is 0. Drag to orbit, scroll to zoom.
+// points along +Z, where the viewer stands when a story's yaw is 0. A swinging part (2026-10-22) swings on its hinge,
+// marked with a small dot. Drag to orbit, scroll to zoom.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createEnvironment, createLoader, cssColor, disposeTree } from "./three_common.js";
+import { swingAngle } from "./scene_math.js";
+import { createEnvironment, createLoader, cssColor, disposeTree, hangOnHinge, releaseHinge } from "./three_common.js";
 
-/** Puts a viewer in [container]; returns {load(url), setFacing(deg), setRing(halfWidthFrac), dispose()}. */
+/** Puts a viewer in [container]; returns {load(url), setFacing(deg), setRing(halfWidthFrac), setSwing(swing), dispose()}. */
 export function createViewer(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -45,6 +47,11 @@ export function createViewer(container) {
   const holder = new THREE.Group();
   scene.add(holder);
   let model = null;
+  let swing = null; // the wanted swing: {part, degrees, periodS}
+  let rig = null; // the hung part, once the model has it
+  const hingeDot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 6), new THREE.MeshBasicMaterial({ color: gold, depthTest: false }));
+  hingeDot.renderOrder = 1;
+  const startedAt = performance.now();
 
   const resize = () => {
     const width = Math.max(container.clientWidth, 1);
@@ -57,12 +64,27 @@ export function createViewer(container) {
   observer.observe(container);
   resize();
   renderer.setAnimationLoop(() => {
+    if (rig) rig.hinge.rotation.x = THREE.MathUtils.degToRad(swingAngle((performance.now() - startedAt) / 1000, swing.degrees, swing.periodS));
     controls.update();
     renderer.render(scene, camera);
   });
 
+  /** Hangs the wanted swing's part on its hinge, after taking down the one before. */
+  function hang() {
+    if (rig) {
+      rig.hinge.remove(hingeDot);
+      releaseHinge(rig);
+      rig = null;
+    }
+    if (!model || !swing) return;
+    rig = hangOnHinge(model, swing.part);
+    rig?.hinge.add(hingeDot);
+  }
+
   function disposeModel() {
     if (!model) return;
+    if (rig) rig.hinge.remove(hingeDot);
+    rig = null;
     holder.remove(model);
     disposeTree(model);
     model = null;
@@ -75,6 +97,7 @@ export function createViewer(container) {
       disposeModel();
       model = gltf.scene;
       holder.add(model);
+      hang();
       // Frame everything: the model as it stands and the 1.0-unit guides.
       const box = new THREE.Box3().setFromObject(holder).union(new THREE.Box3(new THREE.Vector3(-0.7, 0, -0.7), new THREE.Vector3(0.7, 1, 0.7)));
       const size = box.getSize(new THREE.Vector3()).length();
@@ -88,6 +111,16 @@ export function createViewer(container) {
     /** Turns the model about +Y like the server's Facing does (counterclockwise seen from above). */
     setFacing(deg) {
       holder.rotation.y = THREE.MathUtils.degToRad(deg || 0);
+    },
+    /**
+     * Swings a part as the app will (2026-10-22): [swing] is {part, degrees, periodS}, or null for none. Returns
+     * whether the model has that part (true while the model is still loading).
+     */
+    setSwing(next) {
+      const valid = next?.part && next.degrees > 0 && next.periodS > 0;
+      swing = valid ? { part: next.part, degrees: Number(next.degrees), periodS: Number(next.periodS) } : null;
+      if (!rig || !swing || rig.part.name !== swing.part) hang();
+      return !swing || !model || rig !== null;
     },
     /** The catalog's half-width as a ring on the ground (FR-24's fit rule uses it at any yaw). */
     setRing(halfWidthFrac) {
@@ -109,6 +142,8 @@ export function createViewer(container) {
       renderer.setAnimationLoop(null);
       observer.disconnect();
       disposeModel();
+      hingeDot.geometry.dispose();
+      hingeDot.material.dispose();
       controls.dispose();
       loaders.dispose();
       environment.dispose();

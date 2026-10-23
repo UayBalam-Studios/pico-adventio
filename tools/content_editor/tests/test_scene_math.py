@@ -120,12 +120,37 @@ class SceneMathTest(unittest.TestCase):
         self.assertAlmostEqual(0.28, layout["console"]["height"])
         self.assertAlmostEqual(0.0512, layout["console"]["corner"])
 
+    def test_a_swing_mirrors_the_apps(self):
+        # SwingTest's pivot (bell_tower.glb's tripo_part_3) and offsets, and the tween's ends (2026-10-22).
+        pivot, first, second, wrapped, start, half, quarter, offset = self.js(
+            ("swingPivot", {"x": -0.0765, "y": 0.572, "z": 0.013}, {"x": 0.0785, "y": 0.808, "z": 0.167}),
+            ("swingOffsetS", 0, 3, 0.3),
+            ("swingOffsetS", 1, 3, 0.3),
+            ("swingOffsetS", 4, 3, 0.3),
+            ("swingAngle", 0, 15, 3),
+            ("swingAngle", 1.5, 15, 3),
+            ("swingAngle", 0.75, 15, 3),
+            ("swingAngle", 0, 15, 3, 1.5),
+        )
+        self.assertVec((0.001, 0.808, 0.09), pivot, places=6)
+        self.assertEqual(0, first)
+        self.assertAlmostEqual(0.45, second, places=9)
+        self.assertAlmostEqual(0.3, wrapped, places=6)
+        # From -degrees, to +degrees at half the period, through rest in between; an offset shifts the start.
+        self.assertAlmostEqual(-15, start, places=9)
+        self.assertAlmostEqual(15, half, places=9)
+        self.assertAlmostEqual(0, quarter, places=9)
+        self.assertAlmostEqual(15, offset, places=9)
+
     def test_log_lines_use_the_apps_format(self):
         placed = [
             {"assetId": "pine_tree", "slot": "RIGHT_FLANK", "fit": {"shiftM": 0.19604, "scale": 0.86552},
              "bounds": {"min": {"x": 0.495, "y": -0.0352, "z": 0.005}, "max": {"x": 0.9931, "y": 0.4912, "z": 0.507}}},
             {"assetId": "rock_cluster", "slot": "RIGHT_FRONT", "fit": {"shiftM": 0, "scale": 1},
              "bounds": {"min": {"x": 0.478, "y": -0.0352, "z": 0.046}, "max": {"x": 0.738, "y": 0.109, "z": 0.274}}},
+            {"assetId": "bell_tower", "slot": "LEFT_FLANK", "fit": {"shiftM": 0, "scale": 1},
+             "bounds": {"min": {"x": -0.9, "y": -0.0352, "z": 0.02}, "max": {"x": -0.6, "y": 0.5, "z": 0.3}},
+             "swing": {"part": "tripo_part_3", "pivot": {"x": 0.001, "y": 0.808, "z": 0.09}, "degrees": 15, "periodS": 3, "offsetS": 0.45}},
         ]
         (lines,) = self.js(("logLines", placed))
         self.assertEqual(
@@ -133,7 +158,10 @@ class SceneMathTest(unittest.TestCase):
                 "prop_depth_fit asset=pine_tree slot=RIGHT_FLANK dz=0.196 scale=0.866",
                 "prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.495,-0.035,0.005 max=0.993,0.491,0.507",
                 "prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.478,-0.035,0.046 max=0.738,0.109,0.274",
-                "props_placed count=2 moved=1",
+                "prop_bounds asset=bell_tower slot=LEFT_FLANK min=-0.900,-0.035,0.020 max=-0.600,0.500,0.300",
+                # PropRenderer's prop_swing_rig: floats with two decimals (EvtFormat), the pivot and moved as it formats them.
+                "prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000",
+                "props_placed count=3 moved=1",
             ],
             lines,
         )

@@ -23,6 +23,11 @@ class ContentIoTest(unittest.TestCase):
         data = path.read_bytes()
         self.assertEqual(data, content_io.dumps(content_io.normalize(content_io.loads(data, path.name), content_io.STORY)))
 
+    def test_swing_during_follows_the_props(self):
+        # When a story's swinging props move (2026-10-22): after props, before the scenes.
+        out = content_io.normalize({"scenes": [], "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "props", "swingDuring", "scenes"], list(out))
+
     def test_normalize_orders_keys_and_drops_null_optionals(self):
         companion = {
             "ability": {"failLine": None, "name": "N", "kind": "REVEAL", "rescueLine": None},

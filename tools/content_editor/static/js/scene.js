@@ -2,14 +2,15 @@
 // placed with the app's own rules (scene_math.js mirrors PropPlanner, and tests/test_scene_math.py checks it against
 // the app's cases), in a neutral room at real scale, seen from where PICO opens the window. Like PICO, it cuts props
 // at the window's box. The page keeps one WebGL renderer for every preview: a re-render moves its canvas into the new
-// card, and releasePreview frees it when you leave the Stories and Lobby tabs.
+// card, and releasePreview frees it when you leave the Stories and Lobby tabs. A prop with a swing (2026-10-22) has
+// its part hung on a hinge as the app does; a story's Swing toggle shows the motion, which otherwise rests.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { api, assetUrl, mediaUrl } from "./api.js";
 import { clear, h } from "./dom.js";
 import { bus } from "./state.js";
-import { depthFit, logLines, placement, windowLayout } from "./scene_math.js";
-import { createEnvironment, createLoader, disposeTree } from "./three_common.js";
+import { depthFit, logLines, placement, swingAngle, swingOffsetS, windowLayout } from "./scene_math.js";
+import { createEnvironment, createLoader, disposeTree, hangOnHinge } from "./three_common.js";
 
 // Geometry this far past a wall counts as cut (the app logs bounds to the millimetre).
 const CUT_EPSILON_M = 0.0005;
@@ -26,10 +27,16 @@ let mount = null; // what's showing: {container, legend, note, owner, screen, fa
 let listing = null; // a promise of the props listing (GET /api/props), fetched once per preview start
 let lastOwner = null; // whose props the slots hold, so a re-render of the same story keeps them and the camera
 const templates = new Map(); // model URL -> promise of its loaded scene; the most recently used last
-const slots = new Map(); // slot -> {asset, yawDeg, url, holder, result}
+const slots = new Map(); // slot -> {asset, yawDeg, url, holder, result}; a swinging holder keeps its rig in userData
 let syncQueued = false;
 let renderQueued = false;
 const epoch = Date.now(); // the thumbnails' version: a new page load fetches them again
+let swingOn = false; // the Swing toggle (stories only)
+let swingFrame = 0; // the animation frame while parts swing or settle; 0 when the preview renders on demand
+let swingAmplitude = 0; // 0 at rest, 1 swinging, eased in and out over the app's SWING_START_S and SWING_SETTLE_S
+let swingClock = 0; // when the swing started (ms)
+let lastTick = 0;
+let shownMoments = null; // the owner's swingDuring as the legend shows it
 
 /**
  * Shows the preview in [container], with its legend in [legend], for [owner] (a story's data or the lobby file; the
@@ -46,11 +53,16 @@ export function mountScene(container, legend, { owner, screen, facts, config }) 
     return;
   }
   const note = h("div", { class: "scene-note", hidden: true });
-  container.append(view.renderer.domElement, tools(), note);
+  const newOwner = owner !== lastOwner;
+  if (newOwner) {
+    swingOn = false;
+    swingAmplitude = 0;
+  }
+  container.append(view.renderer.domElement, tools(screen), note);
   mount = { container, legend, note, owner, screen, facts, config, observer: new ResizeObserver(resize) };
   mount.observer.observe(container);
   resize();
-  if (owner !== lastOwner) {
+  if (newOwner) {
     for (const entry of slots.values()) removeHolder(entry);
     slots.clear();
     lastOwner = owner;
@@ -61,6 +73,7 @@ export function mountScene(container, legend, { owner, screen, facts, config }) 
   bus.addEventListener("edited", queueSync);
   window.__adventioScene = { report };
   sync(true);
+  if (swingOn || swingAmplitude > 0) runSwing();
 }
 
 /** Before the page re-renders: parks the preview, or frees it unless [keep] (you stay on Stories or Lobby). */
@@ -70,6 +83,8 @@ export function releasePreview(keep) {
   for (const entry of slots.values()) removeHolder(entry);
   slots.clear();
   lastOwner = null;
+  swingOn = false;
+  swingAmplitude = 0;
   for (const promise of templates.values()) promise.then(disposeTree, () => {});
   templates.clear();
   view.disposing = true;
@@ -89,6 +104,10 @@ function detach() {
   mount.observer.disconnect();
   view?.renderer.domElement.remove();
   delete window.__adventioScene;
+  if (swingFrame) cancelAnimationFrame(swingFrame);
+  swingFrame = 0;
+  lastTick = 0;
+  shownMoments = null;
   mount = null;
 }
 
@@ -333,7 +352,7 @@ function preset(name) {
   requestRender();
 }
 
-function tools() {
+function tools(screen) {
   const button = (label, name) => h("button", { type: "button", class: "btn small", text: label, onclick: () => preset(name) });
   const toggle = (label, checked, apply) => {
     const box = h("input", { type: "checkbox", checked });
@@ -351,7 +370,71 @@ function tools() {
     button("Top", "top"),
     toggle("Cut at the window", view.renderer.localClippingEnabled, (on) => (view.renderer.localClippingEnabled = on)),
     toggle("Window box", view.box.visible, (on) => (view.box.visible = on)),
+    // The lobby has no moments, so its props never swing in the app.
+    screen.kind === "story" ? toggle("Swing", swingOn, setSwingOn) : null,
   );
+}
+
+// ---------- swinging parts (2026-10-22) ----------
+
+/** The Swing toggle: the parts ease into their swing, or back to rest, as in the app. */
+function setSwingOn(on) {
+  swingOn = on;
+  if (on && swingAmplitude === 0) swingClock = performance.now();
+  runSwing();
+  drawLegend();
+}
+
+function runSwing() {
+  if (!swingFrame && view && mount) swingFrame = requestAnimationFrame(swingTick);
+}
+
+/**
+ * One frame of the swing: each swinging part at its angle (scene_math.swingAngle, from its set's offset), scaled by
+ * the eased amplitude. The loop stops once the parts are back at rest with the toggle off.
+ */
+function swingTick(now) {
+  swingFrame = 0;
+  if (!view || !mount) return;
+  const dt = lastTick ? (now - lastTick) / 1000 : 0;
+  lastTick = now;
+  const { swingStartS, swingSettleS } = mount.facts.theater;
+  swingAmplitude = swingOn ? Math.min(1, swingAmplitude + dt / swingStartS) : Math.max(0, swingAmplitude - dt / swingSettleS);
+  const t = (now - swingClock) / 1000;
+  for (const { entry } of swinging()) {
+    const s = entry.result.swing;
+    entry.holder.userData.rig.hinge.rotation.x = THREE.MathUtils.degToRad(swingAmplitude * swingAngle(t, s.degrees, s.periodS, s.offsetS));
+  }
+  view.renderer.render(view.scene, view.camera);
+  if (swingOn || swingAmplitude > 0) swingFrame = requestAnimationFrame(swingTick);
+  else lastTick = 0;
+}
+
+/**
+ * The placed props whose part swings, in the owner's order with their offsets (SwingControl.offsetS): the app
+ * counts a set's swinging parts in its props' order.
+ */
+function swinging() {
+  const out = [];
+  for (const ref of mount?.owner.props || []) {
+    const entry = ref?.slot && slots.get(ref.slot);
+    if (entry?.result.state !== "ready" || !entry.result.swing) continue;
+    const s = entry.result.swing;
+    s.offsetS = swingOffsetS(out.length, s.periodS, mount.facts.theater.swingPhaseStep);
+    out.push({ ref, entry });
+  }
+  return out;
+}
+
+/** "Intro, Scene 2" from a story's swingDuring. */
+function momentsText(moments) {
+  const all = mount.facts.moments || [];
+  return moments
+    .map((m) => {
+      const i = all.indexOf(m);
+      return i === 0 ? "Intro" : i === all.length - 1 ? "Epilogue" : i > 0 ? `Scene ${i}` : m;
+    })
+    .join(", ");
 }
 
 function lost() {
@@ -408,7 +491,10 @@ function sync(force = false) {
   if (!mount) return;
   const wanted = new Map();
   for (const ref of mount.owner.props || []) if (ref?.slot) wanted.set(ref.slot, { asset: ref.asset, yawDeg: Number(ref.yawDeg) || 0 });
-  let changed = force;
+  // The legend says when the swinging props move, so a ticked moment redraws it.
+  const moments = JSON.stringify(mount.owner.swingDuring || []);
+  let changed = force || moments !== shownMoments;
+  shownMoments = moments;
   for (const [slot, entry] of [...slots]) {
     if (!wanted.has(slot)) {
       removeHolder(entry);
@@ -472,6 +558,10 @@ async function place(slot, want) {
   if (previous && previous.holder !== holder) removeHolder(previous);
   entry.holder = holder;
   view.props.add(holder);
+  // A swinging part hangs on its hinge in every copy (PropRenderer); a copy kept for a yaw change keeps its own.
+  if (asset.swing && holder.userData.rig === undefined) holder.userData.rig = hangOnHinge(holder.children[0], asset.swing.part);
+  const rig = asset.swing ? holder.userData.rig : null;
+  if (rig) rig.hinge.rotation.x = 0;
   holder.position.set(p.position.x, p.position.y, p.position.z);
   holder.rotation.set(0, THREE.MathUtils.degToRad(p.yawDeg), 0);
   holder.scale.setScalar(p.scale);
@@ -488,7 +578,25 @@ async function place(slot, want) {
   const bounds = new THREE.Box3().setFromObject(holder);
   // Whether the real geometry, not just its box, crosses a wall: that's what PICO cuts.
   const geometry = new THREE.Box3().setFromObject(holder, true);
-  settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit });
+  const swing = asset.swing && rig ? swingResult(asset.swing, rig, holder) : null;
+  const swingMissing = asset.swing && !rig ? asset.swing.part : null;
+  settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit, swing, swingMissing });
+}
+
+/**
+ * A placed prop's swing: the hinge's pivot (in the part's parent's frame, as the app logs it) and the walls the real
+ * geometry crosses at either end of the swing. The depth fit, like the app's, measured the prop at rest.
+ */
+function swingResult(swing, rig, holder) {
+  const reach = new Set();
+  for (const sign of [-1, 1]) {
+    rig.hinge.rotation.x = THREE.MathUtils.degToRad(sign * Number(swing.degrees));
+    holder.updateMatrixWorld(true);
+    for (const wall of cuts(new THREE.Box3().setFromObject(holder, true))) reach.add(wall);
+  }
+  rig.hinge.rotation.x = 0;
+  holder.updateMatrixWorld(true);
+  return { part: swing.part, degrees: Number(swing.degrees), periodS: Number(swing.periodS), offsetS: 0, pivot: rig.pivot, reach: [...reach] };
 }
 
 function settle(entry, previous, result) {
@@ -554,11 +662,19 @@ const vec3 = (v) => ({ x: v.x, y: v.y, z: v.z });
 
 /** The placed props in the owner's order, as PropRenderer logs them. */
 function placed() {
+  swinging(); // the swinging parts' offsets, in the owner's order
   const list = [];
   for (const ref of mount.owner.props || []) {
     const entry = ref?.slot && slots.get(ref.slot);
     if (entry?.result.state !== "ready") continue;
-    list.push({ assetId: ref.asset, slot: ref.slot, fit: entry.result.fit, bounds: { min: vec3(entry.result.bounds.min), max: vec3(entry.result.bounds.max) } });
+    const s = entry.result.swing;
+    list.push({
+      assetId: ref.asset,
+      slot: ref.slot,
+      fit: entry.result.fit,
+      bounds: { min: vec3(entry.result.bounds.min), max: vec3(entry.result.bounds.max) },
+      swing: s ? { part: s.part, pivot: s.pivot, degrees: s.degrees, periodS: s.periodS, offsetS: s.offsetS } : null,
+    });
   }
   return list;
 }
@@ -585,14 +701,28 @@ function row(slot, entry) {
   const notes = [];
   if (r.cuts.length) notes.push(`PICO cuts it at the window's ${r.cuts.join(", ")}`);
   if (fit < r.minFit) notes.push(`width fit under ${r.minFit}`);
+  if (r.swingMissing) notes.push(`the model has no part named ${r.swingMissing} to swing`);
+  const reach = r.swing ? r.swing.reach.filter((wall) => !r.cuts.includes(wall)) : [];
+  if (reach.length) notes.push(`its swing reaches past the window's ${reach.join(", ")}`);
+  const info = r.swing ? [`swings ±${r.swing.degrees}° in ${r.swing.periodS} s`] : [];
   return h(
     "tr",
     null,
     cells,
     h("td", { class: fit < r.minFit ? "bad" : "", text: fit.toFixed(2) }),
     h("td", { text: depthText(r.fit) }),
-    h("td", { class: notes.length ? "bad" : "muted", text: notes.join("; ") || "fits" }),
+    h("td", { class: notes.length ? "bad" : "muted", text: [...notes, ...info].join("; ") || "fits" }),
   );
+}
+
+/** When a story's swinging props move, under the table (the lobby's never do). */
+function swingNote() {
+  if (mount.screen.kind !== "story" || ![...slots.values()].some((entry) => entry.result.swing)) return null;
+  const moments = Array.isArray(mount.owner.swingDuring) ? mount.owner.swingDuring : [];
+  const text = moments.length
+    ? `In the app they swing during ${momentsText(moments)}. ${swingOn ? "Swinging here now." : "Tick Swing to see it."}`
+    : `No moment is ticked under "Swinging props move during", so in the app they hang still. ${swingOn ? "Swinging here anyway." : "Tick Swing to see the motion."}`;
+  return h("p", { class: "muted", text });
 }
 
 function drawLegend() {
@@ -601,15 +731,31 @@ function drawLegend() {
   const head = ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"].map((text) => h("th", { text }));
   clear(mount.legend).append(
     rows.length ? h("table", null, h("thead", null, h("tr", null, head)), h("tbody", null, rows)) : h("p", { class: "muted", text: "No props here yet: pick some in the slots." }),
+    swingNote() || "",
     h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed()).join("\n") })),
   );
 }
 
-/** For checks from the browser's console: what the preview placed, and the lines the app would log. */
+/** For checks from the browser's console: what the preview placed, its swing, and the lines the app would log. */
 function report() {
+  if (mount) swinging();
   return {
     screen: mount?.screen,
+    swingOn,
+    swingDuring: (mount && mount.owner.swingDuring) || [],
     lines: mount ? logLines(placed()) : [],
-    slots: [...slots].map(([slot, entry]) => ({ slot, asset: entry.asset, yawDeg: entry.yawDeg, state: entry.result.state, note: entry.result.note, fit: entry.result.fit, widthFit: entry.result.placement?.fit, cuts: entry.result.cuts })),
+    slots: [...slots].map(([slot, entry]) => ({
+      slot,
+      asset: entry.asset,
+      yawDeg: entry.yawDeg,
+      state: entry.result.state,
+      note: entry.result.note,
+      fit: entry.result.fit,
+      widthFit: entry.result.placement?.fit,
+      cuts: entry.result.cuts,
+      swing: entry.result.swing || null,
+      swingMissing: entry.result.swingMissing || null,
+      hingeDeg: entry.holder?.userData.rig ? THREE.MathUtils.radToDeg(entry.holder.userData.rig.hinge.rotation.x) : null,
+    })),
   };
 }

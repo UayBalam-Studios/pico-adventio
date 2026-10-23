@@ -1,7 +1,8 @@
 // The Props tab (PRD §6.6, FR-24): the prop catalog and its models. The app loads props/<id>.glb when it's there and
 // the PH_ placeholder otherwise, scaled as if the model were 1.0 unit tall with its pivot at the bottom center. An
 // uploaded .glb is fitted to that on the server (only its root changes), measured, and previewed in 3D before it's
-// applied. Catalog changes apply at once, not with Save; a replaced model goes to .content-editor/trash.
+// applied. A part of the model can swing (2026-10-22), during the moments each story picks. Catalog changes apply at
+// once, not with Save; a replaced model goes to .content-editor/trash.
 import { api, assetUrl, stagedUrl } from "./api.js";
 import { clear, dialog, formatBytes, h, modal, pick, toast } from "./dom.js";
 import { state } from "./state.js";
@@ -130,12 +131,14 @@ function pane(prop, limits) {
   const probe = prop.probe || {};
   const stage = h("div", { class: "viewer" });
   const caption = h("p", { class: "field-hint", text: used ? `Showing ${used.name}.` : "No model to show." });
+  const swing = swingFields(prop, limits);
   if (used) {
     makeViewer(stage).then((v) => {
       if (!v) return;
       if (!document.body.contains(stage)) return v.dispose();
       viewer = v;
       v.setRing(Number(prop.halfWidthFrac));
+      v.setSwing(prop.swing);
       v.load(assetUrl(used.path, used.version)).catch((e) => (caption.textContent = `three.js couldn't show ${used.name}: ${e.message}`));
     });
   }
@@ -186,6 +189,7 @@ function pane(prop, limits) {
         facts([
           ["Half-width", `${prop.halfWidthFrac}${prop.table != null && prop.table !== prop.halfWidthFrac ? ` (placeholder table ${prop.table})` : ""}`],
         ]),
+        swing,
       ),
     ),
     prop.errors.length || prop.warnings.length || prop.info.length
@@ -211,6 +215,41 @@ function pane(prop, limits) {
 
 function facts(rows) {
   return h("dl", { class: "facts" }, rows.map(([k, v]) => [h("dt", { text: k }), h("dd", { text: v ?? "—" })]));
+}
+
+/**
+ * The prop's swing (2026-10-22): which part of the model swings, how far each way and how long a swing there and back
+ * takes. The viewer previews an edit at once; Set swing writes it to the catalog. A story picks when it moves.
+ */
+function swingFields(prop, limits) {
+  const parts = prop.probe?.parts || [];
+  const current = prop.swing;
+  const part = h("select", null, h("option", { value: "", text: "— none —" }), parts.map((name) => h("option", { value: name, text: name })));
+  if (current?.part && !parts.includes(current.part)) part.append(h("option", { value: current.part, text: `${current.part} (not in the model)` }));
+  part.value = current?.part ?? "";
+  const degrees = h("input", { type: "number", min: 1, max: limits.swing.maxDegrees, step: 1, value: current?.degrees ?? limits.swingDefault.degrees, title: "Degrees each way" });
+  const period = h("input", { type: "number", min: limits.swing.minPeriodS, max: limits.swing.maxPeriodS, step: 0.5, value: current?.periodS ?? limits.swingDefault.periodS, title: "Seconds for a swing there and back" });
+  const note = h("p", { class: "field-hint" });
+  const wanted = () => (part.value ? { part: part.value, degrees: Number(degrees.value), periodS: Number(period.value) } : null);
+  const preview = () => {
+    degrees.disabled = period.disabled = !part.value;
+    const found = viewer ? viewer.setSwing(wanted()) : true;
+    note.textContent = !part.value
+      ? "Nothing swings. Pick a part of the model (the bell tower's bell, say) to make it swing during the moments a story picks."
+      : found
+        ? `It pivots on the top centre of ${part.value} and swings toward and away from you, ${degrees.value}° each way, ${period.value} s there and back.`
+        : `The model has no part named ${part.value}.`;
+  };
+  for (const input of [part, degrees, period]) input.addEventListener(input === part ? "change" : "input", preview);
+  preview();
+  const set = h("button", { type: "button", class: "btn small", text: "Set swing", onclick: () => setSwing(prop, wanted()) });
+  return h(
+    "div",
+    { class: "field prop-swing" },
+    h("span", { class: "field-label", text: `Swing (up to ${limits.swing.maxDegrees}° each way, ${limits.swing.minPeriodS}–${limits.swing.maxPeriodS} s)` }),
+    h("div", { class: "row wrap" }, part, h("label", { class: "row" }, degrees, "°"), h("label", { class: "row" }, period, "s"), set),
+    note,
+  );
 }
 
 /** Upload, fit, preview and apply a model: for [prop], or a new prop when it's null. */
@@ -369,6 +408,15 @@ async function setHeight(prop, value) {
   if (!res.ok) return toast(res.body.error, "error");
   apply(res.body.props);
   toast(`${prop.id} is ${res.body.prop.heightDp} dp tall now.`, res.body.prop.errors.length ? "error" : "ok");
+  draw();
+}
+
+async function setSwing(prop, swing) {
+  const res = await api.propSwing(prop.id, swing);
+  if (!res.ok) return toast(res.body.error, "error", 9000);
+  apply(res.body.props);
+  const set = res.body.prop.swing;
+  toast(set ? `${prop.id}'s ${set.part} swings ${set.degrees}° each way, ${set.periodS} s there and back.` : `Nothing on ${prop.id} swings now.`, res.body.prop.errors.length ? "error" : "ok");
   draw();
 }
 

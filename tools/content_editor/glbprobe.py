@@ -1,5 +1,6 @@
 """Reads a binary glTF (.glb) without third-party code: the container, what the PICO loader accepts, triangles,
-textures and the model's bounds. `normalize` fits a model to the app's prop convention. Neither raises on bad input.
+textures, the model's bounds and its named parts (what a swing can name). `normalize` fits a model to the app's prop
+convention. Neither raises on bad input.
 
 The convention (PRD §6.6): a prop model is 1.0 unit tall with its pivot at the bottom center, because PropRenderer
 scales it by heightDp × meters-per-dp. `halfWidthFrac` is the largest horizontal distance from the pivot ÷ the
@@ -11,6 +12,7 @@ compressed), and otherwise from each accessor's required min/max corners, which 
 import base64
 import json
 import math
+import re
 import struct
 
 import config
@@ -150,6 +152,30 @@ def _scene_roots(gltf):
         return [n for n in gltf["scenes"][scene].get("nodes", []) if isinstance(n, int) and 0 <= n < len(nodes)]
     children = {c for n in nodes if isinstance(n, dict) for c in n.get("children", [])}
     return [i for i in range(len(nodes)) if i not in children]
+
+
+def _part_names(gltf):
+    """The names of the default scene's nodes, in scene order and repeats included, without the editor's own root:
+    the parts a swing can name (2026-10-22; the app finds a part with `findEntity`, the first one of that name)."""
+    nodes = _list(gltf, "nodes")
+    names, seen = [], set()
+    stack = list(reversed(_scene_roots(gltf)))
+    while stack:
+        index = stack.pop()
+        if index in seen or not isinstance(nodes[index], dict):
+            continue
+        seen.add(index)
+        node = nodes[index]
+        name = node.get("name")
+        if isinstance(name, str) and name and name != WRAPPER_NAME:
+            names.append(name)
+        stack.extend(c for c in reversed(node.get("children", [])) if isinstance(c, int) and 0 <= c < len(nodes))
+    return names
+
+
+def natural_key(name):
+    """part_2 before part_10."""
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", name) if t]
 
 
 def _mesh_instances(gltf):
@@ -332,6 +358,7 @@ def probe_bytes(data):
         "exact": None,
         "fits": False,
         "wrapped": False,
+        "parts": [],
     }
     try:
         gltf, binary, _ = _container(data)
@@ -402,6 +429,11 @@ def _inspect(gltf, binary, result):
         else:
             result["textures"].append({"mime": image.get("mimeType") if isinstance(image, dict) else None, "width": None, "height": None})
     result["wrapped"] = any(isinstance(n, dict) and n.get("name") == WRAPPER_NAME for n in _list(gltf, "nodes"))
+    names = _part_names(gltf)
+    result["parts"] = sorted(set(names), key=natural_key)
+    repeated = sorted({n for n in names if names.count(n) > 1}, key=natural_key)
+    if repeated:
+        warnings.append(f"several parts are named {', '.join(repeated)}: a swing moves the first one the app finds")
     measured = _measure(gltf, binary)
     if measured is None:
         errors.append("no vertex positions to measure")

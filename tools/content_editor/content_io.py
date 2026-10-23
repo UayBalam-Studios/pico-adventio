@@ -42,6 +42,7 @@ STORY = Obj(
     ("logline", None),
     ("setting", SETTING),
     ("props", ListOf(PROP)),
+    ("swingDuring", None),
     ("scenes", ListOf(SCENE)),
     ("epilogue", EPILOGUE),
 )

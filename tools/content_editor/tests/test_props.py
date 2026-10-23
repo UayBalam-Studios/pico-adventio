@@ -134,6 +134,50 @@ class PropsTest(unittest.TestCase):
         self.assertTrue(any("shrunk" in e for e in result["prop"]["errors"]))
         self.assert_api_error(400, "bad_height", lambda: self.editor.set_prop_height("pine_tree", 99999))
 
+    def test_a_part_can_swing_and_stop(self):
+        # A swinging part (2026-10-22): written after the entry's other keys, in the catalog's format, and listed.
+        result = self.editor.set_prop_swing("pine_tree", {"part": "PH_pine_tree", "degrees": "15", "periodS": 3.0})
+        swing = {"part": "PH_pine_tree", "degrees": 15, "periodS": 3}
+        self.assertEqual(
+            {"id": "pine_tree", "heightDp": 760, "halfWidthFrac": 0.3, "file": "pine_tree.glb", "ph": "PH_pine_tree.glb", "swing": swing},
+            self.entry("pine_tree"),
+        )
+        self.assertEqual(props.catalog_bytes(self.catalog()), (self.root / config.CATALOG).read_bytes())
+        self.assertEqual((swing, []), (result["prop"]["swing"], result["prop"]["errors"]))
+        self.assertEqual(["PH_pine_tree"], result["prop"]["probe"]["parts"])
+        self.assertEqual({"maxDegrees": 45, "minPeriodS": 1, "maxPeriodS": 10}, result["props"]["limits"]["swing"])
+        result = self.editor.set_prop_swing("pine_tree", None)
+        self.assertNotIn("swing", self.entry("pine_tree"))
+        self.assertIsNone(result["prop"]["swing"])
+
+    def test_a_bad_swing_is_refused(self):
+        for swing, fragment in (
+            ({"part": "bell", "degrees": 15, "periodS": 3}, "isn't in the model"),
+            ({"part": "PH_pine_tree", "degrees": 0, "periodS": 3}, "more than 0 and at most 45"),
+            ({"part": "PH_pine_tree", "degrees": 46, "periodS": 3}, "at most 45"),
+            ({"part": "PH_pine_tree", "degrees": 15, "periodS": 12}, "1 to 10 s"),
+            ({"part": "PH_pine_tree", "degrees": "a lot", "periodS": 3}, "must be numbers"),
+            ({"part": 7, "degrees": 15, "periodS": 3}, "name of a part"),
+            ("bell", "must be an object"),
+        ):
+            with self.subTest(swing=swing):
+                with self.assertRaises(service.ApiError) as caught:
+                    self.editor.set_prop_swing("pine_tree", swing)
+                self.assertEqual((400, "bad_swing"), (caught.exception.status, caught.exception.code))
+                self.assertIn(fragment, caught.exception.message)
+        self.assertNotIn("swing", self.entry("pine_tree"))
+
+    def test_a_swing_the_model_lacks_is_an_error_and_fails_the_check(self):
+        # A hand-edited catalog, or a replaced model without the part: the app would log prop_swing_missing.
+        catalog = self.catalog()
+        next(p for p in catalog["props"] if p["id"] == "pine_tree")["swing"] = {"part": "bell", "degrees": 15, "periodS": 3}
+        (self.root / config.CATALOG).write_bytes(props.catalog_bytes(catalog))
+        pine = next(p for p in self.editor.props()["props"] if p["id"] == "pine_tree")
+        self.assertTrue(any("the swing's part bell isn't in the model" in e for e in pine["errors"]), pine["errors"])
+        ok, lines = self.editor.check()
+        self.assertFalse(ok)
+        self.assertTrue(any("bell isn't in the model" in line for line in lines), lines)
+
     def test_save_still_works_after_a_prop_change(self):
         content = self.editor.content()
         record = self.upload(helpers.glb("lantern_post"))
@@ -176,6 +220,7 @@ class CatalogMergeTest(unittest.TestCase):
         catalog["props"] = [p for p in catalog["props"] if p["id"] != "oil_barrel"]
         catalog["props"][0].update(heightDp=700, halfWidthFrac=0.42)
         catalog["props"][1].pop("ph")
+        catalog["props"][2]["swing"] = {"part": "bell", "degrees": 15, "periodS": 3}
         catalog["props"].append(props.entry("stone_arch", 500, 0.55))
         self.path.write_bytes(props.catalog_bytes(catalog))
         helpers.placeholders.write_catalog(str(self.path))
@@ -184,6 +229,8 @@ class CatalogMergeTest(unittest.TestCase):
         self.assertEqual("oil_barrel", ids[-1])
         self.assertIn("stone_arch", ids)
         self.assertEqual((700, 0.42), (merged["props"][0]["heightDp"], merged["props"][0]["halfWidthFrac"]))
+        # A swing the editor wrote (2026-10-22) survives too.
+        self.assertEqual({"part": "bell", "degrees": 15, "periodS": 3}, merged["props"][2]["swing"])
         self.assertEqual(f"PH_{merged['props'][1]['id']}.glb", merged["props"][1]["ph"])
         self.assertNotIn("ph", next(p for p in merged["props"] if p["id"] == "stone_arch"))
         self.assertEqual(props.catalog_bytes(merged), self.path.read_bytes())

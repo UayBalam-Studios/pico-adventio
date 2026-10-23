@@ -689,6 +689,8 @@ class Editor:
                 "maxHeightDp": config.MAX_PROP_HEIGHT_DP,
                 "facings": list(config.FACINGS),
                 "idPattern": props.PROP_ID_PATTERN,
+                "swing": self.facts().swing,
+                "swingDefault": config.SWING_DEFAULT,
             },
         )
         return listing
@@ -760,6 +762,32 @@ class Editor:
             catalog = self._catalog()
             item = self._entry(catalog, prop_id)
             item["heightDp"] = props.number(self._height(height_dp))
+            self._write_catalog(catalog)
+            return self._prop_result(prop_id)
+
+    def set_prop_swing(self, prop_id, swing):
+        """A part of the prop's model that swings during the moments a story picks (2026-10-22); null removes it. The
+        part must be in the model the app loads (the final one, else the placeholder)."""
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            if swing is None:
+                item.pop("swing", None)
+            else:
+                try:
+                    value = props.swing_entry(swing)
+                except ValueError as e:
+                    raise ApiError(400, "bad_swing", str(e)) from e
+                folder = props.props_dir(self.root)
+                used = next((folder / n for n in (item.get("file"), item.get("ph")) if n and (folder / n).is_file()), None)
+                probe = self.models.probe(used) if used else None
+                parts = probe.get("parts") if probe and not probe.get("error") else None
+                if parts is None:
+                    raise ApiError(400, "no_model", f"{prop_id} has no model the app can load, so it has no parts to swing")
+                problems = props.swing_problems(value, parts, self.facts().swing)
+                if problems:
+                    raise ApiError(400, "bad_swing", problems[0])
+                item["swing"] = value
             self._write_catalog(catalog)
             return self._prop_result(prop_id)
 

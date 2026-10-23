@@ -53,6 +53,41 @@ def catalog_bytes(catalog):
     return (json.dumps(catalog, indent=2) + "\n").encode("utf-8")
 
 
+# ---------- a swinging part (2026-10-22) ----------
+
+def swing_entry(swing):
+    """A posted swing as the catalog stores it: {part, degrees, periodS}; raises ValueError when it isn't one."""
+    if not isinstance(swing, dict):
+        raise ValueError("the swing must be an object with part, degrees and periodS")
+    part = swing.get("part")
+    if not isinstance(part, str):
+        raise ValueError("the swing needs the name of a part")
+    try:
+        degrees, period = float(swing.get("degrees")), float(swing.get("periodS"))
+    except (TypeError, ValueError) as e:
+        raise ValueError("the swing's degrees and period must be numbers") from e
+    return {"part": part.strip(), "degrees": number(degrees), "periodS": number(period)}
+
+
+def swing_problems(swing, parts, limits):
+    """What's wrong with a catalog entry's swing, as the app's ContentValidator and PropRenderer see it: [parts] are
+    the names in the model the app loads (None when there's no model), [limits] the facts' swing limits."""
+    if not isinstance(swing, dict):
+        return ["the swing must be an object with part, degrees and periodS"]
+    problems = []
+    part = swing.get("part")
+    if not isinstance(part, str) or not part.strip():
+        problems.append("the swing has no part")
+    elif parts is not None and part not in parts:
+        problems.append(f"the swing's part {part} isn't in the model, so the app can't swing it; pick one of the model's parts")
+    degrees, period = _float(swing.get("degrees")), _float(swing.get("periodS"))
+    if not 0 < degrees <= limits["maxDegrees"]:
+        problems.append(f"the swing's {swing.get('degrees')} degrees must be more than 0 and at most {limits['maxDegrees']}")
+    if not limits["minPeriodS"] <= period <= limits["maxPeriodS"]:
+        problems.append(f"the swing's period of {swing.get('periodS')} s must be {limits['minPeriodS']} to {limits['maxPeriodS']} s")
+    return problems
+
+
 def valid_id(prop_id):
     return isinstance(prop_id, str) and 3 <= len(prop_id) <= config.ID_MAX_LENGTH and re.match(PROP_ID_PATTERN, prop_id) is not None
 
@@ -122,6 +157,7 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             "halfWidthFrac": item.get("halfWidthFrac"),
             "file": final_name,
             "ph": ph_name,
+            "swing": item.get("swing"),
             "final": final,
             "placeholder": placeholder,
             "uses": "final" if final else "placeholder" if placeholder else "missing",
@@ -132,7 +168,7 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             "warnings": [],
             "info": [],
         }
-        _notes(out, probe, item)
+        _notes(out, probe, item, facts.swing)
         props_out.append(out)
         by_id[prop_id] = out
     def place_set(set_id, title, prop_list, lobby):
@@ -173,9 +209,12 @@ def _float(value):
         return 0.0
 
 
-def _notes(out, probe, item):
+def _notes(out, probe, item, swing_limits):
     """Errors break the prop in the app (or PropPlannerAllStoriesTest); warnings are worth a look."""
     errors, warnings, info = out["errors"], out["warnings"], out["info"]
+    if "swing" in item:
+        usable = probe is not None and not probe.get("error")
+        errors += swing_problems(item["swing"], probe.get("parts") if usable else None, swing_limits)
     if probe is None:
         errors.append("no model file: the app skips this prop wherever a story uses it")
         return

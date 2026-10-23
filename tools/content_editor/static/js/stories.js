@@ -32,6 +32,7 @@ const FIELD_LABELS = {
   asset: "Asset",
   slot: "Slot",
   yawDeg: "Yaw",
+  swingDuring: "Swing during",
   "epilogue.text": "Epilogue",
   "epilogue.video": "Epilogue clip brief",
   name: "Name",
@@ -329,9 +330,49 @@ export function propsCard(s, base, screen) {
     "section",
     { class: "card" },
     h("h2", { text: `Props (up to ${state.facts.maxProps}, standing around the screen)` }),
-    h("div", { class: "props-layout" }, h("div", { class: "props-grid" }, h("div", null, left), h("div", null, right)), previewPane(s, screen)),
+    h(
+      "div",
+      { class: "props-layout" },
+      h("div", null, h("div", { class: "props-grid" }, h("div", null, left), h("div", null, right)), screen.kind === "story" ? swingDuring(s, base) : null),
+      previewPane(s, screen),
+    ),
     issueSlot(`${base}.props`),
   );
+}
+
+/**
+ * When the story's swinging props move (2026-10-22): a tick per moment, written in the moments' order as
+ * `swingDuring`, and left out when none is ticked. A prop swings when the Props tab gives it a swing.
+ */
+function swingDuring(s, base) {
+  const moments = state.facts.moments;
+  const label = (moment, i) => (i === 0 ? "Intro" : i === moments.length - 1 ? "Epilogue" : `Scene ${i}`);
+  const boxes = moments.map((moment, i) => {
+    const box = h("input", { type: "checkbox", checked: (s.swingDuring || []).includes(moment) });
+    box.addEventListener("change", () => {
+      const chosen = new Set(Array.isArray(s.swingDuring) ? s.swingDuring : []);
+      if (box.checked) chosen.add(moment);
+      else chosen.delete(moment);
+      const list = moments.filter((m) => chosen.has(m));
+      if (list.length) s.swingDuring = list;
+      else delete s.swingDuring;
+      markEdited();
+    });
+    return h("label", { class: "swing-moment" }, box, label(moment, i));
+  });
+  const error = h("div", { class: "field-error" });
+  const warn = h("div", { class: "field-warn" });
+  const wrap = h(
+    "div",
+    { class: "field swing-during" },
+    h("span", { class: "field-label", text: "Swinging props move during" }),
+    h("div", { class: "row wrap" }, boxes),
+    h("p", { class: "field-hint", text: "A prop swings when the Props tab gives it a swing (the bell tower's bell). It hangs still at other times, on the results and with Reduce Motion." }),
+    error,
+    warn,
+  );
+  fields.set(`${base}.swingDuring`, { wrap, error, warn, input: boxes[0]?.firstChild });
+  return wrap;
 }
 
 /**

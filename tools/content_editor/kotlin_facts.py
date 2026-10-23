@@ -1,12 +1,14 @@
 """Reads the app's own definitions from the Kotlin sources, so the editor's rules can't drift from the app's.
 
-- ContentLimits.kt: the FR-21 length limits and the structure counts (2 or 3 options a scene since 2026-10-20).
+- ContentLimits.kt: the FR-21 length limits, the structure counts (2 or 3 options a scene since 2026-10-20) and a
+  swinging part's limits (2026-10-22).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
+- ClipIds.kt: the intro's and the epilogue's names, which with the scene ids are a story's swing moments.
 - TheaterConfigCore.kt: the TheaterSlot names and offsets, the window's size, depth and layout (screen, console,
   video panel), and the props' ground line.
 - PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, the depth fit's clearance,
-  the app's SCALE and video plane, and the shipped probe answers (front and behind), so the editor's FR-24 fits
-  and its 3D preview match the app's.
+  the app's SCALE and video plane, the shipped probe answers (front and behind) and a swing's timing, so the
+  editor's FR-24 fits and its 3D preview match the app's.
 - UiConfig.kt: the console's corner radius, for the 3D preview.
 - AbilityKind.kt: the kinds, and which one can't rescue.
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
@@ -49,6 +51,8 @@ COMPANION_LIMITS = {
     "ability.failLine": "FAIL_LINE",
 }
 STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_PROPS")
+# A swinging part (2026-10-22): page key -> ContentLimits constant.
+SWING_LIMITS = {"maxDegrees": "MAX_SWING_DEG", "minPeriodS": "MIN_SWING_PERIOD_S", "maxPeriodS": "MAX_SWING_PERIOD_S"}
 
 
 class ParseError(Exception):
@@ -63,6 +67,9 @@ class Facts:
     min_options: int = 0
     max_options: int = 0
     max_props: int = 0
+    swing: dict = field(default_factory=dict)
+    intro: str = ""
+    epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
     non_rescue_kinds: list = field(default_factory=list)
@@ -76,6 +83,11 @@ class Facts:
     @property
     def scene_ids(self):
         return [f"s{k}" for k in range(1, self.scenes_per_story + 1)]
+
+    @property
+    def moments(self):
+        """When a story's swinging props may move, in order (ContentValidator.MOMENTS)."""
+        return [self.intro, *self.scene_ids, self.epilogue]
 
     @property
     def option_letters(self):
@@ -97,6 +109,8 @@ class Facts:
             "maxOptions": self.max_options,
             "optionLetters": self.option_letters,
             "maxProps": self.max_props,
+            "swing": self.swing,
+            "moments": self.moments,
             "slots": self.slots,
             "kinds": self.kinds,
             "nonRescueKinds": self.non_rescue_kinds,
@@ -141,6 +155,13 @@ def _int_const(text, name, relative):
     return int(match.group(1))
 
 
+def _string_const(text, name, relative):
+    match = re.search(r"const val " + name + r'\s*=\s*"([^"]+)"', text)
+    if not match:
+        raise ParseError(f'{relative}: `const val {name} = "<text>"` not found')
+    return match.group(1)
+
+
 def _bool_const(text, name, relative):
     match = re.search(r"const val " + name + r"\s*=\s*(true|false)\b", text)
     if not match:
@@ -154,7 +175,7 @@ def load(root):
 
     limits_text = _read(root, config.CONTENT_LIMITS_KT)
     limits = {name: int(value) for name, value in re.findall(r"const val (\w+)\s*=\s*(\d+)", limits_text)}
-    wanted = set(STORY_LIMITS.values()) | set(COMPANION_LIMITS.values()) | set(STRUCTURE_LIMITS)
+    wanted = set(STORY_LIMITS.values()) | set(COMPANION_LIMITS.values()) | set(STRUCTURE_LIMITS) | set(SWING_LIMITS.values())
     missing = sorted(wanted - limits.keys())
     if missing:
         raise ParseError(f"{config.CONTENT_LIMITS_KT}: missing {', '.join(missing)}")
@@ -164,6 +185,7 @@ def load(root):
     facts.min_options = limits["MIN_OPTIONS_PER_SCENE"]
     facts.max_options = limits["MAX_OPTIONS_PER_SCENE"]
     facts.max_props = limits["MAX_PROPS"]
+    facts.swing = {key: limits[name] for key, name in SWING_LIMITS.items()}
     if not 1 <= facts.min_options <= facts.max_options <= 26:
         raise ParseError(f"{config.CONTENT_LIMITS_KT}: MIN_OPTIONS_PER_SCENE and MAX_OPTIONS_PER_SCENE don't make a range of letters")
 
@@ -211,6 +233,10 @@ def load(root):
         "scale": _float_const(app_theater_text, "SCALE", config.APP_THEATER_CONFIG_KT),
         "videoPlaneZM": _float_const(app_theater_text, "VIDEO_PLANE_Z_M", config.APP_THEATER_CONFIG_KT),
         "consoleCornerDp": _int_const(ui_text, "CONSOLE_CORNER_DP", config.UI_CONFIG_KT),
+        # A swing's ease in and out, and how far apart a set's swinging parts start (2026-10-22).
+        "swingStartS": _float_const(app_theater_text, "SWING_START_S", config.APP_THEATER_CONFIG_KT),
+        "swingSettleS": _float_const(app_theater_text, "SWING_SETTLE_S", config.APP_THEATER_CONFIG_KT),
+        "swingPhaseStep": _float_const(app_theater_text, "SWING_PHASE_STEP", config.APP_THEATER_CONFIG_KT),
     }
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)
@@ -227,6 +253,10 @@ def load(root):
     if not default or default.group(1) not in facts.difficulties:
         raise ParseError(f"{config.STORY_KT}: `val difficulty: String = \"<DIFFICULTY>\"` not found")
     facts.default_difficulty = default.group(1)
+
+    clip_ids_text = _read(root, config.CLIP_IDS_KT)
+    facts.intro = _string_const(clip_ids_text, "INTRO", config.CLIP_IDS_KT)
+    facts.epilogue = _string_const(clip_ids_text, "EPILOGUE", config.CLIP_IDS_KT)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)
     facts.probe_paths = sorted(set(re.findall(r'"(video/[^"]+)"', video_text)))
