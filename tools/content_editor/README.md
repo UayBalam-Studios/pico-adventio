@@ -50,7 +50,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - a codec other than H.264;
   - a picture that isn't 16:9;
   - a Git LFS pointer instead of the video;
-  - the duration against the target (information only).
+  - the duration against the shot list's range, from the PRD's length up to 10 s (information only).
 
 **Art** (PRD §6.10)
 - A card per companion portrait and genre image. The app shows `art/companions/<companionId>.png` and `art/genres/<GENRE_ID>.png` when the names match exactly, and its placeholder art otherwise.

@@ -392,6 +392,7 @@ class Editor:
             "name": row.name,
             "beat": row.beat,
             "loop": row.loop,
+            "minS": row.min_s,
             "targetS": row.target_s,
             "brief": row.brief,
             "status": clip.status,

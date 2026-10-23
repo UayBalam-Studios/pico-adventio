@@ -131,7 +131,7 @@ function tile(clip) {
   const thumb = clip.thumbnail
     ? h("img", { src: mediaUrl(clip.thumbnail.path, clip.thumbnail.version), alt: `${clip.clipId} thumbnail`, loading: "lazy" })
     : h("div", { class: "empty", text: "No thumbnail" });
-  const timing = `${clip.beat} · ${clip.loop ? "loop" : "once"} · ${clip.targetS} s`;
+  const timing = `${clip.beat} · ${clip.loop ? "loop" : "once"} · ${clip.minS}–${clip.targetS} s`;
   const el = h(
     "article",
     { class: `clip ${state.clipFocus === clip.clipId ? "focus" : ""}`, id: `clip-${clip.clipId}` },
@@ -215,7 +215,7 @@ async function replaceVideo(clip, file) {
     frameNote,
     chooseImage,
     notes,
-    h("p", { class: "field-hint", text: `Target: ${clip.beat}, ${clip.loop ? "loops" : "plays once"}, ${clip.targetS} s. The current files go to the trash.` }),
+    h("p", { class: "field-hint", text: `Target: ${clip.beat}, ${clip.loop ? "loops" : "plays once"}, ${clip.targetS} s (${clip.minS}–${clip.targetS} s pass). The current files go to the trash.` }),
   );
   const m = modal(`Replace video: ${clip.clipId}`, body);
   let upload = null;

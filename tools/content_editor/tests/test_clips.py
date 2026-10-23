@@ -44,7 +44,7 @@ class ClipsTest(unittest.TestCase):
         video = self.upload(helpers.mp4(seconds=6), "take.mp4", "scifi-red-dust/s1")
         self.assertEqual("video", video["kind"])
         self.assertFalse(video["notes"]["warnings"])
-        self.assertTrue(any("on the 6 s target" in i for i in video["notes"]["info"]))
+        self.assertTrue(any("within the 6-10 s range" in i for i in video["notes"]["info"]))
         thumb = self.upload(helpers.jpeg(), "thumbnail.jpg")
         result = self.editor.apply_clip("scifi-red-dust/s1", video["uploadId"], thumb["uploadId"])
         self.assertEqual("final", result["clip"]["status"])

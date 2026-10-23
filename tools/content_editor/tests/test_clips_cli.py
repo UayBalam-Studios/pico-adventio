@@ -30,7 +30,7 @@ class ClipsCliTest(unittest.TestCase):
         return code, out.getvalue()
 
     def final(self, name="s1", video=None, thumb=None, ext=".mp4"):
-        """A final clip in the story folder: s1 is a SCENARIO beat, 6 s in the shot list."""
+        """A final clip in the story folder: s1 is a SCENARIO beat, 6-10 s in the shot list."""
         (self.folder / f"{name}{ext}").write_bytes(helpers.mp4() if video is None else video)
         if thumb is not False:
             (self.folder / f"{name}.jpg").write_bytes(helpers.jpeg() if thumb is None else thumb)
@@ -49,7 +49,7 @@ class ClipsCliTest(unittest.TestCase):
         code, out = self.run_cli("check", "--story", STORY)
         self.assertEqual(0, code, out)
         row = next(line for line in out.splitlines() if line.startswith(f"{STORY}/s1 "))
-        for cell in ("final", "s1.mp4", "H.264 High", "1920x1080", "30", "6.0 / 6 s", "s1.jpg 640x360"):
+        for cell in ("final", "s1.mp4", "H.264 High", "1920x1080", "30", "6.0 / 6-10 s", "s1.jpg 640x360"):
             self.assertIn(cell, row)
 
     def test_fragmented_hevc_and_lfs_videos_fail(self):
@@ -91,11 +91,11 @@ class ClipsCliTest(unittest.TestCase):
         self.assertIn("WARN  scifi-red-dust/s3: s3.mov is ignored because s3.mp4 wins", out)
 
     def test_length_bitrate_and_budget_warn_unless_strict(self):
-        self.final(video=helpers.mp4(seconds=10))
+        self.final(video=helpers.mp4(seconds=12))
         with mock.patch.object(config, "VIDEO_BUDGET_BYTES", 1000), mock.patch.object(config, "MAX_CLIP_MBPS", 0.0001):
             code, out = self.run_cli("check", "--story", STORY)
             self.assertEqual(0, code, out)
-            self.assertIn("10.0 s; the shot list says 6 s", out)
+            self.assertIn("12.0 s; the shot list allows 6-10 s", out)
             self.assertIn("Mbps, over PERF-08's", out)
             self.assertIn("over PERF-08's 0.0 MB", out)
             self.assertIn("(0 errors, 3 warnings)", out)

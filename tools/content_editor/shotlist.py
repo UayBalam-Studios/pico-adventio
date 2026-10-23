@@ -82,8 +82,21 @@ class Row:
         return config.BEAT_TIMING[self.beat][0]
 
     @property
-    def target_s(self):
+    def min_s(self):
+        """The shortest length that passes (BEAT_TIMING)."""
         return config.BEAT_TIMING[self.beat][1]
+
+    @property
+    def target_s(self):
+        """The length the shot list asks for, and the longest that passes."""
+        return config.BEAT_TIMING[self.beat][2]
+
+    @property
+    def length_range(self):
+        return f"{self.min_s}-{self.target_s} s"
+
+    def length_fits(self, duration):
+        return self.min_s - config.DURATION_TOLERANCE_S <= duration <= self.target_s + config.DURATION_TOLERANCE_S
 
     @property
     def file(self):

@@ -64,7 +64,7 @@ def check_clip(report, clip, folder, strict, require_final):
     where = row.clip_id
     soft = ERROR if strict else WARN
     cells = dict.fromkeys(COLUMNS, "-")
-    cells.update(clip=row.clip_id, state=clip.status, length=f"- / {row.target_s} s")
+    cells.update(clip=row.clip_id, state=clip.status, length=f"- / {row.length_range}")
     size = 0
     if clip.status == "missing":
         report.add(ERROR, where, "no video and no thumbnail: the screen stays empty")
@@ -102,9 +102,9 @@ def check_clip(report, clip, folder, strict, require_final):
                 )
             duration = probe["durationS"]
             if duration:
-                cells["length"] = f"{duration:.1f} / {row.target_s} s"
-                if abs(duration - row.target_s) > config.DURATION_TOLERANCE_S:
-                    report.add(soft, f"{where} ({clip.video})", f"{duration:.1f} s; the shot list says {row.target_s} s")
+                cells["length"] = f"{duration:.1f} / {row.length_range}"
+                if not row.length_fits(duration):
+                    report.add(soft, f"{where} ({clip.video})", f"{duration:.1f} s; the shot list allows {row.length_range}")
                 mbps = probe["size"] * 8 / duration / 1e6
                 cells["Mbps"] = f"{mbps:.1f}"
                 if mbps > config.MAX_CLIP_MBPS:

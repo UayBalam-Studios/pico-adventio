@@ -86,15 +86,23 @@ class MediaTest(unittest.TestCase):
         self.assertEqual(2, len(list(staging.dir.iterdir())))
 
     def test_video_notes(self):
-        row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1-b")  # DANGER, 4 s target
+        row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1-b")  # DANGER, 4-10 s
         path = self.root / "v.mp4"
-        path.write_bytes(helpers.mp4(fragmented=True, codec=b"hvc1", width=1440, height=1080, seconds=10))
+        path.write_bytes(helpers.mp4(fragmented=True, codec=b"hvc1", width=1440, height=1080, seconds=12))
         warnings, info = media.video_notes(media.ProbeCache().probe(path), row)
         text = " ".join(warnings)
         self.assertIn("Fragmented MP4", text)
         self.assertIn("HEVC", text)
         self.assertIn("16:9", text)
-        self.assertTrue(any("off the 4 s target" in i for i in info))
+        self.assertTrue(any("outside the 4-10 s range" in i for i in info))
+
+    def test_lengths_up_to_10_s_pass(self):
+        # Generated clips vary, most are 10 s (2026-10-22): each beat passes from its old length up to 10 s.
+        rows = {r.clip_id: r for r in self.rows}
+        intro, danger = rows["fantasy-sunlit-grove/intro"], rows["fantasy-sunlit-grove/s1-b"]
+        self.assertEqual(((8, 10), (4, 10)), ((intro.min_s, intro.target_s), (danger.min_s, danger.target_s)))
+        self.assertEqual([False, True, True, True, False], [intro.length_fits(d) for d in (7.4, 7.5, 9.0, 10.5, 10.6)])
+        self.assertTrue(danger.length_fits(6.4))
 
 
 if __name__ == "__main__":

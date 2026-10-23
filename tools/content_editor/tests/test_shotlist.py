@@ -7,7 +7,8 @@ import content_io
 import shotlist
 from tests import helpers
 
-# A row of the studio's v1.4 shot list, which the generated file reproduces byte for byte.
+# A row of the studio's v1.4 shot list, whose brief the generated file reproduces byte for byte (its length column
+# says 10 s since the lengths widened on 2026-10-22; v1.4 said 4).
 V14_NIGHT_EXPRESS_S3A = (
     "Cinematic action film, steady tracking camera, high contrast, warm sodium light: slow first-person push-in of a "
     "speeding passenger train at night on a mountain railway, sparks from the wheels, moonlit cliffs. A red brake "
@@ -34,7 +35,7 @@ class ShotlistTest(unittest.TestCase):
         row = self.by_id["action-night-express/s3-a"]
         self.assertEqual(V14_NIGHT_EXPRESS_S3A, row.brief)
         self.assertEqual(["action-night-express/s3-a", "app/src/main/assets/video/action-night-express/s3-a.mp4",
-                          "app/src/main/assets/video/action-night-express/s3-a.jpg", "DANGER", "no", "4", V14_NIGHT_EXPRESS_S3A],
+                          "app/src/main/assets/video/action-night-express/s3-a.jpg", "DANGER", "no", "10", V14_NIGHT_EXPRESS_S3A],
                          row.csv_fields())
 
     def test_row_order_and_count(self):

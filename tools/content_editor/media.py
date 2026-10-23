@@ -180,9 +180,7 @@ def video_notes(probe, row, facts_probe_paths=()):
         warnings.append(f"{width}x{height} isn't 16:9; the screen is 16:9, so it will be cropped or stretched.")
     duration = probe.get("durationS")
     if duration is not None and row is not None:
-        target = row.target_s
-        on = abs(duration - target) <= config.DURATION_TOLERANCE_S
-        info.append(f"{duration:.1f} s ({'on' if on else 'off'} the {target} s target)")
+        info.append(f"{duration:.1f} s ({'within' if row.length_fits(duration) else 'outside'} the {row.length_range} range)")
     if width and height:
         info.append(f"{width}x{height}" + (f" {video.get('fps'):g} fps" if video.get("fps") else ""))
     if codec:

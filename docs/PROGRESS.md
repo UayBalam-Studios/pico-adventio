@@ -1165,3 +1165,37 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] Restart your running content editor (it was started before this change, and the server side changed), then try the preview on a story and the lobby.
 - [ ] Compare a few views with the headset when it's available. Lighting and the console's height are approximations.
+
+## Clip lengths up to 10 s (2026-10-22)
+
+### Human request and decisions (2026-10-22)
+- **Request:** generated clips vary in length, and most come out at 10 s. Allow at least 10 s of video before a clip loops.
+- **Decisions:**
+  - Loop clips: anything from the PRD's length up to 10 s passes.
+  - Danger clips: up to 10 s too.
+
+### Done
+- **The app needed no change.** `CypressVideoBackend` reports a clip's end only at its real duration, so a 10 s loop plays all 10 s before it restarts. The run leaves a danger clip after `DANGER_MS` (3.5 s) either way:
+  - on a loss, the clip keeps playing under the 2 s fade to black;
+  - on a rescue, it plays on behind the rescue line and holds its last frame.
+- **Shot list and checks:**
+  - `config.BEAT_TIMING` now holds each beat's shortest and target length: intro and epilogue 8–10 s, scenes and safe options 6–10 s, danger 4–10 s, with the 0.5 s tolerance at both ends.
+  - `docs/video/shotlist.csv` asks for 10 s on every row (`target_s`); the names and briefs are unchanged.
+  - The content editor's Clips tab shows the range and says whether a video is within it.
+  - `tools/clips.py check` prints "duration / range" and warns only outside the range.
+  - `gen_placeholder_stills.ps1` labels new stills with the range. Existing stills keep their old label until `-Force` redraws them.
+- **Tests:** 161 editor tests (160 before), including the range's edges.
+
+### Checks
+| Step | Result |
+| --- | --- |
+| Tests | Editor suite 161 pass |
+| `serve.py --sync` and `--check` | The shot list's 83 rows say 10 s; `pending-clips.txt` is unchanged; the check passes |
+| `tools/clips.py check --all` | 83 clips (16 final, 67 stills), no length warnings |
+
+### Deviations
+- PRD §6.5: the inventory's target lengths (8, 6, 6, 4, 8 s) and "duration = target ± 0.5 s" are now each beat's shortest length and a range up to 10 s. The shot list's `target_s` says 10.
+
+### Human checklist
+- [ ] Restart your running content editor to pick up the change.
+- [ ] Optional: redraw the labeled stills with the new lengths: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen_placeholder_stills.ps1 -Force`.

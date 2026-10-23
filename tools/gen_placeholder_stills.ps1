@@ -104,14 +104,15 @@ foreach ($storyFile in Get-ChildItem (Join-Path $content "stories") -Filter *.js
     if (-not $accent) { $accent = $FallbackAccent }
     $background = Get-Dimmed $accent
     $clips = New-Object System.Collections.ArrayList
-    [void]$clips.Add(@("intro", "SETTING $Dot loop $Dot 8s"))
-    foreach ($scene in $story.scenes) { [void]$clips.Add(@($scene.id, "SCENARIO $Dot loop $Dot 6s")) }
+    # Lengths: the shot list's ranges (tools/content_editor/config.py BEAT_TIMING, widened on 2026-10-22).
+    [void]$clips.Add(@("intro", "SETTING $Dot loop $Dot 8-10s"))
+    foreach ($scene in $story.scenes) { [void]$clips.Add(@($scene.id, "SCENARIO $Dot loop $Dot 6-10s")) }
     foreach ($scene in $story.scenes) {
         foreach ($option in $scene.options) {
-            if ($option.losing) { [void]$clips.Add(@($option.id, "DANGER $Dot once $Dot 4s")) } else { [void]$clips.Add(@($option.id, "SAFE $Dot loop $Dot 6s")) }
+            if ($option.losing) { [void]$clips.Add(@($option.id, "DANGER $Dot once $Dot 4-10s")) } else { [void]$clips.Add(@($option.id, "SAFE $Dot loop $Dot 6-10s")) }
         }
     }
-    [void]$clips.Add(@("epilogue", "EPILOGUE $Dot loop $Dot 8s"))
+    [void]$clips.Add(@("epilogue", "EPILOGUE $Dot loop $Dot 8-10s"))
     foreach ($clip in $clips) {
         if (Write-Still $folder $clip[0] "$($story.id)/$($clip[0])" $clip[1] $background) { $written++ }
     }
