@@ -88,6 +88,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 **3D preview** (Stories and Lobby, 2026-10-21)
 - Shows a story's or the lobby's props around the theater window at real scale. The window stands 1.75 m in front of you at eye height in a neutral room, as PICO opens it.
 - The screen shows the story's intro thumbnail (or its labeled still), with the console's glass below. An unsaved story's screen stays dark until you save it.
+- A story's screen and console take its genre's UI theme corners, as in the app (2026-10-23): fantasy 31 and 42 dp, sci-fi 9 and 10, action 6 and 10. The Lobby keeps the lobby's 43 and 64. The editor reads them from `UiTheme.kt` and UiConfig's `<THEME>_CONSOLE_CORNER_DP`.
 - It follows the picker as you edit: a new asset or yaw redraws that slot at once.
 - **Placement uses the app's own rules and numbers**, read from the Kotlin sources: the slot table, the ground line, FR-24's width fit, and the depth fit that keeps every prop inside the window's box (`PropPlanner.depthFit`).
   - Like the app, it measures each placed prop as the box around the model's own box corners (PICO's `getVisualBounds`), then moves it forward or back, shrinking only a prop deeper than the box.

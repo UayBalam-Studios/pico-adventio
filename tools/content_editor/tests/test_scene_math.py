@@ -120,6 +120,21 @@ class SceneMathTest(unittest.TestCase):
         self.assertAlmostEqual(0.28, layout["console"]["height"])
         self.assertAlmostEqual(0.0512, layout["console"]["corner"])
 
+    def test_a_storys_genre_sets_the_window_corners(self):
+        # A genre's UI theme rounds the screen and the console (2026-10-23); the lobby and unknown genres keep the lobby's.
+        meters, console = config.PREVIEW["metersPerDp"], config.PREVIEW["consoleStoryDp"]
+        scifi, lobby, other = self.js(
+            ("windowLayout", self.theater, meters, console, "SCIFI"),
+            ("windowLayout", self.theater, meters, console, None),
+            ("windowLayout", self.theater, meters, console, "HORROR"),
+        )
+        self.assertAlmostEqual(0.0072, scifi["screen"]["corner"])
+        self.assertAlmostEqual(0.008, scifi["console"]["corner"])
+        for layout in (lobby, other):
+            self.assertAlmostEqual(0.0344, layout["screen"]["corner"])
+            self.assertAlmostEqual(0.0512, layout["console"]["corner"])
+        self.assertAlmostEqual(lobby["screen"]["width"], scifi["screen"]["width"])
+
     def test_a_swing_mirrors_the_apps(self):
         # SwingTest's pivot (bell_tower.glb's tripo_part_3) and offsets, and the tween's ends (2026-10-22).
         pivot, first, second, wrapped, start, half, quarter, offset = self.js(

@@ -10,6 +10,7 @@
   the app's SCALE and video plane, the shipped probe answers (front and behind) and a swing's timing, so the
   editor's FR-24 fits and its 3D preview match the app's.
 - UiConfig.kt: the console's corner radius, for the 3D preview.
+- UiTheme.kt: the genre UI themes, whose screen and console corners the 3D preview takes for a story of that genre.
 - AbilityKind.kt: the kinds, and which one can't rescue.
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
@@ -141,6 +142,25 @@ def _enum_entries(text, name, relative):
     return entries
 
 
+def _theme_corners(theme_text, theater_text, ui_text):
+    """
+    A story's UI theme by its genre (UiTheme.forStory, 2026-10-23): each genre theme's screen corner, as its UiTheme entry
+    names it in TheaterConfigCore, and its console corner, `<THEME>_CONSOLE_CORNER_DP` in UiConfig. Other genres keep the
+    lobby's corners (videoCornerDp, consoleCornerDp).
+    """
+    entries = re.findall(r'^\s*([A-Z][A-Z0-9_]*)\(\s*(null|"([A-Z0-9_]+)")\s*,\s*TheaterConfigCore\.(\w+)\s*\)', theme_text, re.M)
+    if not entries or not any(genre for _, _, genre, _ in entries):
+        raise ParseError(f"{config.UI_THEME_KT}: UiTheme entries aren't all `NAME(\"GENRE\" or null, TheaterConfigCore.CORNER)` any more")
+    return {
+        genre: {
+            "screenDp": _float_const(theater_text, corner, config.THEATER_CONFIG_KT),
+            "consoleDp": _int_const(ui_text, f"{name}_CONSOLE_CORNER_DP", config.UI_CONFIG_KT),
+        }
+        for name, _, genre, corner in entries
+        if genre
+    }
+
+
 def _float_const(text, name, relative):
     match = re.search(r"const val " + name + r"\s*=\s*(-?[\d.]+)f\b", text)
     if not match:
@@ -238,6 +258,7 @@ def load(root):
         "swingSettleS": _float_const(app_theater_text, "SWING_SETTLE_S", config.APP_THEATER_CONFIG_KT),
         "swingPhaseStep": _float_const(app_theater_text, "SWING_PHASE_STEP", config.APP_THEATER_CONFIG_KT),
     }
+    facts.theater["themeCorners"] = _theme_corners(_read(root, config.UI_THEME_KT), theater_text, ui_text)
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)
     facts.kinds = _enum_entries(kinds_text, "AbilityKind", config.ABILITY_KIND_KT)

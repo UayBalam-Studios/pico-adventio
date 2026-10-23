@@ -70,10 +70,12 @@ export function depthFit(pivotZ, backZ, frontZ, depthM, theater) {
 
 /**
  * The window in meters (AdventioWindow.kt): the box, the screen region with its video panel, and the console below it
- * after the gap, [consoleDp] tall (it follows its text in the app, up to consoleHeightDp).
+ * after the gap, [consoleDp] tall (it follows its text in the app, up to consoleHeightDp). A story of [genre] takes its
+ * UI theme's corners (UiTheme.forStory, 2026-10-23); the lobby and any genre without a theme keep the lobby's.
  */
-export function windowLayout(theater, metersPerDp, consoleDp) {
+export function windowLayout(theater, metersPerDp, consoleDp, genre = null) {
   const k = metersPerDp * theater.scale;
+  const theme = (genre && theater.themeCorners?.[genre]) || null;
   const screenBottomDp = theater.screenCenterYDp - theater.screenHeightDp / 2;
   const consoleHeightDp = Math.min(consoleDp, theater.consoleHeightDp);
   return {
@@ -85,14 +87,14 @@ export function windowLayout(theater, metersPerDp, consoleDp) {
       centerY: theater.screenCenterYDp * k,
       width: theater.screenWidthDp * k,
       height: theater.screenHeightDp * k,
-      corner: theater.videoCornerDp * k,
+      corner: (theme ? theme.screenDp : theater.videoCornerDp) * k,
       z: theater.videoPlaneZM,
     },
     console: {
       top: (screenBottomDp - theater.consoleGapDp) * k,
       width: theater.screenWidthDp * k,
       height: consoleHeightDp * k,
-      corner: theater.consoleCornerDp * k,
+      corner: (theme ? theme.consoleDp : theater.consoleCornerDp) * k,
     },
   };
 }

@@ -137,7 +137,7 @@ function buildView(facts, config) {
     if (!view?.disposing) lost();
   });
 
-  const layout = windowLayout(facts.theater, config.metersPerDp, config.consoleStoryDp);
+  const layout = windowLayout(facts.theater, config.metersPerDp, config.consoleStoryDp, themeGenre());
   const fixed = new THREE.Group(); // the room, the window's outline and box, the screen and the console
   fixed.add(room(config, layout));
   const frame = windowOutline(layout);
@@ -270,9 +270,14 @@ function glassMaterial(opacity) {
   return new THREE.MeshStandardMaterial({ color: GLASS, roughness: 0.9, metalness: 0, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 }
 
+/** The story's genre, whose UI theme sets the screen's and the console's corners; null on the Lobby tab. */
+function themeGenre() {
+  return mount?.screen.kind === "story" ? mount.owner?.genre ?? null : null;
+}
+
 /** The console under the screen, [heightDp] tall (in the app it follows its text), with its border. */
 function setConsole(heightDp) {
-  const layout = windowLayout(mount.facts.theater, mount.config.metersPerDp, heightDp);
+  const layout = windowLayout(mount.facts.theater, mount.config.metersPerDp, heightDp, themeGenre());
   if (view.console) {
     view.fixed.remove(view.console);
     disposeTree(view.console);

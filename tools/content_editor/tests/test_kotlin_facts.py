@@ -67,6 +67,30 @@ class KotlinFactsTest(unittest.TestCase):
                                            "videoPlaneZM", "consoleCornerDp")},
         )
 
+    def test_the_3d_preview_gets_the_genre_themes_corners(self):
+        # UiTheme's screen corners and UiConfig's console corners, by genre (2026-10-23).
+        theater = kotlin_facts.load(helpers.REPO).theater
+        self.assertEqual(
+            {
+                "FANTASY": {"screenDp": 31.0, "consoleDp": 42},
+                "SCIFI": {"screenDp": 9.0, "consoleDp": 10},
+                "ACTION": {"screenDp": 6.0, "consoleDp": 10},
+            },
+            theater["themeCorners"],
+        )
+
+    def test_a_theme_without_its_console_corner_refuses(self):
+        root = helpers.make_root(with_stills=False)
+        try:
+            path = root / config.UI_CONFIG_KT
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("const val SCIFI_CONSOLE_CORNER_DP = 10", text)
+            path.write_text(text.replace("const val SCIFI_CONSOLE_CORNER_DP = 10", ""), encoding="utf-8")
+            with self.assertRaisesRegex(kotlin_facts.ParseError, "SCIFI_CONSOLE_CORNER_DP"):
+                kotlin_facts.load(root)
+        finally:
+            helpers.remove_root(root)
+
     def test_a_missing_window_depth_refuses(self):
         root = helpers.make_root(with_stills=False)
         try:

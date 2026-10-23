@@ -41,6 +41,7 @@ VIDEO_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/VideoConfig.kt
 PROP_PLANNER_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/props/PropPlanner.kt"
 APP_THEATER_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/TheaterConfig.kt"
 UI_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/UiConfig.kt"
+UI_THEME_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/theme/UiTheme.kt"
 
 # Request and upload limits.
 MAX_JSON_BODY = 8 * 1024 * 1024
