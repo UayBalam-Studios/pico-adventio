@@ -40,7 +40,10 @@ import com.uaybalam.adventio.domain.ScreenOverlayState
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.theme.AdventioArt
 import com.uaybalam.adventio.ui.theme.AdventioShapes
+import com.uaybalam.adventio.ui.theme.GenreFixed
+import com.uaybalam.adventio.ui.theme.LocalGenreTheme
 import com.uaybalam.adventio.ui.theme.LocalReduceMotion
+import com.uaybalam.adventio.ui.theme.StoryType
 import com.uaybalam.adventio.ui.windows.theater.setup.CompanionScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.GenreScreen
 import com.uaybalam.adventio.ui.windows.theater.setup.SettingsScreen
@@ -51,7 +54,8 @@ import kotlinx.coroutines.delay
 /**
  * The screen region (SP-03, 1600×900 dp). During setup it is system glass (`Material.Regular`, so PicoTheme's
  * adaptive labels stay readable in light and dark surroundings) hosting the current setup screen; in story
- * mode it is transparent over the video panel and draws the UI-08 overlays.
+ * mode it is transparent over the video panel and draws the UI-08 overlays. In a genre theme (2026-10-23) the story's
+ * overlays take the theme's screen corner, which the video panel follows, and draw its border over the clip.
  */
 @Composable
 fun ScreenArea(
@@ -64,7 +68,8 @@ fun ScreenArea(
     val shape = RoundedCornerShape(UiConfig.SCREEN_CORNER_DP.dp)
     val story = state.story
     if (story != null) {
-        StoryOverlays(story, overlay, debug, shape, modifier)
+        val look = LocalGenreTheme.current
+        StoryOverlays(story, overlay, debug, if (look != null) RoundedCornerShape(look.id.screenCornerDp.dp) else shape, modifier)
         return
     }
     Box(
@@ -111,7 +116,9 @@ private fun StoryOverlays(
 ) {
     // The overlays float just in front of the video panel, so they always draw on top of it (UI-08). The clip goes
     // after the z offset: clipped before it, the lifted layer kept square corners over the rounded panel.
-    Box(modifier = modifier.fillMaxSize().offset(z = UiConfig.OVERLAY_Z_DP.dp).clip(shape)) {
+    val look = LocalGenreTheme.current
+    val frame = if (look != null) Modifier.border(look.screenBorderWidth, look.screenBorder, shape) else Modifier
+    Box(modifier = modifier.fillMaxSize().offset(z = UiConfig.OVERLAY_Z_DP.dp).clip(shape).then(frame)) {
         // D-23: under Reduce motion the thumbnail goes at once; the loss still fades to black (SP-09).
         val thumbAlpha by animateFloatAsState(
             targetValue = if (overlay.thumbVisible) 1f else 0f,
@@ -142,11 +149,13 @@ private fun StoryOverlays(
     }
 }
 
-/** UI-08: 50% dim with "Paused" while the run is paused (the video is paused with it). */
+/** UI-08: 50% dim with "Paused" while the run is paused (the video is paused with it); a genre theme's dim and type. */
 @Composable
 private fun PausedDim() {
+    val genre = LocalGenreTheme.current != null
+    val title = StoryType.screenPaused
     Row(
-        modifier = Modifier.fillMaxSize().background(AdventioArt.Black.copy(alpha = UiConfig.PAUSED_DIM_ALPHA)),
+        modifier = Modifier.fillMaxSize().background(if (genre) GenreFixed.ScreenDim else AdventioArt.Black.copy(alpha = UiConfig.PAUSED_DIM_ALPHA)),
         horizontalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -156,7 +165,7 @@ private fun PausedDim() {
             modifier = Modifier.size(UiConfig.PAUSED_ICON_DP.dp),
             tint = PicoTheme.colorScheme.labelPrimaryLight,
         )
-        Text(text = stringResource(R.string.paused), color = PicoTheme.colorScheme.labelPrimaryLight, style = PicoTheme.typography.displayMedium)
+        Text(text = title.text(stringResource(R.string.paused)), color = PicoTheme.colorScheme.labelPrimaryLight, style = title.style)
     }
 }
 
@@ -191,8 +200,9 @@ private fun TitleChip(header: StoryHeader, modifier: Modifier) {
     val fadeMs = if (LocalReduceMotion.current) 0 else UiConfig.TITLE_CHIP_FADE_MS
     val alpha by animateFloatAsState(targetValue = if (visible) 1f else 0f, animationSpec = tween(fadeMs), label = "title")
     if (alpha > 0f) {
+        val title = StoryType.titleChip
         OverlayChip(modifier = modifier.alpha(alpha)) {
-            Text(text = header.storyTitle, color = PicoTheme.colorScheme.labelPrimaryLight, style = PicoTheme.typography.labelLarge)
+            Text(text = title.text(header.storyTitle), color = PicoTheme.colorScheme.labelPrimaryLight, style = title.style)
         }
     }
 }
@@ -216,7 +226,7 @@ private fun OverlayChip(modifier: Modifier, content: @Composable () -> Unit) {
         modifier =
             modifier
                 .padding(UiConfig.OVERLAY_CHIP_MARGIN_DP.dp)
-                .clip(AdventioShapes.Pill)
+                .clip(LocalGenreTheme.current?.chipShape ?: AdventioShapes.Pill)
                 .background(AdventioArt.Scrim)
                 .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,

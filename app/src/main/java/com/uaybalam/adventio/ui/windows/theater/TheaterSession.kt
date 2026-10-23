@@ -10,6 +10,7 @@ import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.props.SwingState
+import com.uaybalam.adventio.core.theme.UiTheme
 import com.uaybalam.adventio.core.video.ClipMedia
 import com.uaybalam.adventio.data.video.ClipAsset
 import com.uaybalam.adventio.data.video.ClipSource
@@ -21,6 +22,7 @@ import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.VideoPanel
 import com.uaybalam.adventio.ecs.VideoPanelAssembler
 import com.uaybalam.adventio.ecs.VideoProbe
+import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +49,7 @@ class TheaterSession(
     private var pendingProps: PropSet? = null
     private var lobby: PropSet? = null
     private var swing = SwingState()
+    private var theme = UiTheme.LOBBY
 
     init {
         scope.launch {
@@ -82,6 +85,7 @@ class TheaterSession(
                     it.show(storyMode)
                     content.addEntity(it.entity)
                 }
+            if (theme != UiTheme.LOBBY) applyTheme()
         }
         props = PropRenderer(content, context.assets, scope, container.clock).also { it.setSwing(swing) }
         pendingProps?.let { placeProps(it) }
@@ -119,6 +123,21 @@ class TheaterSession(
 
     @MainThread
     fun cue(cue: ClipCue, asset: ClipAsset) = clipController.cue(cue, ClipMedia(asset.video, asset.thumbnail))
+
+    /** The UI theme on screen (2026-10-23): the video panel rounds its corners like the theme's screen. */
+    @MainThread
+    fun setTheme(theme: UiTheme) {
+        if (theme == this.theme) return
+        this.theme = theme
+        applyTheme()
+    }
+
+    private fun applyTheme() {
+        val panel = panel ?: return
+        val cornerM = TheaterGeometry.videoPanel(metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ(), theme.screenCornerDp).cornerRadiusM
+        val ok = panel.setCorner(cornerM)
+        CyLog.evt("video_panel_corner", "theme" to theme.name, "corner_dp" to theme.screenCornerDp, "ok" to ok)
+    }
 
     /** Whether the story's moment wants its swinging props to move (StoryDirector, 2026-10-22). */
     @MainThread

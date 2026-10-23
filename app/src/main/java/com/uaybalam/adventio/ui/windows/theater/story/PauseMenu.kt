@@ -16,12 +16,14 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.TwoTapButton
+import com.uaybalam.adventio.ui.theme.StoryType
 import com.uaybalam.adventio.ui.windows.theater.PauseMenuUi
 import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
 
 /**
  * The pause menu (UI-11), drawn over the console as in the mockups: Resume, and Restart story and Exit
- * story, which need a second tap within CONFIRM_ARM_MS (FR-12).
+ * story, which need a second tap within CONFIRM_ARM_MS (FR-12). In a genre theme (2026-10-23) the console draws the
+ * theme's pause scrim behind it, and its title, buttons and caption take the theme's type.
  */
 @Composable
 fun PauseMenu(
@@ -34,7 +36,8 @@ fun PauseMenu(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(UiConfig.PAUSE_MENU_GAP_DP.dp, Alignment.CenterVertically),
     ) {
-        Text(text = stringResource(R.string.paused), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.displayMedium)
+        val title = StoryType.paused
+        Text(text = title.text(stringResource(R.string.paused)), color = PicoTheme.colorScheme.labelPrimary, style = title.style)
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.RESULT_BUTTON_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryActionButton(
                 text = stringResource(R.string.resume),
@@ -58,7 +61,7 @@ fun PauseMenu(
         Text(
             text = stringResource(R.string.paused_caption),
             color = PicoTheme.colorScheme.labelSecondary,
-            style = PicoTheme.typography.bodySmall,
+            style = StoryType.caption,
             textAlign = TextAlign.Center,
         )
     }

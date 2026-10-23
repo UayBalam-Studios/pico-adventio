@@ -9,6 +9,7 @@ import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbySelection
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.RunUi
+import com.uaybalam.adventio.core.theme.UiTheme
 
 /**
  * Settings shown in UI-07. Sound effects, Text size and Reduce motion are saved (SettingsRepository); Language
@@ -83,6 +84,10 @@ data class StoryUi(
     val pauseMenu: PauseMenuUi = PauseMenuUi(),
 )
 
+/**
+ * The theater window's state. [themeOverride] (DBG `ui_theme`) puts the story UI in another theme; [hoverCard]
+ * (DBG `hover_card`, 1-based in the shown order) shows that option card hovered.
+ */
 data class TheaterUiState(
     val contentStatus: ContentStatus = ContentStatus.LOADING,
     val catalog: SetupCatalog = SetupCatalog(),
@@ -93,7 +98,15 @@ data class TheaterUiState(
     val story: StoryUi? = null,
     val storiesWon: Int = 0,
     val resume: ResumeUi? = null,
+    val themeOverride: UiTheme? = null,
+    val hoverCard: Int? = null,
 )
+
+/**
+ * The UI theme on screen (docs/ui/mockups, 2026-10-23): the lobby's on the setup screens; in story mode the story's
+ * genre's, or [TheaterUiState.themeOverride] when a debug command set one.
+ */
+fun TheaterUiState.uiTheme(): UiTheme = story?.let { themeOverride ?: UiTheme.forStory(it.header.genreId) } ?: UiTheme.LOBBY
 
 /** The Results buttons (FR-11, UI-12). */
 enum class ResultAction { PLAY_AGAIN, TRY_AGAIN, CHANGE_COMPANION, CHANGE_STORY, LOBBY }

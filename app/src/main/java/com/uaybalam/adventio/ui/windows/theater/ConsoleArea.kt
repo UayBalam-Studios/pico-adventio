@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.layout.offset
 import com.pico.spatial.ui.foundation.material.backgroundMaterial
 import com.pico.spatial.ui.platform.Material
 import com.uaybalam.adventio.R
@@ -31,8 +33,13 @@ import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.SecondaryActionButton
+import com.uaybalam.adventio.ui.common.genreOrnaments
+import com.uaybalam.adventio.ui.common.genrePanel
+import com.uaybalam.adventio.ui.common.outset
 import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.theme.ConsoleTheme
+import com.uaybalam.adventio.ui.theme.GenreFixed
+import com.uaybalam.adventio.ui.theme.LocalGenreTheme
 import com.uaybalam.adventio.ui.windows.theater.setup.difficultyName
 import com.uaybalam.adventio.ui.windows.theater.story.StoryConsole
 
@@ -40,7 +47,8 @@ import com.uaybalam.adventio.ui.windows.theater.story.StoryConsole
  * The console under the screen (SP-03, UI-09): `Material.Thin` glass, sized like the mockups' console (UiConfig,
  * AdventioType.ConsoleSp). It always holds the
  * navigation and the main action: Play and Settings on the Title, a step bar on the setup routes, and the
- * story console in story mode.
+ * story console in story mode. In a genre theme (2026-10-23) the glass takes the theme's tint, pattern, frame and
+ * corner, the pause scrim while the run is paused, and the decorations around its edges.
  */
 @Composable
 fun ConsoleArea(
@@ -48,28 +56,39 @@ fun ConsoleArea(
     onEvent: (TheaterEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(UiConfig.CONSOLE_CORNER_DP.dp)
-    Column(
-        modifier =
-            modifier
-                .clip(shape)
-                .backgroundMaterial(enable = true, style = Material.Thin)
-                .border(1.dp, PicoTheme.colorScheme.dividerLine, shape)
-                .padding(
-                    start = UiConfig.CONSOLE_PADDING_H_DP.dp,
-                    top = UiConfig.CONSOLE_PADDING_TOP_DP.dp,
-                    end = UiConfig.CONSOLE_PADDING_H_DP.dp,
-                    bottom = UiConfig.CONSOLE_PADDING_BOTTOM_DP.dp,
-                ),
-        verticalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp),
-    ) {
-        ConsoleTheme {
-            val story = state.story
-            when {
-                story != null -> StoryConsole(story, onEvent)
-                state.nav.current == LobbyRoute.TITLE -> TitleConsole(state, onEvent)
-                else -> StepConsole(state, onEvent)
+    val look = LocalGenreTheme.current
+    val shape = RoundedCornerShape(look?.panel?.corner ?: UiConfig.CONSOLE_CORNER_DP.dp)
+    val paused = state.story?.run?.userPaused == true
+    Box(modifier = modifier) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .backgroundMaterial(enable = true, style = Material.Thin)
+                    .then(if (look != null) Modifier.genrePanel(look, paused) else Modifier)
+                    .border(if (look != null) GenreFixed.Hairline else 1.dp, look?.border ?: PicoTheme.colorScheme.dividerLine, shape)
+                    .padding(
+                        start = UiConfig.CONSOLE_PADDING_H_DP.dp,
+                        top = UiConfig.CONSOLE_PADDING_TOP_DP.dp,
+                        end = UiConfig.CONSOLE_PADDING_H_DP.dp,
+                        bottom = UiConfig.CONSOLE_PADDING_BOTTOM_DP.dp,
+                    ),
+            verticalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp),
+        ) {
+            ConsoleTheme {
+                val story = state.story
+                when {
+                    story != null -> StoryConsole(story, onEvent, hoverCard = state.hoverCard)
+                    state.nav.current == LobbyRoute.TITLE -> TitleConsole(state, onEvent)
+                    else -> StepConsole(state, onEvent)
+                }
             }
+        }
+        // The decorations sit across the panel's edges, just in front of its glass.
+        if (look != null) {
+            val margin = UiConfig.ORNAMENT_MARGIN_DP.dp
+            Box(modifier = Modifier.matchParentSize().outset(margin).offset(z = UiConfig.ORNAMENT_Z_DP.dp).genreOrnaments(look, margin))
         }
     }
 }

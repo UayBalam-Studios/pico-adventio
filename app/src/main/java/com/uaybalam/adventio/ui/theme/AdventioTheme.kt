@@ -41,11 +41,14 @@ fun AdventioTheme(content: @Composable () -> Unit) {
 /** The console's type roles (UI-09), sized by [AdventioType.ConsoleSp]. */
 val LocalConsoleTypography = staticCompositionLocalOf<Typography?> { null }
 
-/** Gives [content] the console's type sizes; the colors and everything else stay the theater's. */
+/**
+ * Gives [content] the console's type sizes; the colors and everything else stay the theater's. The current color
+ * scheme is passed on, since PicoTheme's default would put the system's back over a genre theme's (2026-10-23).
+ */
 @Composable
 fun ConsoleTheme(content: @Composable () -> Unit) {
     val console = LocalConsoleTypography.current
-    if (console == null) content() else PicoTheme(typography = console, content = content)
+    if (console == null) content() else PicoTheme(colorScheme = PicoTheme.colorScheme, typography = console, content = content)
 }
 
 /** UI-15 Text size: the factor (1.0, 1.25 or 1.5) for narration, option text and lobby body text. */

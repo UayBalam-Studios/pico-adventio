@@ -17,11 +17,38 @@ import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.PanelGeometry
 import com.uaybalam.adventio.log.CyLog
 
-/** The one video panel entity of the theater (SP-04). It takes no input and lives as long as the window. */
-class VideoPanel(val entity: Entity, val geometry: PanelGeometry) {
+/**
+ * The one video panel entity of the theater (SP-04). It takes no input and lives as long as the window. Its corner
+ * follows the UI theme's screen (2026-10-23).
+ */
+class VideoPanel(
+    val entity: Entity,
+    val geometry: PanelGeometry,
+    private val player: VideoPlayerComponent,
+) {
+    private var cornerM = geometry.cornerRadiusM
+
     @MainThread
     fun show(visible: Boolean) {
         entity.enabled = visible
+    }
+
+    /**
+     * Rounds the panel's corners to [cornerM]; false if the SDK can't make that mesh (the panel keeps its corners).
+     * setMesh releases the mesh it replaces, so every change builds a new one; a replaced mesh is never set again.
+     */
+    @MainThread
+    fun setCorner(cornerM: Float): Boolean {
+        if (cornerM == this.cornerM) return true
+        val mesh =
+            runCatching { MeshResource.createVideoPanel(geometry.widthM, geometry.heightM, cornerM) }
+                .onFailure { CyLog.evt("video_panel_corner_failed", "reason" to it.javaClass.simpleName) }
+                .getOrNull()
+                ?.takeIf { it.valid }
+                ?: return false
+        val set = runCatching { player.setMesh(mesh) }.onFailure { CyLog.evt("video_panel_corner_failed", "reason" to it.javaClass.simpleName) }.isSuccess
+        if (set) this.cornerM = cornerM else mesh.close()
+        return set
     }
 }
 
@@ -43,10 +70,11 @@ object VideoPanelAssembler {
         entity.setName("video_panel")
         val transform = entity.components.get<TransformComponent>() ?: TransformComponent().also { entity.components.set(it) }
         transform.position = Vector3(center.x, center.y, center.z)
-        entity.components.set(VideoPlayerComponent(player, mesh, material))
+        val video = VideoPlayerComponent(player, mesh, material)
+        entity.components.set(video)
         // Sorted with the 2D UI and behind it, so the screen region's overlays (UI-08) always draw on top.
         entity.components.set(SortAsUIElementComponent(TheaterConfig.VIDEO_SORT_BIAS_M))
         CyLog.evt("video_panel_created", "w_m" to geometry.widthM, "h_m" to geometry.heightM, "y_m" to center.y, "z_m" to center.z)
-        return VideoPanel(entity, geometry)
+        return VideoPanel(entity, geometry, video)
     }
 }

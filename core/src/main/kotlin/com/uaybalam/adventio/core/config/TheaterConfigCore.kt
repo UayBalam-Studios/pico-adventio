@@ -14,6 +14,11 @@ object TheaterConfigCore {
     const val CONSOLE_HEIGHT_DP = 780f
     /** The mockups' 30 px screen corner at × 1.43 (1120 → 1600 dp); UiConfig.SCREEN_CORNER_DP matches it. */
     const val VIDEO_CORNER_DP = 43f
+
+    /** The genre themes' screen corners (Theater.dc.html screenRadius 22, 6 and 4 px at × 1.43); UiTheme picks one. */
+    const val FANTASY_SCREEN_CORNER_DP = 31f
+    const val SCIFI_SCREEN_CORNER_DP = 9f
+    const val ACTION_SCREEN_CORNER_DP = 6f
     const val VIDEO_Z_M = -0.02f
 
     /** A Planar window's depth, fixed by PICO OS (6.1 design docs, "Planar Window"): the box 3D content must stay in. */

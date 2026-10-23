@@ -87,6 +87,8 @@
     <string name="story_progress">%1$s · %2$s</string>
     <string name="hint">Hint</string>
     <string name="use_ability">Use %1$s (%2$d left)</string>
+    <!-- A genre theme's ability button, as in the mockups: the uses left are on the line beside it. -->
+    <string name="use_ability_short">Use %1$s</string>
     <string name="hurry">Hurry</string>
     <string name="countdown">%1$d:%2$02d</string>
     <string name="danger">Danger</string>

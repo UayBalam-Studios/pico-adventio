@@ -26,3 +26,6 @@ core/src/test/resources/fixtures/**/*.json text eol=lf
 # Keep the Gradle wrapper scripts runnable on every OS (core.autocrlf is on here)
 gradlew text eol=lf
 *.bat text eol=crlf
+
+# Bundled fonts (genre UI themes, OFL): binary, small enough to stay out of LFS
+app/src/main/res/font/*.ttf binary

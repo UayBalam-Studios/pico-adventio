@@ -35,6 +35,7 @@ import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AdventioApp
 import com.uaybalam.adventio.ui.common.LocalBitmapCache
+import com.uaybalam.adventio.ui.theme.AdventioGenreTheme
 import com.uaybalam.adventio.ui.theme.AdventioReading
 import java.util.Locale
 
@@ -42,7 +43,8 @@ import java.util.Locale
  * The theater window (one-window design): a full-window SpatialView behind (video panel and props), the
  * screen region and the console in front (SP-03). [modifier] carries the window scope's `windowConstraints`,
  * which fixes the window size (`ContentSize`); the wings stay transparent. Text size and Reduce motion
- * apply to everything in it (UI-15, D-23).
+ * apply to everything in it (UI-15, D-23), and the UI theme on screen to the screen region and the console
+ * (2026-10-23: the lobby's on the setup screens, the story's genre's in story mode).
  */
 @Composable
 fun AdventioWindow(modifier: Modifier = Modifier) {
@@ -76,22 +78,24 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     Box(modifier = modifier.size(width, height)) {
         TheaterSpatialView(session, Modifier.fillMaxSize())
         AdventioReading(textScale = state.settings.textScale, reduceMotion = state.settings.reduceMotion, bitmaps = container.bitmapCache) {
-            ScreenArea(
-                state = state,
-                overlay = overlay,
-                debug = container.debugHooks.enabled,
-                onEvent = viewModel::onEvent,
-                modifier = Modifier.offset(x = wing).size(screenWidth, screenHeight),
-            )
-            ConsoleArea(
-                state = state,
-                onEvent = viewModel::onEvent,
-                modifier =
-                    Modifier
-                        .offset(x = wing, y = screenHeight + theaterDp(TheaterConfigCore.CONSOLE_GAP_DP))
-                        .width(screenWidth)
-                        .heightIn(max = theaterDp(TheaterConfigCore.CONSOLE_HEIGHT_DP)),
-            )
+            AdventioGenreTheme(state.uiTheme()) {
+                ScreenArea(
+                    state = state,
+                    overlay = overlay,
+                    debug = container.debugHooks.enabled,
+                    onEvent = viewModel::onEvent,
+                    modifier = Modifier.offset(x = wing).size(screenWidth, screenHeight),
+                )
+                ConsoleArea(
+                    state = state,
+                    onEvent = viewModel::onEvent,
+                    modifier =
+                        Modifier
+                            .offset(x = wing, y = screenHeight + theaterDp(TheaterConfigCore.CONSOLE_GAP_DP))
+                            .width(screenWidth)
+                            .heightIn(max = theaterDp(TheaterConfigCore.CONSOLE_HEIGHT_DP)),
+                )
+            }
         }
     }
 }

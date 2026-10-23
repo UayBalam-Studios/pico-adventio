@@ -21,6 +21,7 @@ import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunSetup
 import com.uaybalam.adventio.core.settings.Settings
+import com.uaybalam.adventio.core.theme.UiTheme
 import com.uaybalam.adventio.data.content.ContentState
 import com.uaybalam.adventio.domain.SnapshotState
 import com.uaybalam.adventio.domain.StoryDirector
@@ -33,6 +34,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -65,6 +68,9 @@ class TheaterViewModel(private val container: AppContainer) {
     private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private val exitArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private var forcedSeed: Long? = null
+
+    /** DBG `run_difficulty`: the difficulty new runs play at instead of the story's (2026-10-23); not saved. */
+    private var difficultyOverride: Difficulty? = null
     private var runNumber = 0
     private var openRequestedAtMs: Long? = null
     private var windowShownLogged = false
@@ -86,10 +92,27 @@ class TheaterViewModel(private val container: AppContainer) {
                 }
             }
         }
+        // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
+        scope.launch {
+            _state.map { ThemeChoice(it.uiTheme(), it.story?.header?.genreId, it.themeOverride) }.distinctUntilChanged().collect { choice ->
+                CyLog.evt(
+                    "ui_theme",
+                    "theme" to choice.theme.name,
+                    "genre" to choice.genreId,
+                    "fallback" to UiTheme.isFallback(choice.genreId),
+                    "override" to (choice.override != null),
+                    "corner_dp" to choice.theme.screenCornerDp,
+                )
+                session?.setTheme(choice.theme)
+            }
+        }
     }
+
+    private data class ThemeChoice(val theme: UiTheme, val genreId: String?, val override: UiTheme?)
 
     fun attach(session: TheaterSession) {
         this.session = session
+        session.setTheme(_state.value.uiTheme())
         bundle()?.let { session.setLobby(it.lobby.props, it.catalog) }
         val run = director ?: return
         session.enterStory(run.story, requireNotNull(bundle()).catalog, run.setup.runId)
@@ -305,12 +328,14 @@ class TheaterViewModel(private val container: AppContainer) {
         val bundle = bundle() ?: return
         val story = bundle.story(s.selection.storyId) ?: return
         val companion = bundle.companion(s.selection.companionId) ?: return
-        // The story's own difficulty (2026-10-20); a loaded story has passed FR-21, so it's a known one.
-        val difficulty = story.level ?: return
+        // The story's own difficulty (2026-10-20); a loaded story has passed FR-21, so it's a known one. A debug
+        // override (DBG `run_difficulty`) takes its place.
+        val difficulty = difficultyOverride ?: story.level ?: return
         CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to difficulty.name)
         openRequestedAtMs = clock()
         navigate { runStarted() }
-        startRun(story, companion, difficulty, previousRunId = null)
+        // The run's rules (RunScript) follow its story's difficulty, so an override plays a copy set to it.
+        startRun(difficultyOverride?.let { story.copy(difficulty = it.name) } ?: story, companion, difficulty, previousRunId = null)
     }
 
     /**
@@ -508,6 +533,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "ability" -> director?.useAbility()
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
+            "ui_theme" -> uiTheme(arg)
+            "hover_card" -> hoverCard(arg)
+            "run_difficulty" -> runDifficulty(arg)
             "pause" -> director?.pause(PauseReason.USER)
             "resume" -> director?.resume(PauseReason.USER)
             "background" -> director?.pause(PauseReason.SYSTEM)
@@ -563,6 +591,31 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    /** DBG `ui_theme lobby|fantasy|scifi|action|auto` (2026-10-23): the story UI in that theme; `auto` follows the genre. */
+    private fun uiTheme(arg: String) {
+        val override = if (arg.equals(THEME_AUTO, ignoreCase = true)) null else UiTheme.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) } ?: return
+        _state.update { it.copy(themeOverride = override) }
+        CyLog.evt("ui_theme_override", "theme" to (override?.name ?: THEME_AUTO))
+    }
+
+    /** DBG `hover_card 1|2|3|none` (2026-10-23): that card, in the shown order, looks hovered without a pointer. */
+    private fun hoverCard(arg: String) {
+        val card = arg.toIntOrNull()?.takeIf { it > 0 }
+        if (card == null && !arg.equals(HOVER_NONE, ignoreCase = true)) return
+        _state.update { it.copy(hoverCard = card) }
+        CyLog.evt("hover_card", "card" to (card ?: HOVER_NONE))
+    }
+
+    /**
+     * DBG `run_difficulty easy|normal|hard|story` (2026-10-23): runs begun from now on play at that difficulty (its
+     * hints, charges and countdown) instead of the story's, until `story`. The story file doesn't change; a run saved
+     * under it is dropped on Resume (`difficulty_changed`), and a finished one counts in progress at that difficulty.
+     */
+    private fun runDifficulty(arg: String) {
+        difficultyOverride = if (arg.equals(DIFFICULTY_STORY, ignoreCase = true)) null else Difficulty.parse(arg) ?: return
+        CyLog.evt("run_difficulty", "difficulty" to (difficultyOverride?.name ?: DIFFICULTY_STORY))
+    }
+
     private fun onOff(arg: String): Boolean? =
         when (arg.lowercase()) {
             "on", "1", "true" -> true
@@ -615,6 +668,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "sfx" to s.settings.soundEffects,
             "text_scale" to s.settings.textScale,
             "reduce_motion" to s.settings.reduceMotion,
+            "ui_theme" to s.uiTheme().name,
+            "theme_override" to s.themeOverride?.name,
+            "hover_card" to s.hoverCard,
+            "run_difficulty" to difficultyOverride?.name,
         )
     }
 
@@ -656,3 +713,8 @@ private const val AUTOPLAY_OFF = "off"
 /** DBG `swing_during story` and `swing_during none`. */
 private const val SWING_STORY = "story"
 private const val SWING_NONE = "none"
+
+/** DBG `ui_theme auto`, `hover_card none` and `run_difficulty story`. */
+private const val THEME_AUTO = "auto"
+private const val HOVER_NONE = "none"
+private const val DIFFICULTY_STORY = "story"

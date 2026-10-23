@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,7 +26,7 @@ fun monogramOf(text: String): String = text.removePrefix("The ").trim().take(1).
 
 /**
  * A companion's round portrait: the bundled [art] when there is one (§6.10), else placeholder art with the id's
- * monogram (UI-13, aldric → A).
+ * monogram (UI-13, aldric → A). A genre theme gives it its own [shape] and ring (2026-10-23).
  */
 @Composable
 fun CompanionAvatar(
@@ -33,10 +35,13 @@ fun CompanionAvatar(
     modifier: Modifier = Modifier,
     art: String? = null,
     monogramStyle: TextStyle = PicoTheme.typography.headlineLarge,
+    shape: Shape = CircleShape,
+    ring: Color = PicoTheme.colorScheme.dividerLine,
+    ringWidth: Dp = 2.dp,
 ) {
     AssetImage(
         assetPath = art,
-        modifier = modifier.size(size).clip(CircleShape).border(2.dp, PicoTheme.colorScheme.dividerLine, CircleShape),
+        modifier = modifier.size(size).clip(shape).border(ringWidth, ring, shape),
     ) {
         PlaceholderArt(
             monogram = monogramOf(companionId),
