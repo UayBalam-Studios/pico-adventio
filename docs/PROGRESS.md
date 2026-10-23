@@ -1199,3 +1199,83 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Human checklist
 - [ ] Restart your running content editor to pick up the change.
 - [ ] Optional: redraw the labeled stills with the new lengths: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\gen_placeholder_stills.ps1 -Force`.
+
+## Swinging props (2026-10-22/23)
+
+### Human request and decisions (2026-10-22)
+- **Request:** you split `bell_tower.glb` into parts (Tripo's segmentation, 16 parts) so its bell can be animated, and asked how PICO plays animations.
+- **What PICO offers (SDK 6.1 docs, BOM 6.1.9):**
+  - a model's own clips through its skeleton (`findSkeletonRootEntity` or `findSkinnedMeshEntity`, then `getAnimationResources()` and `playAnimation`), documented only for skinned meshes;
+  - tween animations made in code (`TweenAnimation`, played with `playAnimation`), meant for simple transform changes;
+  - blend shapes, orbit animations and Spatial Editor timelines.
+- **Decisions:**
+  - The app swings the part in code with a PICO tween: no rig and no Blender work.
+  - Each story picks the moments when its swinging props move: the intro, any of its scenes, the epilogue.
+
+### Done
+- **The model:** the bell is `tripo_part_3`, clapper included; the beam it hangs from (`tripo_part_10`, `tripo_part_13`) stays still. Every part's pivot is the tower's foot, so the app hangs the bell on a hinge at the top centre of its own bounds.
+- **Content format:**
+  - The catalog's `"swing": {"part", "degrees", "periodS"}`: up to 45° each way, a swing there and back in 1–10 s (`ContentLimits`).
+  - A story's `"swingDuring"`, after `props`: `intro`, scene ids, `epilogue`. Missing means still, and the lobby never swings.
+  - `ContentValidator` checks both. The app's decoder ignored unknown keys before, so older builds still read the new files.
+- **:core:**
+  - `props/Swing.kt` holds the moments, the state and the hinge:
+    - `SwingMoments` maps a run phase to its moment. The results (Won, Lost) and anything outside a run are none, so the bells settle as a loss fades out.
+    - `SwingState` adds Reduce Motion and the pause.
+    - `SwingControl` gives the commands for a change of state (START, SETTLE, PAUSE, RESUME), the pivot and each part's start offset.
+  - `SwingTest`, and the validator and codec tests.
+- **App:**
+  - **`PropRenderer`** hangs each placed copy's part on a hinge entity after the depth fit, at rest (`prop_swing_rig`; `moved` is 0).
+    - The swing is a looping `TweenAnimation` on the hinge's Euler angles: from −degrees to +degrees in half a period, REVERSE, INFINITE, EASE_INOUT. It eases in with a CROSSFADE (`SWING_START_S`).
+    - The second bell starts `SWING_PHASE_STEP` (0.3) of a sweep later, so the two don't move in step.
+    - The settle eases back to rest over `SWING_SETTLE_S` from the hinge's current angle (F30).
+  - **`StoryDirector`** sends the moment's answer after every step and on attach, so Restart and a new window pick it up (`prop_swing_moment`).
+  - **`TheaterSession`** adds the run's pause (frozen) and Reduce Motion (still), which it follows from `SettingsRepository`.
+  - **Debug:** `swing_during` overrides the run's moments without touching the story. `dump_state` adds `swing` and `swing_tweens`.
+- **Content editor:**
+  - **Props tab:** a Swing section (a part of the model, degrees, period, Set swing), and the 3D view swings the part. The model probe lists its named parts.
+  - **Stories tab:** a "Swinging props move during" row in the Props card.
+  - **3D preview:** a Swing toggle (stories only). The legend notes each swing and when it moves in the app, and warns when a swing would cross the window's box. The log lines add `prop_swing_rig`.
+  - **Checks:** `validate.py`, `--check` and `kotlin_facts` follow the new rules. `kotlin_facts` now reads `ClipIds.kt` and the swing's timing too.
+- **Your content:**
+  - The bell tower's swing is set in the catalog (`tripo_part_3`, 15°, 3 s), uncommitted beside your new model and half-width.
+  - Rukul's Wrath ticks no moments yet; pick them in the editor.
+- **Tests:**
+  - `:core`: `SwingTest` (8), plus 3 validator and 2 codec tests.
+  - Editor: 171 (161 before).
+
+### Checks — docs/evidence/prop-swing/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass; the editor suite's 171 pass (the node test runs here); `serve.py --check` passes | — |
+| Rig (emulator, Rukul's Wrath) | Both bells hung at pivot (0.001, 0.808, 0.090) in the bell's parent's frame, offsets 0 and 0.45 s, `moved=0.0000`. The six bell tower lines equal the editor preview's, character for character | 07_rig_pause_reduce_motion_log.txt, 11_preview_vs_app.txt |
+| The swing | `swing_during intro,s2`: `prop_swing state=start count=2`. The recording and the half-second strips show both bells swinging about their tops, out of step | 01_intro_bells_swinging.mp4, 02_bells_every_half_second.png |
+| Pause and Reduce Motion | Pause froze both bells (`swing=moving,paused,2`) and Resume carried on. Reduce Motion on settled them; off started them again | 03_paused_bells_still.png, 07_rig_pause_reduce_motion_log.txt |
+| Start and settle timing | Device-timed recordings scored against the rest pose: the start eases out over about 1 s. The settle first snapped (F30); after the fix it eases back over about 1.4 s | 04_settle_timing.txt, 04_settle_eases_strip.png |
+| Moments | Autoplay with intro and s2 ticked: start at the intro, settle at s1, start at s2, settle at s3, still through the epilogue and the win | 05_moments_autoplay_log.txt |
+| A loss and the lobby | s1 ticked, a losing pick: DANGER kept swinging and LOST settled them; Exit to the lobby left `swing=still,0` | 06_loss_and_lobby_log.txt |
+| Content editor | **Props tab:** the bell tower's swing, and the viewer swinging it.<br>**Stories tab:** the moments row, the Swing toggle, and `report()` with the hinges moving out of step. The Lobby has no ticks | 08_editor_props_swing.jpg, 09_editor_story_moments.jpg, 10_editor_preview_swing.jpg |
+| Crashes | No FATAL EXCEPTION, ANR or animation warning; the only errors are the video player's (CypressPlayer) when a clip is cued | 07_rig_pause_reduce_motion_log.txt |
+
+### Findings
+- **F30. A settle tween with only `to` completed at once, and the bells snapped to rest (fixed).**
+  - The first build stopped the loop with STOP_AND_CROSSFADE (1.5 s) into a tween to 0°. `dump_state` showed it `complete@0.00` at once, and a device-timed recording showed the bells matching the rest pose from the very next frame.
+  - The hinge's TransformComponent reads the swing's current angle, so the settle is now a from–to tween from that angle to 0° over `SWING_SETTLE_S`, played with STOP_AND_CROSSFADE and no transition.
+  - The start's CROSSFADE did ease in, so it stays.
+- **F31. pico-cli failed on its own lock files under Git Bash.**
+  - Every command stopped with "Cannot determine process identity before acquiring file lock (emulator-storage-layout.lock)".
+  - `emulator start --watch` started the emulator, then quit on "Timed out while waiting for the file lock (emulator-state.json.lock)".
+  - From PowerShell both work, as CLAUDE.md's commands are written.
+- **F32. One pico-cli call takes about 5 s.**
+  - A recording started from a second call missed the command it was meant to catch.
+  - To time an effect, record and trigger in one device shell: `pico-cli shell "screenrecord --time-limit 7 /sdcard/Download/x.mp4 & sleep 3; am broadcast …; wait"`, then `pico-cli files pull`.
+  - In a PowerShell helper, quote a comma-separated DBG argument (`'intro,s2'`), or PowerShell splits it into two.
+
+### Deviations
+- PRD §6.6 props were static. The catalog gains an optional `swing`, and stories an optional `swingDuring`; the PRD's other prop rules are unchanged.
+
+### Human checklist
+- [ ] In the content editor (restart it if it was running), pick Rukul's Wrath's moments under "Swinging props move during", then play it on the emulator or the headset.
+- [ ] Tune the bell's swing on the Props tab if 15° and 3 s don't feel right; the 3D view previews it.
+- [ ] Commit the bell tower model, its half-width and its swing together; they're your content and stay uncommitted.
+- [ ] On the headset: check that the swing reads well from your seat, and that a pause, Reduce Motion and a scene change stop it gracefully.

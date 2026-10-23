@@ -1,0 +1,28 @@
+﻿10-23 12:30:37.071 run_restarted old=4382b845-4c6a-42f0-928e-c69518361269 new=1b3665e6-dca2-4b8a-a43e-fb45986c6f4b
+10-23 12:30:37.072 run_phase from=IDLE to=INTRO scene=-
+10-23 12:30:49.596 debug_cmd cmd=swing_during arg=intro,s2
+10-23 12:30:49.596 swing_during moments=intro,s2
+10-23 12:30:49.596 prop_swing_moment moment=intro on=true
+10-23 12:30:49.597 prop_swing state=start count=2 reduce_motion=false paused=false
+10-23 12:30:58.315 run_phase from=INTRO to=PRESENT scene=0
+10-23 12:30:58.316 prop_swing_moment moment=s1 on=false
+10-23 12:30:58.319 prop_swing state=settle count=2 reduce_motion=false paused=false
+10-23 12:31:00.815 run_phase from=PRESENT to=CHOOSE scene=0
+10-23 12:31:01.816 run_phase from=CHOOSE to=FLIP scene=0
+10-23 12:31:02.735 run_phase from=FLIP to=SAFE scene=0
+10-23 12:31:05.239 run_phase from=SAFE to=PRESENT scene=1
+10-23 12:31:05.252 prop_swing_moment moment=s2 on=true
+10-23 12:31:05.253 prop_swing state=start count=2 reduce_motion=false paused=false
+10-23 12:31:07.739 run_phase from=PRESENT to=CHOOSE scene=1
+10-23 12:31:08.745 run_phase from=CHOOSE to=FLIP scene=1
+10-23 12:31:09.666 run_phase from=FLIP to=SAFE scene=1
+10-23 12:31:12.173 run_phase from=SAFE to=PRESENT scene=2
+10-23 12:31:12.175 prop_swing_moment moment=s3 on=false
+10-23 12:31:12.180 prop_swing state=settle count=2 reduce_motion=false paused=false
+10-23 12:31:14.673 run_phase from=PRESENT to=CHOOSE scene=2
+10-23 12:31:15.674 run_phase from=CHOOSE to=FLIP scene=2
+10-23 12:31:16.587 run_phase from=FLIP to=SAFE scene=2
+10-23 12:31:19.089 run_phase from=SAFE to=EPILOGUE scene=-
+10-23 12:31:23.089 run_phase from=EPILOGUE to=WON scene=-
+10-23 12:31:23.089 run_won story=fantasy-castle-defense ms=46017
+10-23 12:32:18.177 state swing=still,2 swing_tweens=-0.0:complete@0.00/stopped@0.00|-0.0:complete@0.00/stopped@0.00

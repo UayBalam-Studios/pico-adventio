@@ -1,0 +1,138 @@
+Swinging bells on the emulator: how the bells start and come to rest (2026-10-23)
+
+Each table compares every frame of a device-timed recording with the bells at rest, using ffmpeg's SSIM over a
+150x150 crop around each bell (1.0 = exactly the rest pose; the swing at +-15 degrees scores about 0.78-0.85).
+Rukul's Wrath, Sir Aldric, debug build; columns: seconds into the recording, left bell, right bell, every ~0.1 s.
+
+1. The start (2026-10-23 12:24, the build that was tested): `screenrecord` started, and `swing_during intro` was broadcast 2 s later from the same device shell. Reference: the first frame (at rest).
+Both bells leave the rest pose gradually over about 1 s (the CROSSFADE of SWING_START_S): no jump.
+
+    32 frames over 3.38 s
+      0.00  0.999  0.999
+      0.15  0.999  0.999
+      0.20  0.999  0.999
+      0.35  0.997  0.997
+      0.50  0.992  0.992
+      0.58  0.992  0.992
+      0.62  0.992  0.992
+      0.71  0.988  0.987
+      0.82  0.988  0.987
+      0.92  0.988  0.987
+      1.03  0.987  0.987
+      1.13  0.987  0.987
+      1.25  0.987  0.987
+      1.46  0.987  0.987
+      1.55  0.987  0.987
+      1.67  0.987  0.987
+      1.87  0.987  0.987
+      2.08  0.971  0.983
+      2.30  0.928  0.986
+      2.46  0.922  0.957
+      2.70  0.980  0.866
+      2.93  0.906  0.838
+      3.20  0.827  0.833
+      3.38  0.809  0.845
+
+2. The settle as first built (12:23): the loop stopped with STOP_AND_CROSSFADE (1.5 s) into a tween with only `to` (0°). `swing_during none` was broadcast 3 s after `screenrecord` started. Reference: the last frame (at rest).
+The bells swing until 3.0 s and match the rest pose from the next frame (0.81 -> 0.997): they snapped. dump_state showed that settle tween `complete@0.00` at once.
+
+    59 frames over 5.49 s
+      0.00  0.804  0.911
+      0.11  0.813  0.980
+      0.20  0.829  0.947
+      0.36  0.867  0.892
+      0.41  0.867  0.892
+      0.50  0.934  0.863
+      0.63  0.985  0.851
+      0.74  0.941  0.843
+      0.87  0.901  0.837
+      0.92  0.871  0.836
+      1.01  0.844  0.836
+      1.16  0.823  0.843
+      1.27  0.815  0.856
+      1.42  0.814  0.888
+      1.63  0.833  0.995
+      1.79  0.847  0.953
+      2.04  0.973  0.849
+      2.17  0.930  0.837
+      2.34  0.872  0.836
+      2.47  0.832  0.835
+      2.64  0.809  0.846
+      2.77  0.807  0.859
+      2.89  0.807  0.878
+      2.97  0.813  0.930
+      3.13  0.997  0.997
+      3.32  0.997  0.997
+      3.41  0.997  0.997
+      3.49  0.999  0.999
+      3.65  0.999  0.999
+      3.73  0.999  0.999
+      3.82  0.999  0.999
+      3.94  0.999  0.999
+      4.03  0.999  0.999
+      4.12  0.999  0.999
+      4.24  0.999  0.999
+      4.32  0.999  0.999
+      4.42  0.999  0.999
+      4.54  0.999  0.999
+      4.62  0.999  0.999
+      4.72  0.999  0.999
+      4.84  0.999  0.999
+      4.89  0.999  0.999
+      4.95  0.999  0.999
+      5.07  0.999  0.999
+      5.14  0.999  0.999
+      5.26  0.999  0.999
+      5.34  0.999  0.999
+      5.41  0.999  0.999
+      5.49  0.999  0.999
+
+3. The settle as shipped (12:27): a from-to tween from the hinge's current pitch (its TransformComponent reads the swing's angle) to 0° over SWING_SETTLE_S, played with STOP_AND_CROSSFADE and no transition. Same timing.
+From 3.0 s the match rises smoothly (0.84, 0.87, 0.89, 0.92, 0.94, 0.99) and reaches the rest pose by 4.4 s. dump_state 0.58 s in: `7.5:playing@0.58/stopped|9.8:playing@0.58/stopped` (pitch in degrees, then the settle and the stopped loop).
+
+    57 frames over 4.97 s
+      0.00  0.826  0.831
+      0.12  0.816  0.835
+      0.25  0.808  0.844
+      0.33  0.810  0.864
+      0.41  0.812  0.882
+      0.51  0.818  0.942
+      0.60  0.823  0.971
+      0.75  0.841  0.961
+      0.80  0.865  0.902
+      0.99  0.959  0.848
+      1.05  0.989  0.842
+      1.17  0.923  0.834
+      1.28  0.869  0.832
+      1.37  0.841  0.832
+      1.50  0.819  0.834
+      1.68  0.807  0.846
+      1.82  0.805  0.870
+      1.95  0.810  0.928
+      2.08  0.819  0.989
+      2.22  0.846  0.924
+      2.32  0.890  0.878
+      2.37  0.923  0.865
+      2.43  0.954  0.857
+      2.53  0.989  0.851
+      2.58  0.959  0.844
+      2.74  0.880  0.837
+      2.80  0.865  0.837
+      2.95  0.839  0.837
+      3.02  0.839  0.837
+      3.08  0.841  0.837
+      3.22  0.847  0.842
+      3.28  0.851  0.845
+      3.35  0.859  0.849
+      3.47  0.872  0.857
+      3.53  0.880  0.863
+      3.64  0.894  0.874
+      3.82  0.920  0.900
+      3.93  0.942  0.926
+      4.20  0.986  0.979
+      4.33  0.994  0.993
+      4.41  0.997  0.997
+      4.58  0.999  0.999
+      4.70  0.999  0.999
+      4.89  0.999  0.999
+      4.97  0.999  0.999

@@ -1,0 +1,59 @@
+Swinging bells on the emulator: the rig, a pause and Reduce Motion (2026-10-23, debug build)
+
+Rukul's Wrath with Sir Aldric (DBG story, companion, begin), the bell tower's swing set to tripo_part_3, 15 degrees,
+3 s in the catalog, and DBG `swing_during intro,s2` (the story itself ticks no moments). Lines from
+`pico-cli log -t Adventio -n 0`, the "Adventio: EVT" prefix shortened.
+
+Both bells hung on their hinges. `moved` is how far the bell went when it moved under the hinge (it should be 0), and
+the right bell starts 0.45 s (0.3 of a sweep) into its swing:
+12:02:38.231 prop_loaded asset=bell_tower file=bell_tower.glb root=ROOT children=tripo_part_5|tripo_part_0|tripo_part_1|tripo_part_13|tripo_part_9|tripo_part_2|tripo_part_12|tripo_part_8|tripo_part_3|tripo_part_6|tripo_part_10|tripo_part_7|tripo_part_11|tripo_part_15|tripo_part_14|tripo_part_4 size=0.379,1.000,0.364 min_y=0.000
+12:02:38.364 prop_depth_fit asset=bell_tower slot=LEFT_FLANK dz=0.050 scale=1.000
+12:02:38.364 prop_bounds asset=bell_tower slot=LEFT_FLANK min=-0.853,-0.035,0.005 max=-0.635,0.541,0.214
+12:02:38.373 prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.00 moved=0.0000
+12:02:38.408 prop_depth_fit asset=bell_tower slot=RIGHT_FLANK dz=0.050 scale=1.000
+12:02:38.409 prop_bounds asset=bell_tower slot=RIGHT_FLANK min=0.635,-0.035,0.005 max=0.853,0.541,0.214
+12:02:38.411 prop_swing_rig asset=bell_tower slot=RIGHT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000
+12:02:43.560 props_placed set=story count=6 moved=4 front_allowed=true behind_allowed=false instancing=clone ms=7598
+
+The override starts them (01_intro_bells_swinging.mp4, 02_bells_every_half_second.png):
+12:03:11.399 debug_cmd cmd=swing_during arg=intro,s2
+12:03:11.400 swing_during moments=intro,s2
+12:03:11.400 prop_swing_moment moment=intro on=true
+12:03:11.405 prop_swing state=start count=2 reduce_motion=false paused=false
+
+A pause freezes them, and Resume carries on (03_paused_bells_still.png):
+12:04:40.948 prop_swing state=pause count=2 reduce_motion=false paused=true
+12:04:47.818 state route=RUN phase=INTRO ... props=6 swing=moving,paused,2 ...
+12:05:04.566 debug_cmd cmd=resume arg=-
+12:05:04.569 video_resumed
+12:05:04.570 prop_swing state=resume count=2 reduce_motion=false paused=false
+12:05:12.958 state route=RUN phase=INTRO ... props=6 swing=moving,2 ...
+
+Reduce Motion settles them, and turning it off starts them again:
+12:06:11.980 debug_cmd cmd=reduce_motion arg=on
+12:06:11.981 settings_changed key=reduce_motion value=true
+12:06:11.982 prop_swing state=settle count=2 reduce_motion=true paused=false
+12:08:11.306 debug_cmd cmd=reduce_motion arg=off
+12:08:11.306 settings_changed key=reduce_motion value=false
+12:08:11.312 prop_swing state=start count=2 reduce_motion=false paused=false
+
+dump_state's `swing_tweens` (each bell: the hinge's pitch in degrees, then the current controller and the one before),
+sampled during a swing, after a settle, and through a second swing and settle (12:20-12:22; dumps about 5.7 s apart):
+12:20:50.003 state swing=still,2 swing_tweens=-0.0:-/-|-0.0:-/-
+12:20:56.636 prop_swing state=start count=2 reduce_motion=false paused=false
+12:21:02.301 state swing=moving,2 swing_tweens=-11.5:playing@5.67/-|-14.6:playing@5.67/-
+12:21:08.013 state swing=moving,2 swing_tweens=-4.1:playing@11.38/-|-14.1:playing@11.38/-
+12:21:19.650 prop_swing state=settle count=2 reduce_motion=false paused=false
+12:21:25.237 state swing=still,2 swing_tweens=-0.0:complete@0.00/stopped@0.00|-0.0:complete@0.00/stopped@0.00
+12:21:42.355 prop_swing state=start count=2 reduce_motion=false paused=false
+12:21:48.729 state swing=moving,2 swing_tweens=-10.8:playing@6.37/complete@0.00|2.1:playing@6.37/complete@0.00
+12:22:05.962 prop_swing state=settle count=2 reduce_motion=false paused=false
+12:22:11.597 state swing=still,2 swing_tweens=-0.0:complete@0.00/stopped@0.00|-0.0:complete@0.00/stopped@0.00
+That build's settle (a tween with only `to`) completed at once, so the bells snapped to rest (04_settle_timing.txt,
+part 2). The shipped settle starts from the hinge's pitch; 0.58 s into it (12:27):
+12:27:30.054 prop_swing state=settle count=2 reduce_motion=false paused=false
+12:27:30.627 state swing=still,2 swing_tweens=7.5:playing@0.58/stopped@0.00|9.8:playing@0.58/stopped@0.00
+12:27:40.047 state swing=still,2 swing_tweens=-0.0:complete@0.00/stopped@0.00|-0.0:complete@0.00/stopped@0.00
+
+No FATAL EXCEPTION, ANR or animation warning in `pico-cli log -n 0 -b all` or the app's warnings (`-l W`) after the
+runs; the errors there are the video player's (CypressPlayer) when a clip is cued.

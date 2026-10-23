@@ -1,0 +1,18 @@
+The content editor's 3D preview vs the emulator for Rukul's Wrath's swinging bells (2026-10-23)
+
+Preview: the Stories tab on the working tree's content (the bell tower's swing set to tripo_part_3, 15 degrees, 3 s),
+`window.__adventioScene.report().lines` in the browser pane. Emulator: 07_rig_pause_reduce_motion_log.txt (debug build,
+same content). The bell tower's six lines are identical, character for character:
+
+  = prop_depth_fit asset=bell_tower slot=LEFT_FLANK dz=0.050 scale=1.000
+  = prop_bounds asset=bell_tower slot=LEFT_FLANK min=-0.853,-0.035,0.005 max=-0.635,0.541,0.214
+  = prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.00 moved=0.0000
+  = prop_depth_fit asset=bell_tower slot=RIGHT_FLANK dz=0.050 scale=1.000
+  = prop_bounds asset=bell_tower slot=RIGHT_FLANK min=0.635,-0.035,0.005 max=0.853,0.541,0.214
+  = prop_swing_rig asset=bell_tower slot=RIGHT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000
+
+The preview's report for the two bells (rounded): pivot (0.0007, 0.8083, 0.0896) in the bell's parent's frame, offsets
+0 and 0.45 s, and no wall of the window's box reached at either end of the swing (`reach: []`). With the Swing toggle
+on, two reports 0.7 s apart gave the hinges at 6.97 and -6.65 degrees, then -12.76 and -13.88: moving, out of step,
+within +-15. The legend's note for Rukul's Wrath: "No moment is ticked under "Swinging props move during", so in the
+app they hang still." (08-10_editor_*.jpg).

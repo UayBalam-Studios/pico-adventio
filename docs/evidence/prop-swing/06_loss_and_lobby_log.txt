@@ -1,0 +1,15 @@
+﻿10-23 12:32:49.107 run_restarted old=1b3665e6-dca2-4b8a-a43e-fb45986c6f4b new=d6376e01-9441-4c0c-9e76-960df7ca4a52
+10-23 12:32:49.108 run_phase from=IDLE to=INTRO scene=-
+10-23 12:33:03.773 run_phase from=INTRO to=PRESENT scene=0
+10-23 12:33:03.776 prop_swing_moment moment=s1 on=true
+10-23 12:33:03.776 prop_swing state=start count=2 reduce_motion=false paused=false
+10-23 12:33:06.274 run_phase from=PRESENT to=CHOOSE scene=0
+10-23 12:33:07.274 run_phase from=CHOOSE to=FLIP scene=0
+10-23 12:33:08.175 run_phase from=FLIP to=DANGER scene=0
+10-23 12:33:11.674 run_phase from=DANGER to=LOST scene=0
+10-23 12:33:11.675 run_lost story=fantasy-castle-defense scene=0 ms=22567
+10-23 12:33:11.675 prop_swing_moment moment=- on=false
+10-23 12:33:11.677 prop_swing state=settle count=2 reduce_motion=false paused=false
+10-23 12:33:48.308 theater_closed reason=user
+10-23 12:33:48.317 props_placed set=lobby count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=8
+10-23 12:34:01.576 state route=STORY swing=still,0 swing_tweens=
