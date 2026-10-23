@@ -28,6 +28,7 @@ Project: Adventio. A choose-your-own-adventure game for PICO OS 6: each scene pl
 | ffmpeg / ffprobe | 9.0.2 (Gyan full build), installed for the user with winget on 2026-10-15 (the human's OK). On PATH in new shells; otherwise `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin`. The content editor's thumbnails use it; `tools/clips.py` doesn't |
 | kotlinx-serialization-json | 1.8.1 with the Kotlin serialization plugin 2.1.20 (`:core`, Phase 1) |
 | Git LFS | yes (3.4.0); `git lfs install --local` done; patterns in .gitattributes |
+| Bundled fonts | Cinzel, Alegreya Sans, Chakra Petch, IBM Plex Sans, JetBrains Mono, Anton, Barlow Semi Condensed (SIL OFL 1.1), from github.com/google/fonts at e7db6ca (2026-10-23), in `app/src/main/res/font`; licences in `assets/licenses/fonts`. Only the genre UI themes use them |
 
 Window size unit: dp. One window (the human's choice in Phase 1, following the mockups): the default container `theater`, `defaultsize` 2640x1712 (1460 until the console took the mockups' sizes on 2026-10-19), `resizetype` 2 (ContentSize) with `windowConstraints` on the root (min = max), `worldscaletype` 2 (Fixed), `materialbackground` 0 (the wings stay transparent; the screen region and the console carry their own glass).
 
@@ -93,7 +94,9 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - There's no `placeholders` or `probe` subcommand (the human's decision, 2026-10-16: the labeled stills stay until the final clips arrive).
   - Its tests run in the editor's suite (`test_clips_cli.py`).
 - UI mockups: the pages in docs/ui/mockups load a script, so they need a server: `ui-mockups` in `.claude/launch.json` serves them on http://127.0.0.1:8777 (`Adventio Mockups.dc.html` shows every state). Measure sizes there with the browser pane's JavaScript; the app's dp are the mockups' px × 1.43 on the screen region and × 1.6 on the console (UiConfig).
-- Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill. It calls `python3`, so put a shim that runs `python3.11` first on PATH for that shell.
+- Design-style check: `verify-design-style.sh app/src --no-design-colors` from the pico-spatial-agentic-tools `spatial-ui-design-style` skill.
+  - It calls `python3` and `python`, so put shims that run `python3.11` first on PATH for that shell. In Git Bash the PATH entry must be a POSIX path (`/c/...`).
+  - The genre UI themes add one run per genre with its whole palette: `verify-design-style.sh app/src $(python3.11 -I tools/theme_colors.py FANTASY)`, then SCIFI and ACTION. Strip the `\r` from the tool's output in Git Bash (`| tr -d '\r'`).
 
 **Emulator**
 - Health: `pico-cli emulator doctor --format json` · `pico-cli emulator status --format json` · `pico-cli shell getprop sys.boot_completed` (returns `1` when booted)
@@ -111,14 +114,19 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). `pico-cli perf doctor install --all` installs the missing profiler dependencies.
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds): `pico-cli shell "am broadcast -a com.uaybalam.adventio.DEBUG -p com.uaybalam.adventio --es cmd <cmd> --es arg <value>"`. Pass the whole command as one quoted string; values have no spaces. docs/PRD.md writes this as "DBG <cmd> [arg]". Every command logs `debug_cmd cmd arg`.
-  - Phase 1 commands (setup is Genre → Story → Companion since 2026-10-20; there's no `difficulty` command, the story sets it): `route <title|genre|story|companion|settings>`, `genre <FANTASY|SCIFI|ACTION>` (selects and goes to Story), `story <story-id>` (selects and goes to Companion), `companion <aldric|rook|mara>` (selects and stays on Companion), `begin`, `dump_state`, `probe` (then the current clip is cued again), `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
+  - Phase 1 commands (setup is Genre → Story → Companion since 2026-10-20; there's no `difficulty` command, the story sets it, but `run_difficulty` below overrides it for testing): `route <title|genre|story|companion|settings>`, `genre <FANTASY|SCIFI|ACTION>` (selects and goes to Story), `story <story-id>` (selects and goes to Companion), `companion <aldric|rook|mara>` (selects and stays on Companion), `begin`, `dump_state`, `probe` (then the current clip is cued again), `probe_result front=1,behind=1,lit=1,hold=1` (1 = yes, 0 = no), `video_backend <cypress|poster>` (persisted; applies to the next window).
   - Phase 2 commands: `seed <n>` (the next run's seed), `continue`, `choose <1|2|3|option-id>` (1–3 = the shown order), `ability`, `pause` / `resume` (USER), `background` / `foreground` (SYSTEM), `restart`, `exit_story` (alias `end_story`), `results <play_again|try_again|change_companion|change_story|lobby>`, `hide_clip <clip-id|none>` (persisted), `complete_story <story-id>`, `reset_progress`. `dump_state` logs route, run, phase, scene, clip, clip_state, clip_pos_ms, props and charges. `restart`, `exit_story` and `reset_progress` skip the two-tap arm.
   - Phase 4 command: `autoplay <safe|losing|off>`. The current run plays itself: it picks the first safe card in the shown order (or the first losing one) a second after the cards appear, and presses Continue as soon as it unlocks. It logs `autoplay run mode`. A pause holds it, and the next run starts without it.
   - Phase 3 commands: `restore` (the Title's Resume), `kill_now` (ends the process at once, like the system; the receiver handles it), `text_scale <1.0|1.25|1.5>`, `reduce_motion <on|off>` and `sfx <on|off>` (saved like the Settings controls). `dump_state` adds the selection, the last picks, the saved scene, the Resume offer and the settings. `reset_progress` also clears the last picks and the saved run.
+  - Genre UI theme commands (2026-10-23):
+    - `ui_theme <lobby|fantasy|scifi|action|auto>` puts the story UI in that theme; `auto` follows the genre.
+    - `hover_card <1|2|3|none>` makes that card, in the shown order, look hovered.
+    - `run_difficulty <easy|normal|hard|story>`: runs begun from now on play at that difficulty (hints, charges, countdown) on a copy of the story; `story` clears it. Nothing is saved; a run saved under it is dropped on Resume, and a finished one counts in progress at that difficulty.
+    - `dump_state` adds `ui_theme`, `theme_override`, `hover_card` and `run_difficulty`.
   - Swing command (2026-10-22): `swing_during <intro,s1,…|none|story>` makes the current run's swinging props move during these moments instead of the story's `swingDuring` (`story` goes back to it; the story file doesn't change). It logs `swing_during run moments`, and lasts until the run ends or restarts. `dump_state` adds `swing=moving|still[,paused],<parts>` and `swing_tweens` (per part: the hinge's pitch, then the current and the previous tween controller with their state and time).
 - Saved data (Phase 3): `files/progress.json` (DATA-03), `files/run.json` (the Resume snapshot, DATA-04) and `shared_prefs/adventio_prefs.xml` (DATA-05). Read them with `pico-cli shell "run-as com.uaybalam.adventio cat files/progress.json"`. A corrupt `progress.json` is kept as `progress.json.corrupt-<epochMs>`; a corrupt `run.json` is deleted.
 - Emulator quirks (Phase 1):
-  - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`.
+  - Screenshots lag: wait at least 5 s after a UI change before `capture screenshot`. A capture 2–3 s after a state change can mix the old frame and the new one (a new narration over an unflipped card), so wait 8 s (docs/PROGRESS.md, F35).
   - HOME doesn't background the window (shared space). `input keyevent KEYCODE_SLEEP` does (`lifecycle state=background`), but the emulator then can't be woken by key events; recover with `pico-cli emulator stop`, then the start command above.
   - `pico-cli emulator stop` also ends the `--watch` session's restarts; start it again afterwards.
   - The main log buffer holds 2 MiB, which the system fills within a few minutes. In a long DBG run, dump `pico-cli log -t Adventio -n 0` after each story and clear it, or the early events are lost (docs/PROGRESS.md, F13).
@@ -165,7 +173,13 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
     - REVEAL marks the first losing card in the shown order (no RNG draw). A saved run whose story's difficulty changed is dropped (`snapshot_cleared reason=difficulty_changed`).
     - Tests for these use the frozen `Fixtures.flexible` (`core/src/test/resources/fixtures/variants/`).
   - Achievements are descoped (the human's decision, 2026-10-13): no achievement code, UI, events or PICO reporting. Skip FR-14, FR-27, UI-16, §6.11 and the achievement parts of FR-13, FR-23, UI-01, DATA-03 and the later phases (docs/PROGRESS.md, "Phase 2 polish").
-  - Buttons, chips and segmented controls are pills (`AdventioShapes.Pill`), as in docs/ui/mockups.
+  - Buttons, chips and segmented controls are pills (`AdventioShapes.Pill`) in the lobby's look, as in docs/ui/mockups; the genre themes have their own shapes.
+  - Genre UI themes (the human's decisions, 2026-10-23; docs/PROGRESS.md, "Genre UI themes"):
+    - **Where each applies:** the setup screens keep the lobby's look (PICO's font and roles, unchanged). From Begin story to the results, the story's console and screen overlays take its genre's theme (`UiTheme.forStory`; `GenreThemes` in `ui/theme/GenreTheme.kt`, from docs/ui/mockups Theater.dc.html). A genre without a theme keeps the lobby's look.
+    - **Code:** story UI reads `LocalGenreTheme` and `StoryType` and keeps the lobby's code path as it is. Theme colors, shapes and type live only in the theme files; each theme's PicoTheme roles are its `GenreRoles`.
+    - **Cards:** stay centered, without the mockups' index labels.
+    - **Video panel:** its corner follows the theme's screen corner (`TheaterSession.setTheme`). `setMesh` releases the mesh it replaces, so never set a mesh twice (F33).
+    - **Content editor:** its 3D preview reads the corners itself (`kotlin_facts` `themeCorners`): UiTheme's entries and UiConfig's `<THEME>_CONSOLE_CORNER_DP`.
   - Text size (UI-15) scales only reading text: narration with its hint and rescue or fail line, option text and lobby body text use `AdventioType.reading(style)`. Titles, labels, buttons, chips and the console's header stay fixed. Every new animation reads `LocalReduceMotion` (D-23).
   - Saved progress, the Resume snapshot and the settings change only through their repositories (`ProgressRepository`, `SnapshotRepository`, `SettingsRepository`), whose IO queue loads first and saves in order. Nothing touches those files on the main thread.
   - Video plays only through `ClipController` → `VideoBackend`; never create a second player or panel.

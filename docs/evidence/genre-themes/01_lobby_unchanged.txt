@@ -1,0 +1,17 @@
+The lobby is unchanged by the genre themes (2026-10-23, emulator, debug builds)
+
+Before: the build installed before the change (HEAD e1a07ed with your uncommitted content). After: the themed build.
+The same screens in the same state: the Title with the same Resume offer ("Rukul's Wrath · 1"), the Companion screen
+with Sir Aldric picked. md5 of the full emulator screenshots (2160×2158):
+
+  Title (Resume)          before 7efcdcf92857  after 7efcdcf92857  identical
+  Genre                   before 096ee796417e  after 096ee796417e  identical
+  Story (Fantasy)         before 49f7e0b15dd2  after 49f7e0b15dd2  identical
+  Companion (Sir Aldric)  before 576acced29bb  after 576acced29bb  identical
+  Settings                before 0906da221b45  after 0906da221b45  identical
+
+The story UI on the lobby's theme (DBG `ui_theme lobby`; it is also what a story whose genre has no theme gets),
+The Sunlit Grove with Captain Quill, seed 7, against the same moments on the build before the change. ffmpeg SSIM
+over the console (950×380 px at 630,1160; the video and the props are left out):
+
+  intro 0.999954 · paused 1.000000 · cards 1.000000

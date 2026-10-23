@@ -1,0 +1,41 @@
+The UI theme and the video panel's corner on the emulator (2026-10-23, debug build)
+
+Lines from `pico-cli log -t Adventio -n 0`, the "Adventio: EVT" prefix shortened.
+
+A story's genre picks its theme when the run starts, and the lobby's comes back when it ends; the video panel's
+corner follows (31, 9 or 6 dp, the lobby's 43):
+16:26:04.133 theater_open_requested story=action-night-express companion=mara difficulty=NORMAL
+16:26:04.137 ui_theme theme=ACTION genre=ACTION fallback=false override=false corner_dp=6.00
+16:26:04.150 video_panel_corner theme=ACTION corner_dp=6.00 ok=true
+16:29:26.379 ui_theme theme=LOBBY genre=- fallback=false override=false corner_dp=43.00
+16:29:26.518 video_panel_corner theme=LOBBY corner_dp=43.00 ok=true
+15:43:34.791 ui_theme theme=FANTASY genre=FANTASY fallback=false override=false corner_dp=31.00
+15:43:35.474 video_panel_corner theme=FANTASY corner_dp=31.00 ok=true
+
+DBG `run_difficulty easy` and `hard`: the next runs play at that difficulty, so Easy shows the hint and Hard counts
+down (03, 05 and 07_*_results_and_variants.jpg):
+16:29:28.571 run_difficulty difficulty=EASY
+16:29:28.593 theater_open_requested story=action-night-express companion=mara difficulty=EASY
+16:29:38.563 hint_shown run=fad5edfa-3a01-4cee-bc41-8c4eef51234f scene=0
+16:30:40.643 run_difficulty difficulty=HARD
+16:30:40.669 theater_open_requested story=action-night-express companion=mara difficulty=HARD
+16:31:41.633 run_difficulty difficulty=story
+
+DBG `hover_card 2` and `none`, for the hover screenshots (04_*_hover in the sheets, 08_consoles_hover_closeup.jpg):
+16:27:01.396 hover_card card=2
+16:27:19.599 hover_card card=none
+
+DBG `ui_theme lobby` puts a story on the lobby's theme (01_lobby_unchanged.txt), and `auto` goes back to its genre's:
+16:33:10.924 ui_theme_override theme=LOBBY
+16:33:11.036 ui_theme theme=LOBBY genre=FANTASY fallback=false override=true corner_dp=43.00
+16:34:13.536 ui_theme_override theme=auto
+
+F33, the first build's crash on leaving a story: VideoPlayerComponent.setMesh releases the mesh it replaces, and that
+build set its cached lobby mesh back:
+15:40:31.307 ui_theme theme=LOBBY genre=- fallback=false override=false corner_dp=43.00
+15:40:31.317 E AndroidRuntime: java.lang.IllegalStateException: You can't setMesh on a closed MeshResource. ...
+15:40:31.317 E AndroidRuntime:   at com.pico.spatial.core.ecs.VideoPlayerComponent.setMesh
+15:40:31.317 E AndroidRuntime:   at com.uaybalam.adventio.ecs.VideoPanel.setCorner(VideoPanelAssembler.kt:50)
+The shipped build makes a new mesh for each change. After it, each genre's capture entered and left a story three
+times (Normal, Easy, Hard), and the lobby-theme check once more. The log still held six of those panel switches, all
+`ok=true`, none failed; neither the log nor the crash buffer (`-b crash`) held a FATAL EXCEPTION or an ANR.

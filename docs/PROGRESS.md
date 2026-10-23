@@ -1279,3 +1279,85 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Tune the bell's swing on the Props tab if 15° and 3 s don't feel right; the 3D view previews it.
 - [ ] Commit the bell tower model, its half-width and its swing together; they're your content and stay uncommitted.
 - [ ] On the headset: check that the swing reads well from your seat, and that a pause, Reduce Motion and a scene change stop it gracefully.
+
+## Genre UI themes (2026-10-23)
+
+### Human request and decisions (2026-10-23)
+- **Request:** the updated mockups (claude.ai/design, "Adventio Mockups.dc.html", states 4a–4r) give each genre its own UI theme for the story's buttons, panels and fonts; implement them in the app.
+- **Decisions:**
+  - **Fonts:** bundle the mockups' Google Fonts (OFL) in the APK.
+  - **Lobby:** keep PICO's font; the lobby stays exactly as it was.
+  - **Cards:** stay centered, without the mockups' I/II/III, 01/02/03 or A/B/C labels.
+  - **Mockups:** update docs/ui/mockups with the new pages and prop images (waiting for your export, below).
+
+### Done
+- **When a theme applies:** the setup screens always use the lobby's. From Begin story to the results, the story's console and screen overlays use its genre's (FANTASY, SCIFI, ACTION). A genre without a theme keeps the lobby's look.
+- **:core:** `theme/UiTheme.kt`: the four themes, `forStory(genreId)` and each theme's screen corner (lobby 43, fantasy 31, sci-fi 9, action 6 dp; the mockups' 30, 22, 6 and 4 px at × 1.43). `UiThemeTest` (5). `TheaterGeometry.videoPanel` takes the corner.
+- **Fonts:** 14 files from github.com/google/fonts at commit e7db6ca (3.0 MB) in `res/font`, only the weights and styles the mockups load:
+  - Cinzel; Alegreya Sans 500, 700 and italic 500; Chakra Petch 600 and 700; IBM Plex Sans (and italic); JetBrains Mono; Anton; Barlow Semi Condensed 500, 600, 700 and italic 600.
+  - The seven OFL 1.1 licences ship in `assets/licenses/fonts`.
+  - Cinzel, IBM Plex Sans and JetBrains Mono come only as variable fonts, set by their weight axis (F36).
+- **Theme layer (`ui/theme`):**
+  - **`GenreTheme.kt`:** each theme's tokens: its PicoTheme roles (`GenreRoles`), panel, screen border, buttons, cards with their hover, avatar, dots, chips and pause scrim, and its text styles (`GenreType`, the mockups' px × 1.6). The fixed danger, safe, losing, hurry and armed-Restart colors are the same in every theme. The oklch values are converted to sRGB, clipped like the browser where out of gamut, and noted beside each literal.
+  - **`GenreFonts.kt`, `GenreShapes.kt`:** the families; the chamfer, parallelogram, hexagon and slanted-avatar shapes.
+  - **`AdventioGenreTheme`:** provides `LocalGenreTheme` and a PicoTheme whose color scheme names all 16 roles: the theme's text, muted text, accent, border, danger, hurry and safe over `systemColorScheme`. Built-ins follow it. `ConsoleTheme` now passes the current scheme on.
+  - **`StoryType`:** the story UI's semantic text styles; on the lobby's theme each one is the role the console always used.
+- **Story UI (the lobby's code paths kept as they were):**
+  - **Console:** the glass gets the theme's tint, pattern (scan lines, hatching), frame and corner, and the pause scrim. The decorations (fantasy's diamond and gold lines, sci-fi's brackets, action's slashes) sit on a layer just in front of the glass (F34).
+  - **Buttons:** primary, secondary, two-tap, pause and ability buttons take the theme's shape, fill, border, rings and type, with capitals where the theme sets them. The ability button reads "Use {ability}", as in the mockups.
+  - **Header:** the avatar's shape and ring, the scene dots (diamonds, bars, leaning bars), the countdown and hint chips. The scene progress takes the room between the ability and the countdown and ellipsizes rather than overflow.
+  - **Option cards:** the theme's rest look; a hover look (fill, border, fantasy's ring and glow, sci-fi's inner glow, action's hard shadow) that fades in through a PICO hover group while the card lifts (no lift under Reduce Motion); the danger, safe and losing faces in the fixed colors.
+  - **Pause menu, results, screen overlays:** themed. The screen's border and corner follow the theme, and the video panel swaps to a mesh with the same corner on entering and leaving a story (`ui_theme`, `video_panel_corner`; F33).
+- **Debug (debug builds):**
+  - `ui_theme <lobby|fantasy|scifi|action|auto>` puts the story UI in another theme.
+  - `hover_card <1|2|3|none>` shows a card's hover look without a pointer.
+  - `run_difficulty <easy|normal|hard|story>` plays the next runs at that difficulty (F37).
+  - `dump_state` adds `ui_theme`, `theme_override`, `hover_card` and `run_difficulty`.
+- **Content editor:** the 3D preview gives a story its genre theme's screen and console corners. `kotlin_facts` reads UiTheme.kt's entries and UiConfig's `<THEME>_CONSOLE_CORNER_DP` (`themeCorners`). Editor tests: 174 (171 before).
+- **`tools/theme_colors.py`:** prints a genre's colors as the design-style verifier's `--design-color` arguments.
+
+### Checks — docs/evidence/genre-themes/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass (lint: no new warnings); the editor suite's 174 pass; `serve.py --check` passes | — |
+| Design style | `verify-design-style.sh app/src --no-design-colors`, and once per genre with its whole palette (`tools/theme_colors.py`: 49, 38 and 33 colors): 0 errors, 0 warnings each | — |
+| The lobby unchanged | Title (with Resume), Genre, Story, Companion and Settings: byte-identical screenshots before and after. A story on the lobby's theme: console SSIM 0.99995–1.0 against the build before | 01_lobby_unchanged.txt |
+| Fantasy, sci-fi, action | The Sunlit Grove (Aldric), Red Dust Relay (Rook) and The Night Express (Captain Quill): intro, pause, cards, hover, REVEAL's danger card, a safe pick, a losing pick, Rook's rescue, Lost, Won | 02, 04, 06_*_story.jpg; 03, 05, 07_*_results_and_variants.jpg |
+| Variants | Easy's hint, 150% text (the cards stay whole; the narration scrolls), Reduce Motion's hover without the lift, Hard's countdown and "Hurry" | 03, 05, 07_*_results_and_variants.jpg; 08_consoles_hover_closeup.jpg |
+| The panel's corner, logs | Every story start and end logs `ui_theme` and `video_panel_corner … ok=true`; no FATAL EXCEPTION or ANR after F33's fix | 09_theme_log.txt |
+
+### Findings
+- **F33. `VideoPlayerComponent.setMesh` releases the mesh it replaces (fixed).**
+  - The first build cached a mesh per corner and set the lobby's back on leaving a story. It threw "You can't setMesh on a closed MeshResource", and the app crashed.
+  - Each corner change now builds a new mesh. A replaced mesh is never set again, and a failed swap keeps the old corner.
+- **F34. The console's glass hides what is level with it (fixed).**
+  - A decoration drawn next to the panel showed only where it was outside the panel.
+  - Lifted 2 dp in front with `offset(z)`, its layer clipped to its bounds, so the part outside went instead.
+  - The decorations' layer is now laid out 32 dp past the console on every side, then lifted.
+- **F35. A screenshot can show part of the frame before the last change.**
+  - A capture 2–3 s after a pick had the new narration but the card not yet flipped.
+  - Waiting 8 s after a state change avoids it; Hard's countdown was captured in the device shell (F32).
+- **F36. PICO's Compose (ui-text 1.2.5) doesn't set a variable font's weight from `Font(resId, weight)`.**
+  - That overload passes empty variation settings, so Cinzel, IBM Plex Sans and JetBrains Mono would draw at 400.
+  - `GenreFonts` uses the `variationSettings` overload, which this Compose marks `@ExperimentalTextApi` (opted in; stable in later Compose).
+- **F37. A run's rules follow its story's difficulty, not the run's.**
+  - `RunScript.of(story)` reads the story, so `run_difficulty` first only changed the label.
+  - The override now starts the run on a copy of the story set to that difficulty.
+  - A run saved under it is dropped on Resume (`difficulty_changed`), and a finished one counts in progress at that difficulty.
+
+### Deviations
+- **Blurred shadows and glows:** CSS blur has no Compose equivalent on PICO. The glows are drawn as gradients or fading rings, starting at half their color as a blur does, and the drop shadows under a hovered card are left out (they barely show on the dark panels).
+- **Screen corners:** UI-08's one screen corner is now the theme's, and the video panel follows it.
+- **Lobby fonts:** the mockups' lobby uses Bricolage Grotesque and Plus Jakarta Sans; the lobby keeps PICO's font (your decision).
+- **Cards:** the mockups' index labels and "Pinch to choose" aren't shown; the cards stay centered (your decision; the app never showed "Pinch to choose").
+- **Dimmed cards:** they keep the PRD's 40% (UI-10) rather than the mockups' 55%.
+- **Variable fonts:** they use an API this Compose marks experimental (F36).
+
+### Human checklist
+- [ ] Export the design project (Share → Export → Project HTML → Project archive) into Downloads, so docs/ui/mockups gets the new pages and prop images.
+- [ ] On the headset, in each genre:
+  - hover a card (the lift, and fantasy's glow, sci-fi's inner glow, action's shadow);
+  - check that the text reads well in your room;
+  - check that the console's decorations sit in front of its glass;
+  - check that the screen's border lines up with the video's corners.
+- [ ] Say whether the lobby should get the mockups' lobby fonts later (Bricolage Grotesque, Plus Jakarta Sans).
