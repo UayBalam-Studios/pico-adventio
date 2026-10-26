@@ -10,8 +10,10 @@ data class PropCatalog(val version: Int = 1, val props: List<PropAsset>) {
 
 /**
  * `halfWidthFrac`: the largest horizontal distance from the pivot ÷ the height, at any yaw (FR-24). [ph] is the
- * placeholder model; a prop added in the content editor has none, only its final [file]. [swing] is a part of the
- * model that swings during the story moments a story picks (2026-10-22).
+ * placeholder model; a prop added in the content editor has none, only its final [file], which another prop may share.
+ * [swing] is a part of the model that swings during the story moments a story picks (2026-10-22). [effect] is a
+ * particle effect made in Spatial Editor that plays around the prop (2026-10-26): `assets/<effect>.bundle`, scene
+ * `<effect>`, authored around a 1.0-unit-tall prop standing at the origin.
  */
 @Serializable
 data class PropAsset(
@@ -21,6 +23,7 @@ data class PropAsset(
     val file: String,
     val ph: String? = null,
     val swing: PropSwing? = null,
+    val effect: String? = null,
 )
 
 /**

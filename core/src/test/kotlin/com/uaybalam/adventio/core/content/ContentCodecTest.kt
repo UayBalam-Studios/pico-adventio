@@ -56,6 +56,17 @@ class ContentCodecTest {
         assertTrue(Fixtures.catalog.props.all { it.swing == null })
     }
 
+    /** A prop's particle effect (2026-10-26) decodes; a prop without one has none. */
+    @Test
+    fun catalogEffect_decodes() {
+        val catalog =
+            ContentCodec.catalog(
+                """{"version":1,"props":[{"id":"enchanted_pine_tree","heightDp":760,"halfWidthFrac":0.37,"file":"pine_tree.glb","effect":"fireflies"}]}""",
+            )
+        assertEquals("fireflies", catalog.props.single().effect)
+        assertTrue(Fixtures.catalog.props.all { it.effect == null })
+    }
+
     /** The moments when a story's swinging props move (2026-10-22); a story without any has none. */
     @Test
     fun storySwingDuring_decodes() {

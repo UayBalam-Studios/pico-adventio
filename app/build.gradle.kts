@@ -39,8 +39,9 @@ android {
         compose = true
     }
     androidResources {
-        // Clips, thumbnails and prop models are read straight from the APK.
-        noCompress += listOf("mp4", "mov", "jpg", "glb")
+        // Clips, thumbnails, prop models and Spatial Editor bundles are read straight from the APK
+        // (`pico-cli app bundle verify` checks the bundles).
+        noCompress += listOf("mp4", "mov", "jpg", "glb", "bundle")
     }
 }
 

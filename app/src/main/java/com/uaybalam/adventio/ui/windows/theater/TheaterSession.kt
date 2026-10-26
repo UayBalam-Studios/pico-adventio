@@ -72,6 +72,9 @@ class TheaterSession(
 
     /** `dump_state`'s swing tweens per swinging part: the current controller and the one before. */
     val swingControllers: String? get() = props?.swingControllers
+
+    /** `dump_state`'s prop effects (2026-10-26): emitting or not, and how many placed copies have one. */
+    val effectSummary: String? get() = props?.effectSummary
     val clipState: String get() = clipController.phaseName
     val clipPositionMs: Long get() = backend.positionMs()
 

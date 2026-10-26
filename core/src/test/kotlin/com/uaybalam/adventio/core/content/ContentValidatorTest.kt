@@ -136,6 +136,19 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withSwing(PropSwing("bell", 15f, 10.5f))), "swing.periodS: 10.5 s")
     }
 
+    /** A prop's particle effect (2026-10-26): a lower-case bundle name. */
+    @Test
+    fun catalogEffect_rules() {
+        fun withEffect(effect: String) = catalog.copy(props = catalog.props.mapIndexed { i, prop -> if (i == 0) prop.copy(effect = effect) else prop })
+        val id = catalog.props[0].id
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withEffect("fireflies")))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withEffect("glow_2")))
+        assertRejected(ContentValidator.catalog(withEffect("Fireflies")), "$id.effect: Fireflies: expected a lower-case name")
+        assertRejected(ContentValidator.catalog(withEffect("")), "$id.effect: : expected a lower-case name")
+        assertRejected(ContentValidator.catalog(withEffect("fire flies")), "effect: fire flies")
+        assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
+    }
+
     @Test
     fun duplicateSlot_fails() {
         val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 1) prop.copy(slot = story.props[0].slot) else prop })

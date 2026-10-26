@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
+import com.pico.spatial.core.ecs.ParticleComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.animation.AnimationBindTarget
 import com.pico.spatial.core.ecs.animation.AnimationPlayConfig
@@ -15,6 +16,7 @@ import com.pico.spatial.core.ecs.animation.RepeatMode
 import com.pico.spatial.core.ecs.animation.SpatialAnimation
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
+import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
@@ -34,7 +36,10 @@ import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
@@ -45,7 +50,9 @@ import kotlin.math.sqrt
  * placement's TransformComponent and the OpacityControllerComponent fade (it covers the children). Final art
  * (`<id>.glb`) beats `PH_<id>.glb`. `prop_loaded` and `prop_bounds` show how each model loaded and where it stands.
  * A catalog prop with a swing (2026-10-22) gets its part hung on a hinge in every copy, which a PICO tween swings
- * while [setSwing]'s state is moving.
+ * while [setSwing]'s state is moving. Props that share a model file share its template. A prop with an effect
+ * (2026-10-26) gets that Spatial Editor bundle's scene under its holder, at the prop's base and at its scale; its
+ * particles emit unless the run is paused or Reduce Motion is on (a running PICO particle effect can't be frozen).
  */
 class PropRenderer(
     private val content: SpatialViewContent,
@@ -57,7 +64,12 @@ class PropRenderer(
     private val placed = mutableListOf<Entity>()
     private val rigs = mutableListOf<SwingRig>()
     private var swing = SwingState()
+    private val effects = mutableListOf<PropEffect>()
+    private val bundles = mutableMapOf<String, AssetBundle>()
+    private var effectLoads = 0
+    private var disposed = false
     private var files: Set<String>? = null
+    private var rootFiles: Set<String>? = null
     private var job: Job? = null
     private var placedKey: String? = null
 
@@ -73,8 +85,14 @@ class PropRenderer(
         var stale: AnimationPlaybackController? = null
     }
 
+    /** One placed copy's effect: the bundle scene under its holder, and the particle systems in it. */
+    private class PropEffect(val scene: Entity, val particles: List<ParticleComponent>)
+
     val placedCount: Int get() = placed.size
     val swingCount: Int get() = rigs.size
+
+    /** `dump_state`'s effects: emitting or not, and how many placed copies have one. */
+    val effectSummary: String get() = "${if (effectsOn(swing)) "on" else "off"},${effects.size}"
 
     /**
      * `dump_state`'s view of each swing: the hinge's pitch as its TransformComponent reads, then the current controller
@@ -129,10 +147,16 @@ class PropRenderer(
                 for (placement in placements) {
                     if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.slot.name, "fit" to placement.fit)
                     val asset = catalog.asset(placement.assetId) ?: continue
-                    val template = templates[asset.id] ?: load(asset, available)?.also { cache(asset.id, it) } ?: continue
+                    val file = fileFor(asset, available)
+                    if (file == null) {
+                        CyLog.evt("prop_missing", "asset" to asset.id)
+                        continue
+                    }
+                    // Keyed by the model file, so props sharing one (pine_tree and enchanted_pine_tree) load it once.
+                    val template = templates[file] ?: load(asset, file)?.also { cache(file, it) } ?: continue
                     val model =
                         runCatching { template.clone(RECURSIVE) }.getOrNull()
-                            ?: load(asset, available)?.also { instancing = "load" }
+                            ?: load(asset, file)?.also { instancing = "load" }
                             ?: continue
                     // The placement goes on a holder: the loaded root is the file's top node, whose own transform
                     // (an exporter's root scale, or the content editor's fit) must stay.
@@ -153,6 +177,7 @@ class PropRenderer(
                         swinging += it
                         rigs += it
                     }
+                    asset.effect?.let { attachEffect(asset, placement, entity, it) }?.let { effects += it }
                 }
                 CyLog.evt(
                     "props_placed",
@@ -179,8 +204,19 @@ class PropRenderer(
     @MainThread
     fun setSwing(next: SwingState) {
         val commands = SwingControl.commands(swing, next)
+        val emitting = effectsOn(swing)
         swing = next
         run(commands, rigs.filter { it.ready })
+        if (effectsOn(next) != emitting) emit(effectsOn(next))
+    }
+
+    /** A prop effect plays unless the run is paused or Reduce Motion is on (D-23); story moments don't matter. */
+    private fun effectsOn(state: SwingState): Boolean = !state.paused && !state.reduceMotion
+
+    private fun emit(on: Boolean) {
+        if (effects.isEmpty()) return
+        effects.forEach { effect -> effect.particles.forEach { it.isEmitting = on } }
+        CyLog.evt("prop_effect", "state" to if (on) "on" else "off", "count" to effects.size, "reduce_motion" to swing.reduceMotion, "paused" to swing.paused)
     }
 
     @MainThread
@@ -193,6 +229,8 @@ class PropRenderer(
             entity.destroy()
         }
         placed.clear()
+        // The effects' scenes went with their holders.
+        effects.clear()
         // Destroying the hinges closed their controllers; the tweens are released by hand.
         rigs.forEach { rig ->
             listOfNotNull(rig.controller, rig.stale).filter { it.valid }.forEach { it.close() }
@@ -207,7 +245,73 @@ class PropRenderer(
         clear()
         templates.values.forEach { it.destroy() }
         templates.clear()
+        disposed = true
+        // A bundle closes only once no scene is loading from it (the SDK's rule); a load in flight closes it when done.
+        if (effectLoads == 0) closeBundles()
     }
+
+    private fun closeBundles() {
+        bundles.values.forEach { it.close() }
+        bundles.clear()
+    }
+
+    /**
+     * A placed copy's effect (2026-10-26): the scene `<name>` of `assets/<name>.bundle`, made in Spatial Editor around a
+     * 1.0-unit-tall prop standing at the origin, goes under the [holder], which carries the copy's place, turn and
+     * scale. Its particles start emitting or not with the current state. The bundle loads once (off the main thread)
+     * and stays open while the renderer lives; each copy loads its own scene, which runs to the end even when the set
+     * is cleared meanwhile, so the bundle is never closed under a load.
+     */
+    private suspend fun attachEffect(
+        asset: PropAsset,
+        placement: PropPlacement,
+        holder: Entity,
+        name: String,
+    ): PropEffect? {
+        val bundle = bundleFor(name)
+        if (bundle == null) {
+            CyLog.evt("prop_effect_missing", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name)
+            return null
+        }
+        effectLoads++
+        val loaded =
+            try {
+                withContext(NonCancellable) { runCatching { Entity.loadSuspend(name, bundle) } }
+            } finally {
+                effectLoads--
+                if (disposed && effectLoads == 0) closeBundles()
+            }
+        val scene =
+            loaded
+                .onFailure { CyLog.evt("prop_effect_missing", "asset" to asset.id, "effect" to name, "reason" to it.javaClass.simpleName) }
+                .getOrNull() ?: return null
+        if (!currentCoroutineContext().isActive || !holder.addChild(scene)) {
+            scene.destroy()
+            return null
+        }
+        val particles = descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
+        val on = effectsOn(swing)
+        particles.forEach { it.isEmitting = on }
+        CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name, "particles" to particles.size, "emitting" to on)
+        return PropEffect(scene, particles)
+    }
+
+    private suspend fun bundleFor(name: String): AssetBundle? {
+        // Bundles leave the map as they close, so a cached one is open.
+        bundles[name]?.let { return it }
+        val file = name + BUNDLE
+        val available = rootFiles ?: withContext(Dispatchers.IO) { assets.list("").orEmpty().toSet() }.also { rootFiles = it }
+        if (file !in available) return null
+        return runCatching { withContext(Dispatchers.IO) { AssetBundle.load("asset://$file") } }
+            .onFailure { CyLog.evt("prop_effect_bundle_failed", "effect" to name, "reason" to it.javaClass.simpleName) }
+            .getOrNull()
+            ?.also {
+                bundles[name] = it
+                CyLog.evt("prop_effect_bundle", "effect" to name, "file" to file)
+            }
+    }
+
+    private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
 
     /**
      * Hangs a copy's swinging part on a hinge (2026-10-22): an entity at the top centre of the part's bounds in its
@@ -334,17 +438,11 @@ class PropRenderer(
         return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
-    private suspend fun load(asset: PropAsset, available: Set<String>): Entity? {
-        val file = fileFor(asset, available)
-        if (file == null) {
-            CyLog.evt("prop_missing", "asset" to asset.id)
-            return null
-        }
-        return runCatching { Entity.loadSuspend("asset://$FOLDER/$file") }
+    private suspend fun load(asset: PropAsset, file: String): Entity? =
+        runCatching { Entity.loadSuspend("asset://$FOLDER/$file") }
             .onFailure { CyLog.evt("prop_load_failed", "asset" to asset.id, "reason" to it.javaClass.simpleName) }
             .getOrNull()
             ?.also { logLoaded(asset, file, it) }
-    }
 
     /**
      * Keeps a placed prop inside the window's box (PropPlanner.depthFit, 2026-10-21): the window is a box from its
@@ -416,8 +514,8 @@ class PropRenderer(
         return ph.takeIf { it in available }
     }
 
-    private fun cache(id: String, template: Entity) {
-        templates[id] = template
+    private fun cache(file: String, template: Entity) {
+        templates[file] = template
         while (templates.size > TheaterConfig.PROP_CACHE_MAX) {
             val eldest = templates.keys.first()
             templates.remove(eldest)?.destroy()
@@ -444,6 +542,7 @@ class PropRenderer(
     private companion object {
         const val FOLDER = "props"
         const val GLB = ".glb"
+        const val BUNDLE = ".bundle"
         const val FADE_FRAME_MS = 16L
         const val HINGE_NAME = "swing_hinge"
         const val SWING_ANIMATION = "swing"

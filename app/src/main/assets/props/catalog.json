@@ -105,6 +105,14 @@
         "degrees": 15,
         "periodS": 3
       }
+    },
+    {
+      "id": "enchanted_pine_tree",
+      "heightDp": 760,
+      "halfWidthFrac": 0.37,
+      "file": "pine_tree.glb",
+      "ph": "PH_pine_tree.glb",
+      "effect": "fireflies"
     }
   ]
 }

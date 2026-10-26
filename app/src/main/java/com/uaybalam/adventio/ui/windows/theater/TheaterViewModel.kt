@@ -7,6 +7,7 @@ import com.uaybalam.adventio.config.VideoConfig
 import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.ContentBundle
+import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbyRoute
@@ -71,6 +72,9 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /** DBG `run_difficulty`: the difficulty new runs play at instead of the story's (2026-10-23); not saved. */
     private var difficultyOverride: Difficulty? = null
+
+    /** DBG `prop_swap`: one catalog asset placed in another's stead in the prop sets placed from now on (2026-10-26). */
+    private var propSwap: Pair<String, String>? = null
     private var runNumber = 0
     private var openRequestedAtMs: Long? = null
     private var windowShownLogged = false
@@ -113,9 +117,9 @@ class TheaterViewModel(private val container: AppContainer) {
     fun attach(session: TheaterSession) {
         this.session = session
         session.setTheme(_state.value.uiTheme())
-        bundle()?.let { session.setLobby(it.lobby.props, it.catalog) }
+        bundle()?.let { session.setLobby(swapped(it.lobby.props), it.catalog) }
         val run = director ?: return
-        session.enterStory(run.story, requireNotNull(bundle()).catalog, run.setup.runId)
+        session.enterStory(run.story.copy(props = swapped(run.story.props)), requireNotNull(bundle()).catalog, run.setup.runId)
         run.attach(session)
     }
 
@@ -407,7 +411,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 run.ui.collect { ui -> _state.update { s -> s.story?.let { s.copy(story = it.copy(run = ui)) } ?: s } }
             }
         session?.let { window ->
-            window.enterStory(story, requireNotNull(bundle()).catalog, setup.runId)
+            window.enterStory(story.copy(props = swapped(story.props)), requireNotNull(bundle()).catalog, setup.runId)
             run.attach(window)
         }
         if (restore != null) run.restore(restore.sceneStart) else run.start()
@@ -533,6 +537,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "ability" -> director?.useAbility()
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
+            "prop_swap" -> propSwap(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -589,6 +594,32 @@ class TheaterViewModel(private val container: AppContainer) {
             SWING_NONE -> run.swingDuring(emptyList())
             else -> run.swingDuring(arg.split(',').map { it.trim() }.filter { it.isNotEmpty() })
         }
+    }
+
+    /**
+     * DBG `prop_swap <from>:<to>|none` (2026-10-26): the prop sets placed from now on (a story begun, the lobby on the
+     * next window) stand catalog asset <to> wherever theirs has <from>, for trying a prop without editing a story. Both
+     * must be catalog assets; `none` ends it.
+     */
+    private fun propSwap(arg: String) {
+        val catalog = bundle()?.catalog ?: return
+        propSwap =
+            if (arg.equals(SWAP_NONE, ignoreCase = true)) {
+                null
+            } else {
+                val parts = arg.split(':').map { it.trim() }
+                if (parts.size != 2 || parts.any { catalog.asset(it) == null }) {
+                    CyLog.evt("prop_swap_rejected", "arg" to arg)
+                    return
+                }
+                parts[0] to parts[1]
+            }
+        CyLog.evt("prop_swap", "from" to propSwap?.first, "to" to propSwap?.second)
+    }
+
+    private fun swapped(props: List<PropRef>): List<PropRef> {
+        val (from, to) = propSwap ?: return props
+        return props.map { if (it.asset == from) it.copy(asset = to) else it }
     }
 
     /** DBG `ui_theme lobby|fantasy|scifi|action|auto` (2026-10-23): the story UI in that theme; `auto` follows the genre. */
@@ -659,6 +690,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip_pos_ms" to session?.clipPositionMs,
             "props" to session?.propsPlaced,
             "swing" to session?.swingSummary,
+            "effects" to session?.effectSummary,
+            "prop_swap" to propSwap?.let { "${it.first}:${it.second}" },
             "swing_tweens" to session?.swingControllers,
             "charges" to run?.charges,
             "selection" to listOf(s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
@@ -713,6 +746,9 @@ private const val AUTOPLAY_OFF = "off"
 /** DBG `swing_during story` and `swing_during none`. */
 private const val SWING_STORY = "story"
 private const val SWING_NONE = "none"
+
+/** DBG `prop_swap none`. */
+private const val SWAP_NONE = "none"
 
 /** DBG `ui_theme auto`, `hover_card none` and `run_difficulty story`. */
 private const val THEME_AUTO = "auto"

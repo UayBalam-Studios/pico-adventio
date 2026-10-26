@@ -18,6 +18,9 @@ object ContentValidator {
     private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
 
+    /** A prop effect's name: its bundle's and scene's name, lower case as asset file names are (2026-10-26). */
+    private val EFFECT_NAME = Regex("^[a-z][a-z0-9_]*$")
+
     fun genres(genres: List<Genre>): List<ValidationError> =
         buildList {
             if (genres.isEmpty()) add(ValidationError("genres", "genres", "no genres"))
@@ -32,6 +35,9 @@ object ContentValidator {
                 add(ValidationError(it.id, "size", "heightDp and halfWidthFrac must be positive"))
             }
             catalog.props.forEach { asset -> asset.swing?.let { addAll(swing(asset.id, it)) } }
+            catalog.props.filter { it.effect != null && !EFFECT_NAME.matches(it.effect) }.forEach {
+                add(ValidationError(it.id, "effect", "${it.effect}: expected a lower-case name of letters, digits and underscores"))
+            }
         }
 
     /** A swinging part (2026-10-22): a named part, up to MAX_SWING_DEG each way, one swing in a period in range. */

@@ -11,6 +11,9 @@ object TestContent {
     val propsDir: File = dir("propsDir")
     val videoDir: File = dir("videoDir")
 
+    /** `app/src/main/assets`, where Spatial Editor bundles go (`pico-cli editor pack`). */
+    val assetsDir: File get() = propsDir.parentFile
+
     val genres: List<Genre> by lazy { ContentCodec.genres(contentDir.resolve("genres.json").readText()) }
     val companions: List<Companion> by lazy { ContentCodec.companions(contentDir.resolve("companions.json").readText()) }
     val catalog: PropCatalog by lazy { ContentCodec.catalog(propsDir.resolve("catalog.json").readText()) }

@@ -1,0 +1,94 @@
+{
+  "activeScenePath": "Sources/Scenes/fireflies.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/fireflies.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireflies:Root/FireFlies",
+          "name": "FireFlies",
+          "parentPath": "Root",
+          "path": "Root/FireFlies",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0.550000011920929,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 1,
+      "guid": "2e4798a3-afbe-4778-ab60-b854c61c8464",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireflies:Root/FireFlies",
+          "name": "FireFlies",
+          "path": "Root/FireFlies",
+          "transform": {
+            "position": [
+              0,
+              0.550000011920929,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:fireflies",
+      "name": "fireflies",
+      "rootCount": 1,
+      "sourcePath": "Sources/Scenes/fireflies.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}
