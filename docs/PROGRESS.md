@@ -1303,7 +1303,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   - **`AdventioGenreTheme`:** provides `LocalGenreTheme` and a PicoTheme whose color scheme names all 16 roles: the theme's text, muted text, accent, border, danger, hurry and safe over `systemColorScheme`. Built-ins follow it. `ConsoleTheme` now passes the current scheme on.
   - **`StoryType`:** the story UI's semantic text styles; on the lobby's theme each one is the role the console always used.
 - **Story UI (the lobby's code paths kept as they were):**
-  - **Console:** the glass gets the theme's tint, pattern (scan lines, hatching), frame and corner, and the pause scrim. The decorations (fantasy's diamond and gold lines, sci-fi's brackets, action's slashes) sit on a layer just in front of the glass (F34).
+  - **Console:** the glass gets the theme's tint, pattern (scan lines, hatching), frame and corner, and the pause scrim. The decorations (fantasy's diamond and gold lines, sci-fi's brackets, action's slashes) sit on a layer just in front of the glass (F34); since 2026-10-26 they're drawn level with it (F38).
   - **Buttons:** primary, secondary, two-tap, pause and ability buttons take the theme's shape, fill, border, rings and type, with capitals where the theme sets them. The ability button reads "Use {ability}", as in the mockups.
   - **Header:** the avatar's shape and ring, the scene dots (diamonds, bars, leaning bars), the countdown and hint chips. The scene progress takes the room between the ability and the countdown and ellipsizes rather than overflow.
   - **Option cards:** the theme's rest look; a hover look (fill, border, fantasy's ring and glow, sci-fi's inner glow, action's hard shadow) that fades in through a PICO hover group while the card lifts (no lift under Reduce Motion); the danger, safe and losing faces in the fixed colors.
@@ -1334,6 +1334,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   - A decoration drawn next to the panel showed only where it was outside the panel.
   - Lifted 2 dp in front with `offset(z)`, its layer clipped to its bounds, so the part outside went instead.
   - The decorations' layer is now laid out 32 dp past the console on every side, then lifted.
+  - That layer took every click on the console; since 2026-10-26 the decorations are drawn level with it (F38).
 - **F35. A screenshot can show part of the frame before the last change.**
   - A capture 2–3 s after a pick had the new narration but the card not yet flipped.
   - Waiting 8 s after a state change avoids it; Hard's countdown was captured in the device shell (F32).
@@ -1361,3 +1362,35 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   - check that the console's decorations sit in front of its glass;
   - check that the screen's border lines up with the video's corners.
 - [ ] Say whether the lobby should get the mockups' lobby fonts later (Bricolage Grotesque, Plus Jakarta Sans).
+
+## Console clicks in a genre theme (2026-10-26)
+
+### Human report
+- "Continue and Pause are not responding to my clicks", after the genre UI themes.
+
+### Done
+- **Cause (F38):** the console's decorations sat on a layer lifted 2 dp in front of it with `offset(z)` and laid out 32 dp past it (F34). That layer took every click and hover on the console.
+- **Fix:** the decorations stay level with the console.
+  - A node the console's size draws them around its edges (`genreOrnaments`).
+  - The panel draws their part over it on its glass, after its frame, content and pause scrim (`genreOrnamentsOnPanel`); its clip keeps only that part.
+  - `outset`, `UiConfig.ORNAMENT_Z_DP` and `ORNAMENT_MARGIN_DP` are gone.
+
+### Checks — docs/evidence/console-clicks/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass (lint: 0 errors, 38 warnings, none in the changed files) | — |
+| Design style | `verify-design-style.sh app/src --no-design-colors`, and once per genre with its whole palette: 0 errors, 0 warnings each | — |
+| The decorations | The Sunlit Grove in the fantasy, sci-fi and action themes (`ui_theme`): the diamond and gold lines, the brackets and the slashes look as before, whole across the panel's edge | 01_consoles_decorations_level.jpg |
+| A pointer click | In the sci-fi theme, Continue pressed on the emulator moved the run from the intro to scene 1, with no debug command between | 02_click_log.txt |
+| Crashes | The app kept one pid; the crash buffer is empty | 02_click_log.txt |
+
+### Findings
+- **F38. A layer lifted with `offset(z)` takes the pointer from everything behind it (fixed).**
+  - In PICO's Compose (foundation 6.1.9, ui 1.2.5), `offset(z)` makes its node a spatial hit-test target. `SpatialZOffsetModifierNode` extends `SpatialHittestConsumerNode`, whose collision is on unless an `enableSpatialHittestProvider(false)` below it turns it off.
+  - The system's ray picks the frontmost hit-test layer, and the click goes only to the nodes in that layer (`LayoutNodeExt.findInputTargetNode` matches the layer's render node id).
+  - So the decorations' layer, frontmost over the whole console, swallowed every click and hover there: Continue, Pause, the ability, the cards, the pause menu and the results. The lobby's console has no decorations, so the setup screens kept working.
+  - The theme's checks drove the story with debug commands, which go around the pointer.
+  - `Modifier.enableSpatialHittestProvider(false)` would keep the layer and turn its hit test off, but it's an experimental SpatialUI API. On a PICO device it throws unless the manifest sets `pico.spatial.use_experimental_api` to 1, and the 6.1 knowledge base names it only in the release notes (0.13.3). Drawing level needs neither.
+
+### Human checklist
+- [ ] In a fantasy, a sci-fi and an action story, on the emulator or the headset: click Continue, Pause, Resume, the ability, a card and a results button, and hover a card.

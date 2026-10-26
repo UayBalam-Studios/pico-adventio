@@ -179,6 +179,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
     - **Code:** story UI reads `LocalGenreTheme` and `StoryType` and keeps the lobby's code path as it is. Theme colors, shapes and type live only in the theme files; each theme's PicoTheme roles are its `GenreRoles`.
     - **Cards:** stay centered, without the mockups' index labels.
     - **Video panel:** its corner follows the theme's screen corner (`TheaterSession.setTheme`). `setMesh` releases the mesh it replaces, so never set a mesh twice (F33).
+    - **Console decorations:** drawn level with the console, `genreOrnaments` around it and `genreOrnamentsOnPanel` on its glass. Never lift a layer over controls with `offset(z)`: a lifted layer is a hit-test target, PICO sends a ray click only to the frontmost one, and the controls behind it stop responding (F38).
     - **Content editor:** its 3D preview reads the corners itself (`kotlin_facts` `themeCorners`): UiTheme's entries and UiConfig's `<THEME>_CONSOLE_CORNER_DP`.
   - Text size (UI-15) scales only reading text: narration with its hint and rescue or fail line, option text and lobby body text use `AdventioType.reading(style)`. Titles, labels, buttons, chips and the console's header stay fixed. Every new animation reads `LocalReduceMotion` (D-23).
   - Saved progress, the Resume snapshot and the settings change only through their repositories (`ProgressRepository`, `SnapshotRepository`, `SettingsRepository`), whose IO queue loads first and saves in order. Nothing touches those files on the main thread.

@@ -1,0 +1,21 @@
+Console clicks after the fix (F38), 2026-10-26 (Pico_Emulator_6_1, debug build). Lines from
+`pico-cli log -t Adventio -n 0` (prefixes trimmed), read during the run.
+
+-- The Sunlit Grove (Aldric), begun through debug commands, in its fantasy theme
+15:23:52.725 run_phase run=9b67965a-f006-42e7-b43b-f111fe218d10 from=IDLE to=INTRO scene=-
+15:23:52.736 ui_theme theme=FANTASY genre=FANTASY fallback=false override=false corner_dp=31.00
+
+-- The sci-fi theme, then Continue pressed with the pointer on the emulator: no debug command between them. Only the
+   button, the `continue` debug command (which logs debug_cmd) and autoplay (off) call StoryDirector.continueRun.
+15:26:36.157 debug_cmd cmd=ui_theme arg=scifi
+15:26:36.158 ui_theme theme=SCIFI genre=FANTASY fallback=false override=true corner_dp=9.00
+15:26:55.312 run_phase run=9b67965a-f006-42e7-b43b-f111fe218d10 from=INTRO to=PRESENT scene=0
+15:26:57.843 run_phase run=9b67965a-f006-42e7-b43b-f111fe218d10 from=PRESENT to=CHOOSE scene=0
+
+-- The action theme, then back to the story's own
+15:27:19.646 debug_cmd cmd=ui_theme arg=action
+15:27:19.647 ui_theme theme=ACTION genre=FANTASY fallback=false override=true corner_dp=6.00
+15:27:56.153 debug_cmd cmd=ui_theme arg=auto
+15:27:56.154 ui_theme theme=FANTASY genre=FANTASY fallback=false override=false corner_dp=31.00
+
+-- Crashes: the app kept pid 26018 from launch to the end; the crash buffer (`logcat -d -b crash`) is empty.
