@@ -98,8 +98,13 @@
     {
       "id": "bell_tower",
       "heightDp": 720,
-      "halfWidthFrac": 0.27,
-      "file": "bell_tower.glb"
+      "halfWidthFrac": 0.26,
+      "file": "bell_tower.glb",
+      "swing": {
+        "part": "tripo_part_3",
+        "degrees": 15,
+        "periodS": 3
+      }
     }
   ]
 }

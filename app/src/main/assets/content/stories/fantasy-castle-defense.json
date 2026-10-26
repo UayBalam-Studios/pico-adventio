@@ -44,6 +44,13 @@
       "yawDeg": 0
     }
   ],
+  "swingDuring": [
+    "intro",
+    "s1",
+    "s2",
+    "s3",
+    "epilogue"
+  ],
   "scenes": [
     {
       "id": "s1",
