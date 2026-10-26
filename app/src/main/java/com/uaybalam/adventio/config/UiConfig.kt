@@ -109,15 +109,6 @@ object UiConfig {
     /** Between the console's rows (18 px). */
     const val CONSOLE_GAP_DP = 29
 
-    /**
-     * A genre theme's console decorations float this far in front of the console (2026-10-23): the console's glass
-     * is drawn in front of anything level with it, which hid the part of a decoration over the panel.
-     */
-    const val ORNAMENT_Z_DP = 2
-
-    /** How far past the console its decorations' layer reaches; the fantasy diamond rises the furthest (24 dp). */
-    const val ORNAMENT_MARGIN_DP = 32
-
     /** The Title's buttons: 76 px tall, 16 px apart; the play icon 18 px, 10 px from its label. */
     const val TITLE_BUTTON_HEIGHT_DP = 122
     const val TITLE_BUTTON_GAP_DP = 26

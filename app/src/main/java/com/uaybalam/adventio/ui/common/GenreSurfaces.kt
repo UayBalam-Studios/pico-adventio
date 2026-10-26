@@ -3,6 +3,7 @@ package com.uaybalam.adventio.ui.common
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,8 +21,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
 import com.uaybalam.adventio.ui.theme.Band
 import com.uaybalam.adventio.ui.theme.CardLook
 import com.uaybalam.adventio.ui.theme.GenreOrnaments
@@ -56,38 +55,17 @@ fun Modifier.genrePanel(
     }
 
 /**
- * The console's decorations, around and across the panel's edges, on a layer laid out [margin] past the panel on every
- * side ([outset]): lifted in front of the glass, a layer clips to its bounds. The panel's edges are [margin] in.
+ * The console's decorations, around and across the edges of a node the panel's size. They stay level with the panel:
+ * lifted in front of it, their layer took the pointer from every control on the console (F38). The panel's glass hides
+ * what is drawn level over it (F34), so the panel draws that part itself, on its glass ([genreOrnamentsOnPanel]).
  */
-fun Modifier.genreOrnaments(
-    look: GenreTheme,
-    margin: Dp,
-): Modifier =
-    drawBehind {
-        val m = margin.toPx()
-        val panel = Size(size.width - 2 * m, size.height - 2 * m)
-        translate(m, m) {
-            when (look.panel.decoration) {
-                PanelDecoration.DIAMOND -> diamond(look, panel)
-                PanelDecoration.BRACKETS -> brackets(look.accent, panel)
-                PanelDecoration.SLASHES -> slashes(look.accent)
-            }
-        }
-    }
+fun Modifier.genreOrnaments(look: GenreTheme): Modifier = drawBehind { ornaments(look) }
 
-/** Lays the node out [margin] bigger than its constraints on every side, centered on where it would have been. */
-fun Modifier.outset(margin: Dp): Modifier =
-    layout { measurable, constraints ->
-        val m = margin.roundToPx()
-        val wide =
-            constraints.copy(
-                minWidth = constraints.minWidth + 2 * m,
-                maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * m else constraints.maxWidth,
-                minHeight = constraints.minHeight + 2 * m,
-                maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + 2 * m else constraints.maxHeight,
-            )
-        val placeable = measurable.measure(wide)
-        layout((placeable.width - 2 * m).coerceAtLeast(0), (placeable.height - 2 * m).coerceAtLeast(0)) { placeable.place(-m, -m) }
+/** The decorations' part over the console panel, after its frame and content; the panel's clip keeps only that part. */
+fun Modifier.genreOrnamentsOnPanel(look: GenreTheme): Modifier =
+    drawWithContent {
+        drawContent()
+        ornaments(look)
     }
 
 /** Rings outside a button's [shape] (CSS spread shadows) and a light line inside its top edge, as [look] has them. */
@@ -224,6 +202,14 @@ private fun DrawScope.outsetBand(
     val width = band.to.toPx() - band.from.toPx()
     val d = band.from.toPx() + width / 2
     drawRoundRect(band.color, Offset(-d, -d), Size(size.width + 2 * d, size.height + 2 * d), CornerRadius(radius + d), Stroke(width))
+}
+
+private fun DrawScope.ornaments(look: GenreTheme) {
+    when (look.panel.decoration) {
+        PanelDecoration.DIAMOND -> diamond(look, size)
+        PanelDecoration.BRACKETS -> brackets(look.accent, size)
+        PanelDecoration.SLASHES -> slashes(look.accent)
+    }
 }
 
 /** Fantasy: gold lines along the top edge, and the ringed diamond at its center. */

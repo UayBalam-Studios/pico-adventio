@@ -25,7 +25,6 @@ import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.foundation.layout.offset
 import com.pico.spatial.ui.foundation.material.backgroundMaterial
 import com.pico.spatial.ui.platform.Material
 import com.uaybalam.adventio.R
@@ -34,8 +33,8 @@ import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.ui.common.PrimaryActionButton
 import com.uaybalam.adventio.ui.common.SecondaryActionButton
 import com.uaybalam.adventio.ui.common.genreOrnaments
+import com.uaybalam.adventio.ui.common.genreOrnamentsOnPanel
 import com.uaybalam.adventio.ui.common.genrePanel
-import com.uaybalam.adventio.ui.common.outset
 import com.uaybalam.adventio.ui.theme.AdventioShapes
 import com.uaybalam.adventio.ui.theme.ConsoleTheme
 import com.uaybalam.adventio.ui.theme.GenreFixed
@@ -66,7 +65,7 @@ fun ConsoleArea(
                     .fillMaxWidth()
                     .clip(shape)
                     .backgroundMaterial(enable = true, style = Material.Thin)
-                    .then(if (look != null) Modifier.genrePanel(look, paused) else Modifier)
+                    .then(if (look != null) Modifier.genrePanel(look, paused).genreOrnamentsOnPanel(look) else Modifier)
                     .border(if (look != null) GenreFixed.Hairline else 1.dp, look?.border ?: PicoTheme.colorScheme.dividerLine, shape)
                     .padding(
                         start = UiConfig.CONSOLE_PADDING_H_DP.dp,
@@ -85,11 +84,8 @@ fun ConsoleArea(
                 }
             }
         }
-        // The decorations sit across the panel's edges, just in front of its glass.
-        if (look != null) {
-            val margin = UiConfig.ORNAMENT_MARGIN_DP.dp
-            Box(modifier = Modifier.matchParentSize().outset(margin).offset(z = UiConfig.ORNAMENT_Z_DP.dp).genreOrnaments(look, margin))
-        }
+        // The decorations around the panel's edges, level with it; the panel draws their part over its glass.
+        if (look != null) Box(modifier = Modifier.matchParentSize().genreOrnaments(look))
     }
 }
 
