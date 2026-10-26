@@ -691,6 +691,7 @@ class Editor:
                 "idPattern": props.PROP_ID_PATTERN,
                 "swing": self.facts().swing,
                 "swingDefault": config.SWING_DEFAULT,
+                "effectPattern": self.facts().effect_pattern,
             },
         )
         return listing
@@ -733,8 +734,11 @@ class Editor:
             item = self._entry(catalog, prop_id)
             height = self._height(height_dp) if height_dp is not None else None
             data, found = self._model_bytes(upload_id, facing)
-            moved = self._place_model(item.get("file") or f"{prop_id}.glb", data, f"prop-{prop_id}")
-            item["halfWidthFrac"] = props.number(found["halfWidthFrac"])
+            name = item.get("file") or f"{prop_id}.glb"
+            moved = self._place_model(name, data, f"prop-{prop_id}")
+            # A shared model (2026-10-26) changes for every prop that uses it, so their widths follow.
+            for user in [item, *(e for e in catalog["props"] if isinstance(e, dict) and e is not item and e.get("file") == name)]:
+                user["halfWidthFrac"] = props.number(found["halfWidthFrac"])
             if height is not None:
                 item["heightDp"] = props.number(height)
             self._write_catalog(catalog)
@@ -791,6 +795,22 @@ class Editor:
             self._write_catalog(catalog)
             return self._prop_result(prop_id)
 
+    def set_prop_effect(self, prop_id, effect):
+        """A Spatial Editor particle effect the prop carries (2026-10-26): a bundle `pico-cli editor pack` wrote to the
+        app's assets; null or empty removes it."""
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            if effect is None or effect == "":
+                item.pop("effect", None)
+            else:
+                problems = props.effect_problems(effect, props.effects(self.root), self.facts().effect_pattern)
+                if problems:
+                    raise ApiError(400, "bad_effect", problems[0])
+                item["effect"] = effect
+            self._write_catalog(catalog)
+            return self._prop_result(prop_id)
+
     def remove_prop_file(self, prop_id):
         """Back to the placeholder: the final model goes to the trash, and the width to the placeholder's."""
         with self.writing():
@@ -800,6 +820,9 @@ class Editor:
             final = item.get("file")
             if not final or not (folder / final).is_file():
                 raise ApiError(404, "nothing", f"{prop_id} has no final model to remove")
+            users = props.users_of(catalog, final, item)
+            if users:
+                raise ApiError(409, "shared", f"{final} is also the model of {', '.join(users)}, so it stays; going back to the placeholder would take it from them too")
             ph = item.get("ph")
             if not ph or not (folder / ph).is_file():
                 raise ApiError(400, "no_placeholder", f"{prop_id} has no placeholder to fall back to; replace its model, or delete the prop")
@@ -828,8 +851,9 @@ class Editor:
             if users:
                 raise ApiError(409, "in_use", f"{prop_id} is used by {', '.join(users)}; take it out of those and save first")
             folder = props.props_dir(self.root)
-            names = [item.get("file"), item.get("ph"), (item.get("ph") or "").removesuffix(".glb") + "_unlit.glb"]
-            moved = self._move_to_trash(folder, [n for n in names if n and (folder / n).is_file()], f"prop-{prop_id}")
+            # A model file another prop uses stays (2026-10-26).
+            names = sorted(n for n in props.model_names(item) if not props.users_of(catalog, n, item) and (folder / n).is_file())
+            moved = self._move_to_trash(folder, names, f"prop-{prop_id}")
             catalog["props"] = [p for p in catalog["props"] if p is not item]
             self._write_catalog(catalog)
             listing = self.props()

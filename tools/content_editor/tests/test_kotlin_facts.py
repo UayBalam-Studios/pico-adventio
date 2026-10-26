@@ -24,6 +24,18 @@ class KotlinFactsTest(unittest.TestCase):
         # A swinging part's limits and a story's swing moments (2026-10-22).
         self.assertEqual({"maxDegrees": 45, "minPeriodS": 1, "maxPeriodS": 10}, facts.swing)
         self.assertEqual(["intro", "s1", "s2", "s3", "epilogue"], facts.moments)
+        # A prop effect's name (2026-10-26).
+        self.assertEqual("^[a-z][a-z0-9_]*$", facts.effect_pattern)
+
+    def test_a_missing_effect_pattern_refuses(self):
+        root = helpers.make_root(with_stills=False)
+        try:
+            path = root / config.CONTENT_VALIDATOR_KT
+            path.write_text(path.read_text(encoding="utf-8").replace("val EFFECT_NAME = Regex(", "val EFFECT = Regex("), encoding="utf-8")
+            with self.assertRaisesRegex(kotlin_facts.ParseError, "EFFECT_NAME"):
+                kotlin_facts.load(root)
+        finally:
+            helpers.remove_root(root)
 
     def test_the_page_gets_the_option_and_difficulty_facts(self):
         page = kotlin_facts.load(helpers.REPO).to_json()

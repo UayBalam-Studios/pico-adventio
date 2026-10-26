@@ -2,7 +2,8 @@
 
 - ContentLimits.kt: the FR-21 length limits, the structure counts (2 or 3 options a scene since 2026-10-20) and a
   swinging part's limits (2026-10-22).
-- ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails.
+- ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
+  pattern a prop effect's name must match (2026-10-26).
 - ClipIds.kt: the intro's and the epilogue's names, which with the scene ids are a story's swing moments.
 - TheaterConfigCore.kt: the TheaterSlot names and offsets, the window's size, depth and layout (screen, console,
   video panel), and the props' ground line.
@@ -69,6 +70,8 @@ class Facts:
     max_options: int = 0
     max_props: int = 0
     swing: dict = field(default_factory=dict)
+    # A prop effect's name: its Spatial Editor bundle's and scene's (ContentValidator.EFFECT_NAME, 2026-10-26).
+    effect_pattern: str = ""
     intro: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
@@ -111,6 +114,7 @@ class Facts:
             "optionLetters": self.option_letters,
             "maxProps": self.max_props,
             "swing": self.swing,
+            "effectPattern": self.effect_pattern,
             "moments": self.moments,
             "slots": self.slots,
             "kinds": self.kinds,
@@ -217,6 +221,10 @@ def load(root):
             f"{config.CONTENT_VALIDATOR_KT} checks {', '.join(unknown)}, which the editor doesn't know: "
             "add them to kotlin_facts.py and validate.py"
         )
+    effect = re.search(r'val EFFECT_NAME = Regex\("([^"]+)"\)', validator_text)
+    if not effect:
+        raise ParseError(f'{config.CONTENT_VALIDATOR_KT}: `val EFFECT_NAME = Regex("...")` not found')
+    facts.effect_pattern = effect.group(1)
 
     theater_text = _read(root, config.THEATER_CONFIG_KT)
     facts.slots = _enum_entries(theater_text, "TheaterSlot", config.THEATER_CONFIG_KT)

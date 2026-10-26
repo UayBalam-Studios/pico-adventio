@@ -585,7 +585,8 @@ async function place(slot, want) {
   const geometry = new THREE.Box3().setFromObject(holder, true);
   const swing = asset.swing && rig ? swingResult(asset.swing, rig, holder) : null;
   const swingMissing = asset.swing && !rig ? asset.swing.part : null;
-  settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit, swing, swingMissing });
+  // A Spatial Editor effect (2026-10-26) plays only in the app; the legend names it.
+  settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit, swing, swingMissing, effect: asset.effect || null });
 }
 
 /**
@@ -710,6 +711,7 @@ function row(slot, entry) {
   const reach = r.swing ? r.swing.reach.filter((wall) => !r.cuts.includes(wall)) : [];
   if (reach.length) notes.push(`its swing reaches past the window's ${reach.join(", ")}`);
   const info = r.swing ? [`swings ±${r.swing.degrees}° in ${r.swing.periodS} s`] : [];
+  if (r.effect) info.push(`${r.effect} effect: plays in the app, not drawn here`);
   return h(
     "tr",
     null,
@@ -760,6 +762,7 @@ function report() {
       cuts: entry.result.cuts,
       swing: entry.result.swing || null,
       swingMissing: entry.result.swingMissing || null,
+      effect: entry.result.effect || null,
       hingeDeg: entry.holder?.userData.rig ? THREE.MathUtils.radToDeg(entry.holder.userData.rig.hinge.rotation.x) : null,
     })),
   };

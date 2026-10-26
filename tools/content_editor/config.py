@@ -20,6 +20,8 @@ COMPANIONS_FILE = "companions.json"
 LOBBY_FILE = "lobby.json"
 CATALOG = "app/src/main/assets/props/catalog.json"
 PROPS_DIR = "app/src/main/assets/props"
+# Spatial Editor bundles (`pico-cli editor pack`): a prop's effect is `<name>.bundle` here (2026-10-26).
+ASSETS_DIR = "app/src/main/assets"
 ART_DIR = "app/src/main/assets/art"
 VIDEO_DIR = "app/src/main/assets/video"
 SHOTLIST = "docs/video/shotlist.csv"

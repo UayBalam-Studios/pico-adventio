@@ -305,6 +305,8 @@ def make_handler(editor, token, port, hosts=None):
                     self._json(200, editor.set_prop_height(body.get("propId"), body.get("heightDp")))
                 elif path == "/api/props/swing":
                     self._json(200, editor.set_prop_swing(body.get("propId"), body.get("swing")))
+                elif path == "/api/props/effect":
+                    self._json(200, editor.set_prop_effect(body.get("propId"), body.get("effect")))
                 elif path == "/api/props/remove":
                     self._json(200, editor.remove_prop_file(body.get("propId")))
                 elif path == "/api/props/delete":

@@ -1,9 +1,11 @@
 """The prop catalog (`app/src/main/assets/props/catalog.json`, PRD §6.6) and the models beside it.
 
 The app (PropRenderer) loads `props/<file>` when it's there and `props/<ph>` otherwise; `ph` is optional, so a prop
-added here may have no placeholder. Each placement's fit follows FR-24 (PropPlanner) with the shipped probe answers,
-which kotlin_facts reads from the Kotlin sources. The catalog is written exactly like
-`tools/gen_placeholder_props.py --catalog` (indent 2, LF).
+added here may have no placeholder. Props may share a model file (2026-10-26: enchanted_pine_tree is pine_tree's model
+with an effect), so a model another prop uses stays when one of them changes. A prop's `effect` names a Spatial Editor
+bundle in the app's assets. Each placement's fit follows FR-24 (PropPlanner) with the shipped probe answers, which
+kotlin_facts reads from the Kotlin sources. The catalog is written exactly like `tools/gen_placeholder_props.py
+--catalog` (indent 2, LF).
 """
 import importlib.util
 import json
@@ -88,6 +90,44 @@ def swing_problems(swing, parts, limits):
     return problems
 
 
+# ---------- a Spatial Editor effect (2026-10-26) ----------
+
+BUNDLE = ".bundle"
+
+
+def effects(root):
+    """The effects a prop can carry: each `<name>.bundle` that `pico-cli editor pack` wrote to the app's assets."""
+    try:
+        return sorted(p.name[: -len(BUNDLE)] for p in (Path(root) / config.ASSETS_DIR).iterdir() if p.is_file() and p.name.endswith(BUNDLE))
+    except OSError:
+        return []
+
+
+def effect_problems(effect, available, pattern):
+    """What's wrong with a catalog entry's effect, as the app's ContentValidator and PropFilesTest see it: [available]
+    are the bundles in the app's assets, [pattern] ContentValidator's EFFECT_NAME."""
+    if not isinstance(effect, str) or not re.match(pattern, effect):
+        return [f"the effect {effect!r} isn't a lower-case name of letters, digits and underscores"]
+    if effect not in available:
+        return [f"the effect {effect} has no assets/{effect}{BUNDLE}, so the app shows the prop without it; pack it from Spatial Editor"]
+    return []
+
+
+# ---------- shared model files (2026-10-26) ----------
+
+def model_names(item):
+    """A catalog entry's model files: its final, and its placeholder with the unlit variant."""
+    names = {item.get("file")}
+    if item.get("ph"):
+        names |= {item["ph"], item["ph"].removesuffix(".glb") + "_unlit.glb"}
+    return {n for n in names if n}
+
+
+def users_of(catalog, name, besides=None):
+    """The catalog props other than [besides] that use the model file [name]."""
+    return [item.get("id") for item in catalog.get("props", []) if isinstance(item, dict) and item is not besides and name in model_names(item)]
+
+
 def valid_id(prop_id):
     return isinstance(prop_id, str) and 3 <= len(prop_id) <= config.ID_MAX_LENGTH and re.match(PROP_ID_PATTERN, prop_id) is not None
 
@@ -141,6 +181,7 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
     names = _names(root)
     theater, offsets = facts.theater, facts.slot_offsets
     table = recipes()
+    available = effects(root)
     props_out, by_id = [], {}
     for item in catalog.get("props", []):
         if not isinstance(item, dict):
@@ -158,6 +199,8 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             "file": final_name,
             "ph": ph_name,
             "swing": item.get("swing"),
+            "effect": item.get("effect"),
+            "sharedWith": users_of(catalog, final_name, item) if final_name else [],
             "final": final,
             "placeholder": placeholder,
             "uses": "final" if final else "placeholder" if placeholder else "missing",
@@ -168,7 +211,9 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             "warnings": [],
             "info": [],
         }
-        _notes(out, probe, item, facts.swing)
+        _notes(out, probe, item, facts)
+        if "effect" in item:
+            out["errors"] += effect_problems(item["effect"], available, facts.effect_pattern)
         props_out.append(out)
         by_id[prop_id] = out
     def place_set(set_id, title, prop_list, lobby):
@@ -199,7 +244,14 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
         story_rows.append(place_set(story_id, story.get("title"), story.get("props", []), False))
     # The lobby's props stand on every setup screen; the same fit, headroom and triangle rules apply.
     lobby_row = place_set(LOBBY_ID, LOBBY_TITLE, (lobby or {}).get("props", []) if isinstance(lobby, dict) else [], True)
-    return {"props": props_out, "stories": story_rows, "lobby": lobby_row, "orphans": orphans(root, catalog), "wrongCase": wrong_case(root, catalog)}
+    return {
+        "props": props_out,
+        "stories": story_rows,
+        "lobby": lobby_row,
+        "effects": available,
+        "orphans": orphans(root, catalog),
+        "wrongCase": wrong_case(root, catalog),
+    }
 
 
 def _float(value):
@@ -209,12 +261,12 @@ def _float(value):
         return 0.0
 
 
-def _notes(out, probe, item, swing_limits):
+def _notes(out, probe, item, facts):
     """Errors break the prop in the app (or PropPlannerAllStoriesTest); warnings are worth a look."""
     errors, warnings, info = out["errors"], out["warnings"], out["info"]
     if "swing" in item:
         usable = probe is not None and not probe.get("error")
-        errors += swing_problems(item["swing"], probe.get("parts") if usable else None, swing_limits)
+        errors += swing_problems(item["swing"], probe.get("parts") if usable else None, facts.swing)
     if probe is None:
         errors.append("no model file: the app skips this prop wherever a story uses it")
         return
@@ -247,10 +299,7 @@ def known_names(catalog):
     names = {Path(config.CATALOG).name}
     for item in catalog.get("props", []):
         if isinstance(item, dict):
-            names.add(item.get("file"))
-            if item.get("ph"):
-                names.add(item["ph"])
-                names.add(item["ph"].removesuffix(".glb") + "_unlit.glb")
+            names |= model_names(item)
     return names
 
 

@@ -178,6 +178,71 @@ class PropsTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("bell isn't in the model" in line for line in lines), lines)
 
+    def bundle(self, name="fireflies"):
+        """A packed Spatial Editor effect in the app's assets; the editor only looks at its name."""
+        (self.root / config.ASSETS_DIR / f"{name}{props.BUNDLE}").write_bytes(b"bundle")
+
+    def test_an_effect_can_be_set_and_cleared(self):
+        # A Spatial Editor effect (2026-10-26): written after the entry's other keys, in the catalog's format, and listed.
+        self.bundle()
+        result = self.editor.set_prop_effect("pine_tree", "fireflies")
+        self.assertEqual(
+            {"id": "pine_tree", "heightDp": 760, "halfWidthFrac": 0.3, "file": "pine_tree.glb", "ph": "PH_pine_tree.glb", "effect": "fireflies"},
+            self.entry("pine_tree"),
+        )
+        self.assertEqual(props.catalog_bytes(self.catalog()), (self.root / config.CATALOG).read_bytes())
+        self.assertEqual(("fireflies", []), (result["prop"]["effect"], result["prop"]["errors"]))
+        self.assertEqual((["fireflies"], "^[a-z][a-z0-9_]*$"), (result["props"]["effects"], result["props"]["limits"]["effectPattern"]))
+        self.assertFalse([line for line in self.editor.check()[1] if "effect" in line])
+        result = self.editor.set_prop_effect("pine_tree", None)
+        self.assertNotIn("effect", self.entry("pine_tree"))
+        self.assertIsNone(result["prop"]["effect"])
+
+    def test_a_bad_effect_is_refused(self):
+        self.bundle()
+        for effect, fragment in (("Fireflies", "lower-case"), ("fire flies", "lower-case"), (7, "lower-case"), ("glow", "no assets/glow.bundle")):
+            with self.subTest(effect=effect):
+                with self.assertRaises(service.ApiError) as caught:
+                    self.editor.set_prop_effect("pine_tree", effect)
+                self.assertEqual((400, "bad_effect"), (caught.exception.status, caught.exception.code))
+                self.assertIn(fragment, caught.exception.message)
+        self.assertNotIn("effect", self.entry("pine_tree"))
+
+    def test_an_effect_without_its_bundle_is_an_error_and_fails_the_check(self):
+        # A hand-edited catalog, or a deleted bundle: the app would log prop_effect_missing and PropFilesTest fails.
+        catalog = self.catalog()
+        next(p for p in catalog["props"] if p["id"] == "pine_tree")["effect"] = "glow"
+        (self.root / config.CATALOG).write_bytes(props.catalog_bytes(catalog))
+        pine = next(p for p in self.editor.props()["props"] if p["id"] == "pine_tree")
+        self.assertTrue(any("no assets/glow.bundle" in e for e in pine["errors"]), pine["errors"])
+        ok, lines = self.editor.check()
+        self.assertFalse(ok)
+        self.assertTrue(any("props/pine_tree: the effect glow" in line for line in lines), lines)
+
+    def test_a_shared_model_stays_with_the_props_that_use_it(self):
+        # enchanted_pine_tree (2026-10-26) is pine_tree's model, placeholder and all, with an effect.
+        self.bundle()
+        catalog = self.catalog()
+        catalog["props"].append({"id": "enchanted_pine_tree", "heightDp": 760, "halfWidthFrac": 0.3, "file": "pine_tree.glb", "ph": "PH_pine_tree.glb", "effect": "fireflies"})
+        (self.root / config.CATALOG).write_bytes(props.catalog_bytes(catalog))
+        record = self.upload(helpers.glb("rock_cluster", scale=3.0))
+        self.editor.apply_prop("pine_tree", record["uploadId"], 700)
+        # The replaced model is both props', so both widths follow; only pine_tree's height changed.
+        width = self.entry("pine_tree")["halfWidthFrac"]
+        self.assertNotEqual(0.3, width)
+        self.assertEqual((width, 760), (self.entry("enchanted_pine_tree")["halfWidthFrac"], self.entry("enchanted_pine_tree")["heightDp"]))
+        listing = {p["id"]: p for p in self.editor.props()["props"]}
+        self.assertEqual((["enchanted_pine_tree"], ["pine_tree"]), (listing["pine_tree"]["sharedWith"], listing["enchanted_pine_tree"]["sharedWith"]))
+        self.assertEqual(("final", []), (listing["enchanted_pine_tree"]["uses"], listing["enchanted_pine_tree"]["errors"]))
+        self.assert_api_error(409, "shared", lambda: self.editor.remove_prop_file("enchanted_pine_tree"))
+        self.assert_api_error(409, "shared", lambda: self.editor.remove_prop_file("pine_tree"))
+        result = self.editor.delete_prop("enchanted_pine_tree")
+        self.assertEqual([], result["trashed"])
+        self.assertTrue((self.folder / "pine_tree.glb").is_file() and (self.folder / "PH_pine_tree.glb").is_file())
+        self.assertEqual("final", next(p for p in result["props"]["props"] if p["id"] == "pine_tree")["uses"])
+        # Alone again, pine_tree can go back to its placeholder.
+        self.assertEqual("placeholder", self.editor.remove_prop_file("pine_tree")["prop"]["uses"])
+
     def test_save_still_works_after_a_prop_change(self):
         content = self.editor.content()
         record = self.upload(helpers.glb("lantern_post"))
@@ -221,6 +286,7 @@ class CatalogMergeTest(unittest.TestCase):
         catalog["props"][0].update(heightDp=700, halfWidthFrac=0.42)
         catalog["props"][1].pop("ph")
         catalog["props"][2]["swing"] = {"part": "bell", "degrees": 15, "periodS": 3}
+        catalog["props"][2]["effect"] = "fireflies"
         catalog["props"].append(props.entry("stone_arch", 500, 0.55))
         self.path.write_bytes(props.catalog_bytes(catalog))
         helpers.placeholders.write_catalog(str(self.path))
@@ -229,8 +295,9 @@ class CatalogMergeTest(unittest.TestCase):
         self.assertEqual("oil_barrel", ids[-1])
         self.assertIn("stone_arch", ids)
         self.assertEqual((700, 0.42), (merged["props"][0]["heightDp"], merged["props"][0]["halfWidthFrac"]))
-        # A swing the editor wrote (2026-10-22) survives too.
+        # A swing (2026-10-22) and an effect (2026-10-26) the editor wrote survive too.
         self.assertEqual({"part": "bell", "degrees": 15, "periodS": 3}, merged["props"][2]["swing"])
+        self.assertEqual("fireflies", merged["props"][2]["effect"])
         self.assertEqual(f"PH_{merged['props'][1]['id']}.glb", merged["props"][1]["ph"])
         self.assertNotIn("ph", next(p for p in merged["props"] if p["id"] == "stone_arch"))
         self.assertEqual(props.catalog_bytes(merged), self.path.read_bytes())

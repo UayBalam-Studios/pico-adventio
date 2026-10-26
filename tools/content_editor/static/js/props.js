@@ -1,8 +1,9 @@
 // The Props tab (PRD §6.6, FR-24): the prop catalog and its models. The app loads props/<id>.glb when it's there and
 // the PH_ placeholder otherwise, scaled as if the model were 1.0 unit tall with its pivot at the bottom center. An
 // uploaded .glb is fitted to that on the server (only its root changes), measured, and previewed in 3D before it's
-// applied. A part of the model can swing (2026-10-22), during the moments each story picks. Catalog changes apply at
-// once, not with Save; a replaced model goes to .content-editor/trash.
+// applied. A part of the model can swing (2026-10-22), during the moments each story picks. A prop can carry a Spatial
+// Editor particle effect (2026-10-26), which this page can't draw, and props can share a model file. Catalog changes
+// apply at once, not with Save; a replaced model goes to .content-editor/trash.
 import { api, assetUrl, stagedUrl } from "./api.js";
 import { clear, dialog, formatBytes, h, modal, pick, toast } from "./dom.js";
 import { state } from "./state.js";
@@ -132,6 +133,7 @@ function pane(prop, limits) {
   const stage = h("div", { class: "viewer" });
   const caption = h("p", { class: "field-hint", text: used ? `Showing ${used.name}.` : "No model to show." });
   const swing = swingFields(prop, limits);
+  const effect = effectFields(prop, state.props.effects);
   if (used) {
     makeViewer(stage).then((v) => {
       if (!v) return;
@@ -162,7 +164,8 @@ function pane(prop, limits) {
       h("h1", { text: prop.id }),
       usesBadge(prop),
       h("button", { type: "button", class: "btn small", text: prop.final ? "Replace model…" : "Upload model…", onclick: () => pick(GLB, (f) => uploadModel(prop, f)) }),
-      prop.final && prop.placeholder ? h("button", { type: "button", class: "btn small", text: "Back to placeholder", onclick: () => removeFinal(prop) }) : null,
+      // A shared model can't go: the other props use it too.
+      prop.final && prop.placeholder && !prop.sharedWith.length ? h("button", { type: "button", class: "btn small", text: "Back to placeholder", onclick: () => removeFinal(prop) }) : null,
       h("button", { type: "button", class: "btn small danger", text: "Delete prop", onclick: () => deleteProp(prop) }),
     ),
     h(
@@ -175,7 +178,7 @@ function pane(prop, limits) {
         h("h2", { text: "Model" }),
         facts([
           ["File", used ? `${used.name} · ${formatBytes(used.size)}` : "none"],
-          ["Final", prop.file],
+          ["Final", prop.sharedWith.length ? `${prop.file} (also ${prop.sharedWith.join(", ")}'s; a new model changes theirs too)` : prop.file],
           ["Placeholder", prop.ph || "none (added in the editor)"],
           ["Height", probe.height != null ? `${probe.height} unit${probe.fits ? "" : " (not fitted)"}` : "—"],
           ["Pivot", probe.bottom != null ? `bottom ${probe.bottom}, center ${probe.center.join(", ")}` : "—"],
@@ -190,6 +193,7 @@ function pane(prop, limits) {
           ["Half-width", `${prop.halfWidthFrac}${prop.table != null && prop.table !== prop.halfWidthFrac ? ` (placeholder table ${prop.table})` : ""}`],
         ]),
         swing,
+        effect,
       ),
     ),
     prop.errors.length || prop.warnings.length || prop.info.length
@@ -250,6 +254,21 @@ function swingFields(prop, limits) {
     h("div", { class: "row wrap" }, part, h("label", { class: "row" }, degrees, "°"), h("label", { class: "row" }, period, "s"), set),
     note,
   );
+}
+
+/**
+ * The prop's effect (2026-10-26): a Spatial Editor particle effect from the bundles in the app's assets, which the app
+ * puts at the prop's base and scale. This page can't play PICO particles, so it only names it.
+ */
+function effectFields(prop, effects) {
+  const choice = h("select", null, h("option", { value: "", text: "— none —" }), effects.map((name) => h("option", { value: name, text: name })));
+  if (prop.effect && !effects.includes(prop.effect)) choice.append(h("option", { value: prop.effect, text: `${prop.effect} (no bundle)` }));
+  choice.value = prop.effect ?? "";
+  const set = h("button", { type: "button", class: "btn small", text: "Set effect", onclick: () => setEffect(prop, choice.value) });
+  const hint = effects.length
+    ? "Made in Spatial Editor around a 1.0-unit-tall prop and packed into app/src/main/assets; the app plays it around each copy, and this page doesn't draw it."
+    : "No Spatial Editor bundle in app/src/main/assets yet: pack one with pico-cli editor pack.";
+  return h("div", { class: "field prop-effect" }, h("span", { class: "field-label", text: "Effect" }), h("div", { class: "row wrap" }, choice, set), h("p", { class: "field-hint", text: hint }));
 }
 
 /** Upload, fit, preview and apply a model: for [prop], or a new prop when it's null. */
@@ -420,6 +439,15 @@ async function setSwing(prop, swing) {
   draw();
 }
 
+async function setEffect(prop, effect) {
+  const res = await api.propEffect(prop.id, effect || null);
+  if (!res.ok) return toast(res.body.error, "error", 9000);
+  apply(res.body.props);
+  const set = res.body.prop.effect;
+  toast(set ? `${prop.id} carries ${set} now.` : `${prop.id} has no effect now.`, res.body.prop.errors.length ? "error" : "ok");
+  draw();
+}
+
 async function removeFinal(prop) {
   const text = `Use ${prop.ph} for ${prop.id} again? ${prop.file} goes to the editor's trash and the half-width goes back to the placeholder's.`;
   if ((await dialog("Back to the placeholder", h("p", { text }), [["cancel", "Cancel"], ["ok", "Use the placeholder", "danger"]])) !== "ok") return;
@@ -437,7 +465,9 @@ async function deleteProp(prop) {
     const users = [...new Set([...prop.placements.map((p) => (p.lobby ? "the lobby" : p.story)), ...unsaved])];
     return toast(`${prop.id} is used by ${users.join(", ")}. Take it out of those (and save) first.`, "error", 9000);
   }
-  const files = [prop.final?.name, prop.placeholder?.name].filter(Boolean);
+  // A model another prop uses stays (the server keeps it too).
+  const shared = new Set(state.props.props.filter((p) => p.id !== prop.id).flatMap((p) => [p.file, p.ph]));
+  const files = [prop.final?.name, prop.placeholder?.name].filter((name) => name && !shared.has(name));
   const text = `Delete ${prop.id} from the catalog?${files.length ? ` ${files.join(" and ")} ${files.length > 1 ? "go" : "goes"} to the editor's trash.` : ""}`;
   if ((await dialog("Delete prop", h("p", { text }), [["cancel", "Cancel"], ["delete", "Delete", "danger"]])) !== "delete") return;
   const res = await api.propDelete(prop.id);

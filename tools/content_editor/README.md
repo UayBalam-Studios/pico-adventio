@@ -70,11 +70,14 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Apply** writes `props/<id>.glb` and sets the catalog's `halfWidthFrac` to the measured value (rounded up), and the display height if you changed it.
 - **Back to placeholder** moves the final model to the trash and restores the placeholder's width. **Set height** changes the display height (dp, before the fit rule).
 - **Swing** (2026-10-22): pick a part of the model (its named nodes), how far it swings each way (up to 45°) and how long a swing there and back takes (1–10 s); **Set swing** writes `"swing": {"part", "degrees", "periodS"}` into the entry, and "— none —" removes it. Like the app, the part pivots on the top centre of its own bounds and swings toward and away from you (the model's x axis); the 3D view shows it, with a gold dot on the hinge. A part must be in the model the app loads (the final one, else the placeholder), and a model split into parts (Tripo's segmentation, Blender) has one node per part. Each story picks when it moves.
+- **Effect** (2026-10-26): pick a Spatial Editor particle effect from the bundles in `app/src/main/assets` (`<name>.bundle`, packed with `pico-cli editor pack`); **Set effect** writes `"effect": "<name>"` into the entry, and "— none —" removes it. The app puts the bundle's scene `<name>` under each copy of the prop, at its base and scale, so an effect is made around a 1.0-unit-tall prop standing at the origin. This page can't play PICO particles, so neither 3D view draws it.
+- **Shared models** (2026-10-26): props may share a model file (`enchanted_pine_tree` is `pine_tree.glb` with the fireflies). The Model card says which props share it. A new model for one changes it for all of them, and their widths follow. Back to placeholder isn't offered for a shared model, and Delete prop keeps the files another prop uses.
 - **+ New prop** adds a catalog entry with your model and no placeholder (the app's `ph` is optional). **Delete prop** works once no story uses it.
 - **Checks shown:**
   - from the PICO 6.1 loader's rules: a required glTF extension it doesn't support, points or lines, separate `.bin` or texture files, cameras, lights, skins, STEP animation, a Git LFS pointer;
   - a final model that isn't fitted, or a catalog width under the model's;
   - a swing whose part isn't in the model, or whose angle or period is out of range; two parts with the swing's name (the app swings the first);
+  - an effect whose name isn't `ContentValidator`'s `EFFECT_NAME` (lower-case letters, digits and underscores), or that has no bundle in the app's assets (`PropFilesTest` fails then);
   - each placement's FR-24 fit with the shipped probe answers: under 0.6, or taller than the window, fails `PropPlannerAllStoriesTest`;
   - files over 10 MB, textures over 2048 px, and each story's triangles against the PRD's 60k gate.
 - Catalog and model changes apply at once, not with Save, and the stories' prop pickers list new props straight away.
@@ -97,8 +100,10 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Eye**, **Side** and **Top** move the camera; drag to orbit. The mouse wheel zooms after you click in the view, so scrolling the page over it still scrolls the page.
 - **Legend:** each slot's asset, yaw, width fit (red under 0.6), how far the depth fit moved or shrank it, and whether its real geometry crosses a wall of the box (PICO cuts it there).
 - **Swing** (stories only, 2026-10-22): a prop with a swing has its part hung on a hinge as the app does, and the toggle runs the motion: the parts ease in, swing their angle and period with each further bell a step behind (the app's `SWING_PHASE_STEP`), and ease back to rest when you untick it. The legend gives each swing, warns when one reaches past a wall of the window's box at either end, and says when the story's ticked moments make it swing in the app. The log lines add the app's `prop_swing_rig`. PICO doesn't document its tween's ease-in-out curve, so the preview eases with a cosine: the same ends, a close middle.
+- **Effects** (2026-10-26): a prop's Spatial Editor effect isn't drawn; the legend names it.
 - **What isn't simulated:**
   - PICO's lighting (the preview uses a soft room light);
+  - PICO particle effects;
   - the console's exact height (it follows its text in the app: about 350 dp in a story, 300 on the Title);
   - the player moving or resizing the window;
   - the headset's view.
@@ -130,6 +135,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - every scene has at least one safe card and one losing card;
   - `difficulty`, when present, is EASY, NORMAL or HARD;
   - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
+  - a catalog effect's name matches `ContentValidator.kt`'s `EFFECT_NAME` (2026-10-26), and its bundle is in the app's assets (the Props tab and `--check`).
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
   - scene ids are exactly `s1`…`s3`;
