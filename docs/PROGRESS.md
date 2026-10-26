@@ -1394,3 +1394,91 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 
 ### Human checklist
 - [ ] In a fantasy, a sci-fi and an action story, on the emulator or the headset: click Continue, Pause, Resume, the ability, a card and a results button, and hover a card.
+
+## Enchanted pine tree: fireflies (2026-10-26)
+
+### Human request and decisions (2026-10-26)
+- **Request:** "Can you add particle effects to the pine_tree? I want it to look enchanted, so I want to add small glowing orbs that move around the tree", with a reference image of an old tree at dusk with fireflies.
+- **What PICO offers (SDK 6.1 docs, BOM 6.1.9):**
+  - Particles come only from a Particle component made in Spatial Editor. It's packed into a `.bundle`, loaded with `AssetBundle.load` and `Entity.loadSuspend(scene, bundle)`, and then plays by itself.
+  - Code can't create a working `ParticleComponent`, only change an existing one: `isEmitting`, the start color, the attractor and the vortex.
+  - glTF can't carry a particle system, so Blender doesn't help.
+- **Decisions:**
+  - Real particles, made in Spatial Editor (you approved installing it, a 911 MB download).
+  - A new catalog prop, `enchanted_pine_tree`: `pine_tree`'s model with the fireflies. Every other `pine_tree` stays plain.
+  - The Editor's automation couldn't author particles (F39), so you built the Particle component in the Editor's window.
+
+### Done
+- **Spatial Editor:** 6.1.7, at `%LOCALAPPDATA%\PICO\sdk\6.1\editor\SpatialEditor`. Its project is `editor-asset/src/main/res3d/SpatialPackContent`, the managed default; its caches, settings and `Build/` output are ignored.
+- **The effect (your work in the Editor):** scene `fireflies`, one node `Root/FireFlies` at (0, 0.55, 0) with a Particle component:
+  - at most 48 particles, simulated and described in local space;
+  - start size 0.025, start speed 0.03, lifetime 6 s;
+  - 5 born a second, with a 6 s warm-up so the tree starts with fireflies;
+  - born in a cylinder's volume (0.35 × 0.4 × 0.35), at any angle (180°);
+  - noise on (strength 0.05, speed 1);
+  - color over life from gold (1, 0.78, 0.30) to pale yellow (1, 0.95, 0.60), alpha 1 to 0.
+- **The bundle:** `pico-cli editor pack` wrote `app/src/main/assets/fireflies.bundle` (2,505 bytes, Git LFS) and its scene list, `editor-asset/fireflies.scenes.json`. The pack's provenance holds this machine's paths, so it stays local.
+- **Content format:** the catalog's optional `"effect": "<name>"` names bundle `<name>.bundle` and its scene `<name>` (`PropAsset.effect`). `ContentValidator` checks the name (`EFFECT_NAME`: lower-case letters, digits and underscores).
+- **Catalog:** `enchanted_pine_tree`: 760 dp, half-width 0.37, `pine_tree.glb` (placeholder `PH_pine_tree.glb`), effect `fireflies`. No story uses it yet.
+- **App:**
+  - **`PropRenderer`:**
+    - Templates are keyed by model file, so `pine_tree` and `enchanted_pine_tree` load the GLB once.
+    - After the depth fit, a placed copy with an effect gets the effect's scene under its holder, so the effect takes the copy's place, yaw and scale.
+    - Each bundle loads once per renderer, off the main thread (`prop_effect_bundle`). Each copy loads its own scene (`prop_effect asset slot effect particles emitting`). A missing bundle or scene logs `prop_effect_missing`, and the prop stands without it.
+    - The particles emit unless the run is paused or Reduce Motion is on (`prop_effect state=on|off count`). A running PICO effect can't be frozen, so a pause lets its particles die out, and Resume starts it again.
+    - The effects leave with their props. A bundle is closed only once no scene load from it is running.
+  - **Build:** `noCompress` adds `bundle`, as `pico-cli app bundle verify` requires.
+  - **Debug:** `prop_swap <from>:<to>|none` stands one catalog asset in place of another in the prop sets placed next. `dump_state` adds `effects` and `prop_swap`.
+- **Content editor:**
+  - **Props tab:** each prop's effect, set or cleared from the bundles in `app/src/main/assets` (Set effect).
+  - **Checks:** `--check` fails on an effect whose bundle is missing or whose name breaks `EFFECT_NAME`, which `kotlin_facts` reads from ContentValidator.kt.
+  - **Shared models:** the listing names the props that share a model file, and a new width updates them all. Deleting a prop, or going back to its placeholder, keeps a file another prop still uses.
+  - **3D preview:** the legend notes the effect. The preview doesn't draw PICO particles.
+- **Tests:**
+  - `:core`: a validator and a codec test, and `PropFilesTest` checks every effect has its bundle.
+  - Editor: 179 (174 before).
+
+### Checks — docs/evidence/fireflies/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass; the editor suite's 179 pass; `serve.py --check` passes | — |
+| The APK | `pico-cli app bundle verify`: "Verified 1 uncompressed AssetBundle entry" | — |
+| Placed (emulator, The Sunlit Grove with Aldric, `prop_swap pine_tree:enchanted_pine_tree`) | The bundle loaded once, and each of the three enchanted trees got the effect (`particles=1 emitting=true`); `dump_state` shows `effects=on,3` | 01_sunlit_grove_enchanted_trees.png, 03_effect_log.txt |
+| Pause and Reduce Motion | Pause stopped the emitting and Resume started it again; Reduce Motion on stopped it and off started it (count 3 each time) | 02_paused_fireflies_gone.png, 03_effect_log.txt |
+| Leaving, and plain trees | Exit story: the engine removed the three particle components, and `dump_state` shows `effects=on,0`. After `prop_swap none` the story placed plain pine trees, reusing the template | 03_effect_log.txt |
+| The look | The fireflies are faint gold specks, about 1.5 cm on these trees (F42) | 04_canopy_closeup_2x.png |
+| Crashes | The app kept one pid; no FATAL EXCEPTION or ANR; only the audio and video player errors seen before | 03_effect_log.txt |
+
+### Findings
+- **F39. Spatial Editor 6.1.7's automation can't author particles.**
+  - Its MCP tools cover models, materials, scenes, packing, Sketchfab search and custom data components, and its script API has no particle functions.
+  - The managed workflow reached the scene plan, then its worker failed twice (`WORKFLOW_WORKER_RESUME_FAILED`), so the run was cancelled. Its live protocol also differs from the plugin's `contracts.md`: the first handoff is a SceneGenerationSpec, and submissions go through `resume_editor_workflow`.
+  - So particles are set by hand in the Editor's window, and CLAUDE.md has the pack command.
+- **F40. `pico-cli editor pack` needs the Editor's window closed.**
+  - While the window is open, the pack fails: the project is "being used by an Editor whose ownership cannot be verified". `stop_editor` saves the scene and closes the window.
+  - Without `--output-path` it writes into the project's `Build/`. With it and `--sidecar-dir`, the bundle goes into the app's assets and the scene list into `editor-asset/`.
+  - Every pack outside a managed workflow run warns `UNMANAGED_EDITOR_PACKAGE`.
+- **F41. `AssetBundle.isValid()` can't be called from Kotlin.**
+  - It's in the SDK's bytecode, but the Kotlin compiler reports it as unresolved.
+  - `PropRenderer` drops a bundle from its map when it closes it, so every bundle in the map is open.
+- **F42. The fireflies barely show on the emulator.**
+  - A start size of 0.025 comes to about 1.5 cm on a 760 dp tree (scale 0.6), and additive gold adds little over the bright room behind it.
+  - A 4 s recording didn't show them at all, so it isn't kept.
+  - Size, blending and texture can't be changed from code, only in the Editor, followed by a new pack.
+
+### Deviations
+- **The recipe:** the plan's fireflies were 0.012–0.025 units, lived 3–6 s, faded in and out, and used a soft glow texture with additive blending. Yours are a constant 0.025, live 6 s, start fully opaque and fade out, and use the renderer's defaults.
+- **The handoff:** the plan's managed workflow run, with its review and packing, became your Editor work and an unmanaged pack (F39, F40).
+- **Sidecars:** `fireflies.scenes.json` sits in `editor-asset/`, not beside the bundle, so it stays out of the APK. The provenance stays local.
+- **Checks:** `validate.py` doesn't check the catalog, so the effect's checks live in the editor's `props.py`, which `--check` runs.
+- **PRD §6.6:** props were static models. The catalog gains an optional `effect`; the other prop rules are unchanged.
+
+### Human checklist
+- [ ] Decide whether the fireflies should be easier to see. If so, I open the Editor's window and you change, then save:
+  - Start Size: Random Between Two Constants, 0.05 and 0.09;
+  - Rendering: Enable Renderer, Blending Mode Transparent (or keep Add, which glows only against darker surroundings);
+  - an alpha key of 1 at 20%, for a fade-in.
+
+  Then I pack, build and check again.
+- [ ] Place `enchanted_pine_tree` where you want it (in the content editor, a story's or the lobby's props). Until then, `prop_swap pine_tree:enchanted_pine_tree` shows it in The Sunlit Grove.
+- [ ] On the headset: the fireflies in your room, a pause and Reduce Motion.

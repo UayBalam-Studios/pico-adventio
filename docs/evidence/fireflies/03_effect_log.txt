@@ -1,0 +1,37 @@
+Fireflies on the emulator, 2026-10-26 (Pico_Emulator_6_1, debug build). Lines from `pico-cli log -t Adventio -n 0`
+(prefixes trimmed), read during the run; the device log was cleared once, before Exit story.
+
+-- prop_swap, then Begin story (The Sunlit Grove, Aldric): the bundle loads once, each enchanted tree gets the effect
+12:45:17.865 prop_swap from=pine_tree to=enchanted_pine_tree
+12:45:48.005 prop_loaded asset=enchanted_pine_tree file=pine_tree.glb root=tripo_node_f07c5215-df58-4611-bb93-ff485ffe542a children= size=0.704,1.000,0.724 min_y=0.000
+12:45:48.011 prop_bounds asset=enchanted_pine_tree slot=LEFT_FLANK min=-0.958,-0.035,0.005 max=-0.530,0.573,0.445
+12:45:48.228 prop_effect_bundle effect=fireflies file=fireflies.bundle
+12:45:48.263 prop_effect asset=enchanted_pine_tree slot=LEFT_FLANK effect=fireflies particles=1 emitting=true
+12:45:48.267 prop_bounds asset=enchanted_pine_tree slot=RIGHT_FLANK min=0.495,-0.035,0.005 max=0.993,0.491,0.507
+12:45:48.276 prop_effect asset=enchanted_pine_tree slot=RIGHT_FLANK effect=fireflies particles=1 emitting=true
+12:45:53.940 prop_bounds asset=enchanted_pine_tree slot=RIGHT_OUTER min=0.715,-0.035,0.005 max=1.077,0.363,0.371
+12:45:53.956 prop_effect asset=enchanted_pine_tree slot=RIGHT_OUTER effect=fireflies particles=1 emitting=true
+12:45:53.956 props_placed set=story run=d099e97b-ec31-4403-a250-7196568cc617 count=6 moved=5 front_allowed=true behind_allowed=false instancing=clone ms=9443
+
+-- dump_state during the intro
+12:48:43.362 state route=RUN … phase=INTRO … props=6 swing=still,0 effects=on,3 prop_swap=pine_tree:enchanted_pine_tree …
+
+-- Pause, Resume, Reduce Motion on and off
+12:49:46.282 prop_effect state=off count=3 reduce_motion=false paused=true
+12:50:13.045 prop_effect state=on count=3 reduce_motion=false paused=false
+12:50:25.322 prop_effect state=off count=3 reduce_motion=true paused=false
+12:50:38.389 prop_effect state=on count=3 reduce_motion=false paused=false
+
+-- Exit story: the lobby's props replace the story's, and the engine removes the three particle components
+12:52:08.054 SpatialPack: Entity RemoveParticleComponent self id:10   (and ids 15, 33)
+12:52:08.121 props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=9
+12:52:26.150 state route=STORY … props=2 swing=still,0 effects=on,0 prop_swap=pine_tree:enchanted_pine_tree
+
+-- prop_swap none, then the story again: plain pine trees, no effect, the pine_tree.glb template reused
+12:52:32.068 prop_swap from=- to=-
+12:52:57.540 props_placed set=story run=b621844d-2249-4717-af93-8203cec79f1e count=6 moved=5 front_allowed=true behind_allowed=false instancing=clone ms=25
+12:53:24.489 state route=RUN … props=6 swing=still,0 effects=on,0 prop_swap=-
+
+-- Crashes: the app kept pid 10929 from launch to the end; no FATAL EXCEPTION or ANR in `pico-cli log -n 0 -b all`.
+   Errors seen: libOpenSLES buffer-queue timeouts (the emulator's audio stall, CLAUDE.md) and CypressPlayer
+   "invalid AMediaCodec buffer index" when a clip is cued (seen in earlier phases).
