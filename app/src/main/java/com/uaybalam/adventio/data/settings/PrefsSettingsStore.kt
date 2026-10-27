@@ -13,7 +13,7 @@ interface SettingsStore {
 }
 
 /**
- * SharedPreferences `adventio_prefs` (DATA-05): `sfx`, `text_scale` and `reduce_motion`. There is no
+ * SharedPreferences `adventio_prefs` (DATA-05): `sfx`, `text_scale`, `reduce_motion` and `narration`. There is no
  * `video_volume`, since clip audio is never played. A text scale that isn't one of the choices reads as 100%.
  */
 class PrefsSettingsStore(private val context: Context) : SettingsStore {
@@ -25,6 +25,7 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
             soundEffects = prefs.getBoolean(KEY_SFX, defaults.soundEffects),
             textScale = Settings.textScaleOf(prefs.getFloat(KEY_TEXT_SCALE, SettingsConfig.DEFAULT_TEXT_SCALE)),
             reduceMotion = prefs.getBoolean(KEY_REDUCE_MOTION, defaults.reduceMotion),
+            narration = prefs.getBoolean(KEY_NARRATION, defaults.narration),
         )
     }
 
@@ -33,6 +34,7 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
             putBoolean(KEY_SFX, settings.soundEffects)
             putFloat(KEY_TEXT_SCALE, settings.textScale)
             putBoolean(KEY_REDUCE_MOTION, settings.reduceMotion)
+            putBoolean(KEY_NARRATION, settings.narration)
         }
     }
 
@@ -41,5 +43,6 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
         const val KEY_SFX = "sfx"
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_REDUCE_MOTION = "reduce_motion"
+        const val KEY_NARRATION = "narration"
     }
 }

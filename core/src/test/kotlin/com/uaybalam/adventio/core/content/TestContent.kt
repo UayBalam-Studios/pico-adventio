@@ -11,6 +11,9 @@ object TestContent {
     val propsDir: File = dir("propsDir")
     val videoDir: File = dir("videoDir")
 
+    /** `assets/voice` (2026-10-27): a story's voice tracks, `voice/<storyId>/<clip name>.mp3`. */
+    val voiceDir: File = dir("voiceDir")
+
     /** `app/src/main/assets`, where Spatial Editor bundles go (`pico-cli editor pack`). */
     val assetsDir: File get() = propsDir.parentFile
 

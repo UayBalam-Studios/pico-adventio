@@ -25,7 +25,13 @@ class SettingsRepository(
         queue.post {
             val loaded = store.load()
             _settings.value = loaded
-            CyLog.evt("settings_loaded", "sfx" to loaded.soundEffects, "text_scale" to loaded.textScale, "reduce_motion" to loaded.reduceMotion)
+            CyLog.evt(
+                "settings_loaded",
+                "sfx" to loaded.soundEffects,
+                "text_scale" to loaded.textScale,
+                "reduce_motion" to loaded.reduceMotion,
+                "narration" to loaded.narration,
+            )
         }
     }
 

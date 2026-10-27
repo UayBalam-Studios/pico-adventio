@@ -10,7 +10,7 @@ class SettingsTest {
     @Test
     fun textScales_areTheThreeChoices() {
         assertEquals(listOf(1f, 1.25f, 1.5f), SettingsConfig.TEXT_SCALES)
-        assertEquals(Settings(soundEffects = true, textScale = 1f, reduceMotion = false), Settings())
+        assertEquals(Settings(soundEffects = true, textScale = 1f, reduceMotion = false, narration = true), Settings())
     }
 
     @Test

@@ -119,8 +119,17 @@ class TheaterViewModel(private val container: AppContainer) {
         scope.launch {
             settings.settings.collect { saved ->
                 _state.update {
-                    it.copy(settings = it.settings.copy(soundEffects = saved.soundEffects, textScale = saved.textScale, reduceMotion = saved.reduceMotion))
+                    it.copy(
+                        settings =
+                            it.settings.copy(
+                                soundEffects = saved.soundEffects,
+                                textScale = saved.textScale,
+                                reduceMotion = saved.reduceMotion,
+                                narration = saved.narration,
+                            ),
+                    )
                 }
+                director?.setNarration(saved.narration)
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -279,6 +288,7 @@ class TheaterViewModel(private val container: AppContainer) {
             is TheaterEvent.SetTextScale ->
                 Settings.textScaleOrNull(event.scale)?.let { scale -> changeSetting("text_scale", scale) { it.copy(textScale = scale) } }
             is TheaterEvent.SetReduceMotion -> changeSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
+            is TheaterEvent.SetNarration -> changeSetting("narration", event.on) { it.copy(narration = event.on) }
             is TheaterEvent.SetLanguage ->
                 if (_state.value.story == null) {
                     _state.update { it.copy(settings = it.settings.copy(language = event.tag)) }
@@ -479,7 +489,21 @@ class TheaterViewModel(private val container: AppContainer) {
             forcedSeed = null
             snapshots.clear(REASON_NEW_RUN)
         }
-        val run = StoryDirector(setup, story, companion, scope, clock, epochClock, progress, snapshots, clips, container.debugHooks.enabled)
+        val run =
+            StoryDirector(
+                setup,
+                story,
+                companion,
+                scope,
+                clock,
+                epochClock,
+                progress,
+                snapshots,
+                clips,
+                container.narrationPlayer,
+                settings.settings.value.narration,
+                container.debugHooks.enabled,
+            )
         director = run
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
@@ -655,6 +679,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "text_scale" -> arg.toFloatOrNull()?.let { onEvent(TheaterEvent.SetTextScale(it)) }
             "reduce_motion" -> onOff(arg)?.let { onEvent(TheaterEvent.SetReduceMotion(it)) }
             "sfx" -> onOff(arg)?.let { onEvent(TheaterEvent.SetSoundEffects(it)) }
+            "narration" -> onOff(arg)?.let { onEvent(TheaterEvent.SetNarration(it)) }
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -832,6 +857,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "sfx" to s.settings.soundEffects,
             "text_scale" to s.settings.textScale,
             "reduce_motion" to s.settings.reduceMotion,
+            "narration_on" to s.settings.narration,
+            "narration" to container.narrationPlayer.summary,
             "ui_theme" to s.uiTheme().name,
             "theme_override" to s.themeOverride?.name,
             "hover_card" to s.hoverCard,

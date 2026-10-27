@@ -6,6 +6,10 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
+import com.uaybalam.adventio.core.narration.NarrationBeats
+import com.uaybalam.adventio.core.narration.NarrationCommand
+import com.uaybalam.adventio.core.narration.NarrationControl
+import com.uaybalam.adventio.core.narration.NarrationState
 import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.props.SwingMoments
 import com.uaybalam.adventio.core.run.Autoplay
@@ -23,6 +27,7 @@ import com.uaybalam.adventio.core.run.RunState
 import com.uaybalam.adventio.core.run.RunStep
 import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.run.RunUiProjection
+import com.uaybalam.adventio.data.audio.NarrationPlayer
 import com.uaybalam.adventio.data.video.ClipLibrary
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.ui.windows.theater.TheaterSession
@@ -42,7 +47,10 @@ import kotlinx.coroutines.launch
  * snapshot effects save or delete the run for Resume (FR-22). A run starts at its introduction ([start]) or
  * again at the start of a saved scene ([restore]). It outlives a window recreation: [attach] re-cues the
  * current clip in the new window. DBG `autoplay` ([autoplay]) makes the run play itself. After each step it tells
- * the window whether the story's swinging props move in the current moment (2026-10-22). Main thread only.
+ * the window whether the story's swinging props move in the current moment (2026-10-22), and the narration player
+ * which voice track the current text has (2026-10-27): Continue or a card pick stops it, the run's pause pauses it,
+ * and [dispose] stops it. The narration doesn't depend on the window, so a recreated window doesn't restart it.
+ * Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -54,6 +62,8 @@ class StoryDirector(
     private val progress: ProgressRepository,
     private val snapshots: SnapshotRepository,
     private val clips: ClipLibrary,
+    private val narration: NarrationPlayer,
+    private var narrationOn: Boolean,
     private val logIgnored: Boolean,
 ) {
     private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind))
@@ -69,6 +79,8 @@ class StoryDirector(
     private var autoplayJob: Job? = null
     private var swingDuring: List<String> = story.swingDuring
     private var swinging = false
+    private var narrated = NarrationState()
+    private var lastAction: RunAction? = null
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -94,7 +106,10 @@ class StoryDirector(
     fun start() = dispatch(RunAction.Start(clock()))
 
     /** FR-22 Resume: the saved run again, at PRESENT([start].scene) with that scene's charges and draws. */
-    fun restore(start: SceneStart) = applyStep(RunEngine.restore(setup, script, start, clock()))
+    fun restore(start: SceneStart) {
+        lastAction = null
+        applyStep(RunEngine.restore(setup, script, start, clock()))
+    }
 
     fun continueRun() = dispatch(RunAction.Continue(clock()))
 
@@ -125,20 +140,46 @@ class StoryDirector(
         updateSwing()
     }
 
+    /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
+    fun setNarration(on: Boolean) {
+        if (on == narrationOn) return
+        narrationOn = on
+        updateNarration(if (on) NarrationControl.REASON_NEXT else NarrationControl.REASON_OFF)
+    }
+
     fun dispose() {
         tickJob?.cancel()
         refreshJob?.cancel()
         autoplayJob?.cancel()
+        narration.stop(setup.runId, NarrationControl.REASON_RUN_ENDED)
     }
 
-    private fun dispatch(action: RunAction) = applyStep(RunEngine.reduce(state, action))
+    private fun dispatch(action: RunAction) {
+        lastAction = action
+        applyStep(RunEngine.reduce(state, action))
+    }
 
     private fun applyStep(step: RunStep) {
         state = step.state
         step.effects.forEach(::execute)
         updateSwing()
+        updateNarration(NarrationControl.reasonFor(lastAction))
         publish()
         planAutoplay()
+    }
+
+    /** Brings the narration in line with the current text (NarrationBeats) and the run's pause (NarrationControl). */
+    private fun updateNarration(reason: String) {
+        val next = NarrationState(if (narrationOn) NarrationBeats.of(state.phase, story) else null, state.paused)
+        for (command in NarrationControl.commands(narrated, next, reason)) {
+            when (command) {
+                is NarrationCommand.Play -> narration.play(setup.runId, story.id, command.track, command.paused)
+                is NarrationCommand.Stop -> narration.stop(setup.runId, command.reason)
+                NarrationCommand.Pause -> narration.pause(setup.runId)
+                NarrationCommand.Resume -> narration.resume(setup.runId)
+            }
+        }
+        narrated = next
     }
 
     /** Tells the window when the current moment starts or stops the swinging props (SwingMoments). */

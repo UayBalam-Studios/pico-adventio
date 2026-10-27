@@ -12,13 +12,14 @@ import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.theme.UiTheme
 
 /**
- * Settings shown in UI-07. Sound effects, Text size and Reduce motion are saved (SettingsRepository); Language
- * stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played.
+ * Settings shown in UI-07. Sound effects, Narration, Text size and Reduce motion are saved (SettingsRepository);
+ * Language stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played.
  */
 data class SettingsUi(
     val soundEffects: Boolean = true,
     val textScale: Float = SettingsConfig.DEFAULT_TEXT_SCALE,
     val reduceMotion: Boolean = false,
+    val narration: Boolean = true,
     val language: String = LANGUAGE_SYSTEM,
 ) {
     companion object {
@@ -155,6 +156,8 @@ sealed interface TheaterEvent {
     data class SetTextScale(val scale: Float) : TheaterEvent
 
     data class SetReduceMotion(val on: Boolean) : TheaterEvent
+
+    data class SetNarration(val on: Boolean) : TheaterEvent
 
     data class SetLanguage(val tag: String) : TheaterEvent
 

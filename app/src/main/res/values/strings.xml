@@ -66,6 +66,8 @@
     <string name="percent">%1$d%%</string>
     <string name="set_sfx">Sound effects</string>
     <string name="set_sfx_caption">Flip, reveal, rescue, win, loss</string>
+    <string name="set_narration">Narration</string>
+    <string name="set_narration_caption">A voice reads the story aloud</string>
     <string name="set_text_size">Text size</string>
     <string name="set_reduce_motion">Reduce motion</string>
     <string name="set_reduce_motion_caption">Fades instead of card flips</string>
