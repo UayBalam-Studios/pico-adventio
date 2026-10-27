@@ -1,0 +1,58 @@
+Room props with explicit spots (branch room-stage-props, 2026-10-26, emulator Pico_Emulator_6_1, debug build)
+
+The Sunlit Grove with a room spot on every prop, made in a scratch copy of the content editor and put in the app's
+assets for one temporary debug build (the repo's content is unchanged):
+
+  LEFT_OUTER  rock_cluster  x=-2.4 z=-1.6 yaw=35     RIGHT_OUTER pine_tree    x=2.6 z=-1.8 yaw=-20
+  LEFT_FLANK  pine_tree     x=-1.6 z=-0.3 yaw=0      RIGHT_FLANK pine_tree    x=1.7 z=0.2  yaw=-60
+  LEFT_FRONT  forest_bush   x=-1.5 z=1.2  yaw=20     RIGHT_FRONT rock_cluster x=1.4 z=1.3  yaw=0
+
+A spot is relative to the window (x to its right, z from it toward the user), so with the window at
+(0, y, -1.720) facing +z a prop's center stands at (x, -1.720 + z): the left flank's (-1.6, -0.3) at (-1.600, -2.020),
+the middle of its prop_bounds below. Every prop is 2.5x its window size (the pine 1.52 m), on the floor (min y 0).
+
+1. Before the settle fix (the first opening after the install; EVT parts as printed by `pico-cli log -t Adventio`):
+the Stage's stale frame outlasted the 1.5 s wait, its two samples were the same fallback pose and counted as settled,
+and the watcher re-measured 2 s later. The first set was replaced before its models loaded (count=0).
+
+EVT room_open_result result=allowed forced=false ms=753 space=full_space
+EVT room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+EVT room_theater source=fallback reason=height settled=true ms=1576 center=0.000,1.400,-1.750 facing=0.000,1.000
+EVT room_theater source=window reason=moved settled=true ms=0 center=-0.000,1.437,-1.749 facing=0.000,1.000
+EVT props_placed set=story space=room run=e03d524e-3a7f-448e-9754-b932e92bc283 count=0 moved=0 spots=6/6 scale=2.50 pose=fallback blocked=0 instancing=clone ms=2008
+EVT prop_bounds asset=pine_tree slot=LEFT_FLANK min=-2.135,0.000,-2.599 max=-1.065,1.520,-1.499 space=room
+EVT prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.956,0.000,-2.287 max=2.444,1.520,-0.810 space=room
+EVT prop_bounds asset=forest_bush slot=LEFT_FRONT min=-2.024,0.000,-0.994 max=-0.976,0.600,-0.104 space=room
+EVT prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=1.075,0.000,-0.733 max=1.725,0.360,-0.165 space=room
+EVT prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-2.829,0.000,-3.768 max=-1.971,0.360,-2.930 space=room
+EVT prop_bounds asset=pine_tree slot=RIGHT_OUTER min=1.909,0.000,-4.249 max=3.291,1.520,-2.849 space=room
+EVT props_placed set=story space=room run=e03d524e-3a7f-448e-9754-b932e92bc283 count=6 moved=0 spots=6/6 scale=2.50 pose=window blocked=0 instancing=clone ms=10138
+
+2. After the fix (RoomSession.settledPose: only two measured window samples settle). Four more openings all
+settled on the window at 1598-1609 ms with spots=6/6 and blocked=0; the last two, with Exit story between them:
+
+10-26 22:32:33.861 I Adventio: EVT room_stage state=opening attempt=3 reason=begin
+10-26 22:32:33.866 I Adventio: EVT run_started run=2ee0f802-6655-4546-a624-6114b76221a6 story=fantasy-sunlit-grove companion=mara difficulty=NORMAL seed=989779227
+10-26 22:32:33.920 I Adventio: EVT room_open_result result=allowed forced=false ms=59 space=full_space
+10-26 22:32:34.408 I Adventio: EVT room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+10-26 22:32:34.408 I Adventio: EVT room_ready space=full_space
+10-26 22:32:34.409 I Adventio: EVT room_stage state=open attempt=3 ms=548
+10-26 22:32:36.011 I Adventio: EVT room_theater source=window reason=- settled=true ms=1598 center=-0.000,1.176,-1.720 facing=0.000,1.000
+10-26 22:32:38.926 I Adventio: EVT prop_bounds asset=pine_tree slot=LEFT_FLANK min=-2.135,0.000,-2.570 max=-1.065,1.520,-1.470 space=room
+10-26 22:32:38.931 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_FLANK min=0.956,0.000,-2.259 max=2.444,1.520,-0.782 space=room
+10-26 22:32:41.559 I Adventio: EVT prop_bounds asset=forest_bush slot=LEFT_FRONT min=-2.024,0.000,-0.965 max=-0.976,0.600,-0.075 space=room
+10-26 22:32:43.940 I Adventio: EVT prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=1.075,0.000,-0.704 max=1.725,0.360,-0.136 space=room
+10-26 22:32:43.944 I Adventio: EVT prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-2.829,0.000,-3.739 max=-1.971,0.360,-2.901 space=room
+10-26 22:32:43.947 I Adventio: EVT prop_bounds asset=pine_tree slot=RIGHT_OUTER min=1.909,0.000,-4.220 max=3.291,1.520,-2.820 space=room
+10-26 22:32:43.947 I Adventio: EVT props_placed set=story space=room run=2ee0f802-6655-4546-a624-6114b76221a6 count=6 moved=0 spots=6/6 scale=2.50 pose=window blocked=0 instancing=clone ms=7935
+10-26 22:32:58.158 I Adventio: EVT debug_cmd cmd=exit_story arg=-
+10-26 22:32:58.170 I Adventio: EVT room_stage state=closing attempt=3 reason=user
+10-26 22:32:58.220 I Adventio: EVT room_close_result ok=true error=- ms=50 space=shared_space
+10-26 22:32:58.221 I Adventio: EVT room_stage state=closed attempt=3 by=app
+10-26 22:33:30.544 I Adventio: EVT room_stage state=opening attempt=4 reason=begin
+10-26 22:33:30.627 I Adventio: EVT room_open_result result=allowed forced=false ms=82 space=shared_space
+10-26 22:33:31.032 I Adventio: EVT room_stage state=open attempt=4 ms=488
+10-26 22:33:32.633 I Adventio: EVT room_theater source=window reason=- settled=true ms=1598 center=-0.000,1.176,-1.720 facing=0.000,1.000
+10-26 22:33:40.873 I Adventio: EVT props_placed set=story space=room run=95b9092a-70b2-4bf7-9261-03caa844d0f0 count=6 moved=0 spots=6/6 scale=2.50 pose=window blocked=0 instancing=clone ms=8237
+
+The models load cold on every opening (7.9-10.1 s here): each room starts with an empty template cache.

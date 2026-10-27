@@ -1482,3 +1482,119 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   Then I pack, build and check again.
 - [ ] Place `enchanted_pine_tree` where you want it (in the content editor, a story's or the lobby's props). Until then, `prop_swap pine_tree:enchanted_pine_tree` shows it in The Sunlit Grove.
 - [ ] On the headset: the fireflies in your room, a pause and Reduce Motion.
+
+## Room props in Full Space (experiment, branch `room-stage-props`, 2026-10-26)
+
+### Human request and decisions (2026-10-26)
+- **Request:** "create a new branch so we can try making the props of each adventio story use a RoomStage set to Full space with the Mixed (Passthrough) style so the props can show up around the room instead of just existing around the users screen".
+- **After the spike:** "props that were placed around the room do not go away when the story is exited". Leaving a story now closes the room.
+- **After the first layout ("Around you"):** "We must keep the props in the direction of the video screen. The props should not be behind the user", with a sketch: props around and behind the screen, and beside you a little ahead.
+- **Placement:** "The system should be flexible, content editor should allow me to edit the placement and rotation. The objects should not require to "Face the screen" the should need to be in the direction of the screen or basically around it to improve immersion".
+- **Your choices:**
+  - every prop the same size, 2.5× its size around the window (a pine is 1.52 m);
+  - only a story's own props go to the room; the lobby's stay around the window;
+  - the editor gets a top-down view and a Room mode in its 3D preview.
+
+### Done
+- **Containers:**
+  - `mainApp` declares a Stage `room` (`RoomConfig.STAGE_ID`) beside the theater window.
+  - Begin story and Resume open it in Full Space with `StageStyle.Mixed` (passthrough), through the window's `SpatialNavigator`.
+  - The story ending closes it with the top-level `closeStage()`: Exit story, the results' routes back to setup, or a closed window. Closing the Stage removes everything in it.
+  - Restart, Play again and Try again keep it. The lobby stays in the Shared Space.
+- **The room's lifecycle (`RoomStageMachine`, `:core`):** a pure reducer from OFF through OPENING, OPEN, REFUSED, ERROR, CLOSING to CLOSED.
+  - While the room opens, the story's props wait (`RoomConfig.HOLD_MS`) so they appear once.
+  - A refused or failed opening, or the system closing the room, puts them around the window.
+  - It also handles stale answers and a reopen while closing.
+- **Content format:** a story prop may have `"room": {"x", "z", "yawDeg"}` after its `yawDeg` (`RoomSpot`):
+  - x is meters right of the screen's center line, z meters from the screen toward you (negative is behind it);
+  - yawDeg is the turn, where 0 faces you, as the screen does;
+  - nothing turns props toward you any more.
+- **Default spots:** a prop without a spot stands at its slot's default spot (`RoomConfigCore.defaultSpot`), turned by its window yaw:
+
+  | Slot | Default spot (x, z) |
+  | --- | --- |
+  | Flank | (±1.45, 0.10), beside the screen |
+  | Outer | (±2.0, −1.0), behind it and out to the sides |
+  | Front | (±1.3, 1.35), beside you, a little ahead |
+
+  The six stories use the defaults; no story has a spot yet.
+- **Validation (`ContentValidator`, mirrored by the editor's `validate.py`):**
+  - |x| ≤ 4 m;
+  - z ≥ −4 m;
+  - z ≤ 1.45 m: 0.3 m ahead of where you stand, 1.75 m from the screen;
+  - lobby props have no spot.
+- **`RoomPlanner`:**
+  - It stands each prop on the floor at the window's floor point + x along the window's right + z along its facing, turned by the window's yaw plus the spot's.
+  - Its size is its window height × `RoomConfig.SCALE`.
+  - Wherever PICO opened the window, it keeps each prop 0.3 m ahead of you, then pushes it out to keep 0.5 m clear of you.
+  - `blocksPanels` flags a prop the window would draw over (F45).
+- **`RoomSession`:**
+  - It measures where the window stands: its anchor entity, converted through the room's root into Stage space, checked by `RoomPlanner.theaterPose`.
+  - It reads the pose once the Stage has lined up (F43): no sooner than 1.5 s after the room is ready, then until two measured samples agree.
+  - It re-reads the pose every 2 s and stands the props again if the window moved more than 5 cm.
+  - **Fixed in this pass:** two fallback samples used to count as agreeing, because the fallback is a constant pose. One opening settled on the fallback and stood its props there until the watcher moved them 2 s later. Now only measured window samples settle.
+- **`PropRenderer`:**
+  - It stands a set on a host (`PropHost.Window` or `PropHost.Room`) as a layout plans it (`PropLayout`).
+  - The window's placement, depth fit and logs are unchanged.
+  - Swings and effects work in the room, with pause and Reduce Motion as around the window.
+- **Debug:**
+  - `room_props <on|off>`, `room_scale <f>`, `room_replace` and `room_fail <not_allowed|error|none>`.
+  - `dump_state` adds `space`, `room`, `props_space`, `room_props`, `room_swing`, `room_effects`, `room_pose`, `room_enabled` and `room_scale`.
+  - `props_placed` adds `space=room`, `spots=<own>/<count>`, `scale`, `pose` and `blocked`.
+- **Content editor:**
+  - **Room card (Stories tab):** a plan of your floor from above, on a 0.5 m grid: the screen, you 1.75 m away, the line props stay ahead of, and the wedge the window draws over.
+    - Drag a prop to move it or its handle to turn it, type x, z and yaw, or press Default. Dragged spots are rounded to the centimetre and the degree.
+    - A prop at its default spot is drawn dashed.
+    - Warnings: the window draws over it, it overlaps another prop, or it's so near you that the app moves it.
+  - **3D preview, Window/Room switch:** Room stands the story's props on an open floor at their spots and the room's size, uncut, with the same marks.
+  - **Code and tests:** `static/js/room_math.js` mirrors `RoomPlanner` (no imports); `kotlin_facts` reads `RoomConfigCore.kt` and `RoomConfig.SCALE`.
+- **Tests:**
+  - `:core`: 31 new (`RoomPlannerTest`, `RoomPlannerAllStoriesTest`, `TheaterPoseTest`, `RoomStageMachineTest`, plus a validator and a codec case). `RoomPlannerAllStoriesTest` stands every story with its spots and with the defaults, the window 1.2–3.5 m away: on the floor, ahead of you and clear of you; the defaults block nothing and don't overlap.
+  - Editor: 191 (179 before). `test_room_math.py` runs `room_math.js` in node against `RoomPlannerTest`'s cases.
+
+### Checks — docs/evidence/room-props/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass: 209 `:core` and 14 `:app` tests; lint 0 errors, 38 warnings, none in the room code. The editor suite's 191 pass; `serve.py --check` passes | — |
+| Design style | `verify-design-style.sh app/src --no-design-colors`, and once per genre with its whole palette: 0 errors, 0 warnings each | — |
+| The spike | The Stage opens from a debug command in 160 ms and the window stays in the foreground. The window's pose converts into the Stage (1.75 m ahead, facing you). The window draws over nearer Stage content, and the video keeps playing. The Stage closes and reopens at once, and leaving a story closes it | spike/01–04 |
+| Default spots | The Sunlit Grove's pines, and Rukul's Wrath's bell towers, beside the screen in your room, none behind you | 01_default_spots_grove.jpg, 02_default_spots_castle_bells.jpg |
+| Own spots (a temporary debug build of the Sunlit Grove with six spots made in a scratch copy of the editor; the repo's content is unchanged) | All six stand where set (`spots=6/6`, `blocked=0`): each `prop_bounds` center is its spot moved into the room | 03_explicit_spots_grove.jpg, 04_explicit_spots_log.txt |
+| The settle fix | Before it, the first opening settled on the fallback (`reason=height`), and the watcher moved the props 2 s later. After it, five openings settled on the window in 1552–1609 ms | 04_explicit_spots_log.txt, 13_fallbacks_and_size_log.txt |
+| The editor | The Room card: drag, turn, type, Default, the server's errors on the fields, the warnings, and Save (`room` after `yawDeg` in both copies, byte-identical). Room mode: top, eye and side views, matching the emulator's view of the same spots. In the browser pane, on a scratch copy | 05–10 |
+| Restart and the results | The room stays through Restart and a lost run's results. The results' Lobby closes it, and the lobby's props come back around the window | 11_restart_results_log.txt |
+| Motion in the room | Rukul's Wrath's two bells swing in the room during the intro, stop on pause, start on Resume, and settle with Reduce Motion. The Sunlit Grove's fireflies (`prop_swap pine_tree:enchanted_pine_tree`) go off on pause and on with Resume on all three trees. Exit closes the room | 12_motion_in_room_log.txt |
+| Fallbacks and size | `room_fail not_allowed` leaves the story's props around the window, and `room_props off` works as on `main`. `room_scale 1.5` and back to 2.5 stand the room's props again in 37 and 21 ms | 13_fallbacks_and_size_log.txt |
+| Memory | TOTAL PSS 321,071 KB with the room open (the first runs), and 361,283 KB after a Restart; around the window it was 257,024–259,241 KB (Phases 2 and 4) | 11_restart_results_log.txt |
+| Crashes | No FATAL EXCEPTION or ANR; `pico-cli app watch-crash` saw none after the runs | 11, 13 |
+
+### Findings
+- **F43. The Stage lines up with you late.**
+  - Right after the room opens, converting the window's anchor into the Stage reads the Stage's frame from before it lined up with you.
+  - In the spike that lasted up to 1.15 s, with the window turned 23° and too low: (−0.992, 0.514, −1.221) facing (0.392, 0.920).
+  - Today one opening still read a pose below 0.2 m off the floor 1.5 s after the room was ready.
+  - So `RoomSession` waits, samples until two measured poses agree (at most 3 s), and keeps watching for a move.
+- **F44. In a Stage, `getVisualBounds(null)` comes back in the Stage SpatialView's own frame, not the Stage's.**
+  - Add the room root's origin, (−0.512, 0.288, 0.256) on the emulator, to get Stage meters. `PropHost.Room` converts its bounds back.
+- **F45. The window draws over room content even where that content is nearer to you.**
+  - A prop between you and the screen or the console disappears behind the window's 2D layers where they overlap.
+  - So the editor shades that wedge and warns, and `props_placed` counts `blocked` props. The defaults block nothing.
+- **F46. Every room opening loads its models cold: 7.9–10.1 s on the emulator before the props appear.**
+  - The room's renderer, and its template cache, come and go with the Stage. The window's renderer keeps its templates, so with the room off the props stood in 75 ms.
+  - A template cache shared by both renderers would remove most of the wait.
+- **F47. The room costs memory:** 321–361 MB PSS with the room open, against about 258 MB around the window.
+
+### Deviations
+- **PRD D-02, D-03, §5.4 and SP-06:** these keep Adventio in the Shared Space with no Stage or Full Space, and nothing outside the windows' bounds. On this branch a story opens a Full Space Stage and stands its props outside the window. The lobby and a story whose room is refused or switched off keep the PRD's behaviour.
+- **The window-box rule (CLAUDE.md, F24 and `PropPlanner.depthFit`):** it applies only around the window. Room props have no box.
+- **PRD §6.6:** props stood in the window's six slots. A story prop gains an optional `room` spot, and in the room it is 2.5× its window height, so up to 2.15 m (860 dp).
+- **Not on the branch:** a room for the lobby, and a cache shared between the two renderers (F46).
+
+### Human checklist
+- [ ] Place each story's props in the Room card (Stories tab of the content editor), or keep the default spots. No story has a spot yet.
+- [ ] Close the theater window mid-story while the room is open (its close button, on the emulator or the headset): the room should close, its props go, and the lobby come back. I can't press the system's close button from here.
+- [ ] On the headset, in Full Space with passthrough:
+  - the props on your real floor, toward the screen and none behind you;
+  - move the window and see them follow within about 2 s;
+  - see whether 2.5× feels right, and how long the props take to appear (F46).
+- [ ] Decide whether to merge the branch: the PRD deviations above, the memory (F47) and the load time (F46).

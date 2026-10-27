@@ -1,0 +1,78 @@
+Lines from `pico-cli log -t Adventio -n 0` (pid and tid trimmed; dump_state's `state` lines keep their route, run,
+phase and room fields). Branch room-stage-props, 2026-10-26, emulator Pico_Emulator_6_1, debug build.
+
+Rukul's Wrath's bells (they swing during the intro) and the Sunlit Grove's fireflies (prop_swap
+pine_tree:enchanted_pine_tree), both in the room: pause, Resume, Reduce Motion, and Exit story.
+
+10-26 22:47:55.173 EVT debug_cmd cmd=genre arg=FANTASY
+10-26 22:48:02.024 EVT debug_cmd cmd=story arg=fantasy-castle-defense
+10-26 22:48:08.879 EVT debug_cmd cmd=companion arg=mara
+10-26 22:48:16.580 EVT debug_cmd cmd=begin arg=-
+10-26 22:48:16.581 EVT room_stage state=opening attempt=2 reason=begin
+10-26 22:48:16.651 EVT room_open_result result=allowed forced=false ms=70 space=full_space
+10-26 22:48:16.862 EVT prop_swing_moment run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 moment=intro on=true
+10-26 22:48:17.154 EVT room_stage state=open attempt=2 ms=572
+10-26 22:48:25.816 EVT props_placed set=story space=room run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 count=6 moved=0 spots=0/6 scale=2.50 pose=window blocked=0 instancing=clone ms=7058
+10-26 22:48:25.854 EVT prop_swing state=start count=2 reduce_motion=false paused=false space=room
+10-26 22:48:47.149 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:48:47.150 EVT state route=RUN run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 phase=INTRO … swing=moving,0 effects=on,0 … space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:48:55.836 EVT debug_cmd cmd=pause arg=-
+10-26 22:48:55.838 EVT run_paused run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 reason=USER
+10-26 22:48:55.841 EVT prop_swing state=pause count=2 reduce_motion=false paused=true space=room
+10-26 22:49:06.032 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:49:06.034 EVT state route=RUN run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 phase=INTRO … swing=moving,paused,0 effects=off,0 … space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=off,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:49:14.387 EVT debug_cmd cmd=resume arg=-
+10-26 22:49:14.389 EVT run_resumed run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 reason=USER
+10-26 22:49:14.411 EVT prop_swing state=resume count=2 reduce_motion=false paused=false space=room
+10-26 22:49:24.990 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:49:24.991 EVT state route=RUN run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 phase=INTRO … swing=moving,0 effects=on,0 … space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:49:33.394 EVT debug_cmd cmd=reduce_motion arg=on
+10-26 22:49:33.399 EVT settings_changed key=reduce_motion value=true
+10-26 22:49:33.412 EVT prop_swing state=settle count=2 reduce_motion=true paused=false space=room
+10-26 22:49:44.310 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:49:44.322 EVT state route=RUN run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 phase=INTRO … swing=still,0 effects=off,0 … space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=off,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:49:52.957 EVT debug_cmd cmd=reduce_motion arg=off
+10-26 22:49:52.957 EVT settings_changed key=reduce_motion value=false
+10-26 22:49:52.973 EVT prop_swing state=start count=2 reduce_motion=false paused=false space=room
+10-26 22:50:03.995 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:50:03.996 EVT state route=RUN run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 phase=INTRO … swing=moving,0 effects=on,0 … space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:50:13.046 EVT debug_cmd cmd=exit_story arg=-
+10-26 22:50:13.049 EVT prop_swing_moment run=b631bb5e-dd9d-4dc4-a528-99abafd9c367 moment=- on=false
+10-26 22:50:13.061 EVT prop_swing state=settle count=2 reduce_motion=false paused=false space=room
+10-26 22:50:13.101 EVT room_stage state=closing attempt=2 reason=user
+10-26 22:50:13.145 EVT room_close_result ok=true error=- ms=44 space=shared_space
+10-26 22:50:13.146 EVT room_stage state=closed attempt=2 by=app
+10-26 22:50:13.233 EVT props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=9
+10-26 22:50:26.018 EVT debug_cmd cmd=prop_swap arg=pine_tree:enchanted_pine_tree
+10-26 22:50:32.417 EVT debug_cmd cmd=genre arg=FANTASY
+10-26 22:50:39.265 EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-26 22:50:46.386 EVT debug_cmd cmd=companion arg=mara
+10-26 22:50:53.535 EVT debug_cmd cmd=begin arg=-
+10-26 22:50:53.536 EVT room_stage state=opening attempt=3 reason=begin
+10-26 22:50:53.626 EVT room_open_result result=allowed forced=false ms=89 space=full_space
+10-26 22:50:53.906 EVT room_stage state=open attempt=3 ms=370
+10-26 22:50:58.886 EVT prop_effect_bundle effect=fireflies file=fireflies.bundle
+10-26 22:50:59.019 EVT prop_effect asset=enchanted_pine_tree slot=LEFT_FLANK effect=fireflies particles=1 emitting=true space=room
+10-26 22:50:59.032 EVT prop_effect asset=enchanted_pine_tree slot=RIGHT_FLANK effect=fireflies particles=1 emitting=true space=room
+10-26 22:51:03.637 EVT prop_effect asset=enchanted_pine_tree slot=RIGHT_OUTER effect=fireflies particles=1 emitting=true space=room
+10-26 22:51:03.637 EVT props_placed set=story space=room run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 count=6 moved=0 spots=0/6 scale=2.50 pose=window blocked=0 instancing=clone ms=8125
+10-26 22:51:25.490 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:51:25.491 EVT state route=RUN run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 phase=INTRO … swing=still,0 effects=on,0 … space=full_space room=open props_space=room room_props=6 room_swing=0 room_effects=on,3 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:51:34.312 EVT debug_cmd cmd=pause arg=-
+10-26 22:51:34.313 EVT run_paused run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 reason=USER
+10-26 22:51:34.314 EVT prop_effect state=off count=3 reduce_motion=false paused=true space=room
+10-26 22:51:44.229 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:51:44.230 EVT state route=RUN run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 phase=INTRO … swing=still,paused,0 effects=off,0 … space=full_space room=open props_space=room room_props=6 room_swing=0 room_effects=off,3 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:51:52.554 EVT debug_cmd cmd=resume arg=-
+10-26 22:51:52.555 EVT run_resumed run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 reason=USER
+10-26 22:51:52.556 EVT prop_effect state=on count=3 reduce_motion=false paused=false space=room
+10-26 22:52:02.943 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:52:02.945 EVT state route=RUN run=82b5d6ee-82fd-4eb9-b732-3d46a8468487 phase=INTRO … swing=still,0 effects=on,0 … space=full_space room=open props_space=room room_props=6 room_swing=0 room_effects=on,3 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+10-26 22:52:11.812 EVT debug_cmd cmd=exit_story arg=-
+10-26 22:52:11.859 EVT room_stage state=closing attempt=3 reason=user
+10-26 22:52:11.927 EVT room_close_result ok=true error=- ms=68 space=shared_space
+10-26 22:52:11.927 EVT room_stage state=closed attempt=3 by=app
+10-26 22:52:12.033 EVT props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=12
+10-26 22:52:26.477 EVT debug_cmd cmd=prop_swap arg=none
+10-26 22:52:33.952 EVT debug_cmd cmd=dump_state arg=-
+10-26 22:52:33.954 EVT state route=STORY run=- phase=- … swing=still,0 effects=on,0 … space=shared_space room=closed props_space=window room_props=- room_swing=- room_effects=- room_pose=- room_enabled=true room_scale=2.50

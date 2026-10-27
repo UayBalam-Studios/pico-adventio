@@ -1,0 +1,29 @@
+Lines from `pico-cli log -t Adventio -n 0` (pid and tid trimmed; dump_state's `state` lines keep their route, run,
+phase and room fields). Branch room-stage-props, 2026-10-26, emulator Pico_Emulator_6_1, debug build.
+
+Restart, a lost run's results, then the results' Lobby (The Sunlit Grove with Mara, default spots). EVT parts as
+printed during the run; the room stays open through Restart and the results, and closes when the story ends.
+
+EVT room_stage state=opening attempt=1 reason=begin
+EVT run_started run=ff5b4af9-cf3f-4d4f-af36-66f20d2fe606 story=fantasy-sunlit-grove companion=mara difficulty=NORMAL seed=1066764152
+EVT room_open_result result=allowed forced=false ms=118 space=full_space
+EVT room_stage state=open attempt=1 ms=695
+EVT props_placed set=story space=room run=ff5b4af9-cf3f-4d4f-af36-66f20d2fe606 count=6 moved=0 spots=0/6 scale=2.50 pose=window blocked=0 instancing=clone ms=7847
+EVT debug_cmd cmd=restart arg=-
+EVT run_restarted old=ff5b4af9-cf3f-4d4f-af36-66f20d2fe606 new=f7d7fd19-79b1-404f-b0bb-addba658bd14
+EVT run_started run=f7d7fd19-79b1-404f-b0bb-addba658bd14 story=fantasy-sunlit-grove companion=mara difficulty=NORMAL seed=318284009
+EVT state route=RUN run=f7d7fd19-79b1-404f-b0bb-addba658bd14 phase=INTRO … space=full_space room=open props_space=room room_props=6 room_swing=0 room_effects=on,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+   (dumpsys meminfo here, with the room open: TOTAL PSS 361,283 KB)
+EVT autoplay run=f7d7fd19-79b1-404f-b0bb-addba658bd14 mode=losing
+EVT run_phase run=f7d7fd19-79b1-404f-b0bb-addba658bd14 from=DANGER to=LOST scene=1
+EVT state route=RUN run=f7d7fd19-79b1-404f-b0bb-ad… … space=full_space room=open props_space=room room_props=6 room_swing=0 room_effects=on,0 room_pose=window,1.75,0.0 room_enabled=true room_scale=2.50
+EVT debug_cmd cmd=results arg=lobby
+EVT room_stage state=closing attempt=1 reason=end
+EVT room_close_result ok=true error=- ms=36 space=shared_space
+EVT room_stage state=closed attempt=1 by=app
+EVT props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=14
+EVT lifecycle container=room event=ON_PAUSE
+EVT lifecycle container=room event=ON_STOP
+EVT lifecycle container=room event=ON_DESTROY
+EVT state route=TITLE … space=shared_space room=closed props_space=window room_props=- room_swing=- room_effects=- room_pose=- room_enabled=true room_scale=2.50
+   (pico-cli app watch-crash: no crash in the 30 s after)
