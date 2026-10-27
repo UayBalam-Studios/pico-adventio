@@ -1598,3 +1598,71 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   - move the window and see them follow within about 2 s;
   - see whether 2.5× feels right, and how long the props take to appear (F46).
 - [ ] Decide whether to merge the branch: the PRD deviations above, the memory (F47) and the load time (F46).
+
+## Voice narration (branch `feature/sergio/narration`, 2026-10-27)
+
+### Human request and decisions (2026-10-27)
+- **Request:** "I want to add narration to this project and support .mp3 files of voice", with the Sunlit Grove's five tracks (`sg_intro_voice`, `sg_s1_intro`, `sg_s2_intro`, `sg_s3_intro`, `sg_outro`; MP3 128 kbps 44.1 kHz stereo, 17–20 s). "The narration should not loop after it's played and if the player chooses continue the current track should be paused".
+- **Your choices:**
+  - a card pick stops a scene's voice, as Continue stops the others;
+  - a Narration setting, on by default;
+  - every console text with a clip can have a voice: the intro, each scene's situation, each choice's outcome and the epilogue;
+  - the content editor manages the files, in its Clips tab.
+
+### Done
+- **Files:** `app/src/main/assets/voice/<storyId>/<clip name>.mp3`, named like the clips. Your five are `intro`, `s1`, `s2`, `s3` and `epilogue` of `fantasy-sunlit-grove`. They're in Git LFS (`.gitattributes`) and stored uncompressed in the APK (`noCompress += "mp3"`).
+- **Which text has which track (`NarrationBeats`, `:core`):**
+
+  | Phase | Track | Ends by |
+  | --- | --- | --- |
+  | INTRO | `intro` | Continue |
+  | PRESENT, CHOOSE | the scene's id (its situation) | a card pick |
+  | SAFE, DANGER, LOST | the chosen option's id (its outcome); DANGER into LOST keeps it | Continue (SAFE), the rescue |
+  | EPILOGUE | `epilogue` | Continue |
+  | FLIP, RESCUE, WON, IDLE, ABANDONED | none | — |
+
+- **Playback (`NarrationControl`, `:core`):**
+  - A track starts when its text appears, plays once and stays finished; a change of track stops the old one.
+  - The run's pause (the pause menu, or the window going to the background) pauses it, and Resume continues it.
+  - Restart, Exit, the results' routes back to setup and a closed window stop it; a resumed run starts its scene's track again.
+  - Narration off stops it; on again plays the current text's track from its start.
+- **Player (`:app`):**
+  - `MediaPlayerNarrationPlayer` (`data/audio`): Android's MediaPlayer, non-positional, never looping, one player for the app so two voices never overlap.
+  - Why not PICO's audio components: PICO's 6.1 docs ("Choose the right audio API") send audio that needs no spatial processing to the native players. `ChannelAudioComponent` only adds the SDK's mixer groups, which we don't use.
+  - `VoiceLibrary` indexes `voice/` on IO with exact names. `StoryDirector` applies the narration after every step, beside the swing, and stops it on `dispose`.
+- **Setting:** "Narration · A voice reads the story aloud" under Sound in Settings, saved as `narration` in `adventio_prefs`.
+- **Debug:** `narration <on|off>` (saved). `dump_state` adds `narration_on` and `narration=<track>,<preparing|playing|paused|finished>,<pos_ms>`.
+- **Events:** `narration_play`, `narration_started` (with the prepare time and duration), `narration_finished`, `narration_stopped track reason pos_ms state` (reasons `continue`, `choice`, `next`, `exit`, `off`, `run_ended`), `narration_paused`, `narration_resumed`, `narration_missing` (once per track) and `narration_error`.
+- **Content editor:**
+  - **Clips tab:** each tile has a Voice row: Add/Replace voice… (or drop an `.mp3`), a player with its length, and Remove voice.
+  - **Rules:** a story's deletion and a choice's removal take their voices to the trash on Save; strays in `voice/` are unused media.
+  - **Checks:** `--check` and `tools/clips.py check` count voices and fail on an unreadable MP3 or a wrong letter case.
+  - **Reader:** `mp3probe.py`, standard library only.
+- **Tests:**
+  - `:core`: 9 new (`NarrationTest`, which replays fixture runs as `StoryDirector` does, and `VoiceFilesTest` over the real `voice/`).
+  - Editor: 199 (191 before).
+
+### Checks — docs/evidence/narration/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass (lint 0 errors, 38 warnings, none in the new code); the editor suite's 199 pass; `serve.py --check` passes ("voices: 5 of 81 beats"); `clips.py check` lists the five voices | — |
+| Design style | `verify-design-style.sh app/src --no-design-colors`, and once per genre with its whole palette: 0 errors, 0 warnings each | — |
+| The setting | The Narration toggle under Sound, on | 01_settings_narration.jpg |
+| A winning run | The intro played once (17,319 ms) and stayed finished while its clip looped. Continue started s1, which the pause menu paused at 11,703 ms and Resume continued from 11,714 ms. A card pick stopped s3 mid-track (`reason=choice`). The background paused s2, and the foreground resumed it. Outcomes without a voice stayed silent, logged once each. The epilogue played, and Continue to the results stopped it | 02_win_run_log.txt |
+| Stops | Continue stopped the intro at 8,546 ms and s1 started 97 ms later. Restart stopped the old run's track (`run_ended`). The setting off stopped it, and on again played the intro from its start. Exit stopped it. A run killed in scene 1 and resumed played s1 from its start | 03_stop_cases_log.txt |
+| The editor | In the browser pane, on a scratch copy: the five tracks with their lengths (17.3–20.2 s) play in the tile. Remove voice moved s2.mp3 to the trash, and an upload put it back byte for byte | 04_editor_voice_tile.jpg |
+| Crashes | No FATAL EXCEPTION, ANR or `narration_error`; `watch-crash` saw none | — |
+
+### Findings
+- **F48. A track starts 75–420 ms after its text** (MediaPlayer's prepare on the emulator, from the APK). The first track after a launch is the slowest.
+- **F49. Debug commands arrive about 6–7 s apart on the emulator** (`pico-cli shell am broadcast`), so the checks drive stops by command, not at exact times.
+
+### Deviations
+- **PRD D-02, D-27 and AUD-03:** these exclude voice-over and any audio besides the clips' and the sound effects. Narration is your decision.
+- **SP-06:** kept. Only the theater speaks, only while a run is active and in the foreground.
+- **Clip audio:** still muted (P2-D5).
+
+### Human checklist
+- [ ] Listen on the emulator or the headset. I checked the timing by logs, not by ear: Continue and a card pick cut the voice, the pause menu pauses it, and nothing loops.
+- [ ] Add voices for the other stories and for the outcomes in the Clips tab (drop an `.mp3` on a tile).
+- [ ] On Hard, a scene's 18–20 s voice runs against its 20 s choice timer; decide whether that's fine.

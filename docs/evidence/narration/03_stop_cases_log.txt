@@ -1,0 +1,66 @@
+Voice narration (2026-10-27), emulator Pico_Emulator_6_1, debug build, The Sunlit Grove with Mara and its five
+voice tracks (voice/fantasy-sunlit-grove/intro, s1, s2, s3, epilogue). Lines from `pico-cli log -t Adventio -n 0`
+(pid and tid trimmed; dump_state's `state` lines keep their route, run, phase and narration fields). Debug
+commands take a few seconds each to arrive, so the times between them are longer than a player's.
+
+2. Continue mid-intro (reason=continue), Restart (run_ended), the Narration setting off (off) and on (the intro
+again from its start), Exit (exit), then a run killed in scene 1 and resumed: s1 plays from its start.
+
+10-27 15:57:09.150 EVT debug_cmd cmd=genre arg=FANTASY
+10-27 15:57:14.746 EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-27 15:57:20.777 EVT debug_cmd cmd=companion arg=mara
+10-27 15:57:27.010 EVT debug_cmd cmd=begin arg=-
+10-27 15:57:27.015 EVT run_phase run=fa0de09a-9e46-417e-91e0-9f0abad48884 from=IDLE to=INTRO scene=-
+10-27 15:57:27.133 EVT narration_play run=fa0de09a-9e46-417e-91e0-9f0abad48884 story=fantasy-sunlit-grove track=intro paused=false
+10-27 15:57:27.308 EVT narration_started track=intro ms=175 duration_ms=17319 paused=false
+10-27 15:57:35.916 EVT debug_cmd cmd=continue arg=-
+10-27 15:57:35.917 EVT run_phase run=fa0de09a-9e46-417e-91e0-9f0abad48884 from=INTRO to=PRESENT scene=0
+10-27 15:57:36.068 EVT narration_stopped track=intro reason=continue pos_ms=8546 state=playing
+10-27 15:57:36.103 EVT narration_play run=fa0de09a-9e46-417e-91e0-9f0abad48884 story=fantasy-sunlit-grove track=s1 paused=false
+10-27 15:57:36.200 EVT narration_started track=s1 ms=97 duration_ms=19801 paused=false
+10-27 15:57:38.417 EVT run_phase run=fa0de09a-9e46-417e-91e0-9f0abad48884 from=PRESENT to=CHOOSE scene=0
+10-27 15:57:43.846 EVT debug_cmd cmd=restart arg=-
+10-27 15:57:43.856 EVT narration_stopped track=s1 reason=run_ended pos_ms=7385 state=playing
+10-27 15:57:43.910 EVT run_restarted old=fa0de09a-9e46-417e-91e0-9f0abad48884 new=24708b52-08e1-4099-9571-b450d3b184db
+10-27 15:57:43.911 EVT run_phase run=24708b52-08e1-4099-9571-b450d3b184db from=IDLE to=INTRO scene=-
+10-27 15:57:44.028 EVT narration_play run=24708b52-08e1-4099-9571-b450d3b184db story=fantasy-sunlit-grove track=intro paused=false
+10-27 15:57:44.118 EVT narration_started track=intro ms=89 duration_ms=17319 paused=false
+10-27 15:57:52.658 EVT debug_cmd cmd=narration arg=off
+10-27 15:57:52.658 EVT settings_changed key=narration value=false
+10-27 15:57:52.661 EVT narration_stopped track=intro reason=off pos_ms=8294 state=playing
+10-27 15:57:59.939 EVT state route=RUN run=24708b52-08e1-4099-9571-b450d3b184db phase=INTRO … narration_on=false narration=-
+10-27 15:58:07.025 EVT debug_cmd cmd=narration arg=on
+10-27 15:58:07.025 EVT settings_changed key=narration value=true
+10-27 15:58:07.026 EVT narration_play run=24708b52-08e1-4099-9571-b450d3b184db story=fantasy-sunlit-grove track=intro paused=false
+10-27 15:58:07.050 EVT narration_started track=intro ms=24 duration_ms=17319 paused=false
+10-27 15:58:15.148 EVT debug_cmd cmd=exit_story arg=-
+10-27 15:58:15.149 EVT run_phase run=24708b52-08e1-4099-9571-b450d3b184db from=INTRO to=ABANDONED scene=-
+10-27 15:58:15.149 EVT run_abandoned run=24708b52-08e1-4099-9571-b450d3b184db reason=user
+10-27 15:58:15.154 EVT narration_stopped track=intro reason=exit pos_ms=7963 state=playing
+10-27 15:58:22.418 EVT debug_cmd cmd=genre arg=FANTASY
+10-27 15:58:28.457 EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-27 15:58:34.107 EVT debug_cmd cmd=companion arg=mara
+10-27 15:58:39.807 EVT debug_cmd cmd=begin arg=-
+10-27 15:58:39.813 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=IDLE to=INTRO scene=-
+10-27 15:58:39.916 EVT narration_play run=d6addfca-9416-4469-89da-fadfccde5474 story=fantasy-sunlit-grove track=intro paused=false
+10-27 15:58:40.098 EVT narration_started track=intro ms=182 duration_ms=17319 paused=false
+10-27 15:58:48.996 EVT debug_cmd cmd=continue arg=-
+10-27 15:58:48.996 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=INTRO to=PRESENT scene=0
+10-27 15:58:49.215 EVT narration_stopped track=intro reason=continue pos_ms=8793 state=playing
+10-27 15:58:49.246 EVT narration_play run=d6addfca-9416-4469-89da-fadfccde5474 story=fantasy-sunlit-grove track=s1 paused=false
+10-27 15:58:49.325 EVT narration_started track=s1 ms=79 duration_ms=19801 paused=false
+10-27 15:58:51.496 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=PRESENT to=CHOOSE scene=0
+10-27 15:58:58.496 EVT debug_cmd cmd=kill_now arg=-
+10-27 15:59:07.317 EVT app_started
+10-27 15:59:29.556 EVT debug_cmd cmd=restore arg=-
+10-27 15:59:29.577 EVT snapshot_restored run=d6addfca-9416-4469-89da-fadfccde5474 scene=0
+10-27 15:59:29.577 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=IDLE to=PRESENT scene=0
+10-27 15:59:29.580 EVT narration_play run=d6addfca-9416-4469-89da-fadfccde5474 story=fantasy-sunlit-grove track=s1 paused=false
+10-27 15:59:29.983 EVT narration_started track=s1 ms=403 duration_ms=19801 paused=false
+10-27 15:59:32.076 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=PRESENT to=CHOOSE scene=0
+10-27 15:59:43.860 EVT state route=RUN run=d6addfca-9416-4469-89da-fadfccde5474 phase=CHOOSE … narration_on=true narration=s1,playing,13315
+10-27 15:59:50.358 EVT narration_finished track=s1 duration_ms=19801
+10-27 15:59:51.684 EVT debug_cmd cmd=exit_story arg=-
+10-27 15:59:51.685 EVT run_phase run=d6addfca-9416-4469-89da-fadfccde5474 from=CHOOSE to=ABANDONED scene=0
+10-27 15:59:51.685 EVT run_abandoned run=d6addfca-9416-4469-89da-fadfccde5474 reason=user
+10-27 15:59:51.686 EVT narration_stopped track=s1 reason=exit pos_ms=19801 state=finished
