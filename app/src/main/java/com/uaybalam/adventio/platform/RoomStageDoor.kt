@@ -1,6 +1,7 @@
 package com.uaybalam.adventio.platform
 
 import android.content.Context
+import com.pico.spatial.core.container.SpaceState
 import com.pico.spatial.core.container.getSelfSpaceState
 import com.pico.spatial.ui.platform.containers.OpenStageResult
 import com.pico.spatial.ui.platform.containers.SpatialNavigator
@@ -60,6 +61,9 @@ class RoomStageDoor(
 
     /** The app's space (Shared or Full), or `unknown:<error>` if PICO can't say. */
     fun spaceState(): String = runCatching { context.getSelfSpaceState().name.lowercase() }.getOrElse { "unknown:${it.javaClass.simpleName}" }
+
+    /** Whether the app is in Full Space, which only its room Stage puts it in. */
+    fun isOpen(): Boolean = runCatching { context.getSelfSpaceState() == SpaceState.FULL_SPACE }.getOrDefault(false)
 
     private fun describe(result: OpenStageResult): String =
         when (result) {

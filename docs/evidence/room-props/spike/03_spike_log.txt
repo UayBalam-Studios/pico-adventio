@@ -47,3 +47,17 @@ its intro in the theater window throughout; DBG `room_probe` drove the Stage.
 18:17:27.054 room_ready space=full_space
 
 -- Crashes: the app kept pid 11380 from launch to the end.
+
+-- Leaving a story closes the room (after your report that the crates stayed): a new launch, The Sunlit Grove again,
+   room_probe open and markers, then DBG exit_story (the same path as Exit story's second tap). The window sat higher
+   this launch (the screen crates at y 2.255, not 1.910), so the window's pose has to be measured each time.
+19:46:44.930 room_marker name=floor stage=0.000,0.000,-1.500 min=0.314,-0.288,-1.909 max=0.710,0.012,-1.603
+19:47:12.479 run_abandoned run=3e9659e0-4cfd-4626-a816-e87a72dfc31f reason=user
+19:47:12.496 room_stage state=closing reason=user
+19:47:12.497 theater_closed reason=user
+19:47:12.629 room_close_result ok=true error=- ms=133 space=shared_space
+19:47:12.663 props_placed set=lobby run=- count=2 moved=2 front_allowed=true behind_allowed=false instancing=clone ms=9
+19:47:12.872 lifecycle container=room event=ON_PAUSE
+19:47:13.472 lifecycle container=room event=ON_STOP
+19:47:13.476 lifecycle container=room event=ON_DESTROY
+19:47:13.486 room_gone space=shared_space

@@ -470,9 +470,17 @@ class TheaterViewModel(private val container: AppContainer) {
         director?.dispose()
         director = null
         session?.leaveStory()
+        closeRoom(reason)
         _state.update { it.copy(story = null) }
         navigate { runEnded(target) }
         CyLog.evt("theater_closed", "reason" to reason)
+    }
+
+    /** Leaving a story closes the room Stage, which takes everything standing in the room with it. */
+    private fun closeRoom(reason: String) {
+        if (room == null && !door.isOpen()) return
+        CyLog.evt("room_stage", "state" to "closing", "reason" to reason)
+        door.close()
     }
 
     /** Two-tap confirmation (FR-12, UI-11): true on the confirming tap; the armed label clears after the window. */
