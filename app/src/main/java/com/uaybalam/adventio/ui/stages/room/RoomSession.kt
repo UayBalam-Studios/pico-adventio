@@ -180,7 +180,9 @@ class RoomSession(
     /**
      * The window's pose once the Stage has lined up with the user: right after the room opens, the conversion can still
      * read the Stage's frame from before. So it's read no sooner than RoomConfig.POSE_SETTLE_MIN_MS after the room was
-     * ready, then sampled until two samples in a row agree. `room_theater` gives the one used, and whether it settled.
+     * ready, then sampled until two measured samples in a row agree. Two fallbacks don't count, since they're the same
+     * pose: the stale frame can outlast the wait, and it fails the pose's checks (it reads the window below the floor).
+     * After RoomConfig.POSE_SETTLE_MAX_MS the last sample is used. `room_theater` gives it, and whether it settled.
      */
     private suspend fun settledPose(anchor: Entity?): TheaterPose {
         val start = clock()
@@ -193,7 +195,7 @@ class RoomSession(
             delay(RoomConfig.POSE_SAMPLE_MS)
             val previous = pose
             pose = measure(anchor)
-            settled = agree(previous, pose, RoomConfig.POSE_AGREE_M)
+            settled = pose.source == RoomPlanner.SOURCE_WINDOW && agree(previous, pose, RoomConfig.POSE_AGREE_M)
         }
         logTheater(pose, pose.reason, settled, clock() - start)
         return pose
