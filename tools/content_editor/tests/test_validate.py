@@ -108,6 +108,21 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(yawDeg=True)), "props[0].yawDeg", "number")
         self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "7 props, at most 6")
 
+    def test_room_spots(self):
+        # A story prop's spot in the room (branch room-stage-props, 2026-10-26; the app's ContentValidator.roomSpot).
+        def spot(room):
+            return self.broken_story(lambda s: s["props"][0].update(room=room))
+
+        self.assertEqual([], spot({"x": -4, "z": 1.45, "yawDeg": -90}).errors)
+        self.assertEqual([], spot({"x": 4, "z": -4}).errors)  # the yaw defaults to 0
+        self.assert_error(spot({"x": 4.01, "z": 0}), "props[0].room.x", "at most 4 m to either side")
+        self.assert_error(spot({"x": 0, "z": -4.01}), "props[0].room.z", "at most 4 m behind the screen")
+        self.assert_error(spot({"x": 0, "z": 1.46}), "props[0].room.z", "must stay ahead of you: at most 1.45 m")
+        self.assert_error(spot({"z": 0}), "props[0].room.x", "must be a number")
+        self.assert_error(spot({"x": 0, "z": "near"}), "props[0].room.z", "must be a number")
+        self.assert_error(spot({"x": 0, "z": 0, "yawDeg": True}), "props[0].room.yawDeg", "must be a number")
+        self.assert_error(spot([0, 0]), "props[0].room", "must be an object")
+
     def test_swing_during(self):
         # When a story's swinging props move (2026-10-22): the app's moments, each once.
         self.assertEqual([], self.broken_story(lambda s: s.update(swingDuring=["intro", "s1", "s2", "s3", "epilogue"])).errors)
@@ -129,6 +144,7 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(run(lambda f: f["props"][0].update(asset="castle")), "lobby.props[0].asset", "unknown prop asset")
         self.assert_error(run(lambda f: f["props"][1].update(slot="LEFT_FLANK")), "lobby.props", "two props use the slot LEFT_FLANK")
         self.assert_error(run(lambda f: f["props"][0].update(slot="TOP")), "lobby.props[0].slot", "unknown slot")
+        self.assert_error(run(lambda f: f["props"][0].update(room={"x": 1, "z": 0})), "lobby.props[0].room", "only a story's props stand in the room")
         self.assert_error(run(lambda f: f.update(props=[dict(lobby["props"][0], slot=s) for s in self.facts.slots] + [lobby["props"][0]])), "lobby.props", "7 props, at most 6")
         self.assert_error(validate.validate(self.companions_file, self.stories, self.genres, self.catalog_ids, self.facts, lobby_file=[]), "lobby", "must be an object")
 

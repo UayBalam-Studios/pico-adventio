@@ -29,6 +29,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
 - Choose the six props and their yaw, and see them in the **3D preview** beside the picker (see "3D preview").
 - **Swinging props move during** (2026-10-22): tick the moments (Intro, Scene 1–3, Epilogue) when the story's swinging props move, such as the bell tower's bell. A prop swings once the Props tab gives it a swing. The ticks are saved as `swingDuring`, in that order, and left out when none is ticked; the props hang still at other times, on the results and with Reduce Motion.
+- **Room** (branch `room-stage-props`, 2026-10-26): where the story's props stand around your room while it plays in Full Space (see "Room card").
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -107,7 +108,17 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - the console's exact height (it follows its text in the app: about 350 dp in a story, 300 on the Title);
   - the player moving or resizing the window;
   - the headset's view.
+- **Window / Room** (stories only, 2026-10-26): Room stands the story's props as they stand in Full Space instead: on an open floor at their room spots (see "Room card") and the room's size, with nothing cut. The floor shows the wedge the window draws over, the line props stay ahead of, and where you stand with the clearance the app keeps. **Top** looks down on the whole floor. In the app the window draws over any prop between you and the screen or the console; the preview draws by depth, and its legend flags those props.
 - `window.__adventioScene.report()` in the browser's console returns what the preview placed.
+
+**Room card** (Stories, branch `room-stage-props`, 2026-10-26)
+- While a story plays, its props stand on your real floor around the theater window, in a PICO Stage in Full Space with passthrough, at `RoomConfig.SCALE` (2.5×) their window size. The card is a plan of that floor seen from above: the screen at the top, you at the bottom 1.75 m away (where PICO opens the window), on a 0.5 m grid.
+- Each prop may have its own spot, saved after its `yawDeg` as `"room": {"x", "z", "yawDeg"}`: meters to the right of the screen's center line, meters from the screen toward you (negative is behind it), and its turn (0 faces you, as the screen does). Nothing turns props toward you; they stand as set.
+- A prop without one stands at its slot's default spot, drawn dashed: flanks beside the screen (±1.45, 0.1), outers behind it and out to the sides (±2.0, −1.0), fronts beside you and a little ahead (±1.3, 1.35), turned by the prop's window yaw. The defaults come from `RoomConfigCore.kt`.
+- **Move:** drag a prop. **Turn:** drag its round handle; the arrow is its front. Or type x, z and yaw in its row. **Default** clears its spot. Dragged spots are rounded to the centimetre and the degree.
+- **Rules (errors, as the app's `ContentValidator`):** at most 4 m to either side, at most 4 m behind the screen, and at most 1.45 m in front of it: 0.3 m ahead of you, so props never stand behind you. Only a story's props have spots; the lobby's stay around the window.
+- **Warnings (the card's own):** the screen draws over it (it stands in the shaded wedge between you and the screen or the console), it overlaps another prop, or it's so near you that the app moves it out to keep 0.5 m from you (a dashed ring shows where).
+- The app keeps every prop 0.3 m ahead of you wherever PICO opened the window, and follows the window if you move it. A story's room spots don't change how the props stand around the window when the room can't open.
 
 ## Files it writes
 
@@ -136,6 +147,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - `difficulty`, when present, is EASY, NORMAL or HARD;
   - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
   - a catalog effect's name matches `ContentValidator.kt`'s `EFFECT_NAME` (2026-10-26), and its bundle is in the app's assets (the Props tab and `--check`).
+  - a story prop's room spot (branch `room-stage-props`) has numbers within `RoomConfigCore.kt`'s limits, and a lobby prop has none.
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
   - scene ids are exactly `s1`…`s3`;
@@ -189,4 +201,4 @@ python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/con
 
 The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner. The test models come from `tools/gen_placeholder_props.py`, wrapped in scaled, offset or turned root nodes.
 
-`tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit, the emulator's depth-fit numbers, and `SwingTest`'s pivot and offsets. It's skipped where `node` isn't installed (pico-cli brings it).
+`tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit, the emulator's depth-fit numbers, and `SwingTest`'s pivot and offsets. `tests/test_room_math.py` does the same for the Room card's and Room mode's math (`static/js/room_math.js`) against `RoomPlannerTest`. Both are skipped where `node` isn't installed (pico-cli brings it).

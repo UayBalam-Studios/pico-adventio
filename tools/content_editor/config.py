@@ -44,6 +44,10 @@ PROP_PLANNER_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/props/PropPla
 APP_THEATER_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/TheaterConfig.kt"
 UI_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/UiConfig.kt"
 UI_THEME_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/theme/UiTheme.kt"
+# Where a story's props stand around the user's room (branch room-stage-props, 2026-10-26): the default spots and the
+# spots' limits, and the room size the app stands them at.
+ROOM_CONFIG_CORE_KT = "core/src/main/kotlin/com/uaybalam/adventio/core/config/RoomConfigCore.kt"
+APP_ROOM_CONFIG_KT = "app/src/main/java/com/uaybalam/adventio/config/RoomConfig.kt"
 
 # Request and upload limits.
 MAX_JSON_BODY = 8 * 1024 * 1024
@@ -137,6 +141,9 @@ PREVIEW = {
     "wallBehindM": 1.2,
     "roomHalfWidthM": 3.0,
     "cacheMax": 8,
+    # The Stories tab's Room card and the 3D preview's Room mode (branch room-stage-props, 2026-10-26): how much floor
+    # they show around the window, in meters (to either side, behind the screen and in front of it), and the grid's step.
+    "room": {"halfWidthM": 4.5, "behindM": 4.5, "frontM": 2.5, "gridM": 0.5},
 }
 
 # tools/clips.py check (PERF-08): every clip and thumbnail together, and each clip's overall bitrate. Warnings

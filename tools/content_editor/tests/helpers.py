@@ -25,6 +25,8 @@ KOTLIN_FILES = (
     config.APP_THEATER_CONFIG_KT,
     config.UI_CONFIG_KT,
     config.UI_THEME_KT,
+    config.ROOM_CONFIG_CORE_KT,
+    config.APP_ROOM_CONFIG_KT,
 )
 
 _spec = importlib.util.spec_from_file_location("gen_placeholder_props", REPO / "tools" / "gen_placeholder_props.py")

@@ -15,6 +15,8 @@
 - AbilityKind.kt: the kinds, and which one can't rescue.
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
+- RoomConfigCore.kt and the app's RoomConfig.kt (branch room-stage-props, 2026-10-26): each slot's default room spot,
+  the spots' limits, where the user is taken to stand, and the size props stand at in the room.
 If a pattern is missing the editor refuses to run instead of guessing.
 """
 import re
@@ -55,6 +57,8 @@ COMPANION_LIMITS = {
 STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_PROPS")
 # A swinging part (2026-10-22): page key -> ContentLimits constant.
 SWING_LIMITS = {"maxDegrees": "MAX_SWING_DEG", "minPeriodS": "MIN_SWING_PERIOD_S", "maxPeriodS": "MAX_SWING_PERIOD_S"}
+# The slot kinds with a default room spot (RoomConfigCore.<KIND>_SPOT_X_M and _Z_M); a slot is LEFT_ or RIGHT_ a kind.
+ROOM_SPOT_KINDS = ("FLANK", "OUTER", "FRONT")
 
 
 class ParseError(Exception):
@@ -83,6 +87,8 @@ class Facts:
     # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m), and the theater's constants.
     slot_offsets: dict = field(default_factory=dict)
     theater: dict = field(default_factory=dict)
+    # Where a story's props stand in the room (branch room-stage-props): default spots by slot kind, limits, size.
+    room: dict = field(default_factory=dict)
 
     @property
     def scene_ids(self):
@@ -125,6 +131,7 @@ class Facts:
             "sceneIds": self.scene_ids,
             "slotOffsets": {name: {"dxDp": dx, "zM": z} for name, (dx, z) in self.slot_offsets.items()},
             "theater": self.theater,
+            "room": self.room,
         }
 
 
@@ -162,6 +169,31 @@ def _theme_corners(theme_text, theater_text, ui_text):
         }
         for name, _, genre, corner in entries
         if genre
+    }
+
+
+def _room(root, slots):
+    """
+    Where a story's props stand in the room (branch room-stage-props, 2026-10-26; RoomConfigCore): each slot kind's
+    default spot (x to the right, z toward the user, in meters; a LEFT_ slot mirrors x), the spots' limits, where the
+    user is taken to stand and how far ahead of them a spot stays, the warnings' margins, and the app's room size.
+    """
+    text = _read(root, config.ROOM_CONFIG_CORE_KT)
+    rel = config.ROOM_CONFIG_CORE_KT
+    spots = {kind: [_float_const(text, f"{kind}_SPOT_X_M", rel), _float_const(text, f"{kind}_SPOT_Z_M", rel)] for kind in ROOM_SPOT_KINDS}
+    for slot in slots:
+        side, _, kind = slot.partition("_")
+        if side not in ("LEFT", "RIGHT") or kind not in spots:
+            raise ParseError(f"{config.THEATER_CONFIG_KT}: slot {slot} isn't LEFT_ or RIGHT_ followed by one of {', '.join(ROOM_SPOT_KINDS)}, so its room spot is unknown")
+    return {
+        "spots": spots,
+        "maxSideM": _float_const(text, "SPOT_MAX_SIDE_M", rel),
+        "maxBehindM": _float_const(text, "SPOT_MAX_BEHIND_M", rel),
+        "userDistanceM": _float_const(text, "FALLBACK_DISTANCE_M", rel),
+        "aheadMarginM": _float_const(text, "AHEAD_MARGIN_M", rel),
+        "panelMarginM": _float_const(text, "PANEL_MARGIN_M", rel),
+        "userClearanceM": _float_const(text, "USER_CLEARANCE_M", rel),
+        "scale": _float_const(_read(root, config.APP_ROOM_CONFIG_KT), "SCALE", config.APP_ROOM_CONFIG_KT),
     }
 
 
@@ -267,6 +299,7 @@ def load(root):
         "swingPhaseStep": _float_const(app_theater_text, "SWING_PHASE_STEP", config.APP_THEATER_CONFIG_KT),
     }
     facts.theater["themeCorners"] = _theme_corners(_read(root, config.UI_THEME_KT), theater_text, ui_text)
+    facts.room = _room(root, facts.slots)
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)
     facts.kinds = _enum_entries(kinds_text, "AbilityKind", config.ABILITY_KIND_KT)

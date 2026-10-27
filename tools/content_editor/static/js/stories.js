@@ -1,5 +1,6 @@
 // The Stories tab: stories grouped by genre, and an editor for the selected one.
 import { clear, dialog, fields, h, selectField, slug, textField, toast } from "./dom.js";
+import { releaseRoom, roomCard } from "./room.js";
 import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
@@ -32,6 +33,10 @@ const FIELD_LABELS = {
   asset: "Asset",
   slot: "Slot",
   yawDeg: "Yaw",
+  room: "Room spot",
+  "room.x": "Room spot x",
+  "room.z": "Room spot z",
+  "room.yawDeg": "Room spot yaw",
   swingDuring: "Swing during",
   "epilogue.text": "Epilogue",
   "epilogue.video": "Epilogue clip brief",
@@ -268,6 +273,7 @@ function editor(entry) {
       ),
     ),
     propsCard(s, base, { kind: "story", storyId: entry.origin }),
+    roomCard(s, base),
   );
   s.scenes.forEach((scene, k) => out.push(sceneCard(s, scene, k, base, limits)));
   out.push(
@@ -394,6 +400,7 @@ function previewPane(s, screen) {
 /** Before the view re-renders (app.js): parks the 3D preview, or frees it unless [keep] (Stories or Lobby again). */
 export function releasePreview(keep) {
   scene?.releasePreview(keep);
+  releaseRoom(keep);
 }
 
 function sceneCard(s, scene, k, base, limits) {

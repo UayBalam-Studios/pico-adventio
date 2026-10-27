@@ -157,6 +157,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
         _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
 
     validate_props(report, base, s.get("props", []), catalog_ids, facts)
+    validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts)
 
     scenes = s.get("scenes")
@@ -248,6 +249,34 @@ def validate_props(report, base, props, catalog_ids, facts):
         report.error(f"{base}.props", f"two props use the slot {dup}")
 
 
+def validate_room_spots(report, base, props, facts):
+    """A story prop's room spot (branch room-stage-props, 2026-10-26; the app's ContentValidator.roomSpot): numbers, at
+    most maxSideM to either side of the screen's center line and maxBehindM behind the screen, and ahead of where the
+    user stands (props never stand behind the user). A prop without one stands at its slot's default spot."""
+    room = facts.room
+    max_forward = room["userDistanceM"] - room["aheadMarginM"]
+    for j, prop in enumerate(props if isinstance(props, list) else []):
+        spot = prop.get("room") if isinstance(prop, dict) else None
+        if spot is None:
+            continue
+        path = f"{base}.props[{j}].room"
+        if not isinstance(spot, dict):
+            report.error(path, "must be an object with x, z and yawDeg")
+            continue
+        for key in ("x", "z"):
+            if not _is_number(spot.get(key)):
+                report.error(f"{path}.{key}", "must be a number")
+        if "yawDeg" in spot and not _is_number(spot["yawDeg"]):
+            report.error(f"{path}.yawDeg", "must be a number")
+        x, z = spot.get("x"), spot.get("z")
+        if _is_number(x) and abs(x) > room["maxSideM"]:
+            report.error(f"{path}.x", f"at most {room['maxSideM']:g} m to either side of the screen")
+        if _is_number(z) and z < -room["maxBehindM"]:
+            report.error(f"{path}.z", f"at most {room['maxBehindM']:g} m behind the screen")
+        if _is_number(z) and z > max_forward:
+            report.error(f"{path}.z", f"must stay ahead of you: at most {max_forward:g} m in front of the screen")
+
+
 def validate_swing_during(report, base, moments, facts):
     """When a story's swinging props move (2026-10-22; the app's ContentValidator.swingDuring): each moment once, from
     intro, the scene ids and epilogue."""
@@ -266,6 +295,9 @@ def validate_lobby(report, lobby_file, catalog_ids, facts):
     """`lobby.json`: the props on every setup screen, with a story's prop rules."""
     lobby = _object(report, "lobby", lobby_file)
     validate_props(report, "lobby", lobby.get("props", []), set(catalog_ids), facts)
+    for j, prop in enumerate(lobby.get("props", []) if isinstance(lobby.get("props"), list) else []):
+        if isinstance(prop, dict) and prop.get("room") is not None:
+            report.error(f"lobby.props[{j}].room", "only a story's props stand in the room")
 
 
 def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=None):

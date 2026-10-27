@@ -28,7 +28,9 @@ class ListOf:
 
 
 SETTING = Obj(("intro", None), ("anchor", None), ("video", None), ("audio", None))
-PROP = Obj(("asset", None), ("slot", None), ("yawDeg", None))
+# A story prop's spot in the room (branch room-stage-props, 2026-10-26): meters from the window, and its turn.
+ROOM = Obj(("x", None), ("z", None), ("yawDeg", None))
+PROP = Obj(("asset", None), ("slot", None), ("yawDeg", None), ("room", ROOM))
 OPTION = Obj(("id", None), ("text", None), ("losing", None), ("outcome", None), ("video", None))
 SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("options", ListOf(OPTION)))
 EPILOGUE = Obj(("text", None), ("video", None))

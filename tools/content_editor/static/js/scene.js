@@ -3,12 +3,15 @@
 // the app's cases), in a neutral room at real scale, seen from where PICO opens the window. Like PICO, it cuts props
 // at the window's box. The page keeps one WebGL renderer for every preview: a re-render moves its canvas into the new
 // card, and releasePreview frees it when you leave the Stories and Lobby tabs. A prop with a swing (2026-10-22) has
-// its part hung on a hinge as the app does; a story's Swing toggle shows the motion, which otherwise rests.
+// its part hung on a hinge as the app does; a story's Swing toggle shows the motion, which otherwise rests. A story's
+// Room mode (branch room-stage-props, 2026-10-26) stands its props on an open floor around the window instead, at
+// their room spots and the room's size (room_math.js mirrors the app's RoomPlanner), as they stand in Full Space.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { api, assetUrl, mediaUrl } from "./api.js";
 import { clear, h } from "./dom.js";
 import { bus } from "./state.js";
+import { blocksPanels, panelHalfWidthM, roomPlacement, spotOf } from "./room_math.js";
 import { depthFit, logLines, placement, swingAngle, swingOffsetS, windowLayout } from "./scene_math.js";
 import { createEnvironment, createLoader, disposeTree, hangOnHinge } from "./three_common.js";
 
@@ -21,6 +24,11 @@ const SCREEN_DARK = 0x121217;
 const GLASS = 0xffffff;
 const GLASS_EDGE = 0x6f6b78; // the panels' 1 dp border (PicoTheme's dividerLine)
 const GUIDE = 0x3a8fd8;
+const GRID_MAJOR = 0x8f8676;
+const GRID_MINOR = 0x9f978a;
+const AHEAD = 0xc99a2e; // Room mode's "props stay ahead of this line"
+const MARK_LIFT_M = 0.002; // Room mode's floor marks sit this far above the floor
+const FEET_RADIUS_M = 0.15; // Room mode's mark where you stand
 
 let view = null; // the renderer and the scene, built once per page
 let mount = null; // what's showing: {container, legend, note, owner, screen, facts, config, observer}
@@ -37,6 +45,9 @@ let swingAmplitude = 0; // 0 at rest, 1 swinging, eased in and out over the app'
 let swingClock = 0; // when the swing started (ms)
 let lastTick = 0;
 let shownMoments = null; // the owner's swingDuring as the legend shows it
+let mode = "window"; // the Window/Room switch (stories only): around the window, or in the room
+let clipOn = true; // the "Cut at the window" toggle
+let boxOn = false; // the "Window box" toggle
 
 /**
  * Shows the preview in [container], with its legend in [legend], for [owner] (a story's data or the lobby file; the
@@ -66,10 +77,11 @@ export function mountScene(container, legend, { owner, screen, facts, config }) 
     for (const entry of slots.values()) removeHolder(entry);
     slots.clear();
     lastOwner = owner;
-    preset("eye");
+    preset(roomMode() ? "top" : "eye");
   }
   setConsole(screen.kind === "lobby" ? config.consoleLobbyDp : config.consoleStoryDp);
   setScreen(screen);
+  applyMode();
   bus.addEventListener("edited", queueSync);
   window.__adventioScene = { report };
   sync(true);
@@ -85,6 +97,9 @@ export function releasePreview(keep) {
   lastOwner = null;
   swingOn = false;
   swingAmplitude = 0;
+  mode = "window";
+  clipOn = true;
+  boxOn = false;
   for (const promise of templates.values()) promise.then(disposeTree, () => {});
   templates.clear();
   view.disposing = true;
@@ -139,7 +154,10 @@ function buildView(facts, config) {
 
   const layout = windowLayout(facts.theater, config.metersPerDp, config.consoleStoryDp, themeGenre());
   const fixed = new THREE.Group(); // the room, the window's outline and box, the screen and the console
-  fixed.add(room(config, layout));
+  const walls = walledRoom(config, layout);
+  const floor = openFloor(config, facts);
+  floor.visible = false;
+  fixed.add(walls, floor);
   const frame = windowOutline(layout);
   const box = windowBox(layout);
   box.visible = false;
@@ -163,6 +181,8 @@ function buildView(facts, config) {
     layout,
     planes: clipPlanes(layout),
     fixed,
+    walls,
+    floor,
     box,
     screen,
     screenEdge,
@@ -175,7 +195,7 @@ function buildView(facts, config) {
 }
 
 /** A neutral room: the floor below your eyes, a back wall behind the window and two side walls. */
-function room(config, layout) {
+function walledRoom(config, layout) {
   const group = new THREE.Group();
   const eyeY = config.eyeAboveCenterM;
   const floorY = eyeY - config.floorBelowEyeM;
@@ -197,6 +217,51 @@ function room(config, layout) {
   const grid = new THREE.GridHelper(width, width * 2, 0x8f8676, 0x9f978a); // 0.5 m squares
   grid.position.set(0, floorY + 0.001, -config.wallBehindM + depth / 2);
   group.add(floor, back, left, right, grid);
+  return group;
+}
+
+/**
+ * Room mode's floor: open, as far as the Room card shows it, with a 1 m and 0.5 m grid, the wedge in front of the
+ * screen and the console that the window draws over, the line props stay ahead of, and where you stand with the
+ * clearance the app keeps around you.
+ */
+function openFloor(config, facts) {
+  const extent = config.room;
+  const room = facts.room;
+  const y = config.eyeAboveCenterM - config.floorBelowEyeM;
+  const group = new THREE.Group();
+  const width = extent.halfWidthM * 2;
+  const depth = extent.behindM + extent.frontM;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ color: ROOM_FLOOR, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, y, (extent.frontM - extent.behindM) / 2);
+  const lines = { major: [], minor: [] };
+  const steps = (from, to) => {
+    const out = [];
+    for (let v = Math.ceil(from / extent.gridM) * extent.gridM; v <= to + 1e-9; v += extent.gridM) out.push(Math.round(v * 1000) / 1000);
+    return out;
+  };
+  const mark = y + MARK_LIFT_M;
+  for (const x of steps(-extent.halfWidthM, extent.halfWidthM)) lines[Number.isInteger(x) ? "major" : "minor"].push(new THREE.Vector3(x, mark, -extent.behindM), new THREE.Vector3(x, mark, extent.frontM));
+  for (const z of steps(-extent.behindM, extent.frontM)) lines[Number.isInteger(z) ? "major" : "minor"].push(new THREE.Vector3(-extent.halfWidthM, mark, z), new THREE.Vector3(extent.halfWidthM, mark, z));
+  const grid = (points, color) => new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color }));
+  const lift = y + MARK_LIFT_M * 2;
+  const limit = panelHalfWidthM(facts.theater, config.metersPerDp) + room.panelMarginM;
+  const wedge = new THREE.Mesh(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-limit, lift, 0), new THREE.Vector3(0, lift, room.userDistanceM), new THREE.Vector3(limit, lift, 0)]),
+    new THREE.MeshBasicMaterial({ color: GUIDE, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  const forward = room.userDistanceM - room.aheadMarginM;
+  const ahead = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-room.maxSideM, lift, forward), new THREE.Vector3(room.maxSideM, lift, forward)]),
+    new THREE.LineDashedMaterial({ color: AHEAD, dashSize: 0.1, gapSize: 0.06 }),
+  );
+  ahead.computeLineDistances();
+  const circle = (radius) => new THREE.EllipseCurve(0, 0, radius, radius).getPoints(48).map((q) => new THREE.Vector3(q.x, lift, room.userDistanceM + q.y));
+  const clearance = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle(room.userClearanceM)), new THREE.LineDashedMaterial({ color: GLASS_EDGE, dashSize: 0.05, gapSize: 0.05 }));
+  clearance.computeLineDistances();
+  const feet = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle(FEET_RADIUS_M)), new THREE.LineBasicMaterial({ color: GLASS_EDGE }));
+  group.add(floor, grid(lines.minor, GRID_MINOR), grid(lines.major, GRID_MAJOR), wedge, ahead, clearance, feet);
   return group;
 }
 
@@ -345,12 +410,23 @@ function setNote(text) {
 function preset(name) {
   const { config } = mount;
   const { layout, camera, controls } = view;
-  const at = {
-    eye: { position: [0, config.eyeAboveCenterM, config.eyeDistanceM], target: [0, config.eyeAboveCenterM, 0] },
-    side: { position: [layout.halfWidthM + 1.0, 0.45, 1.15], target: [layout.halfWidthM * 0.55, 0.05, 0.2] },
-    // A little in front of straight down: OrbitControls can't look exactly along its up axis.
-    top: { position: [0, 2.6, 0.5], target: [0, 0, 0.25] },
-  }[name];
+  const eye = { position: [0, config.eyeAboveCenterM, config.eyeDistanceM], target: [0, config.eyeAboveCenterM, 0] };
+  const floorY = config.eyeAboveCenterM - config.floorBelowEyeM;
+  const middleZ = (config.room.frontM - config.room.behindM) / 2;
+  // The tops look a little in front of straight down: OrbitControls can't look exactly along its up axis.
+  const at = (
+    roomMode()
+      ? {
+          eye,
+          side: { position: [2.8, floorY + 2.6, config.eyeDistanceM + 2.4], target: [0, floorY + 0.6, -0.8] },
+          top: { position: [0, floorY + 9.5, middleZ + 0.05], target: [0, floorY, middleZ] },
+        }
+      : {
+          eye,
+          side: { position: [layout.halfWidthM + 1.0, 0.45, 1.15], target: [layout.halfWidthM * 0.55, 0.05, 0.2] },
+          top: { position: [0, 2.6, 0.5], target: [0, 0, 0.25] },
+        }
+  )[name];
   camera.position.set(...at.position);
   controls.target.set(...at.target);
   controls.update();
@@ -359,25 +435,69 @@ function preset(name) {
 
 function tools(screen) {
   const button = (label, name) => h("button", { type: "button", class: "btn small", text: label, onclick: () => preset(name) });
-  const toggle = (label, checked, apply) => {
+  const toggle = (label, checked, apply, extra = "") => {
     const box = h("input", { type: "checkbox", checked });
     box.addEventListener("change", () => {
       apply(box.checked);
       requestRender();
     });
-    return h("label", { class: "scene-toggle" }, box, label);
+    return h("label", { class: `scene-toggle ${extra}` }, box, label);
+  };
+  const modeButton = (value, label, title) => h("button", { type: "button", class: "btn small", text: label, title, dataset: { mode: value }, onclick: () => setMode(value) });
+  const setClip = (on) => {
+    clipOn = on;
+    applyMode();
+  };
+  const setBox = (on) => {
+    boxOn = on;
+    applyMode();
   };
   return h(
     "div",
     { class: "scene-tools" },
+    // Only a story's props stand in the room.
+    screen.kind === "story"
+      ? h(
+          "span",
+          { class: "scene-modes" },
+          modeButton("window", "Window", "Around the window, as in the lobby and when the room can't open"),
+          modeButton("room", "Room", "Around you in Full Space, where the Room card puts them"),
+        )
+      : null,
     button("Eye", "eye"),
     button("Side", "side"),
     button("Top", "top"),
-    toggle("Cut at the window", view.renderer.localClippingEnabled, (on) => (view.renderer.localClippingEnabled = on)),
-    toggle("Window box", view.box.visible, (on) => (view.box.visible = on)),
+    toggle("Cut at the window", clipOn, setClip, "scene-window-only"),
+    toggle("Window box", boxOn, setBox, "scene-window-only"),
     // The lobby has no moments, so its props never swing in the app.
     screen.kind === "story" ? toggle("Swing", swingOn, setSwingOn) : null,
   );
+}
+
+/** Whether the props stand in the room: a story's, with the switch on Room. */
+function roomMode() {
+  return mode === "room" && mount?.screen.kind === "story";
+}
+
+function setMode(value) {
+  if (mode === value) return;
+  mode = value;
+  applyMode();
+  preset(roomMode() ? "top" : "eye");
+  sync(true);
+}
+
+/** The switch on the scene: the walled room or the open floor, the window's cut and box, and the tools that apply. */
+function applyMode() {
+  if (!view || !mount) return;
+  const inRoom = roomMode();
+  view.walls.visible = !inRoom;
+  view.floor.visible = inRoom;
+  view.renderer.localClippingEnabled = clipOn && !inRoom;
+  view.box.visible = boxOn && !inRoom;
+  for (const el of mount.container.querySelectorAll(".scene-window-only")) el.hidden = inRoom;
+  for (const el of mount.container.querySelectorAll(".scene-modes .btn")) el.classList.toggle("active", el.dataset.mode === mode);
+  requestRender();
 }
 
 // ---------- swinging parts (2026-10-22) ----------
@@ -489,13 +609,13 @@ function queueSync() {
 }
 
 /**
- * Brings the slots in line with the owner's props: only a slot whose asset or yaw changed is placed again. [force]
- * redraws the legend anyway (a new mount has a new, empty legend).
+ * Brings the slots in line with the owner's props: only a slot whose asset, yaw or (in Room mode) spot changed is placed
+ * again. [force] redraws the legend anyway (a new mount has a new, empty legend).
  */
 function sync(force = false) {
   if (!mount) return;
   const wanted = new Map();
-  for (const ref of mount.owner.props || []) if (ref?.slot) wanted.set(ref.slot, { asset: ref.asset, yawDeg: Number(ref.yawDeg) || 0 });
+  for (const ref of mount.owner.props || []) if (ref?.slot) wanted.set(ref.slot, wantOf(ref));
   // The legend says when the swinging props move, so a ticked moment redraws it.
   const moments = JSON.stringify(mount.owner.swingDuring || []);
   let changed = force || moments !== shownMoments;
@@ -509,13 +629,24 @@ function sync(force = false) {
   }
   for (const [slot, want] of wanted) {
     const have = slots.get(slot);
-    if (have && have.asset === want.asset && have.yawDeg === want.yawDeg) continue;
+    if (have && have.key === want.key) continue;
     place(slot, want);
     changed = true;
   }
   if (!changed) return;
   drawLegend();
   requestRender();
+}
+
+/**
+ * What a slot shows: its asset at its window yaw, or in Room mode at its room spot (its own or its slot's default,
+ * which follows the window yaw). [prop] is a copy of what the room placement reads, since the page edits the original.
+ */
+function wantOf(ref) {
+  const yawDeg = Number(ref.yawDeg) || 0;
+  if (!roomMode()) return { asset: ref.asset, yawDeg, prop: null, key: `window|${ref.asset}|${yawDeg}` };
+  const prop = { slot: ref.slot, yawDeg, room: ref.room && typeof ref.room === "object" ? { ...ref.room } : ref.room };
+  return { asset: ref.asset, yawDeg, prop, key: `room|${ref.asset}|${JSON.stringify(spotOf(prop, mount.facts.room))}` };
 }
 
 function catalog() {
@@ -543,8 +674,11 @@ async function place(slot, want) {
   const asset = props.byId.get(want.asset);
   const used = asset && (asset.final || asset.placeholder);
   if (!used) return settle(entry, previous, { state: "failed", note: asset ? "no model file" : "not in the catalog" });
-  const p = placement({ slot, yawDeg: want.yawDeg }, asset, mount.facts.theater, mount.facts.slotOffsets, mount.config.metersPerDp);
-  if (!p) return settle(entry, previous, { state: "failed", note: "unknown slot" });
+  const { theater, room } = mount.facts;
+  const inRoom = want.prop !== null;
+  const p = inRoom ? null : placement({ slot, yawDeg: want.yawDeg }, asset, theater, mount.facts.slotOffsets, mount.config.metersPerDp);
+  const spot = inRoom ? roomPlacement(want.prop, asset, mount.config.metersPerDp, theater.scale, room) : null;
+  if (!p && !spot) return settle(entry, previous, { state: "failed", note: inRoom ? "unknown slot, or a room spot that isn't numbers" : "unknown slot" });
   entry.url = assetUrl(used.path, used.version);
   // A yaw change keeps the clone already standing; a new asset loads (once per page) and clones its model.
   let holder = previous?.url === entry.url ? previous.holder : null;
@@ -567,6 +701,17 @@ async function place(slot, want) {
   if (asset.swing && holder.userData.rig === undefined) holder.userData.rig = hangOnHinge(holder.children[0], asset.swing.part);
   const rig = asset.swing ? holder.userData.rig : null;
   if (rig) rig.hinge.rotation.x = 0;
+  const swingMissing = asset.swing && !rig ? asset.swing.part : null;
+  if (spot) {
+    // In the room: on the floor at its spot, the room's size, and nothing cuts it (the app has no box around it).
+    holder.position.set(spot.x, mount.config.eyeAboveCenterM - mount.config.floorBelowEyeM, spot.z);
+    holder.rotation.set(0, THREE.MathUtils.degToRad(spot.yawDeg), 0);
+    holder.scale.setScalar(spot.heightM / theater.nominalHeightM);
+    holder.updateMatrixWorld(true);
+    const blocked = blocksPanels(spot, spot.r, panelHalfWidthM(theater, mount.config.metersPerDp), room);
+    const swing = asset.swing && rig ? swingResult(asset.swing, rig, holder) : null;
+    return settle(entry, null, { state: "ready", room: spot, blocked, bounds: new THREE.Box3().setFromObject(holder), cuts: [], swing, swingMissing, effect: asset.effect || null });
+  }
   holder.position.set(p.position.x, p.position.y, p.position.z);
   holder.rotation.set(0, THREE.MathUtils.degToRad(p.yawDeg), 0);
   holder.scale.setScalar(p.scale);
@@ -584,7 +729,6 @@ async function place(slot, want) {
   // Whether the real geometry, not just its box, crosses a wall: that's what PICO cuts.
   const geometry = new THREE.Box3().setFromObject(holder, true);
   const swing = asset.swing && rig ? swingResult(asset.swing, rig, holder) : null;
-  const swingMissing = asset.swing && !rig ? asset.swing.part : null;
   // A Spatial Editor effect (2026-10-26) plays only in the app; the legend names it.
   settle(entry, null, { state: "ready", placement: p, fit, bounds, cuts: cuts(geometry), minFit: props.minFit, swing, swingMissing, effect: asset.effect || null });
 }
@@ -722,6 +866,44 @@ function row(slot, entry) {
   );
 }
 
+/** A slot's row in Room mode: where it stands (after the app's push away from you), its turn and its height. */
+function roomRow(slot, entry) {
+  const r = entry.result;
+  const cells = [h("td", { text: slotLabel(slot) }), h("td", { text: entry.asset })];
+  if (r.state !== "ready") {
+    return h("tr", null, cells, h("td", { text: "—" }), h("td", { text: "—" }), h("td", { text: "—" }), h("td", { class: r.state === "loading" ? "muted" : "bad", text: r.note || "loading…" }));
+  }
+  const spot = r.room;
+  const notes = [];
+  if (r.blocked) notes.push("in the app the screen or the console draws over it: it stands between you and them");
+  if (spot.pushed) notes.push(`moved out to keep ${mount.facts.room.userClearanceM} m from you`);
+  if (r.swingMissing) notes.push(`the model has no part named ${r.swingMissing} to swing`);
+  const info = [spot.own ? "its own spot" : "its slot's default spot"];
+  if (r.swing) info.push(`swings ±${r.swing.degrees}° in ${r.swing.periodS} s`);
+  if (r.effect) info.push(`${r.effect} effect: plays in the app, not drawn here`);
+  return h(
+    "tr",
+    null,
+    cells,
+    h("td", { text: `${spot.x.toFixed(2)}, ${spot.z.toFixed(2)}` }),
+    h("td", { text: `${Math.round(spot.yawDeg)}°` }),
+    h("td", { text: `${spot.heightM.toFixed(2)} m` }),
+    h("td", { class: notes.length ? "bad" : "muted", text: [...notes, ...info].join("; ") }),
+  );
+}
+
+/** Room mode's note under the table: what the preview shows, and what it can't. */
+function roomNote() {
+  const { room } = mount.facts;
+  return h("p", {
+    class: "muted",
+    text:
+      `In Full Space the story's props stand on your floor at ${room.scale}× their size, where the Room card puts them (x to the right of the screen, ` +
+      "z from it toward you), and nothing cuts them. The window draws over any prop between you and the screen or the console in the app; " +
+      "here they're drawn by depth. The window stands where PICO opens it, 1.75 m ahead of you.",
+  });
+}
+
 /** When a story's swinging props move, under the table (the lobby's never do). */
 function swingNote() {
   if (mount.screen.kind !== "story" || ![...slots.values()].some((entry) => entry.result.swing)) return null;
@@ -734,12 +916,15 @@ function swingNote() {
 
 function drawLegend() {
   if (!mount) return;
-  const rows = mount.facts.slots.filter((slot) => slots.has(slot)).map((slot) => row(slot, slots.get(slot)));
-  const head = ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"].map((text) => h("th", { text }));
+  const inRoom = roomMode();
+  const rows = mount.facts.slots.filter((slot) => slots.has(slot)).map((slot) => (inRoom ? roomRow : row)(slot, slots.get(slot)));
+  const head = (inRoom ? ["Slot", "Prop", "Spot (x, z)", "Yaw", "Height", "Notes"] : ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"]).map((text) => h("th", { text }));
   clear(mount.legend).append(
     rows.length ? h("table", null, h("thead", null, h("tr", null, head)), h("tbody", null, rows)) : h("p", { class: "muted", text: "No props here yet: pick some in the slots." }),
+    inRoom ? roomNote() : "",
     swingNote() || "",
-    h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed()).join("\n") })),
+    // The window's log lines; the room's placement logs only its summary (props_placed space=room).
+    inRoom ? "" : h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed()).join("\n") })),
   );
 }
 
@@ -748,6 +933,7 @@ function report() {
   if (mount) swinging();
   return {
     screen: mount?.screen,
+    mode: roomMode() ? "room" : "window",
     swingOn,
     swingDuring: (mount && mount.owner.swingDuring) || [],
     lines: mount ? logLines(placed()) : [],
@@ -763,6 +949,10 @@ function report() {
       swing: entry.result.swing || null,
       swingMissing: entry.result.swingMissing || null,
       effect: entry.result.effect || null,
+      room: entry.result.room || null,
+      blocked: entry.result.blocked ?? null,
+      position: entry.holder ? vec3(entry.holder.position) : null,
+      scale: entry.holder?.scale.x ?? null,
       hingeDeg: entry.holder?.userData.rig ? THREE.MathUtils.radToDeg(entry.holder.userData.rig.hinge.rotation.x) : null,
     })),
   };

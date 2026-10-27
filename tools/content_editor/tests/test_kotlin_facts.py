@@ -91,6 +91,34 @@ class KotlinFactsTest(unittest.TestCase):
             theater["themeCorners"],
         )
 
+    def test_the_room_card_gets_the_spots_and_their_rules(self):
+        # Where a story's props stand in the room (branch room-stage-props, 2026-10-26): RoomConfigCore, and the app's
+        # room size from RoomConfig.SCALE.
+        room = kotlin_facts.load(helpers.REPO).to_json()["room"]
+        self.assertEqual({"FLANK": [1.45, 0.1], "OUTER": [2.0, -1.0], "FRONT": [1.3, 1.35]}, room["spots"])
+        self.assertEqual(
+            {"maxSideM": 4.0, "maxBehindM": 4.0, "userDistanceM": 1.75, "aheadMarginM": 0.3, "panelMarginM": 0.1, "userClearanceM": 0.5, "scale": 2.5},
+            {key: value for key, value in room.items() if key != "spots"},
+        )
+
+    def test_a_missing_room_constant_refuses(self):
+        for relative, old, name in (
+            (config.ROOM_CONFIG_CORE_KT, "const val OUTER_SPOT_Z_M = -1.0f", "OUTER_SPOT_Z_M"),
+            (config.ROOM_CONFIG_CORE_KT, "const val AHEAD_MARGIN_M = 0.3f", "AHEAD_MARGIN_M"),
+            (config.APP_ROOM_CONFIG_KT, "const val SCALE = 2.5f", "SCALE"),
+        ):
+            with self.subTest(name):
+                root = helpers.make_root(with_stills=False)
+                try:
+                    path = root / relative
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, ""), encoding="utf-8")
+                    with self.assertRaisesRegex(kotlin_facts.ParseError, name):
+                        kotlin_facts.load(root)
+                finally:
+                    helpers.remove_root(root)
+
     def test_a_theme_without_its_console_corner_refuses(self):
         root = helpers.make_root(with_stills=False)
         try:

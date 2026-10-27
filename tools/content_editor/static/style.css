@@ -349,6 +349,47 @@ dialog video { width: 100%; border-radius: 8px; background: #000; }
 .swing-moment { display: flex; gap: 5px; align-items: center; font-size: 13px; margin-right: 10px; cursor: pointer; }
 .scene-log summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
 .scene-log pre { margin: 6px 0 0; padding: 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scene-modes { display: inline-flex; border-radius: 999px; background: rgba(20, 20, 28, 0.72); padding: 2px; }
+.scene-modes .btn { border: none; background: transparent; }
+.scene-modes .btn.active { background: var(--accent); color: #0b1a26; font-weight: 600; }
+
+/* The Room card (branch room-stage-props, 2026-10-26): a plan of the room seen from above, drawn in centimetres. */
+.room-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 14px 24px; align-items: start; }
+.room-plan { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); touch-action: none; user-select: none; }
+.room-plan .floor { fill: #22222c; }
+.room-plan .grid { stroke: #2f2f3b; stroke-width: 1; }
+.room-plan .grid.major { stroke: #3d3d4b; stroke-width: 1.5; }
+.room-plan .allowed { fill: none; stroke: #5d5c6b; stroke-width: 1.5; stroke-dasharray: 8 6; }
+.room-plan .sightline { fill: rgba(107, 185, 248, 0.13); }
+.room-plan .window { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.room-plan .screen { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
+.room-plan .ahead { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 10 6; }
+.room-plan .user { fill: var(--text); }
+.room-plan .clearance { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.room-plan .label { fill: var(--muted); font-size: 15px; }
+.room-plan .prop .foot { fill: rgba(228, 183, 80, 0.3); stroke: var(--gold); stroke-width: 2.5; cursor: grab; }
+.room-plan .prop.default .foot { fill: rgba(228, 183, 80, 0.12); stroke-dasharray: 7 5; }
+.room-plan .prop.warn .foot { fill: rgba(255, 140, 66, 0.24); stroke: #ff8c42; }
+.room-plan .prop.error .foot { fill: rgba(255, 107, 107, 0.22); stroke: var(--danger); }
+.room-plan .prop.dragging .foot { cursor: grabbing; fill: rgba(228, 183, 80, 0.45); }
+.room-plan .prop .pushed { fill: none; stroke: #ff8c42; stroke-width: 1.5; stroke-dasharray: 4 4; pointer-events: none; }
+.room-plan .prop .facing { stroke: var(--gold); stroke-width: 3; pointer-events: none; }
+.room-plan .prop .handle { fill: var(--surface); stroke: var(--gold); stroke-width: 3; pointer-events: none; }
+.room-plan .prop .handle-hit { fill: transparent; pointer-events: all; cursor: alias; }
+.room-plan .prop text { text-anchor: middle; pointer-events: none; }
+.room-plan .prop .name { fill: var(--text); font-size: 15px; }
+.room-plan .prop .slot { fill: var(--muted); font-size: 12px; }
+.room-rows { display: flex; flex-direction: column; gap: 8px; }
+.room-row { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.room-row.active { border-color: var(--gold); }
+.room-row .slot { color: var(--muted); font-size: 12px; }
+.room-row .spot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.room-row .spot label { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--muted); }
+.room-row .spot input { width: 78px; padding: 4px 6px; }
+.room-row .spot input.default { color: var(--muted); }
+.room-row .notes, .room-row .field-error, .room-row .field-warn { grid-column: 1 / -1; }
+.room-row .notes { font-size: 12px; color: var(--muted); }
+.room-row .notes .warn { color: #ff8c42; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -367,7 +408,7 @@ dialog:has(.model-dialog) { width: min(980px, 94vw); }
 @media (max-width: 960px) {
   main { flex-direction: column; }
   .sidebar { width: auto; max-height: 32vh; border-right: none; border-bottom: 1px solid var(--border); }
-  .grid2, .grid3, .props-grid, .preview-pair, .prop-layout { grid-template-columns: 1fr; }
+  .grid2, .grid3, .props-grid, .preview-pair, .prop-layout, .room-layout { grid-template-columns: 1fr; }
   .content { padding: 12px 14px 60px; }
   .topbar { flex-wrap: wrap; }
   .tabs { margin-left: 0; }

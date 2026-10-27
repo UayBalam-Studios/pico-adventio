@@ -28,6 +28,18 @@ class ContentIoTest(unittest.TestCase):
         out = content_io.normalize({"scenes": [], "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
         self.assertEqual(["id", "props", "swingDuring", "scenes"], list(out))
 
+    def test_a_props_room_spot_follows_its_yaw(self):
+        # A story prop's spot in the room (branch room-stage-props, 2026-10-26): after yawDeg, in RoomSpot's order; a
+        # null spot (back to the slot's default) is left out.
+        props = [
+            {"room": {"yawDeg": 10, "z": 0.5, "x": -1}, "yawDeg": 0, "slot": "LEFT_FLANK", "asset": "pine_tree"},
+            {"asset": "rock", "slot": "RIGHT_FLANK", "yawDeg": 0, "room": None},
+        ]
+        out = content_io.normalize({"props": props, "id": "x"}, content_io.STORY)["props"]
+        self.assertEqual(["asset", "slot", "yawDeg", "room"], list(out[0]))
+        self.assertEqual(["x", "z", "yawDeg"], list(out[0]["room"]))
+        self.assertEqual({"asset": "rock", "slot": "RIGHT_FLANK", "yawDeg": 0}, out[1])
+
     def test_normalize_orders_keys_and_drops_null_optionals(self):
         companion = {
             "ability": {"failLine": None, "name": "N", "kind": "REVEAL", "rescueLine": None},
