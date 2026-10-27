@@ -30,6 +30,8 @@ export const api = {
   sync: (mirror) => call("POST", "/api/sync", { mirror }),
   apply: (clipId, video, thumbnail) => call("POST", "/api/clips/apply", { clipId, video, thumbnail }),
   remove: (clipId, video, thumbnail) => call("POST", "/api/clips/remove", { clipId, video, thumbnail }),
+  voiceApply: (clipId, upload) => call("POST", "/api/voice/apply", { clipId, upload }),
+  voiceRemove: (clipId) => call("POST", "/api/voice/remove", { clipId }),
   discard: (uploadId) => call("POST", "/api/uploads/discard", { uploadId }),
   stills: () => call("POST", "/api/stills", {}),
   trashOrphan: (path) => call("POST", "/api/orphans/trash", { path }),
@@ -74,6 +76,12 @@ export const api = {
 export function mediaUrl(path, version) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   return `/media/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
+}
+
+/** A voice track under app/src/main/assets/voice (2026-10-27), for an <audio> element. */
+export function voiceUrl(path, version) {
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  return `/voice/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
 }
 
 /** A whole prop model or art image: `props/<name>.glb` or `art/<folder>/<name>.png`. */

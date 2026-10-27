@@ -83,6 +83,17 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((200, "image/jpeg"), (res.status, res.getheader("Content-Type")))
         self.assertEqual(404, self.request("GET", f"/media/../content/genres.json?t={self.token}")[0].status)
 
+    def test_voice_tracks_are_served_as_audio(self):
+        voice = self.root / config.VOICE_DIR / "scifi-red-dust"
+        voice.mkdir(parents=True, exist_ok=True)
+        (voice / "s1.mp3").write_bytes(helpers.mp3())
+        res, body = self.request("GET", f"/voice/scifi-red-dust/s1.mp3?t={self.token}", headers={"Range": "bytes=0-99"})
+        self.assertEqual((206, "audio/mpeg", 100), (res.status, res.getheader("Content-Type"), len(body)))
+        self.assertEqual(403, self.request("GET", "/voice/scifi-red-dust/s1.mp3?t=wrong")[0].status)
+        # Only MP3s, and only under the voice folder.
+        self.assertEqual(404, self.request("GET", f"/voice/../video/scifi-red-dust/PH_s1.jpg?t={self.token}")[0].status)
+        self.assertEqual(404, self.request("GET", f"/media/scifi-red-dust/../../voice/scifi-red-dust/s1.mp3?t={self.token}")[0].status)
+
     def test_save_flow_over_http(self):
         res, body = self.api("GET", "/api/content")
         content = json.loads(body)

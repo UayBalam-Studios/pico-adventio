@@ -48,6 +48,11 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Add or replace a video:** pick or drop an `.mp4` or `.mov`. While it uploads, the browser makes the 640×360 JPEG thumbnail from its first frame. If the browser can't decode the video (HEVC or ProRes), it asks for an image instead.
 - **Thumbnails:** replace one with any image (centre-cropped to 16:9), or re-capture it from the video.
 - **Other actions:** preview a clip, remove its final media, and move unused files to the trash.
+- **Voice** (2026-10-27): each clip's beat may have a voice track that reads its text aloud in the app: the intro, a scene's situation, a choice's outcome, the epilogue.
+  - **Add voice…** (or drop an `.mp3` on the tile) saves it as `app/src/main/assets/voice/<story>/<clip name>.mp3`, whatever the file was called; **Replace voice…** moves the old one to the trash, and **Remove voice** too.
+  - The tile shows its length, bitrate and channels and plays it. In the app a track plays once (its clip may loop meanwhile); Continue, or a card pick for a scene, stops it.
+  - Deleting a story moves its voice folder to the trash on Save, and removing a choice its track.
+  - An `.mp3` in `voice/` that no clip names is listed under Unused media.
 - **Checks shown:**
   - a fragmented MP4, which plays but which the app can't time, so its thumbnail stays up;
   - a codec other than H.264;
@@ -128,6 +133,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `docs/video/shotlist.csv` | Save and `--sync` (PRD §6.5 formula; CRLF, like the studio's v1.4 file) |
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
 | `app/src/main/assets/video/<story>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
+| `app/src/main/assets/voice/<story>/<clip name>.mp3` | Voice changes in the Clips tab (2026-10-27) |
 | `app/src/main/assets/art/companions/<id>.png`, `…/art/genres/<GENRE_ID>.png` | The Art tab |
 | `app/src/main/assets/props/<id>.glb` and `props/catalog.json` | The Props tab; the catalog keeps `tools/gen_placeholder_props.py --catalog`'s format (`json.dumps(…, indent=2)` + LF), and that command now merges into it |
 | `.content-editor/staging/`, `.content-editor/trash/` (gitignored) | Uploads waiting to be applied; replaced or deleted media |
@@ -202,3 +208,5 @@ python3.11 -I -B -m unittest discover -s tools/content_editor/tests -t tools/con
 The tests run against throwaway copies of the frozen fixtures in `core/src/test/resources/fixtures/`, and use a fake stills runner. The test models come from `tools/gen_placeholder_props.py`, wrapped in scaled, offset or turned root nodes.
 
 `tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit, the emulator's depth-fit numbers, and `SwingTest`'s pivot and offsets. `tests/test_room_math.py` does the same for the Room card's and Room mode's math (`static/js/room_math.js`) against `RoomPlannerTest`. Both are skipped where `node` isn't installed (pico-cli brings it).
+
+`tests/test_mp3probe.py` covers `mp3probe.py`, the voice tracks' reader (no ffmpeg): it skips an ID3 tag, reads the first MPEG frame, and times the file from a Xing/Info header or its size at a constant bitrate.

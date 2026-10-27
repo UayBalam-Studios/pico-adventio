@@ -1,6 +1,7 @@
 // The Clips tab: every clip of the saved content with its thumbnail, status and checks, and the media actions.
+// Each clip's beat may also have a voice track (2026-10-27): voice/<story>/<clip name>.mp3, played once in the app.
 // Clip changes apply immediately (old files go to .content-editor/trash); text edits wait for Save.
-import { api, mediaUrl } from "./api.js";
+import { api, mediaUrl, voiceUrl } from "./api.js";
 import { firstFrame, fromImage } from "./capture.js";
 import { clear, dialog, formatBytes, h, modal, pick, toast } from "./dom.js";
 import { genreOf, state } from "./state.js";
@@ -13,6 +14,7 @@ const STATUS = {
 };
 const VIDEO_TYPES = ".mp4,.mov,video/mp4,video/quicktime";
 const IMAGE_TYPES = "image/*";
+const VOICE_TYPES = ".mp3,audio/mpeg";
 let side = null;
 let content = null;
 
@@ -42,8 +44,9 @@ function selectedGroup() {
 
 function groupCounts(group) {
   const finals = group.clips.filter((c) => c.status === "final").length;
+  const voices = group.clips.filter((c) => c.voice).length;
   const problems = group.clips.filter((c) => c.warnings.length || c.status === "no-thumbnail" || c.status === "missing").length;
-  return { finals, problems };
+  return { finals, voices, problems };
 }
 
 function draw() {
@@ -55,7 +58,7 @@ function draw() {
     h(
       "div",
       { class: "card" },
-      h("div", { text: `${total} clips · ${total - data.pendingCount} with video · ${data.pendingCount} waiting` }),
+      h("div", { text: `${total} clips · ${total - data.pendingCount} with video · ${data.pendingCount} waiting · ${data.voiceCount} voiced` }),
       h("div", { class: "field-hint", text: `Video folder ${formatBytes(data.videoBytes)} · trash ${formatBytes(data.trash.bytes)}` }),
       h(
         "div",
@@ -67,7 +70,7 @@ function draw() {
   );
   if (state.dirty) side.append(h("p", { class: "field-hint", text: "You have unsaved text edits. Clips belong to the saved content: save new stories before adding their media." }));
   const addGroup = (g) => {
-    const { finals, problems } = groupCounts(g);
+    const { finals, voices, problems } = groupCounts(g);
     side.append(
       h(
         "button",
@@ -80,7 +83,7 @@ function draw() {
           },
         },
         h("div", null, g.title || g.id, problems ? h("span", { class: "badge warn", text: `${problems} to check` }) : null),
-        h("div", { class: "sub", text: `${g.folder} · ${finals}/${g.clips.length} final` }),
+        h("div", { class: "sub", text: `${g.folder} · ${finals}/${g.clips.length} final · ${voices} voiced` }),
       ),
     );
   };
@@ -119,7 +122,10 @@ function draw() {
       h("h1", { text: group.title || group.id }),
       h("span", { class: "mono", text: `app/src/main/assets/video/${group.folder}/` }),
     ),
-    h("p", { class: "field-hint", text: `Drop an .mp4/.mov on a tile to replace its video (its first frame becomes the thumbnail), or an image to replace the thumbnail.${genre ? ` Genre: ${genre.name}.` : ""}` }),
+    h("p", {
+      class: "field-hint",
+      text: `Drop an .mp4/.mov on a tile to replace its video (its first frame becomes the thumbnail), an image to replace the thumbnail, or an .mp3 to set the voice that reads its text (played once; Continue or a card pick stops it).${genre ? ` Genre: ${genre.name}.` : ""}`,
+    }),
     h("div", { class: "clip-grid" }, group.clips.map((clip) => tile(clip))),
   );
   const focused = document.getElementById(`clip-${state.clipFocus}`);
@@ -144,6 +150,7 @@ function tile(clip) {
       clip.warnings.length || clip.info.length
         ? h("ul", { class: "notes" }, clip.warnings.map((w) => h("li", { class: "warn", text: w })), clip.info.map((i) => h("li", { class: "info", text: i })))
         : null,
+      voiceRow(clip),
       h("details", null, h("summary", { class: "clip-meta", text: "Shot brief" }), h("div", { class: "clip-brief", text: clip.brief })),
     ),
     h(
@@ -154,6 +161,8 @@ function tile(clip) {
       clip.video ? h("button", { type: "button", class: "btn small", text: "Preview", onclick: () => preview(clip) }) : null,
       clip.video?.final ? h("button", { type: "button", class: "btn small", text: "Re-capture", title: "Make the thumbnail from the video's first frame again", onclick: () => recapture(clip) }) : null,
       clip.video?.final || clip.thumbnail?.final ? h("button", { type: "button", class: "btn small danger", text: "Remove", onclick: () => removeMedia(clip) }) : null,
+      h("button", { type: "button", class: "btn small", text: clip.voice ? "Replace voice…" : "Add voice…", onclick: () => pick(VOICE_TYPES, (f) => replaceVoice(clip, f)) }),
+      clip.voice ? h("button", { type: "button", class: "btn small danger", text: "Remove voice", onclick: () => removeVoice(clip) }) : null,
     ),
   );
   el.addEventListener("dragover", (e) => {
@@ -168,9 +177,51 @@ function tile(clip) {
     if (!file) return;
     if (/\.(mp4|mov)$/i.test(file.name) || file.type.startsWith("video/")) replaceVideo(clip, file);
     else if (file.type.startsWith("image/")) replaceThumbnail(clip, file);
-    else toast("Drop an .mp4/.mov video or an image.", "error");
+    else if (/\.mp3$/i.test(file.name) || file.type === "audio/mpeg") replaceVoice(clip, file);
+    else toast("Drop an .mp4/.mov video, an image, or an .mp3 voice track.", "error");
   });
   return el;
+}
+
+/** The beat's voice track: a player and its length, or a note that the text isn't voiced. */
+function voiceRow(clip) {
+  if (!clip.voice) return h("div", { class: "clip-meta", text: "No voice track: the text isn't read aloud" });
+  const audio = h("audio", { controls: true, preload: "none", src: voiceUrl(clip.voice.path, clip.voice.version) });
+  return h(
+    "div",
+    { class: "clip-voice" },
+    h("div", { class: "clip-meta", text: [`Voice ${clip.voice.name}`, ...(clip.voice.info || []), formatBytes(clip.voice.size)].join(" · ") }),
+    audio,
+  );
+}
+
+async function replaceVoice(clip, file) {
+  if (!/\.mp3$/i.test(file.name)) return toast("Choose an .mp3 file.", "error");
+  toast(`Uploading ${file.name}…`, "", 3000);
+  const upload = await api.upload(file, file.name, clip.clipId);
+  if (!upload.ok) return toast(`The upload failed: ${upload.body.error}`, "error", 10000);
+  if (upload.body.kind !== "audio") {
+    api.discard(upload.body.uploadId);
+    return toast(`${file.name} isn't an MP3.`, "error");
+  }
+  const res = await api.voiceApply(clip.clipId, upload.body.uploadId);
+  if (!res.ok) return toast(res.body.error, "error", 10000);
+  const lines = [`Voice set for ${clip.clipId}: ${(upload.body.notes?.info || []).join(" · ")}`];
+  if (res.body.trashed.length) lines.push(`The old track went to the trash.`);
+  for (const warning of upload.body.notes?.warnings || []) lines.push(`⚠ ${warning}`);
+  toast(lines.join("\n"), upload.body.notes?.warnings?.length ? "error" : "ok", 9000);
+  state.clipFocus = clip.clipId;
+  refresh();
+}
+
+async function removeVoice(clip) {
+  const text = `Move ${clip.voice.name} to the trash? The text of ${clip.clipId} won't be read aloud.`;
+  if ((await dialog(`Remove voice: ${clip.clipId}`, h("p", { text }), [["cancel", "Cancel"], ["remove", "Remove", "danger"]])) !== "remove") return;
+  const res = await api.voiceRemove(clip.clipId);
+  if (!res.ok) return toast(res.body.error, "error", 10000);
+  toast(`Removed. Moved to trash: ${res.body.trashed.map((p) => p.split("/").pop()).join(", ")}`, "ok");
+  state.clipFocus = clip.clipId;
+  refresh();
 }
 
 function figure(media, caption) {

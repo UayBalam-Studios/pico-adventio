@@ -69,6 +69,11 @@ class MediaTest(unittest.TestCase):
         self.assertEqual("video", media.sniff(path))
         path.write_bytes(b"GIF89a....")
         self.assertIsNone(media.sniff(path))
+        # A voice track (2026-10-27), with or without an ID3 tag.
+        path.write_bytes(helpers.mp3())
+        self.assertEqual("audio", media.sniff(path))
+        path.write_bytes(helpers.mp3(id3=False))
+        self.assertEqual("audio", media.sniff(path))
 
     def test_staging(self):
         staging = media.Staging(self.root)
@@ -84,6 +89,34 @@ class MediaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             staging.receive(io.BytesIO(data[:10]), len(data), "short.mp4")
         self.assertEqual(2, len(list(staging.dir.iterdir())))
+
+    def test_voice_tracks_are_found_by_exact_name_and_strays_are_unused(self):
+        voice = self.root / config.VOICE_DIR / "fantasy-sunlit-grove"
+        voice.mkdir(parents=True)
+        (voice / "intro.mp3").write_bytes(helpers.mp3())
+        (voice / "S1.mp3").write_bytes(helpers.mp3())
+        (voice / "s9.mp3").write_bytes(helpers.mp3())
+        (self.root / config.VOICE_DIR / "no-such-story").mkdir()
+        inv = media.inventory(self.root, self.rows)
+        clips = inv.by_id()
+        self.assertEqual("intro.mp3", clips["fantasy-sunlit-grove/intro"].voice)
+        self.assertIsNone(clips["fantasy-sunlit-grove/s1"].voice)
+        self.assertEqual(["S1.mp3"], clips["fantasy-sunlit-grove/s1"].voice_wrong_case)
+        self.assertIn(f"{config.VOICE_DIR}/fantasy-sunlit-grove/s9.mp3", inv.orphans)
+        self.assertIn(f"{config.VOICE_DIR}/no-such-story", inv.orphans)
+        # Voices don't change what's pending: that's the clips without video.
+        self.assertIn("fantasy-sunlit-grove/intro", inv.pending())
+
+    def test_staging_an_mp3_and_its_notes(self):
+        row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1")  # SCENARIO, loops, 10 s
+        staging = media.Staging(self.root)
+        data = helpers.mp3(seconds=12)
+        record = staging.receive(io.BytesIO(data), len(data), "sg_s1_intro.mp3")
+        self.assertEqual(("audio", ".mp3"), (record["kind"], record["ext"]))
+        warnings, info = media.voice_notes(record["probe"], row)
+        self.assertEqual([], warnings)
+        self.assertIn("12.0 s, plays once (its 10 s clip loops meanwhile)", info)
+        self.assertIn("128 kbps 44.1 kHz stereo", info)
 
     def test_video_notes(self):
         row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1-b")  # DANGER, 4-10 s

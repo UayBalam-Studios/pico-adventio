@@ -101,6 +101,34 @@ class ClipsTest(unittest.TestCase):
         clip = next(c for g in self.editor.clips()["groups"] for c in g["clips"] if c["clipId"] == "fantasy-sunlit-grove/s1-a")
         self.assertFalse(any("debug probe" in w for w in clip["warnings"]))
 
+    def test_a_voice_track_is_set_replaced_and_removed(self):
+        voice = self.root / config.VOICE_DIR / "scifi-red-dust"
+        upload = self.upload(helpers.mp3(seconds=3), "sg_s1_intro.mp3", "scifi-red-dust/s1")
+        self.assertEqual("audio", upload["kind"])
+        self.assertIn("3.0 s, plays once", upload["notes"]["info"][0])
+        result = self.editor.apply_voice("scifi-red-dust/s1", upload["uploadId"])
+        self.assertEqual("s1.mp3", result["clip"]["voice"]["name"])
+        self.assertEqual("scifi-red-dust/s1.mp3", result["clip"]["voice"]["path"])
+        self.assertEqual(helpers.mp3(seconds=3), (voice / "s1.mp3").read_bytes())
+        self.assertEqual(1, self.editor.clips()["voiceCount"])
+        # A new take replaces it; the old one goes to the trash.
+        again = self.upload(helpers.mp3(seconds=2), "take2.mp3", "scifi-red-dust/s1")
+        result = self.editor.apply_voice("scifi-red-dust/s1", again["uploadId"])
+        self.assertTrue(result["trashed"][0].endswith("/s1.mp3"))
+        self.assertEqual(helpers.mp3(seconds=2), (voice / "s1.mp3").read_bytes())
+        ok, lines = self.editor.check()
+        self.assertTrue(ok, lines)
+        self.assertIn("voices: 1 of 84 beats have a voice track", lines)
+        result = self.editor.remove_voice("scifi-red-dust/s1")
+        self.assertIsNone(result["clip"]["voice"])
+        self.assertFalse(voice.exists())  # an empty story folder goes too
+        self.assert_api_error(404, "nothing", lambda: self.editor.remove_voice("scifi-red-dust/s1"))
+
+    def test_a_voice_must_be_an_mp3(self):
+        thumb = self.upload(helpers.jpeg(), "thumbnail.jpg")
+        self.assert_api_error(400, "bad_upload", lambda: self.editor.apply_voice("scifi-red-dust/s1", thumb["uploadId"]))
+        self.assert_api_error(404, "unknown_clip", lambda: self.editor.apply_voice("scifi-red-dust/s9", thumb["uploadId"]))
+
     def test_unknown_clip_and_upload(self):
         self.assert_api_error(404, "unknown_clip", lambda: self.editor.apply_clip("scifi-red-dust/s9", "x", None))
         self.assert_api_error(404, "unknown_upload", lambda: self.editor.apply_clip("scifi-red-dust/s1", None, "nope"))

@@ -24,6 +24,9 @@ PROPS_DIR = "app/src/main/assets/props"
 ASSETS_DIR = "app/src/main/assets"
 ART_DIR = "app/src/main/assets/art"
 VIDEO_DIR = "app/src/main/assets/video"
+# Voice narration (2026-10-27): `voice/<storyId>/<clip name>.mp3`, one track per beat at most.
+VOICE_DIR = "app/src/main/assets/voice"
+VOICE_EXT = ".mp3"
 SHOTLIST = "docs/video/shotlist.csv"
 PENDING = "docs/video/pending-clips.txt"
 STILLS_SCRIPT = "tools/gen_placeholder_stills.ps1"
@@ -54,6 +57,7 @@ MAX_JSON_BODY = 8 * 1024 * 1024
 MAX_VIDEO_BYTES = 4 * 1024 ** 3
 MAX_IMAGE_BYTES = 16 * 1024 * 1024
 MAX_MODEL_BYTES = 512 * 1024 * 1024
+MAX_AUDIO_BYTES = 64 * 1024 * 1024
 UPLOAD_CHUNK = 1024 * 1024
 # Each media response reads at most this much, then closes the file (a held handle blocks replace on Windows).
 MEDIA_RANGE_CAP = 2 * 1024 * 1024

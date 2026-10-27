@@ -117,6 +117,19 @@ def mp4(
     return ftyp + body
 
 
+def mp3(seconds=2, id3=True, xing_frames=None):
+    """A minimal MPEG-1 Layer III file: 128 kbps, 44.1 kHz stereo frames of silence (417 bytes each, so 16000 bytes a
+    second), after an optional ID3v2 tag; [xing_frames] puts an Info header in the first frame."""
+    frame = b"\xff\xfb\x90\x00" + bytes(413)
+    count = seconds * 16000 // len(frame)
+    first = frame
+    if xing_frames is not None:
+        info = b"Info" + struct.pack(">II", 1, xing_frames)
+        first = frame[:36] + info + frame[36 + len(info) :]
+    tag = b"ID3\x04\x00\x00\x00\x00\x00\x0a" + bytes(10) if id3 else b""
+    return tag + first + frame * (count - 1)
+
+
 def wrap_glb(data, *, scale=1.0, translation=(0.0, 0.0, 0.0), matrix=None, gltf_edit=None):
     """[data] (a .glb) with its scene under one more root node, and optionally its JSON changed by gltf_edit(gltf)."""
     json_len = struct.unpack_from("<I", data, 12)[0]

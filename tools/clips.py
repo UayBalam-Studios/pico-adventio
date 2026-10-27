@@ -11,7 +11,8 @@ the totals, and exits 1 when a clip has
 - no video and no thumbnail, or a video without a thumbnail;
 - a video that can't be read (a Git LFS pointer, no moov box), is fragmented, or isn't H.264;
 - a thumbnail that isn't a complete 640x360 JPEG;
-- a file whose letter case the app won't match.
+- a file whose letter case the app won't match;
+- a voice track (2026-10-27, `voice/<story>/<clip name>.mp3`) that isn't a readable MP3.
 A clip with only its labeled still passes unless --require-final is given: the stills stand in until the final
 clips arrive (the human's decision, 2026-10-16). Durations against the shot list, bitrates and the 150 MB total
 (PERF-08) are warnings, because the final clips are 2K and the studio's (2026-10-13); --strict makes them
@@ -33,11 +34,12 @@ if str(EDITOR) not in sys.path:
 import config  # noqa: E402
 import content_io  # noqa: E402
 import media  # noqa: E402
+import mp3probe  # noqa: E402
 import mp4probe  # noqa: E402
 import shotlist  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-COLUMNS = ("clip", "state", "video", "codec", "frame", "fps", "length", "Mbps", "notes", "thumbnail")
+COLUMNS = ("clip", "state", "video", "codec", "frame", "fps", "length", "Mbps", "notes", "thumbnail", "voice")
 ERROR, WARN = "ERROR", "WARN "
 
 
@@ -58,7 +60,7 @@ class Report:
         return sum(1 for level, _, _ in self.problems if level == WARN)
 
 
-def check_clip(report, clip, folder, strict, require_final):
+def check_clip(report, clip, folder, strict, require_final, voice_folder):
     """One table row for [clip], its problems into [report]; returns the bytes its video and thumbnail take."""
     row = clip.row
     where = row.clip_id
@@ -134,6 +136,15 @@ def check_clip(report, clip, folder, strict, require_final):
         report.add(WARN, where, f"{name} is ignored because {clip.video} wins")
     for name in clip.wrong_case:
         report.add(ERROR, where, f"{name} has the wrong letter case; the app won't find it")
+    for name in clip.voice_wrong_case:
+        report.add(ERROR, where, f"voice {name} has the wrong letter case; the app won't find it")
+    if clip.voice:
+        probe = mp3probe.probe(voice_folder / clip.voice)
+        warnings, _ = media.voice_notes(probe, row)
+        for warning in warnings:
+            report.add(ERROR, f"{where} (voice {clip.voice})", warning)
+        if probe.get("durationS") is not None:
+            cells["voice"] = f"{probe['durationS']:.1f} s"
     report.rows.append(cells)
     return size
 
@@ -178,10 +189,13 @@ def check(args):
     rows = shotlist.rows_for(list(snap.stories.values()), snap.genres)
     inventory = media.inventory(root, rows)
     clips = [c for c in inventory.clips if in_scope(c.row)]
-    scope_bytes = sum(check_clip(report, c, media.video_root(root) / c.row.folder, args.strict, args.require_final) for c in clips)
+    scope_bytes = sum(
+        check_clip(report, c, media.video_root(root) / c.row.folder, args.strict, args.require_final, media.voice_root(root) / c.row.folder) for c in clips
+    )
     folders = {c.row.folder for c in clips}
     for orphan in inventory.orphans:
-        inside = orphan[len(config.VIDEO_DIR) + 1 :].rsplit("/", 1)[0] in folders
+        base = config.VOICE_DIR if orphan.startswith(config.VOICE_DIR + "/") else config.VIDEO_DIR
+        inside = orphan[len(base) + 1 :].rsplit("/", 1)[0] in folders
         if everything or inside:
             report.add(WARN, orphan, "no clip uses it")
     video_bytes = tree_bytes(media.video_root(root))
@@ -201,6 +215,7 @@ def check(args):
         f"{len(clips)} clips: " + ", ".join(f"{states.get(s, 0)} {s}" for s in ("final", "placeholder-video", "still", "no-thumbnail", "missing")),
         f"in scope: {megabytes(scope_bytes)} of video and thumbnails; {config.VIDEO_DIR}: {megabytes(video_bytes)} "
         f"of PERF-08's {megabytes(config.VIDEO_BUDGET_BYTES)}",
+        f"voices: {sum(1 for c in clips if c.voice)} of {len(clips)} beats; {config.VOICE_DIR}: {megabytes(tree_bytes(media.voice_root(root)))}",
         f"check {'FAILED' if report.errors else 'passed'} ({report.errors} errors, {report.warnings} warnings)",
     ]
     return (1 if report.errors else 0), lines

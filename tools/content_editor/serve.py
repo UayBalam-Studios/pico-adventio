@@ -46,6 +46,7 @@ MIME = {
     ".mp4": "video/mp4",
     ".mov": "video/quicktime",
     ".jpg": "image/jpeg",
+    ".mp3": "audio/mpeg",
     ".glb": "model/gltf-binary",
     ".wasm": "application/wasm",
 }
@@ -229,13 +230,16 @@ def make_handler(editor, token, port, hosts=None):
                     if not self._gate(api=True):
                         return
                     self._api(path, query)
-                elif path.startswith("/media/"):
+                elif path.startswith(("/media/", "/voice/")):
                     if not self._gate(api=False):
                         return
                     if not secrets.compare_digest((query.get("t") or [""])[0], token):
                         self._error(403, "missing or wrong editor token", "token")
                         return
-                    self._media(path[len("/media/") :])
+                    if path.startswith("/voice/"):
+                        self._media(path[len("/voice/") :], config.VOICE_DIR, (config.VOICE_EXT,))
+                    else:
+                        self._media(path[len("/media/") :])
                 elif path.startswith(("/asset/", "/staged/")):
                     if not self._gate(api=False):
                         return
@@ -297,6 +301,10 @@ def make_handler(editor, token, port, hosts=None):
                     self._json(200, editor.apply_clip(body.get("clipId"), body.get("video"), body.get("thumbnail")))
                 elif path == "/api/clips/remove":
                     self._json(200, editor.remove_clip(body.get("clipId"), bool(body.get("video")), bool(body.get("thumbnail"))))
+                elif path == "/api/voice/apply":
+                    self._json(200, editor.apply_voice(body.get("clipId"), body.get("upload")))
+                elif path == "/api/voice/remove":
+                    self._json(200, editor.remove_voice(body.get("clipId")))
                 elif path == "/api/props/apply":
                     self._json(200, editor.apply_prop(body.get("propId"), body.get("upload"), body.get("heightDp"), body.get("facing", 0)))
                 elif path == "/api/props/create":
@@ -348,10 +356,11 @@ def make_handler(editor, token, port, hosts=None):
             if self.command != "HEAD":
                 self.wfile.write(data)
 
-        def _media(self, relative):
-            base = (editor.root / config.VIDEO_DIR).resolve()
+        def _media(self, relative, folder=config.VIDEO_DIR, suffixes=(".mp4", ".mov", ".jpg")):
+            """A clip, a thumbnail or (from `/voice/`) a voice track, in Range-sized reads."""
+            base = (editor.root / folder).resolve()
             target = (base / relative).resolve()
-            if not target.is_relative_to(base) or not target.is_file() or target.suffix.lower() not in (".mp4", ".mov", ".jpg"):
+            if not target.is_relative_to(base) or not target.is_file() or target.suffix.lower() not in suffixes:
                 self._error(404, "not found")
                 return
             size = target.stat().st_size

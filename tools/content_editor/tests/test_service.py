@@ -146,6 +146,9 @@ class ServiceTest(unittest.TestCase):
     def test_delete_story_moves_media_to_trash(self):
         final = self.root / config.VIDEO_DIR / "scifi-red-dust" / "s1.mp4"
         final.write_bytes(helpers.mp4())
+        voice = self.root / config.VOICE_DIR / "scifi-red-dust"
+        voice.mkdir(parents=True)
+        (voice / "intro.mp3").write_bytes(helpers.mp3())
         payload = self.payload()
         payload["stories"] = [e for e in payload["stories"] if e["origin"] != "scifi-red-dust"]
         bad = copy.deepcopy(payload)
@@ -158,6 +161,8 @@ class ServiceTest(unittest.TestCase):
         self.assertFalse(self.docs("stories/scifi-red-dust.json").exists())
         self.assertFalse(self.assets("stories/scifi-red-dust.json").exists())
         self.assertFalse(final.parent.exists())
+        self.assertFalse(voice.exists())  # its voice tracks go to the trash too (2026-10-27)
+        self.assertIn("app/src/main/assets/voice/scifi-red-dust", [t["path"] for t in plan["trash"]])
         # Trash keeps paths short: .content-editor/trash/<batch>/<path under the video folder>.
         self.assertTrue(any(p.startswith(f"{config.WORK_DIR}/{config.TRASH_DIR}/") and p.endswith("/scifi-red-dust") for p in result["trashed"]))
         self.assertNotIn("scifi-red-dust", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
@@ -209,6 +214,10 @@ class ServiceTest(unittest.TestCase):
         (folder / "s2-b.mp4").write_bytes(helpers.mp4())
         (folder / "s2-b.jpg").write_bytes(helpers.jpeg())
         (folder / "PH_s2-b.jpg").unlink()
+        voice = self.root / config.VOICE_DIR / "scifi-red-dust"
+        voice.mkdir(parents=True)
+        (voice / "s2-b.mp3").write_bytes(helpers.mp3())
+        (voice / "s2-a.mp3").write_bytes(helpers.mp3())
         kept = {name: (folder / name).read_bytes() for name in ("PH_s2-a.jpg", "PH_s2-c.jpg")}
         payload = self.payload()
         scene = self.story(payload, "scifi-red-dust")["scenes"][1]
@@ -220,7 +229,11 @@ class ServiceTest(unittest.TestCase):
             scene["options"][0]["losing"] = False
         plan = self.editor.save(payload, dry_run=True)["plan"]
         self.assertEqual(
-            ["app/src/main/assets/video/scifi-red-dust/s2-b.jpg", "app/src/main/assets/video/scifi-red-dust/s2-b.mp4"],
+            [
+                "app/src/main/assets/video/scifi-red-dust/s2-b.jpg",
+                "app/src/main/assets/video/scifi-red-dust/s2-b.mp4",
+                "app/src/main/assets/voice/scifi-red-dust/s2-b.mp3",
+            ],
             sorted(t["path"] for t in plan["trash"]),
         )
         result = self.editor.save(payload)
@@ -228,6 +241,7 @@ class ServiceTest(unittest.TestCase):
         self.assertTrue(all(any(p.endswith(f"/scifi-red-dust/{n}") for p in result["trashed"]) for n in ("s2-b.mp4", "s2-b.jpg")))
         for name, data in kept.items():
             self.assertEqual(data, (folder / name).read_bytes(), name)  # the ids don't shift, so neither does any media
+        self.assertEqual(["s2-a.mp3"], sorted(p.name for p in voice.iterdir()))
         self.assertNotIn("scifi-red-dust/s2-b,", (self.root / config.SHOTLIST).read_text(encoding="utf-8"))
         self.assertTrue(self.editor.check()[0])
 

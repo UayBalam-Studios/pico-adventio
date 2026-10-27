@@ -11,6 +11,7 @@ import fsops
 import glbprobe
 import kotlin_facts
 import media
+import mp3probe
 import props
 import shotlist
 import validate
@@ -38,6 +39,7 @@ class Editor:
         self.trash = fsops.Trash(self.root)
         self.probes = media.ProbeCache()
         self.models = media.ProbeCache(glbprobe.probe)
+        self.voices = media.ProbeCache(mp3probe.probe)
         self.attention = []  # files a failed rollback left in an unknown state; blocks every write
         self._lock = threading.Lock()
 
@@ -237,10 +239,12 @@ class Editor:
 
         # Media follow-ups, applied after the JSON is committed.
         video = media.video_root(self.root)
+        voices = media.voice_root(self.root)
         trash_moves, ph_deletes, warnings = [], [], []
         for sid in story_deletes:
-            if (video / sid).exists():
-                trash_moves.append(video / sid)
+            for base in (video, voices):
+                if (base / sid).exists():
+                    trash_moves.append(base / sid)
         # Companions have no clips (descoped 2026-10-19); a deleted companion's portrait goes to the trash.
         for cid in companion_deletes:
             portrait = art.folder(self.root, "companion") / art.file_name(cid)
@@ -263,6 +267,8 @@ class Editor:
             new_ids = {option["id"] for scene in story["scenes"] for option in scene["options"]}
             for oid in sorted({oid for oid in old_losing if isinstance(oid, str)} - new_ids):
                 trash_moves += [folder / n for n in (f"{oid}.mp4", f"{oid}.mov", f"PH_{oid}.mp4", f"{oid}.jpg") if n in names]
+                if media.voice_name(oid) in media.listing(voices / story["id"]):
+                    trash_moves.append(voices / story["id"] / media.voice_name(oid))
                 if f"PH_{oid}.jpg" in names:
                     ph_deletes.append(folder / f"PH_{oid}.jpg")
             needs_stills = needs_stills or bool(new_ids - set(old_losing))
@@ -386,6 +392,16 @@ class Editor:
         for name in clip.wrong_case:
             warnings.append(f"{name} has the wrong letter case; the app won't find it")
         warnings += self._probe_path_warnings(facts, row, media.listing(folder))
+        voice = None
+        if clip.voice:
+            voice_folder = media.voice_root(self.root) / row.folder
+            voice = self._file_json(voice_folder, row, clip.voice)
+            if voice:
+                notes = media.voice_notes(self.voices.probe(voice_folder / clip.voice), row)
+                warnings += [f"Voice: {w}" for w in notes[0]]
+                voice["info"] = notes[1]
+        for name in clip.voice_wrong_case:
+            warnings.append(f"voice/{row.folder}/{name} has the wrong letter case; the app won't find it")
         return {
             "clipId": row.clip_id,
             "folder": row.folder,
@@ -398,6 +414,7 @@ class Editor:
             "status": clip.status,
             "video": self._file_json(folder, row, clip.video),
             "thumbnail": self._file_json(folder, row, clip.thumbnail),
+            "voice": voice,
             "warnings": warnings,
             "info": info,
         }
@@ -445,6 +462,7 @@ class Editor:
         pending = media.pending_bytes(inventory.pending())
         return {
             "groups": groups,
+            "voiceCount": sum(1 for c in inventory.clips if c.voice),
             "orphans": inventory.orphans,
             "trash": {"path": f"{config.WORK_DIR}/{config.TRASH_DIR}", "bytes": self.trash.size()},
             "pendingStale": fsops.read_bytes(self.root / config.PENDING) != pending,
@@ -468,6 +486,9 @@ class Editor:
                 except ApiError:
                     row = None
             warnings, info = media.video_notes(record["probe"], row)
+            record["notes"] = {"warnings": warnings, "info": info}
+        elif record["kind"] == "audio":
+            warnings, info = media.voice_notes(record["probe"], None)
             record["notes"] = {"warnings": warnings, "info": info}
         return record
 
@@ -554,7 +575,7 @@ class Editor:
                 except (OSError, fsops.FileLocked) as e:
                     warnings.append(f"couldn't delete PH_{row.name}.jpg: {e}")
             self.write_pending()
-            clip = self._clip_json(media.clip_state(row, media.listing(folder)), facts)
+            clip = self._clip_json(self._state(row), facts)
             return {"clip": clip, "trashed": [t.relative_to(self.root).as_posix() for _, t in moved], "warnings": warnings}
 
     def remove_clip(self, clip_id, video, thumbnail):
@@ -578,8 +599,47 @@ class Editor:
             if not {f"{row.name}.jpg", f"PH_{row.name}.jpg"} & media.listing(folder):
                 stills = self.stills_runner(self.root)
             self.write_pending()
-            clip = self._clip_json(media.clip_state(row, media.listing(folder)), facts)
+            clip = self._clip_json(self._state(row), facts)
             return {"clip": clip, "trashed": [t.relative_to(self.root).as_posix() for _, t in moved], "stills": stills}
+
+    def _state(self, row):
+        """[row]'s media as the app finds it: its video folder and its voice folder."""
+        return media.clip_state(row, media.listing(media.video_root(self.root) / row.folder), media.listing(media.voice_root(self.root) / row.folder))
+
+    # ----- voice tracks (2026-10-27) -----
+
+    def apply_voice(self, clip_id, upload_id):
+        """Makes the upload [clip_id]'s voice track, `voice/<story>/<name>.mp3`; an older one goes to the trash."""
+        with self.writing():
+            facts = self.facts()
+            row = self._row(self.load(), facts, clip_id)
+            item = self._take(upload_id, "audio")
+            probe = item.get("probe") or {}
+            if probe.get("error"):
+                raise ApiError(400, "bad_upload", probe["error"])
+            folder = media.voice_root(self.root) / row.folder
+            name = media.voice_name(row.name)
+            moved = self._move_to_trash(folder, [name] if name in media.listing(folder) else [], f"voice-{row.clip_id.replace('/', '-')}")
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                fsops.replace(item["path"], folder / name)
+            except (OSError, fsops.FileLocked) as e:
+                self._restore(moved)
+                raise ApiError(423, "locked_file", f"couldn't place the voice track: {e}") from e
+            self.staging.items.pop(upload_id, None)
+            return {"clip": self._clip_json(self._state(row), facts), "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
+
+    def remove_voice(self, clip_id):
+        with self.writing():
+            facts = self.facts()
+            row = self._row(self.load(), facts, clip_id)
+            folder = media.voice_root(self.root) / row.folder
+            name = media.voice_name(row.name)
+            if name not in media.listing(folder):
+                raise ApiError(404, "nothing", f"{clip_id} has no voice track to remove")
+            moved = self._move_to_trash(folder, [name], f"voice-{row.clip_id.replace('/', '-')}")
+            fsops.remove_empty_tree(folder)
+            return {"clip": self._clip_json(self._state(row), facts), "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
 
     def trash_orphan(self, path):
         with self.writing():
@@ -966,6 +1026,16 @@ class Editor:
                 warnings, _ = media.video_notes(self.probes.probe(folder / clip.video), clip.row)
                 for warning in warnings:
                     lines.append(f"WARN  {clip.row.clip_id} ({clip.video}): {warning}")
+            for name in clip.voice_wrong_case:
+                ok = False
+                lines.append(f"ERROR {clip.row.clip_id}: voice {name} has the wrong letter case; the app won't find it")
+            if clip.voice:
+                voice = media.voice_root(self.root) / clip.row.folder / clip.voice
+                warnings, _ = media.voice_notes(self.voices.probe(voice), clip.row)
+                for warning in warnings:
+                    ok = False
+                    lines.append(f"ERROR {clip.row.clip_id} (voice {clip.voice}): {warning}")
+        lines.append(f"voices: {sum(1 for c in inventory.clips if c.voice)} of {len(inventory.clips)} beats have a voice track")
         for orphan in inventory.orphans:
             lines.append(f"WARN  {orphan}: no clip uses it")
         catalog = snap.catalog if isinstance(snap.catalog, dict) else {}

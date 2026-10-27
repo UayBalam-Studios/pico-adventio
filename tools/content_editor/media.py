@@ -1,7 +1,8 @@
 """Clip media: what each clip has on disk, what the app will pick, the pending list, and the clip operations.
 
 The app's ClipLibrary picks `<name>.mp4`, then `<name>.mov`, then `PH_<name>.mp4` as the video, and
-`<name>.jpg`, then `PH_<name>.jpg` as the thumbnail. Names must match exactly (Android's AssetManager is
+`<name>.jpg`, then `PH_<name>.jpg` as the thumbnail. A clip's beat may also have a voice track (2026-10-27),
+`voice/<story>/<name>.mp3`, which the app's VoiceLibrary finds. Names must match exactly (Android's AssetManager is
 case-sensitive; Windows isn't), so every lookup here uses exact directory listings.
 """
 import os
@@ -16,6 +17,7 @@ import config
 import fsops
 import glbprobe
 import imageinfo
+import mp3probe
 import mp4probe
 
 VIDEO_EXTS = (".mp4", ".mov")
@@ -27,6 +29,14 @@ PENDING_HEADER = (
 
 def video_root(root):
     return Path(root) / config.VIDEO_DIR
+
+
+def voice_root(root):
+    return Path(root) / config.VOICE_DIR
+
+
+def voice_name(name):
+    return f"{name}{config.VOICE_EXT}"
 
 
 def listing(folder):
@@ -48,6 +58,8 @@ class ClipState:
     thumbnail: str = None
     shadowed: list = field(default_factory=list)  # other videos that lose to the chosen one
     wrong_case: list = field(default_factory=list)  # files the app won't find because of letter case
+    voice: str = None  # the beat's voice track, if any (2026-10-27)
+    voice_wrong_case: list = field(default_factory=list)
 
     @property
     def final_video(self):
@@ -66,7 +78,8 @@ class ClipState:
         return "final" if self.final_video else "placeholder-video"
 
 
-def clip_state(row, names):
+def clip_state(row, names, voice_names=frozenset()):
+    """What the app picks for [row] from its video folder's [names], and its voice track from [voice_names]."""
     name = row.name
     state = ClipState(row=row)
     videos = [n for n in (f"{name}.mp4", f"{name}.mov", f"PH_{name}.mp4") if n in names]
@@ -76,6 +89,9 @@ def clip_state(row, names):
     state.thumbnail = thumbs[0] if thumbs else None
     wanted = {n.lower(): n for n in expected_names(name)}
     state.wrong_case = sorted(n for n in names if n.lower() in wanted and n not in wanted.values())
+    voice = voice_name(name)
+    state.voice = voice if voice in voice_names else None
+    state.voice_wrong_case = sorted(n for n in voice_names if n.lower() == voice.lower() and n != voice)
     return state
 
 
@@ -94,12 +110,15 @@ class Inventory:
 def inventory(root, rows):
     root = Path(root)
     base = video_root(root)
+    voices = voice_root(root)
     listings = {}
+    voice_listings = {}
     inv = Inventory()
     used = {}
     for row in rows:
         names = listings.setdefault(row.folder, listing(base / row.folder))
-        inv.clips.append(clip_state(row, names))
+        voice_names = voice_listings.setdefault(row.folder, listing(voices / row.folder))
+        inv.clips.append(clip_state(row, names, voice_names))
         used.setdefault(row.folder, set()).update(expected_names(row.name))
     # Orphans: unknown folders (including an old `companions/` folder: companion clips were descoped on
     # 2026-10-19), and files in known folders that belong to no clip.
@@ -114,6 +133,16 @@ def inventory(root, rows):
         for name in sorted(listings.get(folder, set())):
             if name not in names_used and fsops.TEMP_MARK not in name:
                 inv.orphans.append(f"{config.VIDEO_DIR}/{folder}/{name}")
+    # Voice tracks: a folder per story, a `<clip name>.mp3` per beat; anything else is unused.
+    if voices.is_dir():
+        for entry in sorted(os.scandir(voices), key=lambda e: e.name):
+            if not entry.is_dir() or entry.name not in story_folders:
+                inv.orphans.append(f"{config.VOICE_DIR}/{entry.name}")
+    for folder, voice_names in voice_listings.items():
+        wanted = {voice_name(r.name) for r in rows if r.folder == folder}
+        for name in sorted(voice_names):
+            if name not in wanted and fsops.TEMP_MARK not in name:
+                inv.orphans.append(f"{config.VOICE_DIR}/{folder}/{name}")
     return inv
 
 
@@ -192,8 +221,35 @@ def video_notes(probe, row, facts_probe_paths=()):
     return warnings, info
 
 
+def voice_notes(probe, row):
+    """(warnings, info) for a voice track's probe result (mp3probe)."""
+    warnings, info = [], []
+    if probe is None:
+        return ["can't read the file"], info
+    if probe.get("error"):
+        return [probe["error"]], info
+    if probe.get("layer") != 3:
+        warnings.append(f"{probe.get('version')} Layer {probe.get('layer')}: export it as an MP3 (MPEG Layer III).")
+    duration = probe.get("durationS")
+    if duration is not None:
+        note = f"{duration:.1f} s, plays once"
+        if row is not None and row.loop and duration > row.target_s:
+            note += f" (its {row.target_s} s clip loops meanwhile)"
+        info.append(note)
+    channels = {1: "mono", 2: "stereo"}.get(probe.get("channels"), "")
+    vbr = " VBR" if probe.get("vbr") else ""
+    info.append(" ".join(x for x in (f"{probe.get('bitrateKbps')} kbps{vbr}", f"{probe.get('sampleRate') / 1000:g} kHz", channels) if x))
+    return warnings, info
+
+
+def _is_mp3(head):
+    """An ID3v2 tag or an MPEG audio frame header (a JPEG's FF D8 doesn't match the frame sync)."""
+    return head.startswith(b"ID3") or mp3probe.frame_header(head[:4]) is not None
+
+
 def sniff(path):
-    """'video', 'image' (a JPEG thumbnail), 'png' (art), 'model' (a .glb), 'lfs' (a Git LFS pointer) or None."""
+    """'video', 'image' (a JPEG thumbnail), 'png' (art), 'model' (a .glb), 'audio' (an MP3 voice track), 'lfs' (a Git
+    LFS pointer) or None."""
     try:
         with open(path, "rb") as f:
             head = f.read(len(mp4probe.LFS_POINTER))
@@ -209,6 +265,8 @@ def sniff(path):
         return "lfs"
     if len(head) >= 8 and head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip", b"pnot"):
         return "video"
+    if _is_mp3(head):
+        return "audio"
     return None
 
 
@@ -252,10 +310,10 @@ class Staging:
                     received += len(chunk)
             kind = sniff(path)
             if kind is None:
-                raise ValueError("not an MP4/QuickTime video, a JPEG or PNG image, or a .glb model")
+                raise ValueError("not an MP4/QuickTime video, an MP3, a JPEG or PNG image, or a .glb model")
             if kind == "lfs":
                 raise ValueError("that file is a Git LFS pointer, not the file itself (run `git lfs pull`)")
-            limit = {"video": config.MAX_VIDEO_BYTES, "model": config.MAX_MODEL_BYTES}.get(kind, config.MAX_IMAGE_BYTES)
+            limit = {"video": config.MAX_VIDEO_BYTES, "model": config.MAX_MODEL_BYTES, "audio": config.MAX_AUDIO_BYTES}.get(kind, config.MAX_IMAGE_BYTES)
             if received > limit:
                 raise ValueError(f"the file is larger than {limit // 1024 ** 2} MB")
             record = self._describe(upload_id, kind, path, received, Path(filename or "").suffix.lower())
@@ -272,6 +330,8 @@ class Staging:
         if kind == "video":
             probe = mp4probe.probe(path)
             record.update(ext=suffix if suffix in VIDEO_EXTS else (".mov" if probe.get("container") == "mov" else ".mp4"), probe=probe)
+        elif kind == "audio":
+            record.update(ext=config.VOICE_EXT, probe=mp3probe.probe(path))
         elif kind == "model":
             data = path.read_bytes()
             before = glbprobe.probe_bytes(data)
