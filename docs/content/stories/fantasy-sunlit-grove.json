@@ -13,34 +13,59 @@
   },
   "props": [
     {
-      "asset": "pine_tree",
+      "asset": "enchanted_pine_tree",
       "slot": "LEFT_FLANK",
-      "yawDeg": 0
+      "yawDeg": 0,
+      "room": {
+        "x": -1.46,
+        "z": -0.63,
+        "yawDeg": 0
+      }
     },
     {
-      "asset": "pine_tree",
+      "asset": "enchanted_pine_tree",
       "slot": "RIGHT_FLANK",
       "yawDeg": 25
     },
     {
       "asset": "forest_bush",
       "slot": "LEFT_FRONT",
-      "yawDeg": 20
+      "yawDeg": 20,
+      "room": {
+        "x": -1.18,
+        "z": 0.82,
+        "yawDeg": 20
+      }
     },
     {
       "asset": "rock_cluster",
       "slot": "RIGHT_FRONT",
-      "yawDeg": 0
+      "yawDeg": 0,
+      "room": {
+        "x": 1.31,
+        "z": 1.15,
+        "yawDeg": -8
+      }
     },
     {
       "asset": "rock_cluster",
       "slot": "LEFT_OUTER",
-      "yawDeg": 35
+      "yawDeg": 35,
+      "room": {
+        "x": -2.56,
+        "z": -0.72,
+        "yawDeg": 35
+      }
     },
     {
-      "asset": "pine_tree",
+      "asset": "enchanted_pine_tree",
       "slot": "RIGHT_OUTER",
-      "yawDeg": -20
+      "yawDeg": -20,
+      "room": {
+        "x": 2.69,
+        "z": -0.74,
+        "yawDeg": -16
+      }
     }
   ],
   "scenes": [
