@@ -2,6 +2,8 @@ package com.uaybalam.adventio.ui.windows.theater
 
 import android.os.Process
 import android.os.SystemClock
+import com.pico.spatial.ui.platform.containers.SpatialNavigator
+import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.config.VideoConfig
 import com.uaybalam.adventio.core.content.ClipIds
@@ -29,6 +31,8 @@ import com.uaybalam.adventio.domain.StoryDirector
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import com.uaybalam.adventio.platform.DebugCommand
+import com.uaybalam.adventio.platform.RoomStageDoor
+import com.uaybalam.adventio.ui.stages.room.RoomSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +67,10 @@ class TheaterViewModel(private val container: AppContainer) {
     val state: StateFlow<TheaterUiState> = _state.asStateFlow()
 
     private var session: TheaterSession? = null
+
+    /** The room Stage (branch room-stage-props, 2026-10-26): its door, and its content while it's open. */
+    private val door = RoomStageDoor(container.app, scope, clock)
+    private var room: RoomSession? = null
     private var director: StoryDirector? = null
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -135,6 +143,23 @@ class TheaterViewModel(private val container: AppContainer) {
      */
     fun onWindowClosed(session: TheaterSession) {
         if (this.session === session && director != null) abandon(RunAction.Exit.WINDOW_CLOSED)
+    }
+
+    /** The theater window lends its navigator while it's composed: PICO opens a Stage through a window's navigator. */
+    fun attachStageDoor(navigator: SpatialNavigator) = door.attach(navigator)
+
+    fun detachStageDoor(navigator: SpatialNavigator) = door.detach(navigator)
+
+    /** The room Stage's view is ready (it opened, or came back). */
+    fun onRoomReady(room: RoomSession) {
+        this.room = room
+        CyLog.evt("room_ready", "space" to door.spaceState())
+    }
+
+    /** The room Stage's composition went away (closed by the app or the system). */
+    fun onRoomGone(room: RoomSession) {
+        if (this.room === room) this.room = null
+        CyLog.evt("room_gone", "space" to door.spaceState())
     }
 
     fun onWindowShown() {
@@ -538,6 +563,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
             "prop_swap" -> propSwap(arg)
+            "room_probe" -> roomProbe(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -620,6 +646,37 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun swapped(props: List<PropRef>): List<PropRef> {
         val (from, to) = propSwap ?: return props
         return props.map { if (it.asset == from) it.copy(asset = to) else it }
+    }
+
+    /**
+     * DBG `room_probe open|close|pose|markers|clear|space` (the room spike, temporary): opens or closes the room Stage,
+     * measures the window's pose in it twice, a second apart, or stands crate markers in it.
+     */
+    private fun roomProbe(arg: String) {
+        when (arg.lowercase()) {
+            "open" -> door.open { }
+            "close" -> door.close()
+            "pose" -> {
+                val room = room
+                val anchor = session?.anchor
+                if (room == null || anchor == null) {
+                    CyLog.evt("room_probe_skipped", "arg" to arg, "room" to (room != null), "anchor" to (anchor != null))
+                    return
+                }
+                room.probePose(anchor, "t0")
+                scope.launch {
+                    delay(RoomConfig.PROBE_POSE_REPEAT_MS)
+                    this@TheaterViewModel.room?.probePose(anchor, "t1")
+                }
+            }
+            "markers" -> {
+                val room = room ?: return CyLog.evt("room_probe_skipped", "arg" to arg, "room" to false)
+                scope.launch { room.probeMarkers(session?.anchor, session?.metersPerDp ?: 0f) }
+            }
+            "clear" -> room?.clearMarkers()
+            "space" -> CyLog.evt("room_space", "space" to door.spaceState(), "room" to (room != null))
+            else -> CyLog.evt("room_probe_skipped", "arg" to arg)
+        }
     }
 
     /** DBG `ui_theme lobby|fantasy|scifi|action|auto` (2026-10-23): the story UI in that theme; `auto` follows the genre. */
@@ -705,6 +762,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "theme_override" to s.themeOverride?.name,
             "hover_card" to s.hoverCard,
             "run_difficulty" to difficultyOverride?.name,
+            "space" to door.spaceState(),
+            "room" to if (room != null) "ready" else "none",
         )
     }
 

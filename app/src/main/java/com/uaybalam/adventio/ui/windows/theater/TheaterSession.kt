@@ -3,6 +3,7 @@ package com.uaybalam.adventio.ui.windows.theater
 import android.content.Context
 import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
+import com.pico.spatial.core.ecs.Entity
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterGeometry
 import com.uaybalam.adventio.core.content.PropCatalog
@@ -65,6 +66,10 @@ class TheaterSession(
     val overlay: StateFlow<ScreenOverlayState> = clipController.overlay
     var metersPerDp: Float = 0f
         private set
+
+    /** An empty entity at the window SpatialView's origin, from which the room Stage measures where the window stands. */
+    var anchor: Entity? = null
+        private set
     val propsPlaced: Int get() = props?.placedCount ?: 0
 
     /** `dump_state`'s swing: moving or still, paused, and how many swinging parts stand. */
@@ -81,6 +86,10 @@ class TheaterSession(
     @MainThread
     fun onSpatialViewReady(content: SpatialViewContent, metersPerDp: Float) {
         this.metersPerDp = metersPerDp
+        anchor = Entity().also {
+            it.setName(ANCHOR_NAME)
+            content.addEntity(it)
+        }
         val player = (backend as? CypressVideoBackend)?.player
         if (player != null) {
             panel =
@@ -184,5 +193,6 @@ class TheaterSession(
     private companion object {
         const val LOBBY_KEY = "lobby"
         const val STORY_SET = "story"
+        const val ANCHOR_NAME = "theater_anchor"
     }
 }

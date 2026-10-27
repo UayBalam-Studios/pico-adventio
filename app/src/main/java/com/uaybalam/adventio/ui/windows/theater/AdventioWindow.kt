@@ -30,6 +30,7 @@ import com.pico.spatial.ui.foundation.layout.alignDepth
 import com.pico.spatial.ui.foundation.layout.requiredDepth
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.log.CyLog
@@ -64,6 +65,12 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
             viewModel.detach(session)
             session.dispose()
         }
+    }
+    // PICO opens a Stage through a window's navigator, so the window lends its own to the room Stage's door.
+    val navigator = LocalSpatialNavigator.current
+    DisposableEffect(navigator) {
+        viewModel.attachStageDoor(navigator)
+        onDispose { viewModel.detachStageDoor(navigator) }
     }
     WindowLifecycleEffect(onForeground = viewModel::onLifecycle)
     LaunchedEffect(Unit) { viewModel.onWindowShown() }

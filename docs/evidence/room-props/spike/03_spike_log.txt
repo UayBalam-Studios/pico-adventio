@@ -1,0 +1,49 @@
+Room Stage spike, 2026-10-26 (branch room-stage-props; Pico_Emulator_6_1, debug build). Lines from
+`pico-cli log -t Adventio -n 0` (prefixes trimmed), read during the run. The Sunlit Grove with Aldric was playing
+its intro in the theater window throughout; DBG `room_probe` drove the Stage.
+
+-- Before: Shared Space, no room
+18:12:59.334 state route=RUN … phase=INTRO … clip_state=Playing clip_pos_ms=9237 props=6 … space=shared_space room=none
+
+-- room_probe open: openStage("room", StageStyle.Mixed) through the window's navigator, from a debug command (no click)
+18:13:38.143 debug_cmd cmd=room_probe arg=open
+18:13:38.303 room_open_result result=allowed ms=160 space=full_space
+18:13:38.489 lifecycle container=room event=ON_CREATE
+18:13:38.489 lifecycle container=room event=ON_START
+18:13:38.489 lifecycle container=room event=ON_RESUME
+18:13:38.557 room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+18:13:38.557 room_ready space=full_space
+   (no `lifecycle container=theater` event and no run pause: the window stays in the foreground)
+
+-- room_probe pose: the window SpatialView's origin and +x/+z axes in Stage space, a second apart
+18:15:11.633 room_pose t=t0 center=-0.000,1.586,-1.749 plus_x=1.000,1.586,-1.749 plus_z=-0.000,1.586,-0.749 distance_m=1.749 facing_yaw=0.0
+18:15:12.636 room_pose t=t1 center=-0.000,1.586,-1.749 plus_x=1.000,1.586,-1.749 plus_z=-0.000,1.586,-0.749 distance_m=1.749 facing_yaw=0.0
+
+-- room_probe markers: 0.3 m crates. `stage` is where each was asked to stand; min/max are getVisualBounds(null), which
+   in the Stage come out in the SpatialView's own frame: add the root's origin (-0.512, 0.288, 0.256) to get Stage space
+   (the floor crate: x -0.198..0.198, y 0.000..0.300, z -1.653..-1.347, standing on the floor)
+18:15:21.404 room_marker name=floor stage=0.000,0.000,-1.500 min=0.314,-0.288,-1.909 max=0.710,0.012,-1.603
+18:15:21.407 room_marker name=screen_front stage=-0.000,1.910,-1.349 min=0.314,1.623,-1.758 max=0.710,1.923,-1.452
+18:15:21.411 room_marker name=screen_back stage=-0.000,1.910,-2.149 min=0.314,1.623,-2.558 max=0.710,1.923,-2.252
+18:15:21.413 room_marker name=left_wing stage=-0.848,1.910,-1.749 min=-0.534,1.623,-2.158 max=-0.138,1.923,-1.852
+
+-- The video keeps playing in Full Space (the intro loops at its 10 s end)
+18:17:03.625 state … clip_state=Playing clip_pos_ms=4665 …
+18:17:11.707 state … clip_state=Playing clip_pos_ms=1714 …
+
+-- room_probe close, then open again right away
+18:17:19.482 debug_cmd cmd=room_probe arg=close
+18:17:19.520 room_close_result ok=true error=- ms=38 space=shared_space
+18:17:19.555 lifecycle container=room event=ON_PAUSE
+18:17:20.139 lifecycle container=room event=ON_STOP
+18:17:20.143 lifecycle container=room event=ON_DESTROY
+18:17:20.151 room_gone space=shared_space
+18:17:26.836 debug_cmd cmd=room_probe arg=open
+18:17:26.885 room_open_result result=allowed ms=49 space=full_space
+18:17:27.004 lifecycle container=room event=ON_CREATE
+18:17:27.005 lifecycle container=room event=ON_START
+18:17:27.005 lifecycle container=room event=ON_RESUME
+18:17:27.054 room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+18:17:27.054 room_ready space=full_space
+
+-- Crashes: the app kept pid 11380 from launch to the end.
