@@ -1,13 +1,13 @@
 package com.uaybalam.adventio.platform
 
 import android.content.Context
-import com.pico.spatial.core.container.SpaceState
 import com.pico.spatial.core.container.getSelfSpaceState
 import com.pico.spatial.ui.platform.containers.OpenStageResult
 import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import com.pico.spatial.ui.platform.containers.StageStyle
 import com.pico.spatial.ui.platform.containers.closeStage
 import com.uaybalam.adventio.config.RoomConfig
+import com.uaybalam.adventio.core.room.RoomOpenResult
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,25 +32,31 @@ class RoomStageDoor(
         if (this.navigator === navigator) this.navigator = null
     }
 
-    /** Opens the room in the Mixed style; [onResult] gets `allowed`, `not_allowed`, `error:<code>:<reason>` or `no_window`. */
-    fun open(onResult: (String) -> Unit) {
+    /**
+     * Opens the room in the Mixed style and hands PICO's answer to [onResult]. A [forced] answer (DBG `room_fail`) comes
+     * back instead, without opening anything.
+     */
+    fun open(
+        forced: RoomOpenResult?,
+        onResult: (RoomOpenResult) -> Unit,
+    ) {
         val navigator = navigator
-        if (navigator == null) {
-            CyLog.evt("room_open_result", "result" to NO_WINDOW)
-            onResult(NO_WINDOW)
-            return
-        }
         val start = clock()
         scope.launch {
             val result =
-                runCatching { describe(navigator.openStage(RoomConfig.STAGE_ID, StageStyle.Mixed)) }
-                    .getOrElse { "exception:${it.javaClass.simpleName}" }
-            CyLog.evt("room_open_result", "result" to result, "ms" to clock() - start, "space" to spaceState())
+                when {
+                    forced != null -> forced
+                    navigator == null -> RoomOpenResult.Error(RoomConfig.ERROR_NO_WINDOW, NO_WINDOW)
+                    else ->
+                        runCatching { answer(navigator.openStage(RoomConfig.STAGE_ID, StageStyle.Mixed)) }
+                            .getOrElse { RoomOpenResult.Error(RoomConfig.ERROR_EXCEPTION, it.javaClass.simpleName) }
+                }
+            CyLog.evt("room_open_result", "result" to describe(result), "forced" to (forced != null), "ms" to clock() - start, "space" to spaceState())
             onResult(result)
         }
     }
 
-    fun close(onClosed: () -> Unit = {}) {
+    fun close(onClosed: () -> Unit) {
         val start = clock()
         scope.launch {
             val failure = runCatching { closeStage() }.exceptionOrNull()
@@ -62,14 +68,18 @@ class RoomStageDoor(
     /** The app's space (Shared or Full), or `unknown:<error>` if PICO can't say. */
     fun spaceState(): String = runCatching { context.getSelfSpaceState().name.lowercase() }.getOrElse { "unknown:${it.javaClass.simpleName}" }
 
-    /** Whether the app is in Full Space, which only its room Stage puts it in. */
-    fun isOpen(): Boolean = runCatching { context.getSelfSpaceState() == SpaceState.FULL_SPACE }.getOrDefault(false)
-
-    private fun describe(result: OpenStageResult): String =
+    private fun answer(result: OpenStageResult): RoomOpenResult =
         when (result) {
-            OpenStageResult.Allowed -> "allowed"
-            OpenStageResult.NotAllowed -> "not_allowed"
-            is OpenStageResult.Error -> "error:${result.code}:${result.reason}"
+            OpenStageResult.Allowed -> RoomOpenResult.Allowed
+            OpenStageResult.NotAllowed -> RoomOpenResult.NotAllowed
+            is OpenStageResult.Error -> RoomOpenResult.Error(result.code, result.reason)
+        }
+
+    private fun describe(result: RoomOpenResult): String =
+        when (result) {
+            RoomOpenResult.Allowed -> "allowed"
+            RoomOpenResult.NotAllowed -> "not_allowed"
+            is RoomOpenResult.Error -> "error:${result.code}:${result.reason}"
         }
 
     private companion object {

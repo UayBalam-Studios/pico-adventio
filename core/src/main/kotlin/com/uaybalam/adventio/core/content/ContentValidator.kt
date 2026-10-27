@@ -1,6 +1,8 @@
 package com.uaybalam.adventio.core.content
 
 import com.uaybalam.adventio.core.config.ContentLimits
+import com.uaybalam.adventio.core.config.RoomConfigCore
+import kotlin.math.abs
 
 /** One FR-21 violation: the object it belongs to, the field, and what's wrong. */
 data class ValidationError(val id: String, val field: String, val message: String) {
@@ -90,8 +92,10 @@ object ContentValidator {
             length(id, "ability.failLine", ability.failLine, ContentLimits.FAIL_LINE)
         }
 
-    /** The lobby's props (`content/lobby.json`): the same rules as a story's. */
-    fun lobby(lobby: Lobby, catalog: PropCatalog): List<ValidationError> = props(LOBBY_ID, lobby.props, catalog)
+    /** The lobby's props (`content/lobby.json`): the same rules as a story's, but only a story's props stand in the room. */
+    fun lobby(lobby: Lobby, catalog: PropCatalog): List<ValidationError> =
+        props(LOBBY_ID, lobby.props, catalog) +
+            lobby.props.filter { it.room != null }.map { ValidationError(LOBBY_ID, "props", "${it.slot}: only a story's props stand in the room") }
 
     /** One story's structure, props and lengths; [genreIds] and [catalog] come from the already-validated files. */
     fun story(story: Story, genreIds: Set<String>, catalog: PropCatalog): List<ValidationError> =
@@ -115,6 +119,7 @@ object ContentValidator {
                 }
             }
             addAll(props(id, story.props, catalog))
+            story.props.forEach { prop -> prop.room?.let { addAll(roomSpot(id, prop.slot, it)) } }
             addAll(swingDuring(id, story.swingDuring))
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
@@ -169,6 +174,29 @@ object ContentValidator {
             props.filter { it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
             duplicates(props.map { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
             props.filter { catalog.asset(it.asset) == null }.forEach { add(ValidationError(id, "props", "unknown asset ${it.asset}")) }
+        }
+
+    /**
+     * A prop's room spot (branch room-stage-props, 2026-10-26): within [RoomConfigCore.SPOT_MAX_SIDE_M] of the screen's
+     * center line, at most [RoomConfigCore.SPOT_MAX_BEHIND_M] behind the screen, and ahead of where the user stands
+     * (props never stand behind the user).
+     */
+    private fun roomSpot(
+        id: String,
+        slot: String,
+        spot: RoomSpot,
+    ): List<ValidationError> =
+        buildList {
+            val field = "props.$slot.room"
+            if (!spot.x.isFinite() || !spot.z.isFinite() || !spot.yawDeg.isFinite()) {
+                add(ValidationError(id, field, "x, z and yawDeg must be numbers"))
+                return@buildList
+            }
+            if (abs(spot.x) > RoomConfigCore.SPOT_MAX_SIDE_M) add(ValidationError(id, field, "x ${spot.x} is more than ${RoomConfigCore.SPOT_MAX_SIDE_M} m to the side"))
+            if (spot.z < -RoomConfigCore.SPOT_MAX_BEHIND_M) add(ValidationError(id, field, "z ${spot.z} is more than ${RoomConfigCore.SPOT_MAX_BEHIND_M} m behind the screen"))
+            if (spot.z > RoomConfigCore.SPOT_MAX_FORWARD_M) {
+                add(ValidationError(id, field, "z ${spot.z} isn't ahead of the user: at most ${RoomConfigCore.SPOT_MAX_FORWARD_M} m from the screen"))
+            }
         }
 
     /** When the story's swinging props move (2026-10-22): each moment once, from intro, the scene ids and epilogue. */

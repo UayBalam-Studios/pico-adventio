@@ -2,7 +2,6 @@ package com.uaybalam.adventio.ecs
 
 import android.content.res.AssetManager
 import androidx.annotation.MainThread
-import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.ParticleComponent
@@ -20,7 +19,6 @@ import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
-import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
@@ -53,9 +51,11 @@ import kotlin.math.sqrt
  * while [setSwing]'s state is moving. Props that share a model file share its template. A prop with an effect
  * (2026-10-26) gets that Spatial Editor bundle's scene under its holder, at the prop's base and at its scale; its
  * particles emit unless the run is paused or Reduce Motion is on (a running PICO particle effect can't be frozen).
+ * Its [PropHost] is the theater window or, for a story's props, the room Stage (branch room-stage-props, 2026-10-26),
+ * and a [PropLayout] plans each set for it.
  */
 class PropRenderer(
-    private val content: SpatialViewContent,
+    private val host: PropHost,
     private val assets: AssetManager,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
@@ -91,6 +91,9 @@ class PropRenderer(
     val placedCount: Int get() = placed.size
     val swingCount: Int get() = rigs.size
 
+    /** Whether the set [key] is up (or loading). */
+    fun has(key: String): Boolean = placedKey == key
+
     /** `dump_state`'s effects: emitting or not, and how many placed copies have one. */
     val effectSummary: String get() = "${if (effectsOn(swing)) "on" else "off"},${effects.size}"
 
@@ -119,8 +122,8 @@ class PropRenderer(
         }
 
     /**
-     * Places [props] as the set [key] (`lobby`, or `story:<id>`); a no-op when that set is already up (Restart keeps
-     * a story's). [set] goes into `props_placed`.
+     * Places [props] as the set [key] (`lobby`, or `story:<id>`) as [layout] plans them; a no-op when that set is
+     * already up (Restart keeps a story's). [set] goes into `props_placed`.
      */
     @MainThread
     fun place(
@@ -128,7 +131,7 @@ class PropRenderer(
         set: String,
         props: List<PropRef>,
         catalog: PropCatalog,
-        metersPerDp: Float,
+        layout: PropLayout,
         runId: String?,
     ) {
         if (placedKey == key) return
@@ -138,8 +141,7 @@ class PropRenderer(
             scope.launch {
                 val startedAt = clock()
                 val available = files ?: withContext(Dispatchers.IO) { assets.list(FOLDER).orEmpty().toSet() }.also { files = it }
-                val constraints = PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED)
-                val placements = PropPlanner.plan(props, catalog, constraints, metersPerDp, TheaterConfig.SCALE)
+                val placements = layout.plan(props, catalog)
                 var instancing = "clone"
                 var moved = 0
                 val entities = mutableListOf<Entity>()
@@ -166,10 +168,12 @@ class PropRenderer(
                         model.destroy()
                         continue
                     }
-                    applyTransform(entity, placement)
                     entity.components.set(OpacityControllerComponent(0f))
-                    content.addEntity(entity)
-                    if (fitDepth(asset, placement, entity, constraints, TheaterConfigCore.WINDOW_DEPTH_DP * metersPerDp)) moved++
+                    if (!host.add(entity, placement)) {
+                        entity.destroy()
+                        continue
+                    }
+                    layout.box?.let { box -> if (fitDepth(asset, placement, entity, box.constraints, box.depthM)) moved++ }
                     logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
@@ -182,11 +186,11 @@ class PropRenderer(
                 CyLog.evt(
                     "props_placed",
                     "set" to set,
+                    *host.logFields,
                     "run" to runId,
                     "count" to entities.size,
                     "moved" to moved,
-                    "front_allowed" to TheaterConfig.FRONT_ALLOWED,
-                    "behind_allowed" to TheaterConfig.BEHIND_ALLOWED,
+                    *layout.logFields,
                     "instancing" to instancing,
                     "ms" to clock() - startedAt,
                 )
@@ -216,7 +220,7 @@ class PropRenderer(
     private fun emit(on: Boolean) {
         if (effects.isEmpty()) return
         effects.forEach { effect -> effect.particles.forEach { it.isEmitting = on } }
-        CyLog.evt("prop_effect", "state" to if (on) "on" else "off", "count" to effects.size, "reduce_motion" to swing.reduceMotion, "paused" to swing.paused)
+        CyLog.evt("prop_effect", "state" to if (on) "on" else "off", "count" to effects.size, "reduce_motion" to swing.reduceMotion, "paused" to swing.paused, *host.logFields)
     }
 
     @MainThread
@@ -225,7 +229,7 @@ class PropRenderer(
         job = null
         placedKey = null
         placed.forEach { entity ->
-            content.removeEntity(entity)
+            host.remove(entity)
             entity.destroy()
         }
         placed.clear()
@@ -292,7 +296,7 @@ class PropRenderer(
         val particles = descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
         val on = effectsOn(swing)
         particles.forEach { it.isEmitting = on }
-        CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name, "particles" to particles.size, "emitting" to on)
+        CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name, "particles" to particles.size, "emitting" to on, *host.logFields)
         return PropEffect(scene, particles)
     }
 
@@ -396,6 +400,7 @@ class PropRenderer(
             "count" to targets.size,
             "reduce_motion" to swing.reduceMotion,
             "paused" to swing.paused,
+            *host.logFields,
         )
     }
 
@@ -479,13 +484,14 @@ class PropRenderer(
 
     /** Where a placed prop ended up, in the container's meters; empty bounds mean nothing drew. */
     private fun logBounds(asset: PropAsset, placement: PropPlacement, entity: Entity) {
-        val bounds = entity.getVisualBounds(null)
+        val (min, max) = host.bounds(entity)
         CyLog.evt(
             "prop_bounds",
             "asset" to asset.id,
             "slot" to placement.slot.name,
-            "min" to "%.3f,%.3f,%.3f".format(bounds.min.x, bounds.min.y, bounds.min.z),
-            "max" to "%.3f,%.3f,%.3f".format(bounds.max.x, bounds.max.y, bounds.max.z),
+            "min" to "%.3f,%.3f,%.3f".format(min.x, min.y, min.z),
+            "max" to "%.3f,%.3f,%.3f".format(max.x, max.y, max.z),
+            *host.logFields,
         )
     }
 
@@ -520,14 +526,6 @@ class PropRenderer(
             val eldest = templates.keys.first()
             templates.remove(eldest)?.destroy()
         }
-    }
-
-    private fun applyTransform(entity: Entity, placement: PropPlacement) {
-        val transform = transformOf(entity)
-        val p = placement.position
-        transform.position = Vector3(p.x, p.y, p.z)
-        transform.eulerAngles = EulerAngles(0f, placement.yawDeg, 0f)
-        transform.scaleVector = Vector3(placement.scale, placement.scale, placement.scale)
     }
 
     private suspend fun fadeIn(entities: List<Entity>) {

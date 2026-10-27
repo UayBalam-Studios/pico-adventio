@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
+import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterGeometry
 import com.uaybalam.adventio.core.content.PropCatalog
@@ -11,6 +12,7 @@ import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.props.SwingState
+import com.uaybalam.adventio.core.room.StoryPropsSpace
 import com.uaybalam.adventio.core.theme.UiTheme
 import com.uaybalam.adventio.core.video.ClipMedia
 import com.uaybalam.adventio.data.video.ClipAsset
@@ -19,12 +21,16 @@ import com.uaybalam.adventio.data.video.CypressVideoBackend
 import com.uaybalam.adventio.domain.ClipController
 import com.uaybalam.adventio.domain.ScreenOverlayState
 import com.uaybalam.adventio.ecs.ProbeResult
+import com.uaybalam.adventio.ecs.PropHost
+import com.uaybalam.adventio.ecs.PropLayout
 import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.VideoPanel
 import com.uaybalam.adventio.ecs.VideoPanelAssembler
 import com.uaybalam.adventio.ecs.VideoProbe
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
+import com.uaybalam.adventio.ui.stages.room.RoomPropsSettings
+import com.uaybalam.adventio.ui.stages.room.RoomSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,8 +55,14 @@ class TheaterSession(
     private var storyMode = false
     private var pendingProps: PropSet? = null
     private var lobby: PropSet? = null
+    private var storySet: PropSet? = null
     private var swing = SwingState()
     private var theme = UiTheme.LOBBY
+
+    /** The room Stage (branch room-stage-props, 2026-10-26): the view model routes the story's props there or here. */
+    private var room: RoomSession? = null
+    private var storySpace = StoryPropsSpace.WINDOW
+    private var roomSettings = RoomPropsSettings(RoomConfig.SCALE)
 
     init {
         scope.launch {
@@ -99,7 +111,7 @@ class TheaterSession(
                 }
             if (theme != UiTheme.LOBBY) applyTheme()
         }
-        props = PropRenderer(content, context.assets, scope, container.clock).also { it.setSwing(swing) }
+        props = PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also { it.setSwing(swing) }
         pendingProps?.let { placeProps(it) }
         pendingProps = null
     }
@@ -112,25 +124,85 @@ class TheaterSession(
         if (!storyMode) placeProps(set)
     }
 
-    /** Story mode (one-window design): the panel shows and the story's props replace the lobby's. */
+    /** Story mode (one-window design): the panel shows and the story's props replace the lobby's, here or in the room. */
     @MainThread
     fun enterStory(story: Story, catalog: PropCatalog, runId: String?) {
         storyMode = true
         panel?.show(true)
-        placeProps(PropSet("$STORY_SET:${story.id}", STORY_SET, story.props, catalog, runId))
+        val set = PropSet("$STORY_SET:${story.id}", STORY_SET, story.props, catalog, runId)
+        storySet = set
+        placeStory(set)
     }
 
-    /** Back to setup: the clip stops, the panel hides and the lobby's props replace the story's. */
+    /** Back to setup: the clip stops, the panel hides and the lobby's props replace the story's, which leave the room. */
     @MainThread
     fun leaveStory() {
         storyMode = false
+        storySet = null
         pendingProps = null
         clipController.detach()
         backend.pause()
         panel?.show(false)
         updateSwing(SwingState(reduceMotion = swing.reduceMotion))
+        room?.clearProps()
         props?.clear()
         lobby?.let { placeProps(it) }
+    }
+
+    /**
+     * Where the story's props stand (the view model's room state, branch room-stage-props): around the window, out of
+     * sight while the room opens, or in [room]. A new room, or a new place, stands them again.
+     */
+    @MainThread
+    fun route(
+        space: StoryPropsSpace,
+        room: RoomSession?,
+        settings: RoomPropsSettings,
+    ) {
+        roomSettings = settings
+        if (room !== this.room) {
+            this.room?.clearProps()
+            room?.setSwing(swing)
+            this.room = room
+        } else if (space == storySpace) {
+            return
+        }
+        storySpace = space
+        if (storyMode) storySet?.let { placeStory(it) }
+    }
+
+    /** Lays the room's props out again (DBG `room_scale`, `room_replace`); false when none stand there. */
+    @MainThread
+    fun replaceRoomProps(settings: RoomPropsSettings): Boolean {
+        roomSettings = settings
+        val set = storySet ?: return false
+        val room = room ?: return false
+        if (!storyMode || storySpace != StoryPropsSpace.ROOM) return false
+        room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, settings, replace = true)
+        return true
+    }
+
+    private fun placeStory(set: PropSet) {
+        val room = room
+        when {
+            storySpace == StoryPropsSpace.ROOM && room != null -> {
+                dropWindowProps()
+                room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, roomSettings)
+            }
+            storySpace == StoryPropsSpace.HOLD -> {
+                dropWindowProps()
+                room?.clearProps()
+            }
+            else -> {
+                room?.clearProps()
+                placeProps(set)
+            }
+        }
+    }
+
+    private fun dropWindowProps() {
+        pendingProps = null
+        props?.clear()
     }
 
     @MainThread
@@ -174,11 +246,14 @@ class TheaterSession(
     fun dispose() {
         clipController.stop()
         props?.dispose()
+        // The room's renderer belongs to the room: a window that comes back finds the story's props still standing.
+        room = null
     }
 
     private fun updateSwing(next: SwingState) {
         swing = next
         props?.setSwing(next)
+        room?.setSwing(next)
     }
 
     private fun placeProps(set: PropSet) {
@@ -186,7 +261,7 @@ class TheaterSession(
         if (renderer == null) {
             pendingProps = set
         } else {
-            renderer.place(set.key, set.set, set.props, set.catalog, metersPerDp, set.runId)
+            renderer.place(set.key, set.set, set.props, set.catalog, PropLayout.Window(metersPerDp), set.runId)
         }
     }
 

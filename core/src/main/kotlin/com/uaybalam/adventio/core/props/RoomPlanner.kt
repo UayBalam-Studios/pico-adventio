@@ -1,13 +1,11 @@
 package com.uaybalam.adventio.core.props
 
-import com.uaybalam.adventio.core.config.RoomAnchor
 import com.uaybalam.adventio.core.config.RoomConfigCore
-import com.uaybalam.adventio.core.config.RoomLayout
-import com.uaybalam.adventio.core.config.RoomOffset
 import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.content.RoomSpot
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
@@ -27,11 +25,12 @@ data class TheaterPose(
 )
 
 /**
- * Room placement (branch room-stage-props, 2026-10-26), pure: a story's props on the real floor around the user, in
- * Stage meters (+y up from the floor, the user at the origin when the Stage opened, facing −Z). Each window slot keeps
- * its role through a [RoomLayout]. A prop is sized by its height alone (heightDp × heightScaleM; nothing bounds it in
- * the room), turns to face the user and then by its own yawDeg, and is pushed out to keep
- * [RoomConfigCore.USER_CLEARANCE_M] from the user. The placements' positions are in Stage meters.
+ * Room placement (branch room-stage-props, 2026-10-26), pure: a story's props on the real floor around the theater
+ * window, in Stage meters (+y up from the floor, the user at the origin when the Stage opened, facing −Z). Each prop
+ * stands at its room spot, relative to the window (or its slot's default spot), turned as the spot says relative to the
+ * window. It's sized by its height alone (heightDp × heightScaleM; nothing bounds it in the room), kept at least
+ * [RoomConfigCore.AHEAD_MARGIN_M] ahead of the user (a window nearer than usual would put a spot behind them), and
+ * pushed out to keep [RoomConfigCore.USER_CLEARANCE_M] from the user. The placements' positions are in Stage meters.
  */
 object RoomPlanner {
     const val SOURCE_WINDOW = "window"
@@ -77,50 +76,46 @@ object RoomPlanner {
             reason = reason,
         )
 
+    /** Places each prop at its room spot, or its slot's default spot; unknown slots and assets are skipped, as in [PropPlanner.plan]. */
     fun plan(
         props: List<PropRef>,
         catalog: PropCatalog,
         pose: TheaterPose,
-        layout: RoomLayout,
-        heightScaleM: Float,
-        user: Vec3 = Vec3.ZERO,
-    ): List<PropPlacement> = plan(props, catalog, pose, layout::offset, heightScaleM, user)
-
-    /** As above, with the offsets given per slot; unknown slots and assets are skipped, as in [PropPlanner.plan]. */
-    fun plan(
-        props: List<PropRef>,
-        catalog: PropCatalog,
-        pose: TheaterPose,
-        offsets: (TheaterSlot) -> RoomOffset,
         heightScaleM: Float,
         user: Vec3 = Vec3.ZERO,
     ): List<PropPlacement> =
         props.mapNotNull { ref ->
             val slot = ref.theaterSlot ?: return@mapNotNull null
             val asset = catalog.asset(ref.asset) ?: return@mapNotNull null
-            val offset = offsets(slot)
-            val origin =
-                when (offset.anchor) {
-                    RoomAnchor.THEATER -> floor(pose.center)
-                    RoomAnchor.USER -> floor(user)
-                }
+            val spot = spotOf(ref, slot)
             val scale = asset.heightDp * heightScaleM / PropPlanner.NOMINAL_HEIGHT_M
-            val spot = keepClear(origin + pose.right * offset.rightM + pose.facing * offset.forwardM, asset.halfWidthFrac * scale, user)
+            val r = asset.halfWidthFrac * scale
+            val floorSpot = floor(pose.center) + pose.right * spot.x + pose.facing * keepAhead(spot.z, pose, user)
             PropPlacement(
                 assetId = asset.id,
                 slot = slot,
-                position = spot,
-                yawDeg = normalizedYaw(faceYawDeg(spot, user) + ref.yawDeg),
+                position = keepClear(floorSpot, r, user),
+                yawDeg = normalizedYaw(yawDeg(pose) + spot.yawDeg),
                 scale = scale,
                 fit = 1f,
             )
         }
 
-    /** The yaw, in degrees, that turns a prop's front (+z at yaw 0) at [at] toward [target], on the floor. */
-    fun faceYawDeg(
-        at: Vec3,
-        target: Vec3,
-    ): Float = Math.toDegrees(atan2((target.x - at.x).toDouble(), (target.z - at.z).toDouble())).toFloat()
+    /** The prop's own room spot, else its slot's default spot turned by its window yaw. */
+    fun spotOf(
+        ref: PropRef,
+        slot: TheaterSlot,
+    ): RoomSpot = ref.room ?: RoomConfigCore.defaultSpot(slot, ref.yawDeg)
+
+    /** Which way the window faces in Stage space, as a yaw in degrees (0 when it faces +z, the user's side). */
+    fun yawDeg(pose: TheaterPose): Float = Math.toDegrees(atan2(pose.facing.x.toDouble(), pose.facing.z.toDouble())).toFloat()
+
+    /** [z] from the window toward the user, no nearer the user than [RoomConfigCore.AHEAD_MARGIN_M] ahead of them. */
+    private fun keepAhead(
+        z: Float,
+        pose: TheaterPose,
+        user: Vec3,
+    ): Float = min(z, (floor(user) - floor(pose.center)).dot(pose.facing) - RoomConfigCore.AHEAD_MARGIN_M)
 
     /**
      * Whether the window would draw over part of a placed prop. The window draws over all room content, even nearer

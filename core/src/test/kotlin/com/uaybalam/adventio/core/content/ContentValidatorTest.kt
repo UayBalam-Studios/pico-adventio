@@ -149,6 +149,23 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
     }
 
+    /** A prop's room spot (branch room-stage-props, 2026-10-26): around the screen, ahead of the user, only in a story. */
+    @Test
+    fun roomSpot_rules() {
+        fun withSpot(spot: RoomSpot) = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(room = spot) else prop })
+        val slot = story.props[0].slot
+        assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(-1f, 0.5f, 10f))))
+        assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(4f, -4f, -170f))))
+        assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(0f, 1.45f))))
+        assertRejected(storyErrors(withSpot(RoomSpot(4.5f, 0f))), "${story.id}.props.$slot.room: x 4.5 is more than 4.0 m to the side")
+        assertRejected(storyErrors(withSpot(RoomSpot(0f, -4.5f))), "z -4.5 is more than 4.0 m behind the screen")
+        assertRejected(storyErrors(withSpot(RoomSpot(0f, 1.6f))), "z 1.6 isn't ahead of the user")
+        assertRejected(storyErrors(withSpot(RoomSpot(Float.NaN, 0f))), "x, z and yawDeg must be numbers")
+        val lobby = Fixtures.lobby
+        val inTheRoom = lobby.copy(props = listOf(lobby.props[0].copy(room = RoomSpot(0f, 0f))))
+        assertRejected(ContentValidator.lobby(inTheRoom, catalog), "only a story's props stand in the room")
+    }
+
     @Test
     fun duplicateSlot_fails() {
         val broken = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 1) prop.copy(slot = story.props[0].slot) else prop })

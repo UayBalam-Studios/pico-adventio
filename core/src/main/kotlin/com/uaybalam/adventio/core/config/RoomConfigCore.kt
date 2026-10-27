@@ -1,56 +1,39 @@
 package com.uaybalam.adventio.core.config
 
+import com.uaybalam.adventio.core.content.RoomSpot
+
 /**
- * Where a story's props stand in the room (branch room-stage-props, 2026-10-26), in Stage meters: +y up from the real
- * floor, the user at the Stage origin facing −Z. An offset is measured from its [RoomAnchor] along the theater window's
- * right ([RoomOffset.rightM], negative to the left) and from the window toward the user ([RoomOffset.forwardM]).
+ * Where a story's props stand in the room (branch room-stage-props, 2026-10-26), in meters relative to the theater
+ * window, on the floor: x right of the screen's center line, z from the screen plane toward the user. Each prop's spot
+ * is set in the content editor (the human's decision: they stand toward the screen, around it, never behind the user,
+ * turned as set and not toward the user); a prop without one stands at its slot's default spot. The constants are
+ * floats with an `f` so the content editor reads them (kotlin_facts).
  */
-enum class RoomAnchor {
-    /** The floor point under the theater window's center. */
-    THEATER,
-
-    /** The floor point under the user, along the window's axes: it keeps a prop beside the user wherever the window is. */
-    USER,
-}
-
-data class RoomOffset(val anchor: RoomAnchor, val rightM: Float, val forwardM: Float)
-
-/** A room layout: the right-hand slots' offsets; each left-hand slot mirrors its pair. */
-enum class RoomLayout(
-    private val flank: RoomOffset,
-    private val outer: RoomOffset,
-    private val front: RoomOffset,
-) {
-    /** The default (the human's pick, 2026-10-26): flanks beside the screen, outers out to the sides, fronts beside the user. */
-    AROUND_YOU(RoomOffset(RoomAnchor.THEATER, 1.45f, 0.10f), RoomOffset(RoomAnchor.THEATER, 2.30f, 0.90f), RoomOffset(RoomAnchor.USER, 1.30f, 0.15f)),
-
-    /** The window's arrangement, spaced out for room-size props: outers behind the flanks, fronts nearest the user. */
-    FRAMING(RoomOffset(RoomAnchor.THEATER, 1.60f, 0.00f), RoomOffset(RoomAnchor.THEATER, 2.60f, -0.60f), RoomOffset(RoomAnchor.THEATER, 1.30f, 1.00f)),
-
-    /** Like [AROUND_YOU], with the fronts behind the user. */
-    ALL_AROUND(RoomOffset(RoomAnchor.THEATER, 1.45f, 0.10f), RoomOffset(RoomAnchor.THEATER, 2.30f, 0.90f), RoomOffset(RoomAnchor.USER, 1.00f, 1.15f)),
-    ;
-
-    fun offset(slot: TheaterSlot): RoomOffset =
-        when (slot) {
-            TheaterSlot.RIGHT_FLANK -> flank
-            TheaterSlot.RIGHT_OUTER -> outer
-            TheaterSlot.RIGHT_FRONT -> front
-            TheaterSlot.LEFT_FLANK -> flank.mirrored()
-            TheaterSlot.LEFT_OUTER -> outer.mirrored()
-            TheaterSlot.LEFT_FRONT -> front.mirrored()
-        }
-
-    private fun RoomOffset.mirrored() = copy(rightM = -rightM)
-
-    companion object {
-        fun parse(name: String): RoomLayout? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
-    }
-}
-
 object RoomConfigCore {
-    /** Where the window is taken to stand when its pose can't be measured: PICO opens it about 1.75 m ahead. */
+    /** The default spots, from the human's sketch: flanks beside the screen, a little in front of it… */
+    const val FLANK_SPOT_X_M = 1.45f
+    const val FLANK_SPOT_Z_M = 0.1f
+
+    /** …outers behind the screen, out to the sides… */
+    const val OUTER_SPOT_X_M = 2.0f
+    const val OUTER_SPOT_Z_M = -1.0f
+
+    /** …and fronts beside the user, a little ahead. */
+    const val FRONT_SPOT_X_M = 1.3f
+    const val FRONT_SPOT_Z_M = 1.35f
+
+    /** A spot stands at most this far to either side of the screen's center line, and this far behind the screen. */
+    const val SPOT_MAX_SIDE_M = 4f
+    const val SPOT_MAX_BEHIND_M = 4f
+
+    /**
+     * Where the user is taken to stand: PICO opens the window about this far ahead of them. A spot stays at least
+     * [AHEAD_MARGIN_M] ahead of it, and in the app a prop stays that far ahead of the user wherever the window is.
+     */
     const val FALLBACK_DISTANCE_M = 1.75f
+    const val AHEAD_MARGIN_M = 0.3f
+
+    /** The window's height when its pose can't be measured. */
     const val FALLBACK_HEIGHT_M = 1.4f
 
     /** A measured pose is believed only inside these bounds: the window's horizontal distance from the user and its height. */
@@ -74,4 +57,21 @@ object RoomConfigCore {
 
     /** No prop stands closer to the user than this, edge to feet; a nearer one is pushed outward. */
     const val USER_CLEARANCE_M = 0.5f
+
+    /** The farthest a spot may stand toward the user: [AHEAD_MARGIN_M] ahead of where they're taken to stand. */
+    const val SPOT_MAX_FORWARD_M = FALLBACK_DISTANCE_M - AHEAD_MARGIN_M
+
+    /** Where a prop without a spot stands: its slot's default spot (left slots mirrored), turned by its window yaw. */
+    fun defaultSpot(
+        slot: TheaterSlot,
+        yawDeg: Float,
+    ): RoomSpot =
+        when (slot) {
+            TheaterSlot.RIGHT_FLANK -> RoomSpot(FLANK_SPOT_X_M, FLANK_SPOT_Z_M, yawDeg)
+            TheaterSlot.LEFT_FLANK -> RoomSpot(-FLANK_SPOT_X_M, FLANK_SPOT_Z_M, yawDeg)
+            TheaterSlot.RIGHT_OUTER -> RoomSpot(OUTER_SPOT_X_M, OUTER_SPOT_Z_M, yawDeg)
+            TheaterSlot.LEFT_OUTER -> RoomSpot(-OUTER_SPOT_X_M, OUTER_SPOT_Z_M, yawDeg)
+            TheaterSlot.RIGHT_FRONT -> RoomSpot(FRONT_SPOT_X_M, FRONT_SPOT_Z_M, yawDeg)
+            TheaterSlot.LEFT_FRONT -> RoomSpot(-FRONT_SPOT_X_M, FRONT_SPOT_Z_M, yawDeg)
+        }
 }

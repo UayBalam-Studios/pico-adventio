@@ -1,7 +1,7 @@
 package com.uaybalam.adventio.core.props
 
 import com.uaybalam.adventio.core.config.RoomConfigCore
-import com.uaybalam.adventio.core.config.RoomLayout
+import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.TestContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,10 +10,11 @@ import org.junit.Test
 import kotlin.math.sqrt
 
 /**
- * Room placement over every real story (branch room-stage-props, 2026-10-26), in every layout, with the window 1.2–3.5 m
- * away and up to 0.5 m to either side: every prop is placed on the floor, the window never draws over one, and none
- * stands within the user clearance. At the nominal window, the layouts that put props around the user keep their
- * footprints apart. Only validity is checked, so content edits can't break it unfairly.
+ * Room placement over every real story (branch room-stage-props, 2026-10-26), with the window 1.2–3.5 m away and up to
+ * 0.5 m to either side: every prop is placed on the floor, ahead of the user and clear of them, whatever its spot. The
+ * default spots also keep every prop out from between the user and the screen, and apart from each other at PICO's
+ * usual window. Spots the human sets may break those two (the content editor warns); only validity is checked, so
+ * content edits can't break this test unfairly.
  */
 class RoomPlannerAllStoriesTest {
     private val catalog = TestContent.catalog
@@ -37,22 +38,24 @@ class RoomPlannerAllStoriesTest {
         return sqrt(dx * dx + dz * dz)
     }
 
+    private fun defaults(props: List<PropRef>): List<PropRef> = props.map { it.copy(room = null) }
+
     @Test
-    fun everyStory_standsOnTheFloor_clearOfThePanelsAndTheUser() {
+    fun everyStory_standsOnTheFloor_aheadOfTheUser_andClearOfThem() {
         assertTrue(TestContent.stories.isNotEmpty())
         for (story in TestContent.stories) {
-            for (layout in RoomLayout.entries) {
+            for (props in listOf(story.props, defaults(story.props))) {
                 for (distance in DISTANCES_M) {
                     for (lateral in LATERALS_M) {
                         val pose = window(lateral, distance)
                         assertEquals(RoomPlanner.SOURCE_WINDOW, pose.source)
-                        val placements = RoomPlanner.plan(story.props, catalog, pose, layout, HEIGHT_SCALE_M)
-                        assertEquals("${story.id} $layout", story.props.size, placements.size)
+                        val placements = RoomPlanner.plan(props, catalog, pose, HEIGHT_SCALE_M)
+                        assertEquals(story.id, props.size, placements.size)
                         for (p in placements) {
-                            val label = "${story.id} $layout window ${distance}m at $lateral: ${p.slot} ${p.assetId}"
-                            val asset = requireNotNull(catalog.asset(p.assetId))
+                            val label = "${story.id} window ${distance}m at $lateral: ${p.slot} ${p.assetId}"
                             assertEquals(label, 0f, p.position.y, 0f)
-                            assertFalse("$label stands between the user and the panels", RoomPlanner.blocksPanels(p, asset, pose, PANEL_HALF_WIDTH_M))
+                            // The user stands at the Stage origin, which is z = 0; the window faces +z.
+                            assertTrue("$label stands behind the user", p.position.z <= -RoomConfigCore.AHEAD_MARGIN_M + EPSILON_M)
                             val clear = sqrt(p.position.x * p.position.x + p.position.z * p.position.z) - radius(p)
                             assertTrue("$label is $clear m from the user", clear >= RoomConfigCore.USER_CLEARANCE_M - EPSILON_M)
                         }
@@ -63,14 +66,22 @@ class RoomPlannerAllStoriesTest {
     }
 
     @Test
-    fun aroundTheUser_noTwoPropsOverlap() {
+    fun theDefaultSpots_keepThePanelsClear_andThePropsApart() {
         for (story in TestContent.stories) {
-            for (layout in listOf(RoomLayout.AROUND_YOU, RoomLayout.ALL_AROUND)) {
-                val placements = RoomPlanner.plan(story.props, catalog, window(0f, RoomConfigCore.FALLBACK_DISTANCE_M), layout, HEIGHT_SCALE_M)
-                for ((i, a) in placements.withIndex()) {
-                    for (b in placements.drop(i + 1)) {
-                        assertTrue("${story.id} $layout: ${a.slot} ${a.assetId} and ${b.slot} ${b.assetId}", apart(a, b) >= radius(a) + radius(b))
+            val props = defaults(story.props)
+            for (distance in DISTANCES_M) {
+                for (lateral in LATERALS_M) {
+                    val pose = window(lateral, distance)
+                    for (p in RoomPlanner.plan(props, catalog, pose, HEIGHT_SCALE_M)) {
+                        val asset = requireNotNull(catalog.asset(p.assetId))
+                        assertFalse("${story.id} window ${distance}m at $lateral: ${p.slot} ${p.assetId}", RoomPlanner.blocksPanels(p, asset, pose, PANEL_HALF_WIDTH_M))
                     }
+                }
+            }
+            val placements = RoomPlanner.plan(props, catalog, window(0f, RoomConfigCore.FALLBACK_DISTANCE_M), HEIGHT_SCALE_M)
+            for ((i, a) in placements.withIndex()) {
+                for (b in placements.drop(i + 1)) {
+                    assertTrue("${story.id}: ${a.slot} ${a.assetId} and ${b.slot} ${b.assetId}", apart(a, b) >= radius(a) + radius(b))
                 }
             }
         }

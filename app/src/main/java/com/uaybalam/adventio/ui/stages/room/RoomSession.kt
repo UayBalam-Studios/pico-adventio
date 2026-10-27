@@ -1,130 +1,249 @@
 package com.uaybalam.adventio.ui.stages.room
 
+import android.content.res.AssetManager
 import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
-import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.RoomConfig
+import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.content.PropCatalog
+import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.props.RoomPlanner
+import com.uaybalam.adventio.core.props.SwingState
+import com.uaybalam.adventio.core.props.TheaterPose
+import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.ecs.PropHost
+import com.uaybalam.adventio.ecs.PropLayout
+import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.log.CyLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
+/** How big the room's props stand (RoomConfig's, or DBG `room_scale`'s). */
+data class RoomPropsSettings(val scale: Float)
+
 /**
- * The room Stage's 3D content (branch room-stage-props, 2026-10-26): a root entity in the Stage's SpatialView, which
- * the story's props hang under. It lives as long as the Stage's composition. Stage space is in meters from the floor
- * under the headset when the Stage opened, the user facing −Z; `null` in PICO's conversions means that space.
+ * The room Stage's 3D content (branch room-stage-props, 2026-10-26): a root entity in the Stage's SpatialView, and the
+ * renderer that stands the running story's props under it. It lives as long as the Stage's composition. Stage space is in
+ * meters from the floor under the headset when the Stage opened, the user facing −Z; `null` in PICO's conversions means
+ * that space. Each placement first measures where the theater window stands (it opens at a different height each time),
+ * once the Stage has lined up with the user, and the props follow the window if it moves while they stand.
  */
-class RoomSession {
-    var root: Entity? = null
+class RoomSession(
+    private val assets: AssetManager,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+) {
+    private var root: Entity? = null
+    private var props: PropRenderer? = null
+    private var swing = SwingState()
+    private var placeJob: Job? = null
+    private var readyAtMs = 0L
+
+    /** The set waiting for the window's pose to settle. */
+    private var settlingKey: String? = null
+
+    /** The window's pose at the last placement, for `dump_state`. */
+    var lastPose: TheaterPose? = null
         private set
-    private val markers = mutableListOf<Entity>()
-    private var markerTemplate: Entity? = null
+
+    val placedCount: Int get() = props?.placedCount ?: 0
+    val swingCount: Int get() = props?.swingCount ?: 0
+    val effectSummary: String? get() = props?.effectSummary
+    val swingControllers: String? get() = props?.swingControllers
+
+    /** `dump_state`'s room_pose: where the window stood, from where, how far away and which way it faced. */
+    val poseSummary: String?
+        get() =
+            lastPose?.let { p ->
+                val distance = sqrt(p.center.x * p.center.x + p.center.z * p.center.z)
+                val yaw = Math.toDegrees(atan2(p.facing.x.toDouble(), p.facing.z.toDouble()))
+                "${p.source}${p.reason?.let { "($it)" }.orEmpty()},%.2f,%.1f".format(distance, yaw)
+            }
 
     @MainThread
     fun onSpatialViewReady(content: SpatialViewContent) {
+        readyAtMs = clock()
         val root = Entity().also { it.setName(ROOT_NAME) }
         content.addEntity(root)
         this.root = root
+        props = PropRenderer(PropHost.Room(root), assets, scope, clock).also { it.setSwing(swing) }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))
     }
 
-    /**
-     * Spike probe (DBG `room_probe pose`, temporary): where the theater window's SpatialView origin ([anchor]) and its
-     * +x and +z axes stand in Stage space, converted through the room's root.
-     */
-    @MainThread
-    fun probePose(
-        anchor: Entity,
-        label: String,
-    ) {
-        val root = root ?: return
-        fun stage(local: Vector3): Vector3 = root.convertPositionTo(anchor.convertPositionTo(local, root), null)
-        val center = stage(Vector3(0f, 0f, 0f))
-        val plusX = stage(Vector3(1f, 0f, 0f))
-        val plusZ = stage(Vector3(0f, 0f, 1f))
-        val facing = Vector3(plusZ.x - center.x, plusZ.y - center.y, plusZ.z - center.z)
-        CyLog.evt(
-            "room_pose",
-            "t" to label,
-            "center" to format(center),
-            "plus_x" to format(plusX),
-            "plus_z" to format(plusZ),
-            "distance_m" to "%.3f".format(sqrt(center.x * center.x + center.z * center.z)),
-            "facing_yaw" to "%.1f".format(Math.toDegrees(atan2(facing.x, facing.z).toDouble())),
-        )
-    }
+    /** Whether the set [key] stands in the room (or is loading). */
+    fun has(key: String): Boolean = props?.has(key) == true
 
     /**
-     * Spike probe (DBG `room_probe markers`, temporary): placeholder crates on the Stage floor 1.5 m ahead, and (with the
-     * window's [anchor]) 0.4 m in front of and behind the screen's center and in the left wing. Each logs where it stands
-     * in Stage space.
+     * Stands [refs] as the set [key] around the room, laid out from where the theater window's [anchor] stands now. A
+     * set already up stays, unless [replace] (a new size, or the window moved).
      */
     @MainThread
-    suspend fun probeMarkers(
+    fun place(
+        key: String,
+        set: String,
+        refs: List<PropRef>,
+        catalog: PropCatalog,
+        runId: String?,
         anchor: Entity?,
         metersPerDp: Float,
+        settings: RoomPropsSettings,
+        replace: Boolean = false,
     ) {
-        val root = root ?: return
-        clearMarkers()
-        val template = markerTemplate ?: runCatching { Entity.loadSuspend(MARKER_URI) }.getOrNull()?.also { markerTemplate = it }
-        if (template == null) {
-            CyLog.evt("room_marker_failed", "uri" to MARKER_URI)
-            return
-        }
-        val targets = mutableListOf("floor" to root.convertPositionFrom(Vector3(0f, 0f, -RoomConfig.PROBE_FLOOR_DISTANCE_M), null))
-        if (anchor != null && metersPerDp > 0f) {
-            val screenY = TheaterConfigCore.SCREEN_CENTER_Y_DP * metersPerDp
-            val wingX = (TheaterConfigCore.SCREEN_WIDTH_DP + TheaterConfigCore.WING_WIDTH_DP) / 2 * metersPerDp
-            val d = RoomConfig.PROBE_SCREEN_OFFSET_M
-            targets += "screen_front" to anchor.convertPositionTo(Vector3(0f, screenY, d), root)
-            targets += "screen_back" to anchor.convertPositionTo(Vector3(0f, screenY, -d), root)
-            targets += "left_wing" to anchor.convertPositionTo(Vector3(-wingX, screenY, 0f), root)
-        }
-        targets.forEach { (name, local) ->
-            val marker = runCatching { template.clone(Entity.CloneOptions(recursive = true)) }.getOrNull() ?: return@forEach
-            val transform = marker.components.get<TransformComponent>() ?: TransformComponent().also { marker.components.set(it) }
-            val s = RoomConfig.PROBE_MARKER_HEIGHT_M
-            transform.position = local
-            transform.scaleVector = Vector3(s, s, s)
-            if (!root.addChild(marker)) {
-                marker.destroy()
-                return@forEach
+        val renderer = props ?: return
+        if ((renderer.has(key) || settlingKey == key) && !replace) return
+        placeJob?.cancel()
+        renderer.clear()
+        settlingKey = key
+        val stand = { pose: TheaterPose -> stand(renderer, key, set, refs, catalog, runId, pose, metersPerDp, settings) }
+        placeJob =
+            scope.launch {
+                stand(settledPose(anchor))
+                settlingKey = null
+                watch(anchor, stand)
             }
-            markers += marker
-            val bounds = marker.getVisualBounds(null)
-            CyLog.evt(
-                "room_marker",
-                "name" to name,
-                "stage" to format(root.convertPositionTo(local, null)),
-                "min" to format(bounds.min),
-                "max" to format(bounds.max),
-            )
+    }
+
+    /** Lays the set out around the window at [pose] and stands it (again, when the window moved). */
+    private fun stand(
+        renderer: PropRenderer,
+        key: String,
+        set: String,
+        refs: List<PropRef>,
+        catalog: PropCatalog,
+        runId: String?,
+        pose: TheaterPose,
+        metersPerDp: Float,
+        settings: RoomPropsSettings,
+    ) {
+        lastPose = pose
+        val mpd = if (metersPerDp > 0f) metersPerDp else RoomConfig.FALLBACK_METERS_PER_DP
+        val placements = RoomPlanner.plan(refs, catalog, pose, mpd * TheaterConfig.SCALE * settings.scale)
+        val panelHalfWidthM = TheaterConfigCore.SCREEN_WIDTH_DP / 2 * mpd * TheaterConfig.SCALE
+        val blocked = placements.count { p -> catalog.asset(p.assetId)?.let { RoomPlanner.blocksPanels(p, it, pose, panelHalfWidthM) } == true }
+        val spots = refs.count { it.room != null }
+        val fields = arrayOf<Pair<String, Any?>>("spots" to "$spots/${refs.size}", "scale" to settings.scale, "pose" to pose.source, "blocked" to blocked)
+        renderer.clear()
+        renderer.place(key, set, refs, catalog, PropLayout.Room(placements, fields), runId)
+    }
+
+    /**
+     * While the set stands, reads the window's pose again every RoomConfig.POSE_WATCH_MS; when the window has moved (the
+     * user moved it, or the Stage lined up after the props stood), [stand] lays the set out around it again.
+     */
+    private suspend fun watch(
+        anchor: Entity?,
+        stand: (TheaterPose) -> Unit,
+    ) {
+        if (anchor == null) return
+        while (true) {
+            delay(RoomConfig.POSE_WATCH_MS)
+            val now = measure(anchor)
+            val placed = lastPose ?: continue
+            if (now.source != RoomPlanner.SOURCE_WINDOW || agree(placed, now, RoomConfig.POSE_MOVED_M)) continue
+            logTheater(now, "moved", settled = true, ms = 0L)
+            stand(now)
         }
     }
 
     @MainThread
-    fun clearMarkers() {
-        markers.forEach { root?.removeChild(it); it.destroy() }
-        markers.clear()
+    fun setSwing(next: SwingState) {
+        swing = next
+        props?.setSwing(next)
+    }
+
+    @MainThread
+    fun clearProps() {
+        placeJob?.cancel()
+        settlingKey = null
+        props?.clear()
     }
 
     @MainThread
     fun dispose() {
-        clearMarkers()
-        markerTemplate?.destroy()
-        markerTemplate = null
+        clearProps()
+        props?.dispose()
+        props = null
         root = null
     }
+
+    /**
+     * The window's pose once the Stage has lined up with the user: right after the room opens, the conversion can still
+     * read the Stage's frame from before. So it's read no sooner than RoomConfig.POSE_SETTLE_MIN_MS after the room was
+     * ready, then sampled until two samples in a row agree. `room_theater` gives the one used, and whether it settled.
+     */
+    private suspend fun settledPose(anchor: Entity?): TheaterPose {
+        val start = clock()
+        val wait = readyAtMs + RoomConfig.POSE_SETTLE_MIN_MS - start
+        if (wait > 0) delay(wait)
+        val sampling = clock()
+        var pose = measure(anchor)
+        var settled = anchor == null
+        while (!settled && clock() - sampling < RoomConfig.POSE_SETTLE_MAX_MS) {
+            delay(RoomConfig.POSE_SAMPLE_MS)
+            val previous = pose
+            pose = measure(anchor)
+            settled = agree(previous, pose, RoomConfig.POSE_AGREE_M)
+        }
+        logTheater(pose, pose.reason, settled, clock() - start)
+        return pose
+    }
+
+    private fun logTheater(
+        pose: TheaterPose,
+        reason: String?,
+        settled: Boolean,
+        ms: Long,
+    ) {
+        CyLog.evt(
+            "room_theater",
+            "source" to pose.source,
+            "reason" to reason,
+            "settled" to settled,
+            "ms" to ms,
+            "center" to format(pose.center),
+            "facing" to "%.3f,%.3f".format(pose.facing.x, pose.facing.z),
+        )
+    }
+
+    /**
+     * Where the window stands in Stage meters: the [anchor] at its SpatialView's origin, and the points 1 m along its
+     * axes, converted into the room's root and from there into the Stage. No window, or a pose that can't be right,
+     * gives the fallback.
+     */
+    private fun measure(anchor: Entity?): TheaterPose {
+        val root = root
+        if (anchor == null || root == null) return RoomPlanner.fallbackPose("no_window")
+        fun stage(x: Float, z: Float): Vec3 = root.convertPositionTo(anchor.convertPositionTo(Vector3(x, 0f, z), root), null).let { Vec3(it.x, it.y, it.z) }
+        return runCatching { RoomPlanner.theaterPose(stage(0f, 0f), stage(1f, 0f), stage(0f, 1f)) }
+            .getOrElse { RoomPlanner.fallbackPose(it.javaClass.simpleName) }
+    }
+
+    private fun agree(
+        a: TheaterPose,
+        b: TheaterPose,
+        d: Float,
+    ): Boolean {
+        return a.source == b.source &&
+            abs(a.center.x - b.center.x) <= d && abs(a.center.y - b.center.y) <= d && abs(a.center.z - b.center.z) <= d &&
+            abs(a.facing.x - b.facing.x) <= d && abs(a.facing.z - b.facing.z) <= d
+    }
+
+    private fun format(v: Vec3): String = "%.3f,%.3f,%.3f".format(v.x, v.y, v.z)
 
     private fun format(v: Vector3): String = "%.3f,%.3f,%.3f".format(v.x, v.y, v.z)
 
     private companion object {
         const val ROOT_NAME = "room_root"
-        const val MARKER_URI = "asset://props/PH_cargo_crate.glb"
     }
 }

@@ -17,6 +17,11 @@ import com.uaybalam.adventio.core.nav.LobbySelection
 import com.uaybalam.adventio.core.progress.Progress
 import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.progress.SnapshotPolicy
+import com.uaybalam.adventio.core.room.RoomEffect
+import com.uaybalam.adventio.core.room.RoomInput
+import com.uaybalam.adventio.core.room.RoomOpenResult
+import com.uaybalam.adventio.core.room.RoomStage
+import com.uaybalam.adventio.core.room.RoomStageMachine
 import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
@@ -32,6 +37,7 @@ import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import com.uaybalam.adventio.platform.DebugCommand
 import com.uaybalam.adventio.platform.RoomStageDoor
+import com.uaybalam.adventio.ui.stages.room.RoomPropsSettings
 import com.uaybalam.adventio.ui.stages.room.RoomSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,9 +74,22 @@ class TheaterViewModel(private val container: AppContainer) {
 
     private var session: TheaterSession? = null
 
-    /** The room Stage (branch room-stage-props, 2026-10-26): its door, and its content while it's open. */
+    /**
+     * The room Stage (branch room-stage-props, 2026-10-26): its door, its content while it's open, and its state. A story
+     * begun or resumed opens it and leaving the story closes it; [RoomStageMachine] says where the story's props stand.
+     * Inputs that arrive while one is being reduced queue behind it.
+     */
     private val door = RoomStageDoor(container.app, scope, clock)
     private var room: RoomSession? = null
+    private var roomStage = RoomStage()
+    private val roomInputs = ArrayDeque<RoomInput>()
+    private var reducingRoom = false
+    private var holdJob: Job? = null
+
+    /** DBG `room_props`, `room_scale` and `room_fail` (not saved). */
+    private var roomEnabled = RoomConfig.ENABLED
+    private var roomSettings = RoomPropsSettings(RoomConfig.SCALE)
+    private var roomFail: RoomOpenResult? = null
     private var director: StoryDirector? = null
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -126,6 +145,7 @@ class TheaterViewModel(private val container: AppContainer) {
         this.session = session
         session.setTheme(_state.value.uiTheme())
         bundle()?.let { session.setLobby(swapped(it.lobby.props), it.catalog) }
+        routeProps()
         val run = director ?: return
         session.enterStory(run.story.copy(props = swapped(run.story.props)), requireNotNull(bundle()).catalog, run.setup.runId)
         run.attach(session)
@@ -154,12 +174,60 @@ class TheaterViewModel(private val container: AppContainer) {
     fun onRoomReady(room: RoomSession) {
         this.room = room
         CyLog.evt("room_ready", "space" to door.spaceState())
+        reduceRoom(RoomInput.Ready)
     }
 
-    /** The room Stage's composition went away (closed by the app or the system). */
-    fun onRoomGone(room: RoomSession) {
-        if (this.room === room) this.room = null
-        CyLog.evt("room_gone", "space" to door.spaceState())
+    /** The room Stage's composition went away: closed by the system, or ([recreating]) its Activity is being recreated. */
+    fun onRoomGone(
+        room: RoomSession,
+        recreating: Boolean,
+    ) {
+        // A room the app closed was let go when the close finished.
+        if (this.room !== room) return
+        this.room = null
+        CyLog.evt("room_gone", "recreating" to recreating, "space" to door.spaceState())
+        reduceRoom(RoomInput.Gone(recreating))
+    }
+
+    private fun reduceRoom(input: RoomInput) {
+        roomInputs.addLast(input)
+        if (reducingRoom) return
+        reducingRoom = true
+        try {
+            while (roomInputs.isNotEmpty()) {
+                val step = RoomStageMachine.reduce(roomStage, roomInputs.removeFirst(), clock())
+                roomStage = step.state
+                step.effects.forEach(::runRoomEffect)
+            }
+        } finally {
+            reducingRoom = false
+        }
+        routeProps()
+    }
+
+    private fun runRoomEffect(effect: RoomEffect) {
+        when (effect) {
+            is RoomEffect.Open -> door.open(roomFail) { reduceRoom(RoomInput.Opened(effect.attempt, it)) }
+            RoomEffect.Close ->
+                door.close {
+                    room = null
+                    reduceRoom(RoomInput.Closed)
+                }
+            is RoomEffect.ExpireHold -> {
+                holdJob?.cancel()
+                holdJob =
+                    scope.launch {
+                        delay(RoomConfig.HOLD_MS)
+                        reduceRoom(RoomInput.HoldExpired(effect.attempt))
+                    }
+            }
+            is RoomEffect.Log -> CyLog.evt(effect.evt)
+        }
+    }
+
+    /** The story's props go where the room's state says. */
+    private fun routeProps() {
+        session?.route(roomStage.space, room, roomSettings)
     }
 
     fun onWindowShown() {
@@ -435,6 +503,8 @@ class TheaterViewModel(private val container: AppContainer) {
             scope.launch {
                 run.ui.collect { ui -> _state.update { s -> s.story?.let { s.copy(story = it.copy(run = ui)) } ?: s } }
             }
+        // A story begun or resumed opens the room; Restart, Play again and Try again keep the one that's open.
+        if (previousRunId == null) reduceRoom(RoomInput.Want(roomEnabled, if (restore != null) REASON_RESUMED else REASON_BEGIN))
         session?.let { window ->
             window.enterStory(story.copy(props = swapped(story.props)), requireNotNull(bundle()).catalog, setup.runId)
             run.attach(window)
@@ -470,17 +540,11 @@ class TheaterViewModel(private val container: AppContainer) {
         director?.dispose()
         director = null
         session?.leaveStory()
-        closeRoom(reason)
+        // Leaving the story closes the room, and everything standing in it goes with it.
+        reduceRoom(RoomInput.Want(false, reason))
         _state.update { it.copy(story = null) }
         navigate { runEnded(target) }
         CyLog.evt("theater_closed", "reason" to reason)
-    }
-
-    /** Leaving a story closes the room Stage, which takes everything standing in the room with it. */
-    private fun closeRoom(reason: String) {
-        if (room == null && !door.isOpen()) return
-        CyLog.evt("room_stage", "state" to "closing", "reason" to reason)
-        door.close()
     }
 
     /** Two-tap confirmation (FR-12, UI-11): true on the confirming tap; the armed label clears after the window. */
@@ -571,7 +635,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
             "prop_swap" -> propSwap(arg)
-            "room_probe" -> roomProbe(arg)
+            "room_props" -> onOff(arg)?.let(::roomProps)
+            "room_scale" -> arg.toFloatOrNull()?.let(::roomScale)
+            "room_replace" -> replaceRoomProps("replace")
+            "room_fail" -> roomFail(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -656,35 +723,34 @@ class TheaterViewModel(private val container: AppContainer) {
         return props.map { if (it.asset == from) it.copy(asset = to) else it }
     }
 
-    /**
-     * DBG `room_probe open|close|pose|markers|clear|space` (the room spike, temporary): opens or closes the room Stage,
-     * measures the window's pose in it twice, a second apart, or stands crate markers in it.
-     */
-    private fun roomProbe(arg: String) {
-        when (arg.lowercase()) {
-            "open" -> door.open { }
-            "close" -> door.close()
-            "pose" -> {
-                val room = room
-                val anchor = session?.anchor
-                if (room == null || anchor == null) {
-                    CyLog.evt("room_probe_skipped", "arg" to arg, "room" to (room != null), "anchor" to (anchor != null))
-                    return
-                }
-                room.probePose(anchor, "t0")
-                scope.launch {
-                    delay(RoomConfig.PROBE_POSE_REPEAT_MS)
-                    this@TheaterViewModel.room?.probePose(anchor, "t1")
-                }
+    /** DBG `room_props on|off` (branch room-stage-props): whether stories begun from now on open the room. */
+    private fun roomProps(on: Boolean) {
+        roomEnabled = on
+        CyLog.evt("room_props", "enabled" to on)
+    }
+
+    /** DBG `room_scale <f>`: the room props' size, times their size around the window; the room's props stand again. */
+    private fun roomScale(scale: Float) {
+        roomSettings = roomSettings.copy(scale = scale.coerceIn(RoomConfig.SCALE_MIN, RoomConfig.SCALE_MAX))
+        replaceRoomProps("scale")
+    }
+
+    /** The room's props stand again with the current settings, from where the window stands now (DBG `room_replace`). */
+    private fun replaceRoomProps(reason: String) {
+        val replaced = session?.replaceRoomProps(roomSettings) == true
+        CyLog.evt("room_replace", "reason" to reason, "replaced" to replaced, "scale" to roomSettings.scale)
+    }
+
+    /** DBG `room_fail not_allowed|error|none`: the room's next openings get that answer instead of opening (`none` ends it). */
+    private fun roomFail(arg: String) {
+        roomFail =
+            when (arg.lowercase()) {
+                FAIL_NOT_ALLOWED -> RoomOpenResult.NotAllowed
+                FAIL_ERROR -> RoomOpenResult.Error(RoomConfig.ERROR_EXCEPTION, "debug")
+                FAIL_NONE -> null
+                else -> return
             }
-            "markers" -> {
-                val room = room ?: return CyLog.evt("room_probe_skipped", "arg" to arg, "room" to false)
-                scope.launch { room.probeMarkers(session?.anchor, session?.metersPerDp ?: 0f) }
-            }
-            "clear" -> room?.clearMarkers()
-            "space" -> CyLog.evt("room_space", "space" to door.spaceState(), "room" to (room != null))
-            else -> CyLog.evt("room_probe_skipped", "arg" to arg)
-        }
+        CyLog.evt("room_fail", "answer" to arg.lowercase())
     }
 
     /** DBG `ui_theme lobby|fantasy|scifi|action|auto` (2026-10-23): the story UI in that theme; `auto` follows the genre. */
@@ -771,7 +837,14 @@ class TheaterViewModel(private val container: AppContainer) {
             "hover_card" to s.hoverCard,
             "run_difficulty" to difficultyOverride?.name,
             "space" to door.spaceState(),
-            "room" to if (room != null) "ready" else "none",
+            "room" to roomStage.phase.name.lowercase(),
+            "props_space" to roomStage.space.name.lowercase(),
+            "room_props" to room?.placedCount,
+            "room_swing" to room?.swingCount,
+            "room_effects" to room?.effectSummary,
+            "room_pose" to room?.poseSummary,
+            "room_enabled" to roomEnabled,
+            "room_scale" to roomSettings.scale,
         )
     }
 
@@ -801,6 +874,14 @@ class TheaterViewModel(private val container: AppContainer) {
 }
 
 private const val REASON_END = "end"
+
+/** Why a story wants the room: begun from the Companion step, or resumed from the Title (REASON_RESUMED). */
+private const val REASON_BEGIN = "begin"
+
+/** DBG `room_fail` answers. */
+private const val FAIL_NOT_ALLOWED = "not_allowed"
+private const val FAIL_ERROR = "error"
+private const val FAIL_NONE = "none"
 
 // The `snapshot_cleared` reasons the view model gives (FR-22, FR-23); the engine gives `won`, `lost` and `exit`.
 private const val REASON_RESUMED = "resumed"

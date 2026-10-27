@@ -79,6 +79,20 @@ class ContentCodecTest {
         assertEquals(emptyList<String>(), Fixtures.sunlitGrove.swingDuring)
     }
 
+    /** A prop's room spot (branch room-stage-props, 2026-10-26); a prop without one has none, and the yaw defaults to 0. */
+    @Test
+    fun propRoomSpot_decodes() {
+        val story =
+            ContentCodec.story(
+                """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"a"},""" +
+                    """"props":[{"asset":"pine_tree","slot":"LEFT_FLANK","yawDeg":5,"room":{"x":-1.2,"z":0.3,"yawDeg":15}},""" +
+                    """{"asset":"rock_cluster","slot":"RIGHT_FRONT","room":{"x":1,"z":-2}},{"asset":"pine_tree","slot":"RIGHT_FLANK"}],""" +
+                    """"scenes":[],"epilogue":{"text":"e","video":"v"}}""",
+            )
+        assertEquals(listOf(RoomSpot(-1.2f, 0.3f, 15f), RoomSpot(1f, -2f, 0f), null), story.props.map { it.room })
+        assertTrue(Fixtures.sunlitGrove.props.all { it.room == null })
+    }
+
     @Test
     fun unknownKey_isIgnored() {
         val genres = ContentCodec.genres("""{"version":1,"draft":"x","genres":[{"id":"G","name":"N","tagline":"T","style":"S","accent":"#000000","order":1,"extra":true}]}""")
