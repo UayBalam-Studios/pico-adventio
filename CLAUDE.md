@@ -199,6 +199,12 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
     - **Props in the room have no box,** so the window-box rule and the depth fit apply only around the window.
     - **Code:** `PropHost` (window or room) and `PropLayout` let one `PropRenderer` class stand props in either place. Swings and effects work in the room.
     - **Events:** `room_stage`, `room_open_result`, `room_close_result`, `room_root`, `room_ready`, `room_gone`, `room_theater`, `room_replace`, and `props_placed space=room spots= scale= pose= blocked=`.
+    - **Room-only props** (the human's decisions, 2026-10-28; docs/PROGRESS.md, "Room-only props"; deviates from PRD D-16, FR-21, SP-05 and PERF-06):
+      - A story has up to `ContentLimits.MAX_STORY_PROPS` (16) props. A prop without a `slot` is room-only: it needs a `room` spot and stands only in the room, never around the window. Each of the six slots still holds one prop, and the lobby keeps `MAX_WINDOW_PROPS` (6), each with a slot.
+      - Logs and the editor name a prop by its slot, or `ROOM_<k>` for the k-th room-only prop in list order (`propLabel`), so adding or removing a slotted prop doesn't renumber them.
+      - In the room each prop fades in as soon as it stands (`PropLayout.appearEach`); around the window the set fades in together. `PropRenderer` never evicts a model the set it's placing uses, however many that is (`PROP_CACHE_MAX` is the budget between sets).
+      - Add them with the content editor's Room card: + Add prop picks a free spot (`room_math.js` `freeSpot`).
+      - Events: `props_placed` adds `skipped=` (props the layout doesn't stand: room-only ones around the window) and `appear=each|all`, with `first_ms=` in the room.
   - English only for now (the human's decision, 2026-10-16). The Chinese UI and content (PRD Phase 4 tasks 6–9) are written in one pass once all the stories are final. Until then, Settings keeps its Language control, which has no effect.
   - Tests that need particular content (the Sunlit Grove's losing options, Mara's GAMBLE seeds, the companion order) use the frozen copies in `core/src/test/resources/fixtures/` through `Fixtures.kt`. Tests over the real assets only check that whatever is there is valid.
   - Final clips are 2K and supplied by the human (2026-10-13). §6.5's 1280×720 / 2 Mbps spec is not the target until the PRD is revised; don't propose downscaled re-encodes.

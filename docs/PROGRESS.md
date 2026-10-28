@@ -1517,7 +1517,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   | Outer | (±2.0, −1.0), behind it and out to the sides |
   | Front | (±1.3, 1.35), beside you, a little ahead |
 
-  The six stories use the defaults; no story has a spot yet.
+  Since 2026-10-26 the Sunlit Grove has five spots of its own and Rukul's Wrath six; the other four stories use the defaults.
 - **Validation (`ContentValidator`, mirrored by the editor's `validate.py`):**
   - |x| ≤ 4 m;
   - z ≥ −4 m;
@@ -1591,7 +1591,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - **Not on the branch:** a room for the lobby, and a cache shared between the two renderers (F46).
 
 ### Human checklist
-- [ ] Place each story's props in the Room card (Stories tab of the content editor), or keep the default spots. No story has a spot yet.
+- [ ] Place each story's props in the Room card (Stories tab of the content editor), or keep the default spots. The Sunlit Grove and Rukul's Wrath have spots; the other four use the defaults.
 - [ ] Close the theater window mid-story while the room is open (its close button, on the emulator or the headset): the room should close, its props go, and the lobby come back. I can't press the system's close button from here.
 - [ ] On the headset, in Full Space with passthrough:
   - the props on your real floor, toward the screen and none behind you;
@@ -1666,3 +1666,66 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Listen on the emulator or the headset. I checked the timing by logs, not by ear: Continue and a card pick cut the voice, the pause menu pauses it, and nothing loops.
 - [ ] Add voices for the other stories and for the outcomes in the Clips tab (drop an `.mp3` on a tile).
 - [ ] On Hard, a scene's 18–20 s voice runs against its 20 s choice timer; decide whether that's fine.
+
+## Room-only props: up to 16 a story (branch `feature/sergio/room-only-props`, 2026-10-28)
+
+### Human request and decisions (2026-10-28)
+- **Request:** "I need you to allow for more props to be placed around the room. Ideally the content editor can adjust the number of pops an individual story could use. Basically from there I can decide if Sunlit grove could have 6 or even 12 props".
+- **Why a new kind of prop:** the six slots are places around the theater window, used when a story plays there (the room refused or switched off). They can't multiply, so the extra props stand only in the room.
+- **Your choices:**
+  - up to 16 props a story;
+  - the Props card keeps the six window slots, and the Room card gets **+ Add prop** for the rest, each with a model, a spot, a turn and Remove;
+  - in the room the props appear one by one as each loads; around the window the set appears together, as before.
+
+### Done
+- **Format:** a story prop without a `slot` is room-only: it needs a `room` spot, for example `{"asset": "pine_tree", "room": {"x": -2.6, "z": -2.2, "yawDeg": 20}}`, and stands only in the room. Slotted props work as before. `PropRef.slot` is optional.
+- **Labels:** logs and the editor call a prop by its slot, or `ROOM_<k>` for the k-th room-only prop in the story's list (`propLabel`), so adding or removing a slotted prop doesn't renumber them. The editor shows them as "Room prop k".
+- **Rules (`ContentValidator`, mirrored by `validate.py`):**
+  - a story has at most `MAX_STORY_PROPS` (16) props;
+  - a slot, when given, is one of the six and used once;
+  - a prop without a slot needs a room spot, which keeps the spot limits;
+  - the lobby keeps at most `MAX_WINDOW_PROPS` (6, one per slot), each with a slot and none with a spot;
+  - errors name the prop's index (`props[6].room`), not its slot.
+- **Planners:** `PropPlanner` skips room-only props, so around the window only the slotted props stand. `RoomPlanner` stands every prop that has a spot. `PropPlacement` gains the prop's index and label, and its slot is null for a room-only prop.
+- **`PropRenderer`:**
+  - In the room each prop fades in as soon as it stands, and a swinging prop joins the swing's current state then (`PropLayout.appearEach`). Around the window the set fades in together, as before.
+  - The model cache keeps its budget of 8 between sets, but never evicts a model the set it's placing uses, so a story with more than 8 model files loads each once.
+  - Its logs use the label. `props_placed` adds `skipped=` (props the layout doesn't stand: the room-only ones around the window) and `appear=each|all`, with `first_ms=` in the room.
+- **Content editor:**
+  - **Room card:** **+ Add prop** with a model picker adds a room-only prop at a free spot (`room_math.js` `freeSpot`). It looks on rings around the screen's foot from 1.5 to 4 m: beside the screen first, then behind and ahead, starting on the side with fewer props. A spot must keep the spot rules, stay out of the window's middle column (`inPanelColumn`: the wedge the window draws over, and the area the screen and console hide behind them), need no push from you, and keep 0.1 m from every prop; failing that, it takes the roomiest.
+  - **Room card rows:** the slotted props first, then the room-only ones, each with a model picker, x, z, yaw and Remove. A count line ("16 of 16 props: 6 in window slots, 10 only in the room"). At 16, Add and the Props card's empty slots are disabled, with the reason.
+  - **Props card:** "Props around the window (6 slots)", with a hint about the Room card.
+  - **3D preview:** Window mode stands the slotted props and says how many more stand only in the room; its log lines add `skipped=`. Room mode stands them all.
+  - **Props tab:** a room-only placement shows as `ROOM_<k>` with "—" for fit and top, and counts in the story's triangles.
+  - **Problems:** a prop's path reads "Left flank prop" or "Room prop 2".
+  - **Facts:** `kotlin_facts` reads `MAX_STORY_PROPS` and `MAX_WINDOW_PROPS` (replacing `MAX_PROPS`) and refuses to start unless the window cap is the slot count and the story cap is at least that.
+- **Tests:**
+  - `:core`: 222 (218 before): room-only props in the validator, the codec and both planners; the all-stories tests count only slotted props around the window and check the default spots for slotted props.
+  - Editor: 206 (199 before): the rules, the Props tab's room rows and triangles, the facts' cap check, and in node the labels, the panel column and `freeSpot` (ten props added to the Sunlit Grove's six keep every rule and alternate sides).
+
+### Checks — docs/evidence/room-only-props/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` pass on the repo's content: 222 `:core` and 14 `:app` tests; lint 0 errors, 38 warnings, none in the changed files. They pass too with the temporary 16-prop Sunlit Grove below in the assets, where the all-stories tests stand it in the room. The editor suite's 206 pass; `serve.py --check` and `clips.py check --all` pass | — |
+| Design style | `verify-design-style.sh app/src --no-design-colors`, and once per genre with its whole palette: 0 errors, 0 warnings each | — |
+| The editor | In the browser pane, on a scratch copy: + Add prop ten times on the Sunlit Grove, with ten models. The spots alternate sides and none draws a warning. At 16, Add and the empty window slot lock, saying why. A z of 2 shows its error on the row. Remove renumbers the room props. Window mode stands 6 and says 10 more stand only in the room (`props_placed count=6 skipped=10 moved=5`); Room mode stands 16. Save writes `{"asset", "room"}` to both copies, byte-identical. The Props tab lists `ROOM_1` with "—", and the Grove's triangles become 196,072 | 07–09 |
+| The room, 16 props (a temporary debug build of that Sunlit Grove: 6 slotted, 10 room-only, 13 model files; the repo's content is unchanged) | `props_placed space=room count=16 skipped=0 spots=15/16 blocked=0 appear=each first_ms=2686 ms=12021`, and 2271 and 11258 on the next opening. `prop_bounds` names ROOM_1 to ROOM_10. Each of the 13 files loaded once: nothing was evicted with more files than the cache's 8 | 01, 02, 04 |
+| Again, and motion | `room_replace` stood all 16 again in 76 ms (the first at 7 ms) without loading a model. The three firefly pines went off on pause and with Reduce Motion, and on again after. With `prop_swap lantern_post:bell_tower` and `swing_during intro`, ROOM_8's bell started swinging as it stood (`prop_swing state=start count=1` before `props_placed`) | 05 |
+| The room refused | `room_fail not_allowed`: the six slotted props stand around the window, `props_placed count=6 skipped=10 moved=5 appear=all`, the line the editor's preview gave | 03, 06 |
+| Memory | TOTAL PSS 287,346 KB with the 16 props in the room, and 317,699 KB on the next opening; the 6-prop room measured 321,071–361,283 KB on 2026-10-26 | — |
+| Crashes | No FATAL EXCEPTION or ANR, and no Adventio entry in the crash buffer. The real build, installed afterwards, launches with all six stories | — |
+
+### Findings
+- **F50. A full room fills in 11–13 s on the emulator.** The first prop appears after 2.3–2.7 s and the rest one by one, as their models load, one after another and cold on every opening (F46). With 6 props the room appeared all at once after 7.9–10.1 s.
+- **F51. One emulator screenshot of the room caught the screen black** while the log had the clip looping normally; two captures a few seconds later showed it playing. It's the screenshot lag (F35), not the room.
+
+### Deviations
+- **PRD D-16, FR-21 and SP-05:** a story lists up to 6 props in the six named slots around the screen. Now a story has up to 16; the ones past its slotted props have no slot and stand only in the room. FR-21's rule becomes at most 16 props, slots unique when given, and a room spot for a prop without one.
+- **PERF-06:** at most 6 props a story and 60k triangles. Up to 16 now, each counting in the story's triangles; three stories were already over 60k (the Sunlit Grove 177,767).
+- **The lobby** keeps the PRD's rules: up to 6, one per slot.
+
+### Human checklist
+- [ ] Add props to the Sunlit Grove, or any story, with + Add prop in the content editor's Room card, then move them. The repo's content is unchanged.
+- [ ] On the headset, judge how long a room of 12–16 props takes to fill (F50), and the frame rate.
+- [ ] Triangles: each room-only prop adds its model's to the story's total (PERF-06), and each enchanted pine runs its own fireflies.
+- [ ] Decide whether to merge the branch.

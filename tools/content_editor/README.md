@@ -27,9 +27,9 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Difficulty** (next to Genre): Easy, Normal or Hard. It's the story's own since 2026-10-20 (the lobby no longer asks), and it sets the ability uses, the hints and Hard's timer. A file without one is Normal.
 - **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
-- Choose the six props and their yaw, and see them in the **3D preview** beside the picker (see "3D preview").
+- Choose the props in the six window slots and their yaw, and see them in the **3D preview** beside the picker (see "3D preview"). A story has up to 16 props (2026-10-28): the Room card's **+ Add prop** stands more, only in the room.
 - **Swinging props move during** (2026-10-22): tick the moments (Intro, Scene 1–3, Epilogue) when the story's swinging props move, such as the bell tower's bell. A prop swings once the Props tab gives it a swing. The ticks are saved as `swingDuring`, in that order, and left out when none is ticked; the props hang still at other times, on the results and with Reduce Motion.
-- **Room** (branch `room-stage-props`, 2026-10-26): where the story's props stand around your room while it plays in Full Space (see "Room card").
+- **Room** (branch `room-stage-props`, 2026-10-26): where the story's props stand around your room while it plays in Full Space, and the props that stand only there (see "Room card").
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -40,7 +40,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 **Lobby**
 - The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.
-- The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules and the same 3D preview, with the screen region as glass (the app hides the video in the lobby). Their triangles are on the Props tab.
+- The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules and the same 3D preview, with the screen region as glass (the app hides the video in the lobby). Every lobby prop has a slot: the lobby has no room. Their triangles are on the Props tab.
 - The lobby has no moments, so its props never swing.
 
 **Clips**
@@ -84,8 +84,8 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - a final model that isn't fitted, or a catalog width under the model's;
   - a swing whose part isn't in the model, or whose angle or period is out of range; two parts with the swing's name (the app swings the first);
   - an effect whose name isn't `ContentValidator`'s `EFFECT_NAME` (lower-case letters, digits and underscores), or that has no bundle in the app's assets (`PropFilesTest` fails then);
-  - each placement's FR-24 fit with the shipped probe answers: under 0.6, or taller than the window, fails `PropPlannerAllStoriesTest`;
-  - files over 10 MB, textures over 2048 px, and each story's triangles against the PRD's 60k gate.
+  - each placement's FR-24 fit with the shipped probe answers: under 0.6, or taller than the window, fails `PropPlannerAllStoriesTest`. A room-only prop (2026-10-28) is listed as `ROOM_<k>` with no fit, since nothing bounds it in the room;
+  - files over 10 MB, textures over 2048 px, and each story's triangles against the PRD's 60k gate, room-only props included.
 - Catalog and model changes apply at once, not with Save, and the stories' prop pickers list new props straight away.
 
 **Saving**
@@ -104,7 +104,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - "As the app will log it", under the legend, gives the `prop_depth_fit` and `prop_bounds` lines the app will log. For the Sunlit Grove, Rukul's Wrath and the lobby they matched the emulator's log exactly (`docs/evidence/scene-preview/`).
 - **Cut at the window** cuts props at the window's box (2112 × 1370 dp around the window's centre, and from the window plane to 640 dp in front, 512 mm at 0.8 mm per dp), as PICO does. **Window box** draws that box.
 - **Eye**, **Side** and **Top** move the camera; drag to orbit. The mouse wheel zooms after you click in the view, so scrolling the page over it still scrolls the page.
-- **Legend:** each slot's asset, yaw, width fit (red under 0.6), how far the depth fit moved or shrank it, and whether its real geometry crosses a wall of the box (PICO cuts it there).
+- **Legend:** each slot's asset, yaw, width fit (red under 0.6), how far the depth fit moved or shrank it, and whether its real geometry crosses a wall of the box (PICO cuts it there). A story's room-only props don't stand around the window; a line under the table counts them, and the log line's `skipped=` too.
 - **Swing** (stories only, 2026-10-22): a prop with a swing has its part hung on a hinge as the app does, and the toggle runs the motion: the parts ease in, swing their angle and period with each further bell a step behind (the app's `SWING_PHASE_STEP`), and ease back to rest when you untick it. The legend gives each swing, warns when one reaches past a wall of the window's box at either end, and says when the story's ticked moments make it swing in the app. The log lines add the app's `prop_swing_rig`. PICO doesn't document its tween's ease-in-out curve, so the preview eases with a cosine: the same ends, a close middle.
 - **Effects** (2026-10-26): a prop's Spatial Editor effect isn't drawn; the legend names it.
 - **What isn't simulated:**
@@ -113,7 +113,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
   - the console's exact height (it follows its text in the app: about 350 dp in a story, 300 on the Title);
   - the player moving or resizing the window;
   - the headset's view.
-- **Window / Room** (stories only, 2026-10-26): Room stands the story's props as they stand in Full Space instead: on an open floor at their room spots (see "Room card") and the room's size, with nothing cut. The floor shows the wedge the window draws over, the line props stay ahead of, and where you stand with the clearance the app keeps. **Top** looks down on the whole floor. In the app the window draws over any prop between you and the screen or the console; the preview draws by depth, and its legend flags those props.
+- **Window / Room** (stories only, 2026-10-26): Room stands the story's props as they stand in Full Space instead, room-only props included: on an open floor at their room spots (see "Room card") and the room's size, with nothing cut. The floor shows the wedge the window draws over, the line props stay ahead of, and where you stand with the clearance the app keeps. **Top** looks down on the whole floor. In the app the window draws over any prop between you and the screen or the console; the preview draws by depth, and its legend flags those props.
 - `window.__adventioScene.report()` in the browser's console returns what the preview placed.
 
 **Room card** (Stories, branch `room-stage-props`, 2026-10-26)
@@ -121,7 +121,11 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - Each prop may have its own spot, saved after its `yawDeg` as `"room": {"x", "z", "yawDeg"}`: meters to the right of the screen's center line, meters from the screen toward you (negative is behind it), and its turn (0 faces you, as the screen does). Nothing turns props toward you; they stand as set.
 - A prop without one stands at its slot's default spot, drawn dashed: flanks beside the screen (±1.45, 0.1), outers behind it and out to the sides (±2.0, −1.0), fronts beside you and a little ahead (±1.3, 1.35), turned by the prop's window yaw. The defaults come from `RoomConfigCore.kt`.
 - **Move:** drag a prop. **Turn:** drag its round handle; the arrow is its front. Or type x, z and yaw in its row. **Default** clears its spot. Dragged spots are rounded to the centimetre and the degree.
-- **Rules (errors, as the app's `ContentValidator`):** at most 4 m to either side, at most 4 m behind the screen, and at most 1.45 m in front of it: 0.3 m ahead of you, so props never stand behind you. Only a story's props have spots; the lobby's stay around the window.
+- **+ Add prop** (2026-10-28): pick a model and add it. It's a room-only prop, saved as `{"asset", "room"}` without a slot: it stands only in the room, and not around the window when the room can't open (the six slots are the only places there).
+  - It starts at a free spot: on rings around the screen's foot from 1.5 m out, beside the screen first, then behind and ahead, on the side with fewer props. The spot keeps the rules below, stays out of the window's middle column (the wedge in front and the area the screen and console hide behind), needs no push from you and keeps 0.1 m from every prop. Then move it where you want it.
+  - Its row has a model picker, x, z and yaw, and **Remove**. The rows list the slotted props first, then the room-only ones as **Room prop 1, 2…** in the story's order; the app logs them as `ROOM_1`, `ROOM_2`…, and removing one renumbers the ones after it.
+  - A story has at most 16 props in all (`ContentLimits.MAX_STORY_PROPS`); the count line says how many are in window slots and how many only in the room. At 16, + Add prop and the Props card's empty slots are disabled.
+- **Rules (errors, as the app's `ContentValidator`):** at most 4 m to either side, at most 4 m behind the screen, and at most 1.45 m in front of it: 0.3 m ahead of you, so props never stand behind you. A prop without a slot needs a spot. Only a story's props have spots; the lobby's stay around the window.
 - **Warnings (the card's own):** the screen draws over it (it stands in the shaded wedge between you and the screen or the console), it overlaps another prop, or it's so near you that the app moves it out to keep 0.5 m from you (a dashed ring shows where).
 - The app keeps every prop 0.3 m ahead of you wherever PICO opened the window, and follows the window if you move it. A story's room spots don't change how the props stand around the window when the room can't open.
 
@@ -154,6 +158,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
   - a catalog effect's name matches `ContentValidator.kt`'s `EFFECT_NAME` (2026-10-26), and its bundle is in the app's assets (the Props tab and `--check`).
   - a story prop's room spot (branch `room-stage-props`) has numbers within `RoomConfigCore.kt`'s limits, and a lobby prop has none.
+  - a story has at most `MAX_STORY_PROPS` (16) props and the lobby `MAX_WINDOW_PROPS` (6, one per slot) (2026-10-28); a slot, when given, is one of the six and used once; a story's prop without a slot needs a room spot, and every lobby prop has a slot.
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
   - scene ids are exactly `s1`…`s3`;

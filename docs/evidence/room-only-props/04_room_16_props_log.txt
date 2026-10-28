@@ -1,0 +1,50 @@
+# Room-only props on the emulator (2026-10-28): a temporary debug build of the Sunlit Grove with 16 props, 6 slotted and 10 room-only (13 model files), made in a scratch copy of the content editor. The repo's content is unchanged. Adventio EVT lines; 'pico-cli log -t Adventio' with the logcat prefix removed.
+
+## First room opening after a cold launch (models load cold; each prop fades in as it stands)
+prop_loaded asset=wooden_book_shelf file=wooden_book_shelf.glb root=tripo_node_35ebd7eb-d0fb-4754-91d9-b0f82c6f5f93 children= size=0.581,1.000,0.270 min_y=0.000
+prop_bounds asset=wooden_book_shelf slot=LEFT_FLANK min=-0.897,-0.035,0.005 max=-0.591,0.445,0.256
+prop_loaded asset=book_stack file=book_stack.glb root=adventio_normalize children=tripo_node_6079df2a-b04f-4eeb-b767-801d9a5ea9e0 size=1.000,0.709,0.760 min_y=0.000
+prop_bounds asset=book_stack slot=RIGHT_FLANK min=0.575,-0.035,0.005 max=0.913,0.205,0.262
+props_placed set=lobby run=- count=2 skipped=0 moved=2 front_allowed=true behind_allowed=false instancing=clone appear=all ms=5238
+room_open_result result=allowed forced=false ms=93 space=full_space
+room_ready space=full_space
+room_theater source=window reason=- settled=true ms=1657 center=0.000,1.589,-1.749 facing=-0.000,1.000
+prop_loaded asset=enchanted_pine_tree file=pine_tree.glb root=tripo_node_f07c5215-df58-4611-bb93-ff485ffe542a children= size=0.704,1.000,0.724 min_y=0.000
+prop_bounds asset=enchanted_pine_tree slot=LEFT_FLANK min=-1.995,0.000,-2.929 max=-0.925,1.520,-1.829 space=room
+prop_effect asset=enchanted_pine_tree slot=LEFT_FLANK effect=fireflies particles=1 emitting=true space=room
+prop_bounds asset=enchanted_pine_tree slot=RIGHT_FLANK min=0.732,0.000,-2.374 max=2.168,1.520,-0.924 space=room
+prop_effect asset=enchanted_pine_tree slot=RIGHT_FLANK effect=fireflies particles=1 emitting=true space=room
+prop_loaded asset=forest_bush file=forest_bush.glb root=adventio_normalize children=tripo_node_a9b5a69a-4940-475a-99ce-64ef8889b900 size=1.000,0.676,0.702 min_y=0.000
+prop_bounds asset=forest_bush slot=LEFT_FRONT min=-1.704,0.000,-1.374 max=-0.656,0.600,-0.484 space=room
+prop_loaded asset=rock_cluster file=rock_cluster.glb root=adventio_normalize children=tripo_node_a246ccda-a552-4d6f-9bca-e323fc9adccc size=1.000,0.554,0.874 min_y=0.000
+prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.949,0.000,-0.925 max=1.671,0.360,-0.273 space=room
+prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-2.989,0.000,-2.888 max=-2.131,0.360,-2.050 space=room
+prop_bounds asset=enchanted_pine_tree slot=RIGHT_OUTER min=2.024,0.000,-3.165 max=3.356,1.520,-1.813 space=room
+prop_effect asset=enchanted_pine_tree slot=RIGHT_OUTER effect=fireflies particles=1 emitting=true space=room
+prop_loaded asset=crystal_cluster file=PH_crystal_cluster.glb root=PH_crystal_cluster children= size=0.510,1.030,0.229 min_y=-0.030
+prop_bounds asset=crystal_cluster slot=ROOM_1 min=1.146,-0.018,-2.577 max=1.452,0.600,-2.439 space=room
+prop_loaded asset=console_pillar file=PH_console_pillar.glb root=PH_console_pillar children= size=0.400,0.978,0.300 min_y=0.000
+prop_bounds asset=console_pillar slot=ROOM_2 min=-2.098,0.000,-1.355 max=-1.762,0.822,-1.103 space=room
+prop_loaded asset=antenna_mast file=PH_antenna_mast.glb root=PH_antenna_mast children= size=0.400,1.000,0.040 min_y=0.000
+prop_bounds asset=antenna_mast slot=ROOM_3 min=2.066,0.000,-1.133 max=2.754,1.720,-1.065 space=room
+prop_loaded asset=cargo_crate file=PH_cargo_crate.glb root=PH_cargo_crate children= size=1.320,1.000,1.020 min_y=0.000
+prop_bounds asset=cargo_crate slot=ROOM_4 min=-2.487,0.000,-0.744 max=-1.853,0.480,-0.254 space=room
+prop_loaded asset=light_post file=PH_light_post.glb root=PH_light_post children= size=0.110,1.000,0.060 min_y=0.000
+prop_bounds asset=light_post slot=ROOM_5 min=-2.047,0.000,-1.796 max=-1.875,1.560,-1.702 space=room
+prop_loaded asset=oil_barrel file=PH_oil_barrel.glb root=PH_oil_barrel children= size=0.680,1.000,0.680 min_y=0.000
+prop_bounds asset=oil_barrel slot=ROOM_6 min=1.553,0.000,-2.926 max=1.907,0.520,-2.572 space=room
+prop_loaded asset=road_barrier file=PH_road_barrier.glb root=PH_road_barrier children= size=2.000,1.000,0.300 min_y=0.000
+prop_bounds asset=road_barrier slot=ROOM_7 min=-3.690,0.000,-1.815 max=-2.810,0.440,-1.683 space=room
+prop_loaded asset=lantern_post file=PH_lantern_post.glb root=PH_lantern_post children= size=0.140,1.000,0.140 min_y=0.000
+prop_bounds asset=lantern_post slot=ROOM_8 min=1.849,0.000,-0.730 max=2.051,1.440,-0.528 space=room
+prop_loaded asset=book_stack file=book_stack.glb root=adventio_normalize children=tripo_node_6079df2a-b04f-4eeb-b767-801d9a5ea9e0 size=1.000,0.709,0.760 min_y=0.000
+prop_bounds asset=book_stack slot=ROOM_9 min=-3.233,0.000,-3.690 max=-2.387,0.600,-3.047 space=room
+prop_loaded asset=wooden_book_shelf file=wooden_book_shelf.glb root=tripo_node_35ebd7eb-d0fb-4754-91d9-b0f82c6f5f93 children= size=0.581,1.000,0.270 min_y=0.000
+prop_bounds asset=wooden_book_shelf slot=ROOM_10 min=1.952,0.000,-4.211 max=2.648,1.200,-3.887 space=room
+props_placed set=story space=room run=d1b39f91-0b1b-4afb-b737-ecf441d97b6a count=16 skipped=0 moved=0 spots=15/16 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=2686 ms=12021
+
+## The same story begun again (the room renderer is new with each Stage, F46)
+props_placed set=lobby run=- count=2 skipped=0 moved=2 front_allowed=true behind_allowed=false instancing=clone appear=all ms=7
+room_open_result result=allowed forced=false ms=53 space=full_space
+room_theater source=window reason=- settled=true ms=1598 center=0.000,1.589,-1.749 facing=-0.000,1.000
+props_placed set=story space=room run=26d4bab1-01cc-482a-8741-8622bf5ad1ea count=16 skipped=0 moved=0 spots=15/16 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=2271 ms=11258

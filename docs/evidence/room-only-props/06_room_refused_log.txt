@@ -1,0 +1,22 @@
+# room_fail not_allowed (2026-10-28): the room is refused, so the 16-prop Sunlit Grove stands around the window. Only its 6 slotted props stand there; the 10 room-only props are skipped.
+
+debug_cmd cmd=exit_story arg=-
+room_stage state=closing attempt=2 reason=user
+room_stage state=closed attempt=2 by=app
+prop_bounds asset=wooden_book_shelf slot=LEFT_FLANK min=-0.897,-0.035,0.005 max=-0.591,0.445,0.256
+prop_bounds asset=book_stack slot=RIGHT_FLANK min=0.575,-0.035,0.005 max=0.913,0.205,0.262
+props_placed set=lobby run=- count=2 skipped=0 moved=2 front_allowed=true behind_allowed=false instancing=clone appear=all ms=9
+debug_cmd cmd=room_fail arg=not_allowed
+room_fail answer=not_allowed
+debug_cmd cmd=route arg=companion
+debug_cmd cmd=begin arg=-
+room_stage state=opening attempt=3 reason=begin
+room_open_result result=not_allowed forced=true ms=26 space=shared_space
+room_stage state=refused attempt=3
+prop_bounds asset=enchanted_pine_tree slot=LEFT_FLANK min=-0.958,-0.035,0.005 max=-0.530,0.573,0.445
+prop_bounds asset=enchanted_pine_tree slot=RIGHT_FLANK min=0.495,-0.035,0.005 max=0.993,0.491,0.507
+prop_bounds asset=forest_bush slot=LEFT_FRONT min=-0.818,-0.035,0.005 max=-0.398,0.205,0.361
+prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=0.478,-0.035,0.046 max=0.738,0.109,0.274
+prop_bounds asset=rock_cluster slot=LEFT_OUTER min=-1.068,-0.035,0.005 max=-0.724,0.109,0.340
+prop_bounds asset=enchanted_pine_tree slot=RIGHT_OUTER min=0.715,-0.035,0.005 max=1.077,0.363,0.371
+props_placed set=story run=914bca83-a465-4747-a3e1-73081832e8f3 count=6 skipped=10 moved=5 front_allowed=true behind_allowed=false instancing=clone appear=all ms=6845

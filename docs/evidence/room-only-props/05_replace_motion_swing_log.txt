@@ -1,0 +1,42 @@
+# room_replace, pause and resume, Reduce Motion on and off, with the 16-prop Sunlit Grove standing in the room (2026-10-28).
+
+debug_cmd cmd=room_replace arg=-
+room_replace reason=replace replaced=true scale=2.50
+props_placed set=story space=room run=d1b39f91-0b1b-4afb-b737-ecf441d97b6a count=16 skipped=0 moved=0 spots=15/16 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=7 ms=76
+debug_cmd cmd=pause arg=-
+run_paused run=d1b39f91-0b1b-4afb-b737-ecf441d97b6a reason=USER
+prop_effect state=off count=3 reduce_motion=false paused=true space=room
+debug_cmd cmd=resume arg=-
+run_resumed run=d1b39f91-0b1b-4afb-b737-ecf441d97b6a reason=USER
+prop_effect state=on count=3 reduce_motion=false paused=false space=room
+debug_cmd cmd=reduce_motion arg=on
+prop_effect state=off count=3 reduce_motion=true paused=false space=room
+debug_cmd cmd=reduce_motion arg=off
+prop_effect state=on count=3 reduce_motion=false paused=false space=room
+debug_cmd cmd=dump_state arg=-
+
+## A swinging prop joins as it stands: prop_swap lantern_post:bell_tower makes ROOM_8 a bell tower, and swing_during intro makes it move
+debug_cmd cmd=exit_story arg=-
+room_close_result ok=true error=- ms=23 space=shared_space
+props_placed set=lobby run=- count=2 skipped=0 moved=2 front_allowed=true behind_allowed=false instancing=clone appear=all ms=20
+debug_cmd cmd=prop_swap arg=lantern_post:bell_tower
+prop_swap from=lantern_post to=bell_tower
+debug_cmd cmd=route arg=companion
+debug_cmd cmd=begin arg=-
+room_open_result result=allowed forced=false ms=50 space=full_space
+debug_cmd cmd=swing_during arg=intro
+swing_during run=317dc534-8a12-415e-b05c-669759a63586 moments=intro
+prop_swing_moment run=317dc534-8a12-415e-b05c-669759a63586 moment=intro on=true
+prop_swing_rig asset=bell_tower slot=ROOM_8 part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.00 moved=0.0000
+prop_swing state=start count=1 reduce_motion=false paused=false space=room
+props_placed set=story space=room run=317dc534-8a12-415e-b05c-669759a63586 count=16 skipped=0 moved=0 spots=15/16 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=2595 ms=13270
+debug_cmd cmd=dump_state arg=-
+
+## dump_state's room fields
+
+## dump_state's room fields
+prop_swap=lantern_post:bell_tower
+room=open
+props_space=room
+room_swing=1
+room_effects=on,3
