@@ -21,6 +21,13 @@ sealed interface PropLayout {
     /** The box the props must stay inside, or null where nothing bounds them. */
     val box: DepthBox?
 
+    /**
+     * Whether each prop appears as soon as it stands, or the whole set together once the last is ready. A room set
+     * can hold up to MAX_STORY_PROPS props loading one after another, so it fills one by one (the human's decision,
+     * 2026-10-28); around the window the set appears together, as it always has.
+     */
+    val appearEach: Boolean
+
     val logFields: Array<Pair<String, Any?>>
 
     /** A Planar window is a box from its plane to [depthM] in front; PICO clips 3D content outside it (2026-10-21). */
@@ -37,6 +44,8 @@ sealed interface PropLayout {
 
         override val box = DepthBox(TheaterConfigCore.WINDOW_DEPTH_DP * metersPerDp, constraints)
 
+        override val appearEach = false
+
         override val logFields: Array<Pair<String, Any?>> = arrayOf("front_allowed" to TheaterConfig.FRONT_ALLOWED, "behind_allowed" to TheaterConfig.BEHIND_ALLOWED)
     }
 
@@ -51,5 +60,7 @@ sealed interface PropLayout {
         ): List<PropPlacement> = placements
 
         override val box: DepthBox? = null
+
+        override val appearEach = true
     }
 }

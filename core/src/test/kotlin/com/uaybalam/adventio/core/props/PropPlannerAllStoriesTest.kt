@@ -29,9 +29,10 @@ class PropPlannerAllStoriesTest {
             for (frontAllowed in listOf(true, false)) {
                 val constraints = PropConstraints(frontAllowed = frontAllowed, behindAllowed = false)
                 val placements = PropPlanner.plan(props, catalog, constraints, METERS_PER_DP, scale = 1f)
-                assertEquals("$id front=$frontAllowed", props.size, placements.size)
+                // Room-only props (2026-10-28) don't stand around the window.
+                assertEquals("$id front=$frontAllowed", props.count { it.theaterSlot != null }, placements.size)
                 for (p in placements) {
-                    val label = "$id front=$frontAllowed ${p.slot} ${p.assetId}"
+                    val label = "$id front=$frontAllowed ${p.label} ${p.assetId}"
                     val asset = requireNotNull(catalog.asset(p.assetId))
                     val dxDp = p.position.x / METERS_PER_DP
                     assertTrue("$label sticks out sideways", abs(dxDp) + asset.halfWidthFrac * asset.heightDp * p.fit <= halfWidthDp + EPSILON_DP)
@@ -49,7 +50,7 @@ class PropPlannerAllStoriesTest {
         val shipped = PropConstraints(frontAllowed = true, behindAllowed = false)
         for ((id, props) in sets) {
             for (p in PropPlanner.plan(props, catalog, shipped, METERS_PER_DP, scale = 1f)) {
-                assertTrue("$id ${p.slot} ${p.assetId} at z ${p.position.z}", p.position.z >= 0f)
+                assertTrue("$id ${p.label} ${p.assetId} at z ${p.position.z}", p.position.z >= 0f)
             }
         }
     }

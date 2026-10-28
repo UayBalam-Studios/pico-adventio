@@ -38,7 +38,8 @@ class RoomPlannerAllStoriesTest {
         return sqrt(dx * dx + dz * dz)
     }
 
-    private fun defaults(props: List<PropRef>): List<PropRef> = props.map { it.copy(room = null) }
+    /** The slotted props at their slots' default spots; a room-only prop (2026-10-28) has only its own spot. */
+    private fun defaults(props: List<PropRef>): List<PropRef> = props.map { if (it.slot != null) it.copy(room = null) else it }
 
     @Test
     fun everyStory_standsOnTheFloor_aheadOfTheUser_andClearOfThem() {
@@ -52,7 +53,7 @@ class RoomPlannerAllStoriesTest {
                         val placements = RoomPlanner.plan(props, catalog, pose, HEIGHT_SCALE_M)
                         assertEquals(story.id, props.size, placements.size)
                         for (p in placements) {
-                            val label = "${story.id} window ${distance}m at $lateral: ${p.slot} ${p.assetId}"
+                            val label = "${story.id} window ${distance}m at $lateral: ${p.label} ${p.assetId}"
                             assertEquals(label, 0f, p.position.y, 0f)
                             // The user stands at the Stage origin, which is z = 0; the window faces +z.
                             assertTrue("$label stands behind the user", p.position.z <= -RoomConfigCore.AHEAD_MARGIN_M + EPSILON_M)
@@ -68,20 +69,21 @@ class RoomPlannerAllStoriesTest {
     @Test
     fun theDefaultSpots_keepThePanelsClear_andThePropsApart() {
         for (story in TestContent.stories) {
-            val props = defaults(story.props)
+            // The slots' default spots only: room-only props stand where the content editor puts them.
+            val props = defaults(story.props).filter { it.slot != null }
             for (distance in DISTANCES_M) {
                 for (lateral in LATERALS_M) {
                     val pose = window(lateral, distance)
                     for (p in RoomPlanner.plan(props, catalog, pose, HEIGHT_SCALE_M)) {
                         val asset = requireNotNull(catalog.asset(p.assetId))
-                        assertFalse("${story.id} window ${distance}m at $lateral: ${p.slot} ${p.assetId}", RoomPlanner.blocksPanels(p, asset, pose, PANEL_HALF_WIDTH_M))
+                        assertFalse("${story.id} window ${distance}m at $lateral: ${p.label} ${p.assetId}", RoomPlanner.blocksPanels(p, asset, pose, PANEL_HALF_WIDTH_M))
                     }
                 }
             }
             val placements = RoomPlanner.plan(props, catalog, window(0f, RoomConfigCore.FALLBACK_DISTANCE_M), HEIGHT_SCALE_M)
             for ((i, a) in placements.withIndex()) {
                 for (b in placements.drop(i + 1)) {
-                    assertTrue("${story.id}: ${a.slot} ${a.assetId} and ${b.slot} ${b.assetId}", apart(a, b) >= radius(a) + radius(b))
+                    assertTrue("${story.id}: ${a.label} ${a.assetId} and ${b.label} ${b.assetId}", apart(a, b) >= radius(a) + radius(b))
                 }
             }
         }

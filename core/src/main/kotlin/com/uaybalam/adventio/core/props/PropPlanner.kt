@@ -20,15 +20,30 @@ data class PropConstraints(val frontAllowed: Boolean, val behindAllowed: Boolean
  */
 data class DepthFit(val shiftM: Float, val scale: Float)
 
-/** Where one prop stands, in SpatialView meters (D-22); [fit] < 1 means it was shrunk to stay inside the window. */
+/**
+ * Where one prop stands, in SpatialView meters (D-22) around the window or Stage meters in the room; [fit] < 1 means it
+ * was shrunk to stay inside the window. [index] is the prop's place in its set's list; [slot] is null for a room-only
+ * prop (2026-10-28), which the logs and the content editor call by its [label] instead ([propLabel]).
+ */
 data class PropPlacement(
     val assetId: String,
-    val slot: TheaterSlot,
+    val slot: TheaterSlot?,
+    val index: Int,
+    val label: String,
     val position: Vec3,
     val yawDeg: Float,
     val scale: Float,
     val fit: Float,
 )
+
+/**
+ * What the logs and the content editor call a set's prop [index]: its slot, or `ROOM_<k>` for the k-th prop without a
+ * slot in list order (a room-only prop, 2026-10-28), so adding or removing a slotted prop doesn't renumber them.
+ */
+fun propLabel(
+    props: List<PropRef>,
+    index: Int,
+): String = props[index].slot ?: "ROOM_${props.subList(0, index + 1).count { it.slot == null }}"
 
 /**
  * Prop planning (FR-24), pure. x = dx × k, y = the screen's bottom edge, z from the slot table, with
@@ -85,14 +100,17 @@ object PropPlanner {
     ): List<PropPlacement> {
         val k = metersPerDp * scale
         val halfWidthDp = TheaterConfigCore.WINDOW_WIDTH_DP / 2f
-        return props.mapNotNull { ref ->
-            val slot = ref.theaterSlot ?: return@mapNotNull null
-            val asset = catalog.asset(ref.asset) ?: return@mapNotNull null
+        // A room-only prop has no slot, so it doesn't stand around the window, like a prop in an unknown slot.
+        return props.mapIndexedNotNull { index, ref ->
+            val slot = ref.theaterSlot ?: return@mapIndexedNotNull null
+            val asset = catalog.asset(ref.asset) ?: return@mapIndexedNotNull null
             val (dxDp, zM) = slotOffset(slot, constraints)
             val fit = min(1f, (halfWidthDp - EDGE_MARGIN_DP - abs(dxDp)) / (asset.halfWidthFrac * asset.heightDp))
             PropPlacement(
                 assetId = asset.id,
                 slot = slot,
+                index = index,
+                label = slot.name,
                 position = Vec3(dxDp * k, TheaterConfigCore.GROUND_LINE_Y_DP * k, zM),
                 yawDeg = ref.yawDeg,
                 scale = asset.heightDp * k / NOMINAL_HEIGHT_M * fit,

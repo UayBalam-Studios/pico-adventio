@@ -1,5 +1,7 @@
 package com.uaybalam.adventio.core.content
 
+import com.uaybalam.adventio.core.config.ContentLimits
+import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.run.Difficulty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,9 +92,26 @@ class ContentValidatorTest {
     }
 
     @Test
-    fun unknownSlot_and_sevenProps_fail() {
+    fun unknownSlot_and_aSeventhSlottedProp_fail() {
         assertRejected(storyErrors(story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(slot = "CENTER") else prop })), "unknown slot CENTER")
-        assertRejected(storyErrors(story.copy(props = story.props + story.props[0].copy(slot = "LEFT_FLANK"))), "7 props, at most 6")
+        // A seventh prop in a slot can only share one: the slots are places around the window.
+        assertRejected(storyErrors(story.copy(props = story.props + story.props[0].copy(slot = "LEFT_FLANK"))), "duplicate slot LEFT_FLANK")
+    }
+
+    /** Room-only props (2026-10-28): no slot, a room spot of their own, up to MAX_STORY_PROPS in all. */
+    @Test
+    fun roomOnlyProps_needASpot_upToTheStoryCap() {
+        fun roomProp(k: Int) = PropRef("pine_tree", room = RoomSpot(-3f + k * 0.5f, -2f))
+        val full = story.copy(props = story.props + List(ContentLimits.MAX_STORY_PROPS - story.props.size) { roomProp(it) })
+        assertEquals(16, full.props.size)
+        assertEquals(emptyList<ValidationError>(), storyErrors(full))
+        assertRejected(storyErrors(full.copy(props = full.props + roomProp(0))), "17 props, at most 16")
+        val spotless = story.copy(props = story.props + PropRef("pine_tree"))
+        assertRejected(storyErrors(spotless), "${story.id}.props[6].room: a prop without a slot stands only in the room, so it needs a room spot")
+        // A room-only prop's spot follows the spot rules too, and an unknown slot is an error even with a spot.
+        assertRejected(storyErrors(story.copy(props = story.props + PropRef("pine_tree", room = RoomSpot(0f, 2f)))), "${story.id}.props[6].room: z 2.0 isn't ahead of the user")
+        assertRejected(storyErrors(story.copy(props = story.props + PropRef("pine_tree", "CENTER", room = RoomSpot(0f, -2f)))), "unknown slot CENTER")
+        assertEquals(TheaterSlot.entries.size, ContentLimits.MAX_WINDOW_PROPS)
     }
 
     /** The lobby's props follow a story's rules (2026-10-20). */
@@ -105,6 +124,8 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(lobby.props[0], lobby.props[0])), catalog), "duplicate slot LEFT_FLANK")
         assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(lobby.props[0].copy(slot = "CENTER"))), catalog), "unknown slot CENTER")
         assertRejected(ContentValidator.lobby(lobby.copy(props = List(7) { lobby.props[0] }), catalog), "7 props, at most 6")
+        // The lobby stands around the window only: every prop has a slot.
+        assertRejected(ContentValidator.lobby(lobby.copy(props = listOf(PropRef("pine_tree"))), catalog), "lobby.props[0].slot: a lobby prop needs a slot")
     }
 
     /** The moments when a story's swinging props move (2026-10-22). */
@@ -153,17 +174,16 @@ class ContentValidatorTest {
     @Test
     fun roomSpot_rules() {
         fun withSpot(spot: RoomSpot) = story.copy(props = story.props.mapIndexed { i, prop -> if (i == 0) prop.copy(room = spot) else prop })
-        val slot = story.props[0].slot
         assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(-1f, 0.5f, 10f))))
         assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(4f, -4f, -170f))))
         assertEquals(emptyList<ValidationError>(), storyErrors(withSpot(RoomSpot(0f, 1.45f))))
-        assertRejected(storyErrors(withSpot(RoomSpot(4.5f, 0f))), "${story.id}.props.$slot.room: x 4.5 is more than 4.0 m to the side")
+        assertRejected(storyErrors(withSpot(RoomSpot(4.5f, 0f))), "${story.id}.props[0].room: x 4.5 is more than 4.0 m to the side")
         assertRejected(storyErrors(withSpot(RoomSpot(0f, -4.5f))), "z -4.5 is more than 4.0 m behind the screen")
         assertRejected(storyErrors(withSpot(RoomSpot(0f, 1.6f))), "z 1.6 isn't ahead of the user")
         assertRejected(storyErrors(withSpot(RoomSpot(Float.NaN, 0f))), "x, z and yawDeg must be numbers")
         val lobby = Fixtures.lobby
         val inTheRoom = lobby.copy(props = listOf(lobby.props[0].copy(room = RoomSpot(0f, 0f))))
-        assertRejected(ContentValidator.lobby(inTheRoom, catalog), "only a story's props stand in the room")
+        assertRejected(ContentValidator.lobby(inTheRoom, catalog), "lobby.props[0].room: only a story's props stand in the room")
     }
 
     @Test

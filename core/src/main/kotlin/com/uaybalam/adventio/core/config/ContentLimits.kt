@@ -33,7 +33,13 @@ object ContentLimits {
     /** A scene has 2 or 3 options (2026-10-20), with ids from `sN-a` up to the MAX_OPTIONS_PER_SCENE-th letter. */
     const val MIN_OPTIONS_PER_SCENE = 2
     const val MAX_OPTIONS_PER_SCENE = 3
-    const val MAX_PROPS = 6
+
+    /**
+     * A story stands up to MAX_STORY_PROPS props (2026-10-28): the slotted ones, one per window slot, and room-only ones.
+     * Around the window only the slots exist, so the lobby has at most MAX_WINDOW_PROPS, one per slot.
+     */
+    const val MAX_STORY_PROPS = 16
+    const val MAX_WINDOW_PROPS = 6
 
     /** A swinging part (2026-10-22): up to this many degrees each way, and one swing there and back in this many seconds. */
     const val MAX_SWING_DEG = 45

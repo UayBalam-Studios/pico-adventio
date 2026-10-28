@@ -50,6 +50,37 @@ class PropsTest(unittest.TestCase):
         self.assertEqual([("LEFT_FLANK", 1.0), ("RIGHT_FLANK", 1.0)], sorted(lobby))
         self.assertEqual(2 * (lantern["probe"] or {}).get("triangles", 0), listing["lobby"]["triangles"])
 
+    def test_room_only_props_count_without_a_fit(self):
+        # A story's prop without a slot (2026-10-28) stands only in the room: no fit or top, its own label, and its
+        # triangles in the story's total.
+        story_id = "fantasy-sunlit-grove"
+        before = next(s for s in self.editor.props()["stories"] if s["id"] == story_id)["triangles"]
+        content = self.editor.content()
+        story = next(e["data"] for e in content["stories"] if e["origin"] == story_id)
+        story["props"] = story["props"] + [{"asset": "pine_tree", "room": {"x": -2.6, "z": -2.2, "yawDeg": 20}}, {"asset": "rock_cluster", "room": {"x": 2.6, "z": -2.2}}]
+        self.editor.save(
+            {
+                "fingerprint": content["fingerprint"],
+                "companionsFile": content["companionsFile"],
+                "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
+                "lobbyFile": content["lobbyFile"],
+                "stories": content["stories"],
+                "deleted": {"stories": [], "companions": []},
+            }
+        )
+        # Saved as the app reads it: no slot, and the spot.
+        saved = json.loads((self.root / config.DOCS_CONTENT / config.STORIES_DIR / f"{story_id}.json").read_text(encoding="utf-8"))
+        self.assertEqual({"asset": "rock_cluster", "room": {"x": 2.6, "z": -2.2}}, saved["props"][-1])
+        listing = self.editor.props()
+        pine = next(p for p in listing["props"] if p["id"] == "pine_tree")
+        room = [p for p in pine["placements"] if p["slot"] is None]
+        self.assertEqual([("ROOM_1", 20, None, None)], [(p["label"], p["yawDeg"], p["fit"], p["topDp"]) for p in room])
+        self.assertEqual([], pine["errors"])
+        rock = next(p for p in listing["props"] if p["id"] == "rock_cluster")
+        self.assertEqual(["ROOM_2"], [p["label"] for p in rock["placements"] if p["slot"] is None])
+        after = next(s for s in listing["stories"] if s["id"] == story_id)["triangles"]
+        self.assertEqual(before + pine["probe"]["triangles"] + rock["probe"]["triangles"], after)
+
     def test_upload_fits_the_model_and_apply_updates_the_catalog(self):
         record = self.upload(helpers.glb("cargo_crate", scale=2.0, translation=(0.5, 1.0, 0.0)))
         self.assertEqual("model", record["kind"])

@@ -1,6 +1,7 @@
 // The Stories tab: stories grouped by genre, and an editor for the selected one.
 import { clear, dialog, fields, h, selectField, slug, textField, toast } from "./dom.js";
 import { releaseRoom, roomCard } from "./room.js";
+import { labelText, propLabel } from "./room_math.js";
 import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
@@ -61,10 +62,12 @@ export function describePath(path) {
   const parts = [];
   let rest = path;
   let entry = null;
+  let props = null; // the props a `props[j]` path counts in
   let m = /^stories\[(\d+)\]\.?/.exec(rest);
   if (m) {
     entry = state.model.stories[Number(m[1])];
     parts.push(entry ? storyLabel(entry) : `Story ${Number(m[1]) + 1}`);
+    props = entry?.data.props;
     rest = rest.slice(m[0].length);
   } else if ((m = /^companions\[(\d+)\]\.?/.exec(rest))) {
     const companion = state.model.companionsFile.companions[Number(m[1])];
@@ -72,6 +75,7 @@ export function describePath(path) {
     rest = rest.slice(m[0].length);
   } else if ((m = /^lobby\.?/.exec(rest))) {
     parts.push("Lobby");
+    props = state.model.lobbyFile?.props;
     rest = rest.slice(m[0].length);
   } else {
     return path === "companions" ? "Companions" : path === "stories" ? "Stories" : path || "Content";
@@ -87,11 +91,18 @@ export function describePath(path) {
       rest = rest.slice(m[0].length);
     }
   } else if ((m = /^props\[(\d+)\]\.?/.exec(rest))) {
-    parts.push(`Prop ${Number(m[1]) + 1}`);
+    parts.push(propName(props, Number(m[1])));
     rest = rest.slice(m[0].length);
   }
   if (rest) parts.push(FIELD_LABELS[rest] || rest);
   return parts.join(" › ");
+}
+
+/** "Left flank prop", or "Room prop 2" for the second prop without a slot (2026-10-28); "Prop 3" when it's gone. */
+function propName(props, j) {
+  if (!Array.isArray(props) || !props[j]) return `Prop ${j + 1}`;
+  const label = propLabel(props, j);
+  return props[j].slot == null ? labelText(label) : `${labelText(label)} prop`;
 }
 
 /** Selects the story with this id, if there is one (the view falls back to the first story). */
@@ -291,16 +302,23 @@ function editor(entry) {
 /**
  * The six-slot prop picker of a story or of the lobby ([s] holds `props`; errors are reported under `${base}.props`),
  * with the 3D preview of how they'll stand around the window. [screen] says what the preview's screen shows:
- * {kind: "story", storyId} (null until the story is saved) or {kind: "lobby"}.
+ * {kind: "story", storyId} (null until the story is saved) or {kind: "lobby"}. A story's further props stand only in
+ * the room (2026-10-28): the Room card adds them, and a story full to its cap takes no more here either.
  */
 export function propsCard(s, base, screen) {
   if (!Array.isArray(s.props)) s.props = [];
   const assets = [["", "— none —"], ...state.catalogIds.map((id) => [id, id])];
+  const story = screen.kind === "story";
+  const full = story && s.props.length >= state.facts.maxStoryProps;
   const row = (slot, label) => {
     const prop = s.props.find((p) => p.slot === slot);
     const index = prop ? s.props.indexOf(prop) : -1;
     const select = h("select", null, assets.map(([value, text]) => h("option", { value, text })));
     select.value = prop?.asset ?? "";
+    if (!prop && full) {
+      select.disabled = true;
+      select.title = `This story has ${state.facts.maxStoryProps} props, the most it can have: remove one in the Room card to use this slot`;
+    }
     const yaw = h("input", { type: "number", step: "5", value: String(prop?.yawDeg ?? 0), disabled: !prop, title: "Yaw in degrees" });
     select.addEventListener("change", () => {
       const current = s.props.find((p) => p.slot === slot);
@@ -335,7 +353,13 @@ export function propsCard(s, base, screen) {
   return h(
     "section",
     { class: "card" },
-    h("h2", { text: `Props (up to ${state.facts.maxProps}, standing around the screen)` }),
+    h("h2", { text: story ? `Props around the window (${state.facts.maxWindowProps} slots)` : `Props (up to ${state.facts.maxWindowProps}, standing around the screen)` }),
+    story
+      ? h("p", {
+          class: "field-hint",
+          text: `In Full Space these stand in your room too. Up to ${state.facts.maxStoryProps} props in all: the Room card's + Add prop stands more, only in the room.`,
+        })
+      : null,
     h(
       "div",
       { class: "props-layout" },

@@ -106,7 +106,23 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(slot="TOP")), "props[0].slot", "unknown slot")
         self.assert_error(self.broken_story(lambda s: s["props"][1].update(slot="LEFT_FLANK")), ".props", "two props use the slot LEFT_FLANK")
         self.assert_error(self.broken_story(lambda s: s["props"][0].update(yawDeg=True)), "props[0].yawDeg", "number")
-        self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "7 props, at most 6")
+        # A seventh prop in a slot can only share one: the slots are places around the window.
+        self.assert_error(self.broken_story(lambda s: s["props"].append(dict(s["props"][0]))), ".props", "two props use the slot")
+
+    def test_room_only_props(self):
+        # A story's prop without a slot stands only in the room (2026-10-28): it needs a spot, up to 16 props in all.
+        def room_prop(k):
+            return {"asset": "pine_tree", "room": {"x": -3 + k * 0.5, "z": -2}}
+
+        def fill(s):
+            s["props"] += [room_prop(k) for k in range(self.facts.max_story_props - len(s["props"]))]
+
+        self.assertEqual(6, len(self.stories[0]["props"]))
+        self.assertEqual([], self.broken_story(fill).errors)
+        self.assert_error(self.broken_story(lambda s: (fill(s), s["props"].append(room_prop(0)))), ".props", "17 props, at most 16")
+        self.assert_error(self.broken_story(lambda s: s["props"].append({"asset": "pine_tree"})), "props[6].room", "a prop without a slot stands only in the room, so it needs a room spot")
+        self.assert_error(self.broken_story(lambda s: s["props"].append({"asset": "pine_tree", "slot": None, "room": {"x": 0, "z": 2}})), "props[6].room.z", "must stay ahead of you")
+        self.assert_error(self.broken_story(lambda s: s["props"].append({"asset": "pine_tree", "slot": "TOP", "room": {"x": 0, "z": -2}})), "props[6].slot", "unknown slot")
 
     def test_room_spots(self):
         # A story prop's spot in the room (branch room-stage-props, 2026-10-26; the app's ContentValidator.roomSpot).
@@ -146,6 +162,8 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(run(lambda f: f["props"][0].update(slot="TOP")), "lobby.props[0].slot", "unknown slot")
         self.assert_error(run(lambda f: f["props"][0].update(room={"x": 1, "z": 0})), "lobby.props[0].room", "only a story's props stand in the room")
         self.assert_error(run(lambda f: f.update(props=[dict(lobby["props"][0], slot=s) for s in self.facts.slots] + [lobby["props"][0]])), "lobby.props", "7 props, at most 6")
+        # The lobby stands around the window only: every prop has a slot (2026-10-28).
+        self.assert_error(run(lambda f: f["props"][0].pop("slot")), "lobby.props[0].slot", "a lobby prop needs a slot")
         self.assert_error(validate.validate(self.companions_file, self.stories, self.genres, self.catalog_ids, self.facts, lobby_file=[]), "lobby", "must be an object")
 
     def test_text_rules(self):

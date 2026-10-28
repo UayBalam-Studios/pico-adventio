@@ -52,7 +52,7 @@ import kotlin.math.sqrt
  * (2026-10-26) gets that Spatial Editor bundle's scene under its holder, at the prop's base and at its scale; its
  * particles emit unless the run is paused or Reduce Motion is on (a running PICO particle effect can't be frozen).
  * Its [PropHost] is the theater window or, for a story's props, the room Stage (branch room-stage-props, 2026-10-26),
- * and a [PropLayout] plans each set for it.
+ * and a [PropLayout] plans each set for it. In the room a set appears one prop at a time as each loads (2026-10-28).
  */
 class PropRenderer(
     private val host: PropHost,
@@ -142,12 +142,15 @@ class PropRenderer(
                 val startedAt = clock()
                 val available = files ?: withContext(Dispatchers.IO) { assets.list(FOLDER).orEmpty().toSet() }.also { files = it }
                 val placements = layout.plan(props, catalog)
+                // The set's own models stay cached while it's placed, however many it uses (up to MAX_STORY_PROPS).
+                val keep = placements.mapNotNullTo(mutableSetOf()) { p -> catalog.asset(p.assetId)?.let { fileFor(it, available) } }
+                var firstMs: Long? = null
                 var instancing = "clone"
                 var moved = 0
                 val entities = mutableListOf<Entity>()
                 val swinging = mutableListOf<SwingRig>()
                 for (placement in placements) {
-                    if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.slot.name, "fit" to placement.fit)
+                    if (placement.fit < 1f) CyLog.evt("prop_scaled_to_fit", "asset" to placement.assetId, "slot" to placement.label, "fit" to placement.fit)
                     val asset = catalog.asset(placement.assetId) ?: continue
                     val file = fileFor(asset, available)
                     if (file == null) {
@@ -155,7 +158,7 @@ class PropRenderer(
                         continue
                     }
                     // Keyed by the model file, so props sharing one (pine_tree and enchanted_pine_tree) load it once.
-                    val template = templates[file] ?: load(asset, file)?.also { cache(file, it) } ?: continue
+                    val template = templates[file] ?: load(asset, file)?.also { cache(file, it, keep) } ?: continue
                     val model =
                         runCatching { template.clone(RECURSIVE) }.getOrNull()
                             ?: load(asset, file)?.also { instancing = "load" }
@@ -177,11 +180,18 @@ class PropRenderer(
                     logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
-                    asset.swing?.let { rig(asset, placement, model, it, swinging.size) }?.let {
+                    val rig = asset.swing?.let { rig(asset, placement, model, it, swinging.size) }
+                    rig?.let {
                         swinging += it
                         rigs += it
                     }
                     asset.effect?.let { attachEffect(asset, placement, entity, it) }?.let { effects += it }
+                    if (layout.appearEach) {
+                        // This prop appears now, its swing in the current state, while the rest still load.
+                        rig?.let { join(listOf(it)) }
+                        if (firstMs == null) firstMs = clock() - startedAt
+                        launch { fadeIn(listOf(entity)) }
+                    }
                 }
                 CyLog.evt(
                     "props_placed",
@@ -189,16 +199,25 @@ class PropRenderer(
                     *host.logFields,
                     "run" to runId,
                     "count" to entities.size,
+                    // The props the layout doesn't stand: room-only props around the window, unknown slots or assets.
+                    "skipped" to props.size - placements.size,
                     "moved" to moved,
                     *layout.logFields,
                     "instancing" to instancing,
+                    *if (layout.appearEach) arrayOf<Pair<String, Any?>>("appear" to "each", "first_ms" to firstMs) else arrayOf("appear" to "all"),
                     "ms" to clock() - startedAt,
                 )
-                // The set's swings join the current state: moving, frozen by a pause, or still.
-                run(SwingControl.commands(SwingState(), swing), swinging)
-                swinging.forEach { it.ready = true }
-                fadeIn(entities)
+                if (!layout.appearEach) {
+                    join(swinging)
+                    fadeIn(entities)
+                }
             }
+    }
+
+    /** [swinging] join the current state (moving, frozen by a pause, or still); from then on [setSwing] reaches them. */
+    private fun join(swinging: List<SwingRig>) {
+        run(SwingControl.commands(SwingState(), swing), swinging)
+        swinging.forEach { it.ready = true }
     }
 
     /**
@@ -274,7 +293,7 @@ class PropRenderer(
     ): PropEffect? {
         val bundle = bundleFor(name)
         if (bundle == null) {
-            CyLog.evt("prop_effect_missing", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name)
+            CyLog.evt("prop_effect_missing", "asset" to asset.id, "slot" to placement.label, "effect" to name)
             return null
         }
         effectLoads++
@@ -296,7 +315,7 @@ class PropRenderer(
         val particles = descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
         val on = effectsOn(swing)
         particles.forEach { it.isEmitting = on }
-        CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.slot.name, "effect" to name, "particles" to particles.size, "emitting" to on, *host.logFields)
+        CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.label, "effect" to name, "particles" to particles.size, "emitting" to on, *host.logFields)
         return PropEffect(scene, particles)
     }
 
@@ -333,7 +352,7 @@ class PropRenderer(
         val part = model.findEntity(swing.part)
         val parent = part?.getParent()
         if (part == null || parent == null) {
-            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.slot.name, "part" to swing.part)
+            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.label, "part" to swing.part)
             return null
         }
         val before = part.getVisualBounds(model)
@@ -343,7 +362,7 @@ class PropRenderer(
         hinge.setName(HINGE_NAME)
         transformOf(hinge).position = Vector3(pivot.x, pivot.y, pivot.z)
         if (!parent.addChild(hinge) || !part.setParent(hinge)) {
-            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.slot.name, "part" to swing.part, "reason" to "reparent")
+            CyLog.evt("prop_swing_missing", "asset" to asset.id, "slot" to placement.label, "part" to swing.part, "reason" to "reparent")
             hinge.destroy(recursively = false)
             return null
         }
@@ -367,7 +386,7 @@ class PropRenderer(
         CyLog.evt(
             "prop_swing_rig",
             "asset" to asset.id,
-            "slot" to placement.slot.name,
+            "slot" to placement.label,
             "part" to swing.part,
             "pivot" to "%.3f,%.3f,%.3f".format(pivot.x, pivot.y, pivot.z),
             "degrees" to swing.degrees,
@@ -475,7 +494,7 @@ class PropRenderer(
         CyLog.evt(
             "prop_depth_fit",
             "asset" to asset.id,
-            "slot" to placement.slot.name,
+            "slot" to placement.label,
             "dz" to "%.3f".format(fit.shiftM),
             "scale" to "%.3f".format(fit.scale),
         )
@@ -488,7 +507,7 @@ class PropRenderer(
         CyLog.evt(
             "prop_bounds",
             "asset" to asset.id,
-            "slot" to placement.slot.name,
+            "slot" to placement.label,
             "min" to "%.3f,%.3f,%.3f".format(min.x, min.y, min.z),
             "max" to "%.3f,%.3f,%.3f".format(max.x, max.y, max.z),
             *host.logFields,
@@ -520,11 +539,19 @@ class PropRenderer(
         return ph.takeIf { it in available }
     }
 
-    private fun cache(file: String, template: Entity) {
+    /**
+     * Caches [template]. Beyond PROP_CACHE_MAX it destroys the least recently used templates, but never one in [keep]:
+     * the models of the set being placed, which can be more than the budget (2026-10-28).
+     */
+    private fun cache(
+        file: String,
+        template: Entity,
+        keep: Set<String>,
+    ) {
         templates[file] = template
-        while (templates.size > TheaterConfig.PROP_CACHE_MAX) {
-            val eldest = templates.keys.first()
-            templates.remove(eldest)?.destroy()
+        val spare = templates.keys.filter { it !in keep }.iterator()
+        while (templates.size > TheaterConfig.PROP_CACHE_MAX && spare.hasNext()) {
+            templates.remove(spare.next())?.destroy()
         }
     }
 

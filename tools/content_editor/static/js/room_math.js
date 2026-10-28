@@ -2,11 +2,33 @@
 // card and the 3D preview's Room mode. The app's rules (RoomConfigCore and RoomPlanner in Kotlin; `room` below is the
 // page's facts.room, which kotlin_facts reads from them), with the window where PICO opens it: in the window's frame on
 // the floor, x meters right of the screen's center line and z meters from the screen plane toward the user, who stands
-// at z = room.userDistanceM. No imports, so tests/test_room_math.py runs it in node against the app's own cases.
+// at z = room.userDistanceM. A prop without a slot (2026-10-28) stands only in the room, at its own spot. No imports, so
+// tests/test_room_math.py runs it in node against the app's own cases.
 
 const EPSILON_M = 0.001;
 const HALF_TURN = 180;
 const FULL_TURN = 360;
+// Where freeSpot looks for a new prop's spot: rings around the screen's foot, at these angles from the screen's line
+// (positive: behind the screen), keeping this gap from the other props.
+const FREE_RINGS_M = { from: 1.5, to: 4, step: 0.25 };
+const FREE_ANGLES_DEG = [0, 15, -15, 30, -30, 45, -45, 60, 75];
+const FREE_GAP_M = 0.1;
+
+/**
+ * What the app's logs and the page call a set's prop [index] (PropPlanner.propLabel): its slot, or `ROOM_<k>` for the
+ * k-th prop without a slot in the list (a room-only prop), so adding or removing a slotted prop doesn't renumber them.
+ */
+export function propLabel(props, index) {
+  const slot = props[index]?.slot;
+  return slot != null ? String(slot) : `ROOM_${props.slice(0, index + 1).filter((p) => p?.slot == null).length}`;
+}
+
+/** How the page names a prop by its label: "Left flank", or "Room prop 2" for ROOM_2. */
+export function labelText(label) {
+  const [first, ...rest] = String(label).toLowerCase().split("_");
+  if (first === "room" && rest.length === 1) return `Room prop ${rest[0]}`;
+  return [`${first.charAt(0).toUpperCase()}${first.slice(1)}`, ...rest].join(" ");
+}
 
 /** A slot's side (−1 left, 1 right) and kind (FLANK, OUTER or FRONT), from its name; null for an unknown name. */
 export function slotKind(slot) {
@@ -23,12 +45,15 @@ export function defaultSpot(slot, yawDeg, room) {
   return { x: k.side * spot[0], z: spot[1], yawDeg: Number(yawDeg) || 0 };
 }
 
-/** A prop's spot, and whether it's its own (`room`) or its slot's default; null for a prop in an unknown slot. */
+/**
+ * A prop's spot, and whether it's its own (`room`) or its slot's default (RoomPlanner.spotOf). A room-only prop (no
+ * slot) has only its own; null for one without a spot, or for a prop in an unknown slot.
+ */
 export function spotOf(prop, room) {
-  if (!defaultSpot(prop?.slot, 0, room)) return null;
-  const own = prop.room;
-  if (own && typeof own === "object") return { spot: { x: Number(own.x), z: Number(own.z), yawDeg: Number(own.yawDeg ?? 0) }, own: true };
-  return { spot: defaultSpot(prop.slot, prop.yawDeg, room), own: false };
+  const own = prop?.room && typeof prop.room === "object" ? { x: Number(prop.room.x), z: Number(prop.room.z), yawDeg: Number(prop.room.yawDeg ?? 0) } : null;
+  if (prop?.slot == null) return own && { spot: own, own: true };
+  if (!defaultSpot(prop.slot, 0, room)) return null;
+  return own ? { spot: own, own: true } : { spot: defaultSpot(prop.slot, prop.yawDeg, room), own: false };
 }
 
 /** How far toward the user a spot may stand: room.aheadMarginM ahead of where they stand. */
@@ -67,7 +92,7 @@ export function normalizedYaw(deg) {
  * Where the app stands [prop] (RoomPlanner.plan with the window where PICO opens it): at its spot, no nearer the user
  * than room.aheadMarginM ahead of them, then pushed straight out from their feet to keep the user clearance. Its size
  * is its height (the models are 1.0 unit tall) and its footprint the radius its halfWidthFrac covers at any yaw. Null
- * for a prop in an unknown slot, or with a spot that isn't numbers.
+ * for a prop in an unknown slot, without a slot or a spot, or with a spot that isn't numbers.
  */
 export function roomPlacement(prop, asset, metersPerDp, theaterScale, room) {
   const found = spotOf(prop, room);
@@ -106,26 +131,69 @@ export function blocksPanels(at, r, panelHalfWidth, room) {
   return Math.min(...projected) < limit && Math.max(...projected) > -limit;
 }
 
+/**
+ * Whether any of a footprint of radius [r] at [at], seen from the user, falls in the window's middle column: in front of
+ * the window plane the window draws over it (blocksPanels), behind the plane the screen or the console hides it.
+ */
+export function inPanelColumn(at, r, panelHalfWidth, room) {
+  const userDepth = room.userDistanceM;
+  const near = Math.min(at.z + r, userDepth - EPSILON_M);
+  const far = at.z - r;
+  if (near <= far) return false;
+  const projected = [at.x - r, at.x + r].flatMap((x) => [far, near].map((d) => (x * userDepth) / (userDepth - d)));
+  const limit = panelHalfWidth + room.panelMarginM;
+  return Math.min(...projected) < limit && Math.max(...projected) > -limit;
+}
+
 /** Whether two placed footprints overlap. */
 export function overlaps(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r - EPSILON_M;
 }
 
 /**
- * Each placed prop's warnings ([{slot, x, z, r, pushed}], from roomPlacement): `window` (the window would draw over
- * it), `close` (the app pushes it out from the user) and the slots it `overlaps`. A map slot -> {window, close, overlaps}.
+ * Each placed prop's warnings ([{label, x, z, r, pushed}], from roomPlacement): `window` (the window would draw over
+ * it), `close` (the app pushes it out from the user) and the labels of the props it `overlaps`. A map label -> {window,
+ * close, overlaps}.
  */
 export function warnings(placements, panelHalfWidth, room) {
   const out = {};
-  for (const p of placements) out[p.slot] = { window: blocksPanels(p, p.r, panelHalfWidth, room), close: p.pushed, overlaps: [] };
+  for (const p of placements) out[p.label] = { window: blocksPanels(p, p.r, panelHalfWidth, room), close: p.pushed, overlaps: [] };
   placements.forEach((a, i) => {
     for (const b of placements.slice(i + 1)) {
       if (!overlaps(a, b)) continue;
-      out[a.slot].overlaps.push(b.slot);
-      out[b.slot].overlaps.push(a.slot);
+      out[a.label].overlaps.push(b.label);
+      out[b.label].overlaps.push(a.label);
     }
   });
   return out;
+}
+
+/**
+ * A spot for a new room-only prop of footprint radius [r] (the Room card's + Add prop), clear of the props already
+ * standing ([placed]: {x, z, r}, where they stand). It tries rings around the screen's foot, FREE_RINGS_M from the
+ * nearest out, at FREE_ANGLES_DEG from the screen's line (beside it first, then behind and ahead), on the side with
+ * fewer props first. It takes the first spot that keeps the spot rules, stays out of the window's middle column, needs
+ * no push away from the user and keeps FREE_GAP_M from every prop; failing that, the one farthest from its nearest
+ * prop. Rounded as the page writes spots, turned as the screen is (yaw 0).
+ */
+export function freeSpot(placed, r, panelHalfWidth, room) {
+  const left = placed.filter((p) => p.x < 0).length;
+  const sides = left <= placed.length - left ? [-1, 1] : [1, -1];
+  let best = null;
+  for (let ring = FREE_RINGS_M.from; ring <= FREE_RINGS_M.to + EPSILON_M; ring += FREE_RINGS_M.step) {
+    for (const angle of FREE_ANGLES_DEG) {
+      const t = (angle * Math.PI) / HALF_TURN;
+      for (const side of sides) {
+        const spot = rounded({ x: side * ring * Math.cos(t), z: -ring * Math.sin(t), yawDeg: 0 });
+        if (spotErrors(spot, room).length || inPanelColumn(spot, r, panelHalfWidth, room)) continue;
+        if (Math.hypot(spot.x, spot.z - room.userDistanceM) < room.userClearanceM + r) continue;
+        const gap = Math.min(Infinity, ...placed.map((p) => Math.hypot(p.x - spot.x, p.z - spot.z) - p.r - r));
+        if (gap >= FREE_GAP_M) return spot;
+        if (!best || gap > best.gap + EPSILON_M) best = { spot, gap };
+      }
+    }
+  }
+  return best.spot;
 }
 
 /** The front's direction for a yaw, as (x, z): +z (toward the user) at 0, turning counterclockwise seen from above. */

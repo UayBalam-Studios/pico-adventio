@@ -382,6 +382,7 @@ dialog video { width: 100%; border-radius: 8px; background: #000; }
 .room-plan .prop .name { fill: var(--text); font-size: 15px; }
 .room-plan .prop .slot { fill: var(--muted); font-size: 12px; }
 .room-rows { display: flex; flex-direction: column; gap: 8px; }
+.room-add { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .room-row { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
 .room-row.active { border-color: var(--gold); }
 .room-row .slot { color: var(--muted); font-size: 12px; }

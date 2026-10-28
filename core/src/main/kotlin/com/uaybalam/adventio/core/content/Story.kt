@@ -62,10 +62,11 @@ data class Epilogue(val text: String, val video: String)
 /**
  * `slot` stays a string so an unknown slot is a validation error (FR-21); [theaterSlot] is null then. A story's prop may
  * have a [room] spot (branch room-stage-props, 2026-10-26): where it stands while the story's props stand around the
- * user's room; without one it stands at its slot's default spot.
+ * user's room; without one it stands at its slot's default spot. A story's prop without a slot (2026-10-28) is a
+ * room-only prop: it needs a room spot, and stands only in the room, never around the window.
  */
 @Serializable
-data class PropRef(val asset: String, val slot: String, val yawDeg: Float = 0f, val room: RoomSpot? = null) {
+data class PropRef(val asset: String, val slot: String? = null, val yawDeg: Float = 0f, val room: RoomSpot? = null) {
     val theaterSlot: TheaterSlot? get() = TheaterSlot.entries.firstOrNull { it.name == slot }
 }
 

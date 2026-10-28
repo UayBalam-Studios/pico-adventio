@@ -107,14 +107,84 @@ class RoomMathTest(unittest.TestCase):
     def test_warnings_and_overlaps(self):
         r = 0.3 * 1.52
         placements = [
-            {"slot": "LEFT_FLANK", "x": -1.45, "z": 0.1, "r": r, "pushed": False},
-            {"slot": "LEFT_OUTER", "x": -1.45, "z": -0.5, "r": r, "pushed": False},
-            {"slot": "RIGHT_FLANK", "x": 0.3, "z": 0.6, "r": r, "pushed": True},
+            {"label": "LEFT_FLANK", "x": -1.45, "z": 0.1, "r": r, "pushed": False},
+            {"label": "ROOM_1", "x": -1.45, "z": -0.5, "r": r, "pushed": False},
+            {"label": "RIGHT_FLANK", "x": 0.3, "z": 0.6, "r": r, "pushed": True},
         ]
         (out,) = self.js(("warnings", placements, 0.64, self.room))
-        self.assertEqual({"window": False, "close": False, "overlaps": ["LEFT_OUTER"]}, out["LEFT_FLANK"])
-        self.assertEqual(["LEFT_FLANK"], out["LEFT_OUTER"]["overlaps"])
+        self.assertEqual({"window": False, "close": False, "overlaps": ["ROOM_1"]}, out["LEFT_FLANK"])
+        self.assertEqual(["LEFT_FLANK"], out["ROOM_1"]["overlaps"])
         self.assertEqual({"window": True, "close": True, "overlaps": []}, out["RIGHT_FLANK"])
+
+    def test_room_only_props_are_labelled_among_themselves(self):
+        # The app's RoomPlannerTest case (2026-10-28): slotted props keep their slot, the others count among themselves.
+        props = [
+            {"asset": "pine_tree", "slot": "LEFT_FLANK"},
+            {"asset": "pine_tree", "room": {"x": -2.6, "z": -2.2, "yawDeg": 20}},
+            {"asset": "pine_tree", "slot": "RIGHT_FLANK"},
+            {"asset": "pine_tree", "room": {"x": 2.6, "z": -2.2, "yawDeg": -20}},
+            {"asset": "pine_tree"},
+        ]
+        labels = self.js(*(("propLabel", props, i) for i in range(5)))
+        self.assertEqual(["LEFT_FLANK", "ROOM_1", "RIGHT_FLANK", "ROOM_2", "ROOM_3"], labels)
+        self.assertEqual(
+            ["Left flank", "Room prop 2", "Right outer"],
+            self.js(("labelText", "LEFT_FLANK"), ("labelText", "ROOM_2"), ("labelText", "RIGHT_OUTER")),
+        )
+        # A room-only prop stands at its own spot (the app's z −3.95 is −2.2 here); without one it has none.
+        spot, at, nowhere = self.js(
+            ("spotOf", props[1], self.room),
+            ("roomPlacement", props[1], self.pine, MPD, self.theater["scale"], self.room),
+            ("roomPlacement", props[4], self.pine, MPD, self.theater["scale"], self.room),
+        )
+        self.assertEqual({"spot": {"x": -2.6, "z": -2.2, "yawDeg": 20}, "own": True}, spot)
+        self.assertAt((-2.6, -2.2), at)
+        self.assertEqual((20, True), (at["yawDeg"], at["own"]))
+        self.assertIsNone(nowhere)
+
+    def test_the_panel_column_covers_both_sides_of_the_window(self):
+        r = 0.3 * 1.52
+        cases = {
+            "in front of the screen": ((0, 0.8), True),
+            "behind the screen": ((0.3, -2), True),
+            "behind, past the console's edge as you see it": ((2.6, -2), False),
+            "beside the screen": ((-1.45, 0.1), False),
+        }
+        answers = self.js(*(("inPanelColumn", {"x": x, "z": z}, r, 0.64, self.room) for (x, z), _ in cases.values()))
+        for (name, (_, expected)), answer in zip(cases.items(), answers):
+            self.assertEqual(expected, answer, name)
+
+    def test_a_free_spot_keeps_clear_of_the_others(self):
+        r = 0.3 * 1.52
+        half = 0.64
+        # The Sunlit Grove's six slots at their default spots, the pine's size each.
+        defaults = [{"x": x, "z": z, "r": r} for x, z in ((-1.45, 0.1), (1.45, 0.1), (-2.0, -1.0), (2.0, -1.0), (-1.3, 1.35), (1.3, 1.35))]
+        placed = list(defaults)
+        spots = []
+        for _ in range(10):
+            (spot,) = self.js(("freeSpot", placed, r, half, self.room))
+            spots.append(spot)
+            placed.append({"x": spot["x"], "z": spot["z"], "r": r})
+        checks = self.js(*(("spotErrors", s, self.room) for s in spots), *(("inPanelColumn", s, r, half, self.room) for s in spots))
+        self.assertEqual([[]] * 10, checks[:10])
+        self.assertEqual([False] * 10, checks[10:])
+        for i, a in enumerate(placed):
+            for b in placed[i + 1:]:
+                self.assertGreaterEqual(math.hypot(a["x"] - b["x"], a["z"] - b["z"]), 2 * r + 0.1 - 1e-6, (a, b))
+        for s in spots:
+            self.assertEqual(0, s["yawDeg"])
+            self.assertGreaterEqual(math.hypot(s["x"], s["z"] - self.room["userDistanceM"]), self.room["userClearanceM"] + r)
+        # They alternate sides, starting on the left when both sides hold as many.
+        self.assertEqual([-1, 1] * 5, [1 if s["x"] > 0 else -1 for s in spots])
+        # The same props always give the same spot.
+        self.assertEqual(self.js(("freeSpot", defaults, r, half, self.room)), [spots[0]])
+
+    def test_a_full_room_still_gets_the_roomiest_spot(self):
+        # Props everywhere a ring reaches: no spot keeps the gap, so the one farthest from its nearest prop.
+        crowd = [{"x": x / 2, "z": z / 2, "r": 0.3} for x in range(-8, 9) for z in range(-8, 3)]
+        (spot,) = self.js(("freeSpot", crowd, 0.3, 0.64, self.room))
+        self.assertEqual([], self.js(("spotErrors", spot, self.room))[0])
+        self.assertFalse(self.js(("inPanelColumn", spot, 0.3, 0.64, self.room))[0])
 
     def test_turning_and_rounding(self):
         toward, front, wrapped, back, spot = self.js(
@@ -131,8 +201,10 @@ class RoomMathTest(unittest.TestCase):
         self.assertEqual({"x": 1.23, "z": 0, "yawDeg": -170}, spot)
 
     def test_a_spot_that_isnt_numbers_has_no_placement(self):
-        unknown_slot, not_numbers = self.js(
+        unknown_slot, unknown_with_a_spot, not_numbers = self.js(
             ("roomPlacement", {"asset": "pine_tree", "slot": "NOWHERE"}, self.pine, MPD, 1, self.room),
+            # As in the app, an unknown slot stays skipped even with a spot of its own.
+            ("roomPlacement", {"asset": "pine_tree", "slot": "NOWHERE", "room": {"x": 0, "z": -2}}, self.pine, MPD, 1, self.room),
             self.place("LEFT_FLANK", room={"x": "a", "z": 0}),
         )
-        self.assertEqual((None, None), (unknown_slot, not_numbers))
+        self.assertEqual((None, None, None), (unknown_slot, unknown_with_a_spot, not_numbers))

@@ -127,10 +127,11 @@ const vec = (v) => `${f3(v.x)},${f3(v.y)},${f3(v.z)}`;
 
 /**
  * The lines the app would log for a placed set, in its format (PropRenderer: prop_depth_fit when a prop moved or shrank,
- * then prop_bounds, then prop_swing_rig for a swinging part; props_placed last). [placed] is
- * [{assetId, slot, fit: {shiftM, scale}, bounds: {min, max}, swing?: {part, pivot, degrees, periodS, offsetS}}].
+ * then prop_bounds, then prop_swing_rig for a swinging part; props_placed last, with the [skipped] props the window
+ * doesn't stand). [placed] is [{assetId, slot, fit: {shiftM, scale}, bounds: {min, max}, swing?: {part, pivot, degrees,
+ * periodS, offsetS}}], where slot is the prop's label as the app logs it (its slot, or ROOM_<k>).
  */
-export function logLines(placed) {
+export function logLines(placed, skipped = 0) {
   const lines = [];
   let moved = 0;
   for (const p of placed) {
@@ -147,6 +148,6 @@ export function logLines(placed) {
       );
     }
   }
-  lines.push(`props_placed count=${placed.length} moved=${moved}`);
+  lines.push(`props_placed count=${placed.length} skipped=${skipped} moved=${moved}`);
   return lines;
 }

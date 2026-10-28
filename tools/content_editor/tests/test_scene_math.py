@@ -167,7 +167,7 @@ class SceneMathTest(unittest.TestCase):
              "bounds": {"min": {"x": -0.9, "y": -0.0352, "z": 0.02}, "max": {"x": -0.6, "y": 0.5, "z": 0.3}},
              "swing": {"part": "tripo_part_3", "pivot": {"x": 0.001, "y": 0.808, "z": 0.09}, "degrees": 15, "periodS": 3, "offsetS": 0.45}},
         ]
-        (lines,) = self.js(("logLines", placed))
+        (lines,) = self.js(("logLines", placed, 2))
         self.assertEqual(
             [
                 "prop_depth_fit asset=pine_tree slot=RIGHT_FLANK dz=0.196 scale=0.866",
@@ -176,7 +176,8 @@ class SceneMathTest(unittest.TestCase):
                 "prop_bounds asset=bell_tower slot=LEFT_FLANK min=-0.900,-0.035,0.020 max=-0.600,0.500,0.300",
                 # PropRenderer's prop_swing_rig: floats with two decimals (EvtFormat), the pivot and moved as it formats them.
                 "prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000",
-                "props_placed count=3 moved=1",
+                # Two room-only props (2026-10-28) don't stand around the window.
+                "props_placed count=3 skipped=2 moved=1",
             ],
             lines,
         )

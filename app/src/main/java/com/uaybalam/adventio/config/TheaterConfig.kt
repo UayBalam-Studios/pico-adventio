@@ -17,6 +17,11 @@ object TheaterConfig {
     /** SortAsUIElementComponent bias for the video panel: negative draws it before (under) the 2D UI. */
     const val VIDEO_SORT_BIAS_M = -0.05f
     const val PROP_FADE_MS = 400L
+
+    /**
+     * How many model templates a prop renderer keeps between sets. A set's own models are never evicted while it's
+     * placed, even when it uses more (a story has up to MAX_STORY_PROPS props, 2026-10-28).
+     */
     const val PROP_CACHE_MAX = 8
 
     /**

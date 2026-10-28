@@ -146,15 +146,16 @@ function pane(prop, limits) {
   }
   const height = h("input", { type: "number", min: 1, max: limits.maxHeightDp, step: 10, value: prop.heightDp });
   const saveHeight = h("button", { type: "button", class: "btn small", text: "Set height", onclick: () => setHeight(prop, height.value) });
+  // A room-only prop (2026-10-28) has no slot and no fit: nothing bounds it in the room.
   const placementRows = prop.placements.map((p) =>
     h(
       "tr",
-      { class: p.fit < limits.minFit || p.topDp > limits.headroomDp ? "bad" : "" },
+      { class: p.fit != null && (p.fit < limits.minFit || p.topDp > limits.headroomDp) ? "bad" : "" },
       h("td", { text: p.title || p.story }),
-      h("td", { class: "mono", text: p.slot }),
+      h("td", { class: "mono", text: p.label }),
       h("td", { text: `${p.yawDeg}°` }),
-      h("td", { text: p.fit.toFixed(2) }),
-      h("td", { text: `${Math.round(p.topDp)} dp` }),
+      h("td", { text: p.fit != null ? p.fit.toFixed(2) : "—" }),
+      h("td", { text: p.topDp != null ? `${Math.round(p.topDp)} dp` : "—" }),
     ),
   );
   return [
@@ -212,7 +213,7 @@ function pane(prop, limits) {
       prop.placements.length
         ? h("table", { class: "placements" }, h("tr", null, ["Story", "Slot", "Yaw", "Fit", "Top"].map((t) => h("th", { text: t }))), placementRows)
         : h("p", { class: "field-hint", text: "No saved story or the lobby uses this prop. Pick it in a story's Props card or on the Lobby tab." }),
-      h("p", { class: "field-hint", text: `Fit: how much FR-24 shrinks it to stay inside the window (under ${limits.minFit} fails the app's tests). Top: its height after the fit (the window allows ${Math.round(limits.headroomDp)} dp).` }),
+      h("p", { class: "field-hint", text: `Fit: how much FR-24 shrinks it to stay inside the window (under ${limits.minFit} fails the app's tests). Top: its height after the fit (the window allows ${Math.round(limits.headroomDp)} dp). A ROOM_ prop stands only in the room, where neither applies.` }),
     ),
   ];
 }

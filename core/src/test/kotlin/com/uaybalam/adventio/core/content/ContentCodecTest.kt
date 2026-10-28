@@ -93,6 +93,21 @@ class ContentCodecTest {
         assertTrue(Fixtures.sunlitGrove.props.all { it.room == null })
     }
 
+    /** A room-only prop (2026-10-28) has no slot and no window yaw. */
+    @Test
+    fun roomOnlyProp_decodesWithoutASlot() {
+        val story =
+            ContentCodec.story(
+                """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"a"},""" +
+                    """"props":[{"asset":"pine_tree","room":{"x":-2.6,"z":-2.2,"yawDeg":20}},{"asset":"rock_cluster","slot":null,"room":{"x":1,"z":-2}}],""" +
+                    """"scenes":[],"epilogue":{"text":"e","video":"v"}}""",
+            )
+        assertEquals(listOf(null, null), story.props.map { it.slot })
+        assertEquals(listOf(null, null), story.props.map { it.theaterSlot })
+        assertEquals(listOf(0f, 0f), story.props.map { it.yawDeg })
+        assertEquals(RoomSpot(-2.6f, -2.2f, 20f), story.props[0].room)
+    }
+
     @Test
     fun unknownKey_isIgnored() {
         val genres = ContentCodec.genres("""{"version":1,"draft":"x","genres":[{"id":"G","name":"N","tagline":"T","style":"S","accent":"#000000","order":1,"extra":true}]}""")

@@ -107,6 +107,29 @@ class RoomPlannerTest {
     fun unknownSlotsAndAssets_areSkipped() {
         val props = listOf(PropRef("pine_tree", "NOWHERE"), PropRef("no_such_prop", TheaterSlot.LEFT_FLANK.name), PropRef("pine_tree", TheaterSlot.RIGHT_FLANK.name))
         assertEquals(listOf(TheaterSlot.RIGHT_FLANK), RoomPlanner.plan(props, catalog, nominal, HEIGHT_SCALE_M).map { it.slot })
+        // An unknown slot stays skipped even with a spot of its own.
+        assertEquals(emptyList<PropPlacement>(), RoomPlanner.plan(listOf(PropRef("pine_tree", "NOWHERE", room = RoomSpot(0f, -2f))), catalog, nominal, HEIGHT_SCALE_M))
+    }
+
+    /** Room-only props (2026-10-28): no slot, standing at their own spot, labelled ROOM_<k> among themselves. */
+    @Test
+    fun roomOnlyProps_standAtTheirSpots_withTheirOwnLabels() {
+        val props =
+            listOf(
+                PropRef("pine_tree", TheaterSlot.LEFT_FLANK.name),
+                PropRef("pine_tree", room = RoomSpot(-2.6f, -2.2f, 20f)),
+                PropRef("pine_tree", TheaterSlot.RIGHT_FLANK.name),
+                PropRef("pine_tree", room = RoomSpot(2.6f, -2.2f, -20f)),
+                PropRef("pine_tree"),
+            )
+        val placements = RoomPlanner.plan(props, catalog, nominal, HEIGHT_SCALE_M)
+        // The last has no slot and no spot, so it has nowhere to stand.
+        assertEquals(listOf("LEFT_FLANK", "ROOM_1", "RIGHT_FLANK", "ROOM_2"), placements.map { it.label })
+        assertEquals(listOf(0, 1, 2, 3), placements.map { it.index })
+        assertEquals(listOf(TheaterSlot.LEFT_FLANK, null, TheaterSlot.RIGHT_FLANK, null), placements.map { it.slot })
+        assertVec(Vec3(-2.6f, 0f, -3.95f), placements[1].position)
+        assertEquals(20f, placements[1].yawDeg, 1e-4f)
+        assertEquals("ROOM_3", propLabel(props, 4))
     }
 
     @Test

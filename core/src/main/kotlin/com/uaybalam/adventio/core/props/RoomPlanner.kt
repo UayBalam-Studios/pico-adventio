@@ -1,7 +1,6 @@
 package com.uaybalam.adventio.core.props
 
 import com.uaybalam.adventio.core.config.RoomConfigCore
-import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
@@ -76,7 +75,11 @@ object RoomPlanner {
             reason = reason,
         )
 
-    /** Places each prop at its room spot, or its slot's default spot; unknown slots and assets are skipped, as in [PropPlanner.plan]. */
+    /**
+     * Places each prop at its room spot, or its slot's default spot; a room-only prop (no slot, 2026-10-28) at its own
+     * spot. Props with no spot to stand on (an unknown slot, or no slot and no spot) and unknown assets are skipped, as
+     * in [PropPlanner.plan].
+     */
     fun plan(
         props: List<PropRef>,
         catalog: PropCatalog,
@@ -84,16 +87,17 @@ object RoomPlanner {
         heightScaleM: Float,
         user: Vec3 = Vec3.ZERO,
     ): List<PropPlacement> =
-        props.mapNotNull { ref ->
-            val slot = ref.theaterSlot ?: return@mapNotNull null
-            val asset = catalog.asset(ref.asset) ?: return@mapNotNull null
-            val spot = spotOf(ref, slot)
+        props.mapIndexedNotNull { index, ref ->
+            val spot = spotOf(ref) ?: return@mapIndexedNotNull null
+            val asset = catalog.asset(ref.asset) ?: return@mapIndexedNotNull null
             val scale = asset.heightDp * heightScaleM / PropPlanner.NOMINAL_HEIGHT_M
             val r = asset.halfWidthFrac * scale
             val floorSpot = floor(pose.center) + pose.right * spot.x + pose.facing * keepAhead(spot.z, pose, user)
             PropPlacement(
                 assetId = asset.id,
-                slot = slot,
+                slot = ref.theaterSlot,
+                index = index,
+                label = propLabel(props, index),
                 position = keepClear(floorSpot, r, user),
                 yawDeg = normalizedYaw(yawDeg(pose) + spot.yawDeg),
                 scale = scale,
@@ -101,11 +105,15 @@ object RoomPlanner {
             )
         }
 
-    /** The prop's own room spot, else its slot's default spot turned by its window yaw. */
-    fun spotOf(
-        ref: PropRef,
-        slot: TheaterSlot,
-    ): RoomSpot = ref.room ?: RoomConfigCore.defaultSpot(slot, ref.yawDeg)
+    /**
+     * Where [ref] stands in the room: its own spot, else its slot's default spot turned by its window yaw. A room-only
+     * prop (no slot) has only its own spot; a prop in an unknown slot has none, even with a spot.
+     */
+    fun spotOf(ref: PropRef): RoomSpot? {
+        if (ref.slot == null) return ref.room
+        val slot = ref.theaterSlot ?: return null
+        return ref.room ?: RoomConfigCore.defaultSpot(slot, ref.yawDeg)
+    }
 
     /** Which way the window faces in Stage space, as a yaw in degrees (0 when it faces +z, the user's side). */
     fun yawDeg(pose: TheaterPose): Float = Math.toDegrees(atan2(pose.facing.x.toDouble(), pose.facing.z.toDouble())).toFloat()

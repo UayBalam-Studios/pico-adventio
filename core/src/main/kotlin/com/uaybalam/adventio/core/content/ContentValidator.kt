@@ -92,10 +92,18 @@ object ContentValidator {
             length(id, "ability.failLine", ability.failLine, ContentLimits.FAIL_LINE)
         }
 
-    /** The lobby's props (`content/lobby.json`): the same rules as a story's, but only a story's props stand in the room. */
+    /**
+     * The lobby's props (`content/lobby.json`): the same rules as a story's, but they stand only around the window, so
+     * each has a slot, at most MAX_WINDOW_PROPS, and none has a room spot.
+     */
     fun lobby(lobby: Lobby, catalog: PropCatalog): List<ValidationError> =
-        props(LOBBY_ID, lobby.props, catalog) +
-            lobby.props.filter { it.room != null }.map { ValidationError(LOBBY_ID, "props", "${it.slot}: only a story's props stand in the room") }
+        buildList {
+            addAll(props(LOBBY_ID, lobby.props, catalog, ContentLimits.MAX_WINDOW_PROPS))
+            lobby.props.forEachIndexed { j, prop ->
+                if (prop.slot == null) add(ValidationError(LOBBY_ID, "props[$j].slot", "a lobby prop needs a slot"))
+                if (prop.room != null) add(ValidationError(LOBBY_ID, "props[$j].room", "only a story's props stand in the room"))
+            }
+        }
 
     /** One story's structure, props and lengths; [genreIds] and [catalog] come from the already-validated files. */
     fun story(story: Story, genreIds: Set<String>, catalog: PropCatalog): List<ValidationError> =
@@ -118,8 +126,15 @@ object ContentValidator {
                     length(id, "${option.id}.video", option.video, ContentLimits.OPTION_VIDEO)
                 }
             }
-            addAll(props(id, story.props, catalog))
-            story.props.forEach { prop -> prop.room?.let { addAll(roomSpot(id, prop.slot, it)) } }
+            addAll(props(id, story.props, catalog, ContentLimits.MAX_STORY_PROPS))
+            story.props.forEachIndexed { j, prop ->
+                val spot = prop.room
+                if (spot != null) {
+                    addAll(roomSpot(id, j, spot))
+                } else if (prop.slot == null) {
+                    add(ValidationError(id, "props[$j].room", "a prop without a slot stands only in the room, so it needs a room spot"))
+                }
+            }
             addAll(swingDuring(id, story.swingDuring))
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
@@ -167,12 +182,20 @@ object ContentValidator {
         if (count > max) add(ValidationError(id, field, "$count characters, at most $max"))
     }
 
-    /** A story's or the lobby's props (SP-05, FR-24): at most MAX_PROPS, known and unique slots, catalog assets. */
-    private fun props(id: String, props: List<PropRef>, catalog: PropCatalog): List<ValidationError> =
+    /**
+     * A story's or the lobby's props (SP-05, FR-24): at most [max], a slot (when given) that's known and used once, and
+     * catalog assets. Whether a prop needs a slot is the caller's rule.
+     */
+    private fun props(
+        id: String,
+        props: List<PropRef>,
+        catalog: PropCatalog,
+        max: Int,
+    ): List<ValidationError> =
         buildList {
-            if (props.size > ContentLimits.MAX_PROPS) add(ValidationError(id, "props", "${props.size} props, at most ${ContentLimits.MAX_PROPS}"))
-            props.filter { it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
-            duplicates(props.map { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
+            if (props.size > max) add(ValidationError(id, "props", "${props.size} props, at most $max"))
+            props.filter { it.slot != null && it.theaterSlot == null }.forEach { add(ValidationError(id, "props", "unknown slot ${it.slot}")) }
+            duplicates(props.mapNotNull { it.slot }).forEach { add(ValidationError(id, "props", "duplicate slot $it")) }
             props.filter { catalog.asset(it.asset) == null }.forEach { add(ValidationError(id, "props", "unknown asset ${it.asset}")) }
         }
 
@@ -183,11 +206,11 @@ object ContentValidator {
      */
     private fun roomSpot(
         id: String,
-        slot: String,
+        index: Int,
         spot: RoomSpot,
     ): List<ValidationError> =
         buildList {
-            val field = "props.$slot.room"
+            val field = "props[$index].room"
             if (!spot.x.isFinite() || !spot.z.isFinite() || !spot.yawDeg.isFinite()) {
                 add(ValidationError(id, field, "x, z and yawDeg must be numbers"))
                 return@buildList

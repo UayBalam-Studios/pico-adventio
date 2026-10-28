@@ -217,19 +217,34 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
         props_out.append(out)
         by_id[prop_id] = out
     def place_set(set_id, title, prop_list, lobby):
-        """Adds one story's (or the lobby's) placements to their props; returns the set's triangle row."""
+        """Adds one story's (or the lobby's) placements to their props; returns the set's triangle row. A story's prop
+        without a slot (2026-10-28) stands only in the room, where nothing bounds it: it counts in the triangles, has
+        no fit, and is called ROOM_<k> as in the app's logs (PropPlanner.propLabel)."""
         triangles = 0
+        room_props = 0
         for prop in prop_list if isinstance(prop_list, list) else []:
-            target = by_id.get(prop.get("asset")) if isinstance(prop, dict) else None
-            slot = prop.get("slot") if isinstance(prop, dict) else None
-            if target is None or slot not in offsets:
+            if not isinstance(prop, dict):
+                continue
+            slot = prop.get("slot")
+            room_props += slot is None
+            target = by_id.get(prop.get("asset"))
+            if target is None or (slot is None and lobby):
+                continue
+            if slot is None:
+                room = prop.get("room") if isinstance(prop.get("room"), dict) else {}
+                target["placements"].append(
+                    {"story": set_id, "title": title, "lobby": lobby, "slot": None, "label": f"ROOM_{room_props}", "yawDeg": room.get("yawDeg", 0), "dxDp": None, "zM": None, "fit": None, "topDp": None}
+                )
+                triangles += (target["probe"] or {}).get("triangles") or 0
+                continue
+            if slot not in offsets:
                 continue
             dx, z = slot_offset(slot, theater, offsets)
             height, width = _float(target["heightDp"]), _float(target["halfWidthFrac"])
             placement_fit = fit(dx, height, width, theater)
             top = height * placement_fit
             target["placements"].append(
-                {"story": set_id, "title": title, "lobby": lobby, "slot": slot, "yawDeg": prop.get("yawDeg", 0), "dxDp": dx, "zM": z, "fit": round(placement_fit, 3), "topDp": round(top, 1)}
+                {"story": set_id, "title": title, "lobby": lobby, "slot": slot, "label": slot, "yawDeg": prop.get("yawDeg", 0), "dxDp": dx, "zM": z, "fit": round(placement_fit, 3), "topDp": round(top, 1)}
             )
             if placement_fit < config.MIN_FIT:
                 target["errors"].append(f"{set_id} {slot}: shrunk to {placement_fit:.2f} of its size to fit (under {config.MIN_FIT}); try a smaller display height or another slot")

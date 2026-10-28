@@ -5,13 +5,14 @@
 // card, and releasePreview frees it when you leave the Stories and Lobby tabs. A prop with a swing (2026-10-22) has
 // its part hung on a hinge as the app does; a story's Swing toggle shows the motion, which otherwise rests. A story's
 // Room mode (branch room-stage-props, 2026-10-26) stands its props on an open floor around the window instead, at
-// their room spots and the room's size (room_math.js mirrors the app's RoomPlanner), as they stand in Full Space.
+// their room spots and the room's size (room_math.js mirrors the app's RoomPlanner), as they stand in Full Space. A
+// prop without a slot (2026-10-28) stands only there; around the window the legend counts it.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { api, assetUrl, mediaUrl } from "./api.js";
 import { clear, h } from "./dom.js";
 import { bus } from "./state.js";
-import { blocksPanels, panelHalfWidthM, roomPlacement, spotOf } from "./room_math.js";
+import { blocksPanels, labelText, panelHalfWidthM, propLabel, roomPlacement, spotOf } from "./room_math.js";
 import { depthFit, logLines, placement, swingAngle, swingOffsetS, windowLayout } from "./scene_math.js";
 import { createEnvironment, createLoader, disposeTree, hangOnHinge } from "./three_common.js";
 
@@ -35,7 +36,9 @@ let mount = null; // what's showing: {container, legend, note, owner, screen, fa
 let listing = null; // a promise of the props listing (GET /api/props), fetched once per preview start
 let lastOwner = null; // whose props the slots hold, so a re-render of the same story keeps them and the camera
 const templates = new Map(); // model URL -> promise of its loaded scene; the most recently used last
-const slots = new Map(); // slot -> {asset, yawDeg, url, holder, result}; a swinging holder keeps its rig in userData
+// label -> {asset, slot, yawDeg, url, holder, result}: by the prop's slot, or ROOM_<k> for a room-only prop as the app
+// logs it (2026-10-28). A swinging holder keeps its rig in userData.
+const slots = new Map();
 let syncQueued = false;
 let renderQueued = false;
 const epoch = Date.now(); // the thumbnails' version: a new page load fetches them again
@@ -541,13 +544,14 @@ function swingTick(now) {
  */
 function swinging() {
   const out = [];
-  for (const ref of mount?.owner.props || []) {
-    const entry = ref?.slot && slots.get(ref.slot);
-    if (entry?.result.state !== "ready" || !entry.result.swing) continue;
+  const props = mount?.owner.props || [];
+  props.forEach((ref, i) => {
+    const entry = ref && slots.get(propLabel(props, i));
+    if (entry?.result.state !== "ready" || !entry.result.swing) return;
     const s = entry.result.swing;
     s.offsetS = swingOffsetS(out.length, s.periodS, mount.facts.theater.swingPhaseStep);
     out.push({ ref, entry });
-  }
+  });
   return out;
 }
 
@@ -609,28 +613,32 @@ function queueSync() {
 }
 
 /**
- * Brings the slots in line with the owner's props: only a slot whose asset, yaw or (in Room mode) spot changed is placed
- * again. [force] redraws the legend anyway (a new mount has a new, empty legend).
+ * Brings the placed props in line with the owner's: only a prop whose asset, yaw or (in Room mode) spot changed is placed
+ * again. Around the window only the slotted props stand. [force] redraws the legend anyway (a new mount has a new, empty
+ * legend).
  */
 function sync(force = false) {
   if (!mount) return;
   const wanted = new Map();
-  for (const ref of mount.owner.props || []) if (ref?.slot) wanted.set(ref.slot, wantOf(ref));
+  const props = mount.owner.props || [];
+  props.forEach((ref, i) => {
+    if (ref && (ref.slot != null || roomMode())) wanted.set(propLabel(props, i), wantOf(ref));
+  });
   // The legend says when the swinging props move, so a ticked moment redraws it.
   const moments = JSON.stringify(mount.owner.swingDuring || []);
   let changed = force || moments !== shownMoments;
   shownMoments = moments;
-  for (const [slot, entry] of [...slots]) {
-    if (!wanted.has(slot)) {
+  for (const [label, entry] of [...slots]) {
+    if (!wanted.has(label)) {
       removeHolder(entry);
-      slots.delete(slot);
+      slots.delete(label);
       changed = true;
     }
   }
-  for (const [slot, want] of wanted) {
-    const have = slots.get(slot);
+  for (const [label, want] of wanted) {
+    const have = slots.get(label);
     if (have && have.key === want.key) continue;
-    place(slot, want);
+    place(label, want);
     changed = true;
   }
   if (!changed) return;
@@ -639,14 +647,16 @@ function sync(force = false) {
 }
 
 /**
- * What a slot shows: its asset at its window yaw, or in Room mode at its room spot (its own or its slot's default,
- * which follows the window yaw). [prop] is a copy of what the room placement reads, since the page edits the original.
+ * What a prop shows: its asset at its window yaw in its slot, or in Room mode at its room spot (its own or its slot's
+ * default, which follows the window yaw). [prop] is a copy of what the room placement reads, since the page edits the
+ * original.
  */
 function wantOf(ref) {
   const yawDeg = Number(ref.yawDeg) || 0;
-  if (!roomMode()) return { asset: ref.asset, yawDeg, prop: null, key: `window|${ref.asset}|${yawDeg}` };
-  const prop = { slot: ref.slot, yawDeg, room: ref.room && typeof ref.room === "object" ? { ...ref.room } : ref.room };
-  return { asset: ref.asset, yawDeg, prop, key: `room|${ref.asset}|${JSON.stringify(spotOf(prop, mount.facts.room))}` };
+  const slot = ref.slot ?? null;
+  if (!roomMode()) return { asset: ref.asset, slot, yawDeg, prop: null, key: `window|${ref.asset}|${yawDeg}` };
+  const prop = { slot, yawDeg, room: ref.room && typeof ref.room === "object" ? { ...ref.room } : ref.room };
+  return { asset: ref.asset, slot, yawDeg, prop, key: `room|${ref.asset}|${JSON.stringify(spotOf(prop, mount.facts.room))}` };
 }
 
 function catalog() {
@@ -657,12 +667,12 @@ function catalog() {
   return listing;
 }
 
-/** Places one slot as the app does: its placement, then the depth fit from its measured bounds (PropRenderer). */
-async function place(slot, want) {
-  const previous = slots.get(slot);
+/** Places one prop as the app does: its placement, then the depth fit from its measured bounds (PropRenderer). */
+async function place(label, want) {
+  const previous = slots.get(label);
   const entry = { ...want, url: null, holder: null, result: { state: "loading" } };
-  slots.set(slot, entry);
-  const current = () => slots.get(slot) === entry && mount && view;
+  slots.set(label, entry);
+  const current = () => slots.get(label) === entry && mount && view;
   let props;
   try {
     props = await catalog();
@@ -676,9 +686,9 @@ async function place(slot, want) {
   if (!used) return settle(entry, previous, { state: "failed", note: asset ? "no model file" : "not in the catalog" });
   const { theater, room } = mount.facts;
   const inRoom = want.prop !== null;
-  const p = inRoom ? null : placement({ slot, yawDeg: want.yawDeg }, asset, theater, mount.facts.slotOffsets, mount.config.metersPerDp);
+  const p = inRoom ? null : placement({ slot: want.slot, yawDeg: want.yawDeg }, asset, theater, mount.facts.slotOffsets, mount.config.metersPerDp);
   const spot = inRoom ? roomPlacement(want.prop, asset, mount.config.metersPerDp, theater.scale, room) : null;
-  if (!p && !spot) return settle(entry, previous, { state: "failed", note: inRoom ? "unknown slot, or a room spot that isn't numbers" : "unknown slot" });
+  if (!p && !spot) return settle(entry, previous, { state: "failed", note: inRoom ? "unknown slot, no room spot, or a spot that isn't numbers" : "unknown slot" });
   entry.url = assetUrl(used.path, used.version);
   // A yaw change keeps the clone already standing; a new asset loads (once per page) and clones its model.
   let holder = previous?.url === entry.url ? previous.holder : null;
@@ -780,7 +790,7 @@ function loadTemplate(url) {
   return promise;
 }
 
-/** Frees the least recently used models beyond the cap, never one a slot shows. */
+/** Frees the least recently used models beyond the cap, never one a placed prop shows. */
 function evict() {
   const inUse = new Set([...slots.values()].map((entry) => entry.url));
   for (const [url, promise] of [...templates]) {
@@ -810,28 +820,30 @@ function cuts(geometry) {
 
 const vec3 = (v) => ({ x: v.x, y: v.y, z: v.z });
 
-/** The placed props in the owner's order, as PropRenderer logs them. */
+/** The placed props in the owner's order, as PropRenderer logs them (by label: the slot, or ROOM_<k>). */
 function placed() {
   swinging(); // the swinging parts' offsets, in the owner's order
   const list = [];
-  for (const ref of mount.owner.props || []) {
-    const entry = ref?.slot && slots.get(ref.slot);
-    if (entry?.result.state !== "ready") continue;
+  const props = mount.owner.props || [];
+  props.forEach((ref, i) => {
+    const label = ref && propLabel(props, i);
+    const entry = label && slots.get(label);
+    if (entry?.result.state !== "ready") return;
     const s = entry.result.swing;
     list.push({
       assetId: ref.asset,
-      slot: ref.slot,
+      slot: label,
       fit: entry.result.fit,
       bounds: { min: vec3(entry.result.bounds.min), max: vec3(entry.result.bounds.max) },
       swing: s ? { part: s.part, pivot: s.pivot, degrees: s.degrees, periodS: s.periodS, offsetS: s.offsetS } : null,
     });
-  }
+  });
   return list;
 }
 
-function slotLabel(slot) {
-  const words = slot.toLowerCase().split("_");
-  return `${words[0][0].toUpperCase()}${words[0].slice(1)} ${words.slice(1).join(" ")}`;
+/** The owner's props the window doesn't stand, as props_placed counts them: room-only props (2026-10-28), unknown slots. */
+function skippedAroundTheWindow() {
+  return (mount.owner.props || []).filter((ref) => !mount.facts.slotOffsets[ref?.slot]).length;
 }
 
 function depthText(fit) {
@@ -841,9 +853,9 @@ function depthText(fit) {
   return parts.join(", ") || "as placed";
 }
 
-function row(slot, entry) {
+function row(label, entry) {
   const r = entry.result;
-  const cells = [h("td", { text: slotLabel(slot) }), h("td", { text: entry.asset }), h("td", { text: `${entry.yawDeg}°` })];
+  const cells = [h("td", { text: labelText(label) }), h("td", { text: entry.asset }), h("td", { text: `${entry.yawDeg}°` })];
   if (r.state !== "ready") {
     return h("tr", null, cells, h("td", { text: "—" }), h("td", { text: "—" }), h("td", { class: r.state === "loading" ? "muted" : "bad", text: r.note || "loading…" }));
   }
@@ -866,10 +878,10 @@ function row(slot, entry) {
   );
 }
 
-/** A slot's row in Room mode: where it stands (after the app's push away from you), its turn and its height. */
-function roomRow(slot, entry) {
+/** A prop's row in Room mode: where it stands (after the app's push away from you), its turn and its height. */
+function roomRow(label, entry) {
   const r = entry.result;
-  const cells = [h("td", { text: slotLabel(slot) }), h("td", { text: entry.asset })];
+  const cells = [h("td", { text: labelText(label) }), h("td", { text: entry.asset })];
   if (r.state !== "ready") {
     return h("tr", null, cells, h("td", { text: "—" }), h("td", { text: "—" }), h("td", { text: "—" }), h("td", { class: r.state === "loading" ? "muted" : "bad", text: r.note || "loading…" }));
   }
@@ -878,7 +890,7 @@ function roomRow(slot, entry) {
   if (r.blocked) notes.push("in the app the screen or the console draws over it: it stands between you and them");
   if (spot.pushed) notes.push(`moved out to keep ${mount.facts.room.userClearanceM} m from you`);
   if (r.swingMissing) notes.push(`the model has no part named ${r.swingMissing} to swing`);
-  const info = [spot.own ? "its own spot" : "its slot's default spot"];
+  const info = [entry.slot == null ? "only in the room" : spot.own ? "its own spot" : "its slot's default spot"];
   if (r.swing) info.push(`swings ±${r.swing.degrees}° in ${r.swing.periodS} s`);
   if (r.effect) info.push(`${r.effect} effect: plays in the app, not drawn here`);
   return h(
@@ -904,6 +916,13 @@ function roomNote() {
   });
 }
 
+/** Around the window: how many of the owner's props stand only in the room (2026-10-28), which Room mode shows. */
+function roomOnlyNote() {
+  const count = (mount.owner.props || []).filter((ref) => ref && ref.slot == null).length;
+  if (!count) return null;
+  return h("p", { class: "muted", text: `${count} more prop${count === 1 ? " stands" : "s stand"} only in the room, without a slot here: switch to Room to see ${count === 1 ? "it" : "them"}.` });
+}
+
 /** When a story's swinging props move, under the table (the lobby's never do). */
 function swingNote() {
   if (mount.screen.kind !== "story" || ![...slots.values()].some((entry) => entry.result.swing)) return null;
@@ -917,14 +936,17 @@ function swingNote() {
 function drawLegend() {
   if (!mount) return;
   const inRoom = roomMode();
-  const rows = mount.facts.slots.filter((slot) => slots.has(slot)).map((slot) => (inRoom ? roomRow : row)(slot, slots.get(slot)));
-  const head = (inRoom ? ["Slot", "Prop", "Spot (x, z)", "Yaw", "Height", "Notes"] : ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"]).map((text) => h("th", { text }));
+  // The slotted props as the slots stand, then the room-only ones in order (Room mode only).
+  const roomLabels = [...slots.keys()].filter((label) => !mount.facts.slots.includes(label)).sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1]));
+  const labels = [...mount.facts.slots.filter((slot) => slots.has(slot)), ...roomLabels];
+  const rows = labels.map((label) => (inRoom ? roomRow : row)(label, slots.get(label)));
+  const head = (inRoom ? ["Name", "Prop", "Spot (x, z)", "Yaw", "Height", "Notes"] : ["Slot", "Prop", "Yaw", "Width fit", "Depth", "Notes"]).map((text) => h("th", { text }));
   clear(mount.legend).append(
     rows.length ? h("table", null, h("thead", null, h("tr", null, head)), h("tbody", null, rows)) : h("p", { class: "muted", text: "No props here yet: pick some in the slots." }),
-    inRoom ? roomNote() : "",
+    inRoom ? roomNote() : roomOnlyNote() || "",
     swingNote() || "",
     // The window's log lines; the room's placement logs only its summary (props_placed space=room).
-    inRoom ? "" : h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed()).join("\n") })),
+    inRoom ? "" : h("details", { class: "scene-log" }, h("summary", { text: "As the app will log it" }), h("pre", { text: logLines(placed(), skippedAroundTheWindow()).join("\n") })),
   );
 }
 
@@ -936,9 +958,10 @@ function report() {
     mode: roomMode() ? "room" : "window",
     swingOn,
     swingDuring: (mount && mount.owner.swingDuring) || [],
-    lines: mount ? logLines(placed()) : [],
-    slots: [...slots].map(([slot, entry]) => ({
-      slot,
+    lines: mount ? logLines(placed(), roomMode() ? 0 : skippedAroundTheWindow()) : [],
+    slots: [...slots].map(([label, entry]) => ({
+      label,
+      slot: entry.slot,
       asset: entry.asset,
       yawDeg: entry.yawDeg,
       state: entry.result.state,

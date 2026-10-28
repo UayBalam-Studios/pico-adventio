@@ -1,7 +1,8 @@
 """Reads the app's own definitions from the Kotlin sources, so the editor's rules can't drift from the app's.
 
-- ContentLimits.kt: the FR-21 length limits, the structure counts (2 or 3 options a scene since 2026-10-20) and a
-  swinging part's limits (2026-10-22).
+- ContentLimits.kt: the FR-21 length limits, the structure counts (2 or 3 options a scene since 2026-10-20; up to
+  16 props a story, one per window slot plus room-only ones, since 2026-10-28) and a swinging part's limits
+  (2026-10-22).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
   pattern a prop effect's name must match (2026-10-26).
 - ClipIds.kt: the intro's and the epilogue's names, which with the scene ids are a story's swing moments.
@@ -54,7 +55,7 @@ COMPANION_LIMITS = {
     "ability.rescueLine": "RESCUE_LINE",
     "ability.failLine": "FAIL_LINE",
 }
-STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_PROPS")
+STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_STORY_PROPS", "MAX_WINDOW_PROPS")
 # A swinging part (2026-10-22): page key -> ContentLimits constant.
 SWING_LIMITS = {"maxDegrees": "MAX_SWING_DEG", "minPeriodS": "MIN_SWING_PERIOD_S", "maxPeriodS": "MAX_SWING_PERIOD_S"}
 # The slot kinds with a default room spot (RoomConfigCore.<KIND>_SPOT_X_M and _Z_M); a slot is LEFT_ or RIGHT_ a kind.
@@ -72,7 +73,9 @@ class Facts:
     scenes_per_story: int = 0
     min_options: int = 0
     max_options: int = 0
-    max_props: int = 0
+    # A story's props, slotted and room-only, and the props around the window: one per slot (2026-10-28).
+    max_story_props: int = 0
+    max_window_props: int = 0
     swing: dict = field(default_factory=dict)
     # A prop effect's name: its Spatial Editor bundle's and scene's (ContentValidator.EFFECT_NAME, 2026-10-26).
     effect_pattern: str = ""
@@ -118,7 +121,8 @@ class Facts:
             "minOptions": self.min_options,
             "maxOptions": self.max_options,
             "optionLetters": self.option_letters,
-            "maxProps": self.max_props,
+            "maxStoryProps": self.max_story_props,
+            "maxWindowProps": self.max_window_props,
             "swing": self.swing,
             "effectPattern": self.effect_pattern,
             "moments": self.moments,
@@ -240,7 +244,8 @@ def load(root):
     facts.scenes_per_story = limits["SCENES_PER_STORY"]
     facts.min_options = limits["MIN_OPTIONS_PER_SCENE"]
     facts.max_options = limits["MAX_OPTIONS_PER_SCENE"]
-    facts.max_props = limits["MAX_PROPS"]
+    facts.max_story_props = limits["MAX_STORY_PROPS"]
+    facts.max_window_props = limits["MAX_WINDOW_PROPS"]
     facts.swing = {key: limits[name] for key, name in SWING_LIMITS.items()}
     if not 1 <= facts.min_options <= facts.max_options <= 26:
         raise ParseError(f"{config.CONTENT_LIMITS_KT}: MIN_OPTIONS_PER_SCENE and MAX_OPTIONS_PER_SCENE don't make a range of letters")
@@ -267,6 +272,11 @@ def load(root):
     if set(offsets) != set(facts.slots):
         raise ParseError(f"{config.THEATER_CONFIG_KT}: TheaterSlot entries aren't all `NAME(dxf, zf)` any more")
     facts.slot_offsets = {name: offsets[name] for name in facts.slots}
+    # Around the window a prop takes a slot, so the window holds one prop per slot; a story holds at least that.
+    if facts.max_window_props != len(facts.slots) or facts.max_story_props < facts.max_window_props:
+        raise ParseError(
+            f"{config.CONTENT_LIMITS_KT}: MAX_WINDOW_PROPS must be the number of slots ({len(facts.slots)}) and MAX_STORY_PROPS at least that"
+        )
     planner_text = _read(root, config.PROP_PLANNER_KT)
     app_theater_text = _read(root, config.APP_THEATER_CONFIG_KT)
     ui_text = _read(root, config.UI_CONFIG_KT)

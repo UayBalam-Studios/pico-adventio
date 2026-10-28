@@ -4,6 +4,7 @@ import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.content.RoomSpot
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,6 +23,16 @@ class PropPlannerTest {
         assertEquals(expected.x, actual.x, 1e-4f)
         assertEquals(expected.y, actual.y, 1e-4f)
         assertEquals(expected.z, actual.z, 1e-4f)
+    }
+
+    /** A room-only prop (2026-10-28) doesn't stand around the window; the slotted props keep their place in the list. */
+    @Test
+    fun roomOnlyProps_dontStandAroundTheWindow() {
+        val props = listOf(PropRef("pine_tree", room = RoomSpot(-2f, -2f)), PropRef("pine_tree", TheaterSlot.LEFT_FLANK.name))
+        val placed = PropPlanner.plan(props, catalog, front, metersPerDp = 0.001f, scale = 1f).single()
+        assertEquals(TheaterSlot.LEFT_FLANK, placed.slot)
+        assertEquals(1, placed.index)
+        assertEquals("LEFT_FLANK", placed.label)
     }
 
     @Test

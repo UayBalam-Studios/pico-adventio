@@ -11,8 +11,9 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(40, facts.story_limits["title"])
         self.assertEqual(300, facts.story_limits["scene.situation"])
         self.assertEqual(24, facts.companion_limits["name"])
-        # 2 or 3 options a scene, with stable ids (2026-10-20).
-        self.assertEqual((3, 2, 3, 6), (facts.scenes_per_story, facts.min_options, facts.max_options, facts.max_props))
+        # 2 or 3 options a scene, with stable ids (2026-10-20); up to 16 props a story, 6 around the window (2026-10-28).
+        self.assertEqual((3, 2, 3), (facts.scenes_per_story, facts.min_options, facts.max_options))
+        self.assertEqual((16, 6), (facts.max_story_props, facts.max_window_props))
         self.assertEqual(["s1", "s2", "s3"], facts.scene_ids)
         self.assertEqual(["a", "b", "c"], facts.option_letters)
         self.assertEqual(["s2-a", "s2-b", "s2-c"], facts.option_ids("s2"))
@@ -37,8 +38,25 @@ class KotlinFactsTest(unittest.TestCase):
         finally:
             helpers.remove_root(root)
 
+    def test_the_window_holds_one_prop_per_slot(self):
+        # MAX_WINDOW_PROPS is the slot count, and a story holds at least as many (2026-10-28).
+        for old, new in (("const val MAX_WINDOW_PROPS = 6", "const val MAX_WINDOW_PROPS = 7"), ("const val MAX_STORY_PROPS = 16", "const val MAX_STORY_PROPS = 5")):
+            with self.subTest(new):
+                root = helpers.make_root(with_stills=False)
+                try:
+                    path = root / config.CONTENT_LIMITS_KT
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, new), encoding="utf-8")
+                    with self.assertRaisesRegex(kotlin_facts.ParseError, "MAX_WINDOW_PROPS must be the number of slots"):
+                        kotlin_facts.load(root)
+                finally:
+                    helpers.remove_root(root)
+
     def test_the_page_gets_the_option_and_difficulty_facts(self):
         page = kotlin_facts.load(helpers.REPO).to_json()
+        self.assertEqual((16, 6), (page["maxStoryProps"], page["maxWindowProps"]))
+        self.assertNotIn("maxProps", page)
         self.assertEqual((2, 3, ["a", "b", "c"]), (page["minOptions"], page["maxOptions"], page["optionLetters"]))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (page["difficulties"], page["defaultDifficulty"]))
         self.assertNotIn("optionsPerScene", page)

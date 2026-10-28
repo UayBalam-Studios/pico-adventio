@@ -156,7 +156,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
     for key in ("intro", "anchor", "video", "audio"):
         _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
 
-    validate_props(report, base, s.get("props", []), catalog_ids, facts)
+    validate_props(report, base, s.get("props", []), catalog_ids, facts, facts.max_story_props)
     validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts)
 
@@ -225,24 +225,26 @@ def validate_briefs(report, stories, genres):
                 report.error(path, f"shot briefs can't use {', '.join(words)} (PRD §6.5 deny-list)")
 
 
-def validate_props(report, base, props, catalog_ids, facts):
-    """A story's or the lobby's props (the app's ContentValidator.props): at most MAX_PROPS, catalog assets, known
-    and unique slots, numeric yaw."""
+def validate_props(report, base, props, catalog_ids, facts, limit):
+    """A story's or the lobby's props (the app's ContentValidator.props): at most [limit], catalog assets, a slot (when
+    given) that's known and used once, numeric yaw. Whether a prop needs a slot is the caller's rule: a story's prop
+    without one stands only in the room (2026-10-28), a lobby prop needs one."""
     if not isinstance(props, list):
         report.error(f"{base}.props", "must be a list")
         props = []
-    if len(props) > facts.max_props:
-        report.error(f"{base}.props", f"{len(props)} props, at most {facts.max_props}")
+    if len(props) > limit:
+        report.error(f"{base}.props", f"{len(props)} props, at most {limit}")
     slots = []
     for j, prop in enumerate(props):
         path = f"{base}.props[{j}]"
         p = _object(report, path, prop)
         if p.get("asset") not in catalog_ids:
             report.error(f"{path}.asset", f"unknown prop asset {p.get('asset')!r}")
-        if p.get("slot") not in facts.slots:
-            report.error(f"{path}.slot", f"unknown slot {p.get('slot')!r}")
-        else:
-            slots.append(p["slot"])
+        slot = p.get("slot")
+        if slot is not None and slot not in facts.slots:
+            report.error(f"{path}.slot", f"unknown slot {slot!r}")
+        elif slot is not None:
+            slots.append(slot)
         if "yawDeg" in p and not _is_number(p["yawDeg"]):
             report.error(f"{path}.yawDeg", "must be a number")
     for dup in _duplicates(slots):
@@ -252,12 +254,15 @@ def validate_props(report, base, props, catalog_ids, facts):
 def validate_room_spots(report, base, props, facts):
     """A story prop's room spot (branch room-stage-props, 2026-10-26; the app's ContentValidator.roomSpot): numbers, at
     most maxSideM to either side of the screen's center line and maxBehindM behind the screen, and ahead of where the
-    user stands (props never stand behind the user). A prop without one stands at its slot's default spot."""
+    user stands (props never stand behind the user). A slotted prop without one stands at its slot's default spot; a
+    prop without a slot stands only in the room (2026-10-28), so it needs one."""
     room = facts.room
     max_forward = room["userDistanceM"] - room["aheadMarginM"]
     for j, prop in enumerate(props if isinstance(props, list) else []):
         spot = prop.get("room") if isinstance(prop, dict) else None
         if spot is None:
+            if isinstance(prop, dict) and prop.get("slot") is None:
+                report.error(f"{base}.props[{j}].room", "a prop without a slot stands only in the room, so it needs a room spot")
             continue
         path = f"{base}.props[{j}].room"
         if not isinstance(spot, dict):
@@ -292,10 +297,13 @@ def validate_swing_during(report, base, moments, facts):
 
 
 def validate_lobby(report, lobby_file, catalog_ids, facts):
-    """`lobby.json`: the props on every setup screen, with a story's prop rules."""
+    """`lobby.json`: the props on every setup screen, with a story's prop rules. They stand only around the window, so
+    there are at most as many as slots, each has a slot and none has a room spot."""
     lobby = _object(report, "lobby", lobby_file)
-    validate_props(report, "lobby", lobby.get("props", []), set(catalog_ids), facts)
+    validate_props(report, "lobby", lobby.get("props", []), set(catalog_ids), facts, facts.max_window_props)
     for j, prop in enumerate(lobby.get("props", []) if isinstance(lobby.get("props"), list) else []):
+        if isinstance(prop, dict) and prop.get("slot") is None:
+            report.error(f"lobby.props[{j}].slot", "a lobby prop needs a slot")
         if isinstance(prop, dict) and prop.get("room") is not None:
             report.error(f"lobby.props[{j}].room", "only a story's props stand in the room")
 
