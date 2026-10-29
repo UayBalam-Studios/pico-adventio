@@ -1,0 +1,26 @@
+PICO emulator PICO_6.1 (bundle 6.1.0), 2026-10-29, the debug build of 5cb142d (the loop around the screen, before
+the leg animation and the fade-in). `pico-cli log -t Adventio -n 0`, the EVT lines of one run:
+DBG genre FANTASY, story fantasy-castle-defense, companion aldric, begin.
+
+debug_cmd cmd=begin arg=-
+room_open_result result=allowed forced=false ms=289 space=full_space
+room_stage state=opening attempt=1 reason=begin
+run_phase run=1aa68a46-40fe-485b-ac8e-26a19a052ee7 from=IDLE to=INTRO scene=-
+creature_moment run=1aa68a46-40fe-485b-ac8e-26a19a052ee7 phase=INTRO from=none to=roam
+room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+room_ready space=full_space
+room_stage state=open attempt=1 ms=2739
+room_theater source=window reason=- settled=true ms=2769 center=0.019,1.589,-1.310 facing=-0.000,1.000
+creature_loaded model=rukul meshes=1 clips=roam,hover,glide,breath,fall,down roam_s=10.50 ms=7873
+creature_act model=rukul from=none to=roam still=false running=false
+creature_clip clip=roam once=false fade_s=0.00 frozen=false
+creature_place at=roam position=0.019,0.189,-1.310 yaw=0.0
+props_placed set=story space=room run=1aa68a46-40fe-485b-ac8e-26a19a052ee7 count=6 skipped=0 moved=0 spots=6/6 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=9159 ms=17693
+
+The window opened 1.589 m up, so his holder stands 0.189 m up (the lift, at most 0.4 m). In a second run the model
+loaded in 5990 ms. 01_emulator_roam.jpg is from that second run, about 25 s into the intro: Rukul comes around the
+left bell tower.
+
+The first run ended 40 s after the props stood: the room paused (lifecycle container=room event=ON_PAUSE), the
+theater window went to the background and the run was abandoned, with PICO's home launcher open. The second run,
+started the same way and captured the same way, stayed in the foreground, so a screenshot didn't cause it.
