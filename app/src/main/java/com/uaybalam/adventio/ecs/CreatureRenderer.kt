@@ -3,6 +3,7 @@ package com.uaybalam.adventio.ecs
 import android.content.res.AssetManager
 import androidx.annotation.MainThread
 import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.animation.AnimationBindTarget
 import com.pico.spatial.core.ecs.animation.AnimationPlayConfig
@@ -42,7 +43,8 @@ import kotlinx.coroutines.withContext
  * tweens move and turn from spot to spot. Each act is a short sequence: the fire breath glides him in beside the user,
  * breathes and hovers; the fall tumbles him while a tween drops him to the floor, then lays him down; a rescue flies him
  * back to where he left his loop. [setState] takes the run's act, pause and Reduce Motion (CreatureControl); a pause
- * holds every clip and move. Main thread only.
+ * holds every clip and move. Each time he appears in the room he fades in, as the room's props do (the holder's
+ * OpacityControllerComponent covers the model). Main thread only.
  */
 class CreatureRenderer(
     private val root: Entity,
@@ -53,11 +55,16 @@ class CreatureRenderer(
     /** The loaded model: its skinned meshes and each clip's resource per mesh, by name. */
     private class Loaded(val model: String, val entity: Entity, val meshes: List<Entity>, val clips: Map<String, List<AnimationResource>>, val info: CreatureInfo)
 
-    private val holder = Entity().also { it.setName(HOLDER_NAME) }
+    private val holder =
+        Entity().also {
+            it.setName(HOLDER_NAME)
+            it.components.set(OpacityControllerComponent(0f))
+        }
     private var loaded: Loaded? = null
     private var wanted: String? = null
     private var loadJob: Job? = null
     private var sequence: Job? = null
+    private var fade: Job? = null
     private var pose: TheaterPose? = null
     private var state = CreatureState()
     private var begun = false
@@ -426,15 +433,35 @@ class CreatureRenderer(
         CyLog.evt("creature_frozen", "on" to on, "act" to shown.name.lowercase(), "clip" to clip)
     }
 
-    /** Puts the holder in the room (if it isn't) at [place], still and off his loop. */
+    /** Puts the holder in the room (if it isn't) at [place], still and off his loop. Arriving, he fades in. */
     private fun stand(place: CreaturePlace) {
         stopMove()
         onPath = false
         place(place)
         if (!inRoom) {
+            setOpacity(0f)
             root.addChild(holder)
             inRoom = true
+            fadeIn()
         }
+    }
+
+    /** From clear to solid over APPEAR_FADE_MS, as PropRenderer fades a prop in. */
+    private fun fadeIn() {
+        fade?.cancel()
+        CyLog.evt("creature_appear", "act" to shown.name.lowercase(), "fade_ms" to CreatureConfig.APPEAR_FADE_MS)
+        fade =
+            scope.launch {
+                val steps = (CreatureConfig.APPEAR_FADE_MS / CreatureConfig.APPEAR_STEP_MS).toInt().coerceAtLeast(1)
+                for (step in 1..steps) {
+                    delay(CreatureConfig.APPEAR_STEP_MS)
+                    setOpacity(step / steps.toFloat())
+                }
+            }
+    }
+
+    private fun setOpacity(opacity: Float) {
+        holder.components.get<OpacityControllerComponent>()?.opacity = opacity
     }
 
     private fun place(place: CreaturePlace) {
@@ -444,6 +471,8 @@ class CreatureRenderer(
     }
 
     private fun leaveRoom() {
+        fade?.cancel()
+        fade = null
         stopMove()
         (clips + staleClips).filter { it.valid }.forEach { it.close() }
         (onceCopies + staleOnceCopies).forEach { it.close() }

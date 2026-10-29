@@ -17,6 +17,10 @@ object CreatureConfig {
     /** The crossfade between two clips played in place (into the glide, a hover from a perch). */
     const val CLIP_FADE_S = 0.3f
 
+    /** He fades in each time he appears in the room, as the room's props do (TheaterConfig.PROP_FADE_MS), a step a frame. */
+    const val APPEAR_FADE_MS = TheaterConfig.PROP_FADE_MS
+    const val APPEAR_STEP_MS = 16L
+
     /** How often a sequence checks whether its clip or move has finished. */
     const val POLL_MS = 100L
 

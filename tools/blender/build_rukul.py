@@ -26,7 +26,9 @@ Rukul faces -Y in his rest pose (toward the user, as a prop at yaw 0 does); his 
 
 Clips. `roam` carries its own path: the `path` bone flies Rukul around the room's props (window frame, absolute). The
 others are local: `path` stays at the origin, so the app stands the entity where he is (from rukul.path.json) and
-faces it where he should look. Every clip keys every bone, so no clip inherits another's pose.
+faces it where he should look. Every clip keys every bone, so no clip inherits another's pose. His legs hold a
+dragon's stances (LEG_STANCES: flight, swept back along the tail; ready; clench; strike; lying), and legs_alive keeps
+them flexing and clawing, so they never hang stiff while the wings beat.
 """
 
 import json
@@ -1239,18 +1241,139 @@ def cycles(seconds, hz):
     return max(1, round(hz * seconds)) / seconds
 
 
-def tail(pose, t, amp=6.0, sway_hz=0.45, bob_hz=0.3, curl=0.0, lift=0.0):
+def tail(pose, t, amp=6.0, sway_hz=0.45, bob_hz=0.3, curl=0.0, lift=0.0, beat_phase=None, beat=0.0):
+    """beat ripples each wingbeat down the tail, a little later at each bone."""
     for i in range(1, 7):
         side = amp * math.sin(2 * math.pi * sway_hz * t - i * 0.6)
+        bob = 2.5 * math.sin(2 * math.pi * bob_hz * t - i * 0.5)
+        if beat_phase is not None:
+            bob += 1.8 * beat * math.sin(beat_phase - 1.0 - 0.5 * i)
         pose.turn("tail.0{}".format(i), yaw_left(side + curl))
-        pose.turn("tail.0{}".format(i), pitch_up(lift + 2.5 * math.sin(2 * math.pi * bob_hz * t - i * 0.5)))
+        pose.turn("tail.0{}".format(i), pitch_up(lift + bob))
 
 
-def legs_tucked(pose, dangle=0.0):
+# His legs as a dragon holds them (2026-10-29). The Tripo model stands on them straight (its rest pose), so its base
+# pose (tripo_flight_base) tucks them: knees drawn up under the belly, shins folded back, talons curled, and the front
+# legs folded under the chest. Each clip leans from that tuck toward these stances, in degrees per bone (a pitch_up
+# turns a hind foot or a front claw forward; splay turns the thighs and upper arms out). Flying he sweeps his hind legs
+# back along the tail. They're drawn for the Tripo rig; the procedural dragon takes them as they are.
+LEG_STANCES = {
+    # Flying: the hind legs swept back along the tail, knees and ankles still bent, feet toward the tail's base; the
+    # front legs held a little forward of the tuck, so they have room to claw at the air.
+    "flight": {"thigh": -120, "shin": 160, "foot": -115, "toes": 20, "arm": 20, "forearm": -20},
+    # Lowered and reaching forward, talons open: hovering, ready to grab.
+    "ready": {"thigh": -20, "shin": 45, "foot": -15, "toes": 50, "scapula": 10, "arm": 70, "forearm": -70, "hand": 50,
+              "toes_front": 50, "splay": 4},
+    # Drawn up tight, talons clenched: rearing back before the fire.
+    "clench": {"thigh": 15, "shin": -20, "foot": 10, "toes": -15, "arm": -10, "forearm": 10, "hand": -15,
+               "toes_front": -15, "splay": 2},
+    # Thrown forward, talons spread: the lunge as the fire pours out, like a raptor striking.
+    "strike": {"thigh": 30, "shin": 70, "foot": -20, "toes": 70, "scapula": 10, "arm": 100, "forearm": -95, "hand": 65,
+               "toes_front": 65, "splay": 6},
+    # Folded and splayed beside the belly on the floor, like a resting lizard.
+    "lying": {"thigh": 20, "shin": -5, "foot": 15, "toes": 60, "scapula": 10, "arm": 35, "forearm": -55, "hand": 55,
+              "toes_front": 55, "splay": 29},
+}
+
+
+def leg_stance(pose, **weights):
+    """Leans his legs from the flight tuck toward LEG_STANCES by the given weights (0 to 1; the rest stays tucked)."""
+    total = {}
+    for name, w in weights.items():
+        for bone, deg in LEG_STANCES[name].items():
+            total[bone] = total.get(bone, 0.0) + w * deg
+    splay = total.pop("splay", 0.0)
     for side, s in (("L", 1), ("R", -1)):
-        pose.turn("thigh." + side, pitch_up(-dangle))
-        pose.turn("shin." + side, pitch_up(0.6 * dangle))
-        pose.turn("arm." + side, pitch_up(-0.6 * dangle))
+        for bone, deg in total.items():
+            q = pitch_up(deg)
+            if bone in ("thigh", "arm"):
+                q = rot(FWD, s * splay) @ q
+            pose.turn("{}.{}".format(bone, side), q)
+
+
+def legs_alive(pose, t, loop_s, beat_phase=None, beat=0.0, drift=1.0, grasp=0.0, flex=0.0, swim=0.0, paddle=0.0,
+               paddle_hz=0.8, lean=0.0, flail=0.0, tremble=0.0):
+    """His legs move on top of their stance (2026-10-29), so they never hang still:
+    - beat: each downstroke (at beat_phase) pumps his knees up and folds his shins, his elbows pull back, and the
+      ripple reaches the feet and claws a little later, so they follow through;
+    - flex: with each wingbeat his swept-back hind legs pull forward, bending at the knee and ankle, then stretch back
+      toward the tail, the toes curling and spreading after them, the right leg a little behind the left;
+    - swim: his front legs ease forward and back in turn, slowly, the elbow and wrist bending a little (a bigger,
+      faster stroke read as frantic);
+    - drift: each leg shifts on its own slow cycles, the two sides offset, so they never mirror;
+    - grasp: now and then his talons and claws clench and open again, each foot in its own time;
+    - paddle: the hind legs kick in turn and the front claws grab at the air, as he treads air while hovering;
+    - lean tips both legs the same way (against a bank), flail thrashes all four, tremble shakes the claws.
+    Every frequency fits a whole number of cycles into loop_s, so a looping clip stays seamless."""
+    slow, slower = cycles(loop_s, 0.37), cycles(loop_s, 0.23)
+    paddle_f, flail_hind, flail_front = cycles(loop_s, paddle_hz), cycles(loop_s, 2.6), cycles(loop_s, 3.1)
+    grasp_f, swim_f = cycles(loop_s, 0.3), cycles(loop_s, 0.4)
+    for side, s, lag in (("L", 1, 0.0), ("R", -1, 1.9)):
+        w1 = 2 * math.pi * slower * t + lag
+        w2 = 2 * math.pi * slow * t + 1.3 * lag
+        thigh = drift * (4.0 * math.sin(w1) + 2.0 * math.sin(w2 + 0.7))
+        shin = drift * 5.0 * math.sin(w1 - 0.9)
+        foot = drift * 3.0 * math.sin(w2 - 0.4)
+        toes = drift * 6.0 * math.sin(w2 + 0.4)
+        roll = drift * 3.0 * math.sin(w1 + 1.6)
+        arm = drift * 2.5 * math.sin(w2 + 2.2)
+        forearm = drift * 3.5 * math.sin(w1 + 0.3)
+        hand = drift * 4.5 * math.sin(w2 - 1.1)
+        if beat_phase is not None and beat:
+            pump = math.sin(beat_phase - 1.2)
+            thigh += beat * 7.0 * pump
+            shin -= beat * 10.0 * math.sin(beat_phase - 1.5)
+            foot += beat * 7.0 * math.sin(beat_phase - 2.1)
+            toes += beat * 12.0 * math.sin(beat_phase - 2.6)
+            arm -= beat * 4.0 * math.sin(beat_phase - 0.9)
+            forearm += beat * 7.0 * math.sin(beat_phase - 1.4)
+            hand += beat * 10.0 * math.sin(beat_phase - 2.0)
+        if flex:
+            stroke = (beat_phase if beat_phase is not None else 2 * math.pi * slow * t) - 0.18 * lag
+            thigh += flex * 17.0 * math.sin(stroke - 1.0)
+            shin -= flex * 15.0 * math.sin(stroke - 1.4)
+            foot += flex * 13.0 * math.sin(stroke - 1.9)
+            toes += flex * 26.0 * math.sin(stroke - 2.5)
+        if swim:
+            reach = 2 * math.pi * swim_f * t + (0.0 if side == "L" else math.pi)
+            arm += swim * 9.0 * math.sin(reach)
+            forearm += swim * 12.0 * math.sin(reach - 0.9)
+            hand += swim * 11.0 * math.sin(reach - 1.7)
+        if grasp:
+            squeeze = max(0.0, math.sin(2 * math.pi * grasp_f * t + 2.1 * lag)) ** 4
+            toes -= grasp * 30.0 * squeeze
+            foot -= grasp * 8.0 * squeeze
+            hand -= grasp * 14.0 * max(0.0, math.sin(2 * math.pi * grasp_f * t + 2.1 * lag + 2.0)) ** 4
+        if paddle:
+            kick = 2 * math.pi * paddle_f * t + (0.0 if side == "L" else math.pi)
+            thigh += paddle * 16.0 * math.sin(kick)
+            shin += paddle * 20.0 * math.sin(kick - 0.9)
+            foot += paddle * 14.0 * math.sin(kick - 1.6)
+            toes += paddle * 18.0 * math.sin(kick - 2.2)
+            claw = kick + math.pi / 2
+            arm += paddle * 9.0 * math.sin(claw)
+            forearm += paddle * 12.0 * math.sin(claw - 0.8)
+            hand += paddle * 14.0 * math.sin(claw - 1.5)
+        if flail:
+            thrash = 2 * math.pi * flail_hind * t + (0.0 if side == "L" else 2.4)
+            thigh += flail * 22.0 * math.sin(thrash)
+            shin += flail * 28.0 * math.sin(thrash - 1.0)
+            foot += flail * 18.0 * math.sin(thrash - 1.7)
+            roll += flail * 10.0 * math.sin(thrash + 0.8)
+            swipe = 2 * math.pi * flail_front * t + (1.1 if side == "L" else 3.9)
+            arm += flail * 20.0 * math.sin(swipe)
+            forearm += flail * 24.0 * math.sin(swipe - 0.9)
+            hand += flail * 20.0 * math.sin(swipe - 1.7)
+        if tremble:
+            hand += tremble * 4.0 * math.sin(2 * math.pi * 5.5 * t + lag)
+        pose.turn("thigh." + side, rot(FWD, s * roll + lean) @ pitch_up(thigh))
+        pose.turn("shin." + side, pitch_up(shin))
+        pose.turn("foot." + side, pitch_up(foot))
+        pose.turn("toes." + side, pitch_up(toes))
+        pose.turn("arm." + side, rot(FWD, s * 0.6 * roll + lean) @ pitch_up(arm))
+        pose.turn("forearm." + side, pitch_up(forearm))
+        pose.turn("hand." + side, pitch_up(hand))
+        pose.turn("toes_front." + side, pitch_up(0.8 * hand))  # Tripo's rig has only the left one
 
 
 HOVER_S = 2.5  # 60 frames, three wingbeats
@@ -1269,8 +1392,9 @@ def hover_pose(t, period=HOVER_S / 3, amp=52.0):
     pose.turn("head", pitch_up(-12 + 3 * math.sin(phase - 1.2)))
     pose.turn("head", yaw_left(6 * math.sin(2 * math.pi * t / HOVER_S)))
     pose.turn("jaw", pitch_up(-14))
-    tail(pose, t, amp=8, sway_hz=cycles(HOVER_S, 0.45), bob_hz=cycles(HOVER_S, 0.3), lift=-7)
-    legs_tucked(pose, dangle=28)
+    tail(pose, t, amp=8, sway_hz=cycles(HOVER_S, 0.45), bob_hz=cycles(HOVER_S, 0.3), lift=-7, beat_phase=phase, beat=0.8)
+    leg_stance(pose, ready=1.0)
+    legs_alive(pose, t, HOVER_S, beat_phase=phase, beat=0.6, drift=0.5, grasp=0.6, paddle=1.0)
     return pose
 
 
@@ -1396,13 +1520,19 @@ def roam_clip(keyer):
         pose.move("path", p)
         pose.move("body", Vector((0, 0, -0.02 * math.sin(phase - 0.4) * (amp / 40))))
         wings(pose, phase, amp, 12 - 4 * effort)
-        pose.turn("neck.01", pitch_up(-0.25 * pitch))
+        # Each wingbeat heaves through his back, and the neck gives against it so the head stays steadier.
+        beat = min(1.2, amp / 40)
+        pose.turn("spine.01", pitch_up(1.5 * beat * math.sin(phase - 0.6)))
+        pose.turn("spine.02", pitch_up(1.0 * beat * math.sin(phase - 1.0)))
+        pose.turn("neck.01", pitch_up(-0.25 * pitch - 2.0 * beat * math.sin(phase - 0.9)))
         pose.turn("neck.03", pitch_up(-0.25 * pitch))
         pose.turn("head", yaw_left(-0.35 * bank))
         pose.turn("head", roll_right(-0.4 * bank))
         pose.turn("jaw", pitch_up(-10))
-        tail(pose, t, amp=6, sway_hz=cycles(loop_s, 0.45), bob_hz=cycles(loop_s, 0.3))
-        legs_tucked(pose)
+        tail(pose, t, amp=6, sway_hz=cycles(loop_s, 0.45), bob_hz=cycles(loop_s, 0.3), beat_phase=phase, beat=beat)
+        leg_stance(pose, flight=1.0)
+        legs_alive(pose, t, loop_s, beat_phase=phase, beat=0.4 * beat, drift=0.6, grasp=1.0,
+                   flex=0.7 + 0.3 * min(1.0, beat), swim=1.0, lean=-0.3 * bank)
         keyer.key(f, pose)
     keyer.finish(act, frames)
     return track, frames
@@ -1417,8 +1547,9 @@ def glide_pose(t):
     pose.turn("path", roll_right(3 * math.sin(phase)))
     wings(pose, phase, 7, 12)
     pose.turn("jaw", pitch_up(-10))
-    tail(pose, t, amp=5, sway_hz=cycles(GLIDE_S, 0.45), bob_hz=cycles(GLIDE_S, 0.3))
-    legs_tucked(pose)
+    tail(pose, t, amp=5, sway_hz=cycles(GLIDE_S, 0.45), bob_hz=cycles(GLIDE_S, 0.3), beat_phase=phase, beat=0.3)
+    leg_stance(pose, flight=1.0)
+    legs_alive(pose, t, GLIDE_S, beat_phase=phase, beat=0.2, drift=0.5, flex=0.5, swim=0.5)
     return pose
 
 
@@ -1451,9 +1582,12 @@ def breath_pose(t):
         pose.turn(name, pitch_up(2.5 * math.sin(2 * math.pi * 4.3 * t + 1.3 * i)))
         pose.scale(name, 1.0 + 0.1 * math.sin(2 * math.pi * 7 * t + i))
     tail(pose, t, amp=env(t, [(0, 8), (1.0, 16), (3.4, 8)]), sway_hz=0.7, bob_hz=0.5, lift=-7)
-    legs_tucked(pose, dangle=env(t, [(0, 28), (1.08, 10), (3.4, 28)]))
-    for side in "LR":
-        pose.turn("arm." + side, pitch_up(env(t, [(0, 0), (1.08, 35), (2.6, 35), (3.4, 0)])))
+    # Rearing back he draws his legs up and clenches his talons; at the lunge he throws them forward, talons spread,
+    # like a raptor striking, and they tremble while the fire pours out; then he settles back to hover.
+    leg_stance(pose, ready=env(t, [(0, 1), (0.8, 0), (2.6, 0), (3.4, 1)]), clench=env(t, [(0, 0), (0.8, 1), (1.08, 0)]),
+               strike=env(t, [(0.8, 0), (1.08, 1), (2.6, 1), (3.4, 0)]))
+    legs_alive(pose, t, BREATH_S, beat_phase=2 * math.pi * t / 0.8 + math.pi / 2, beat=flap_amp / 50, drift=0.3,
+               tremble=shaking)
     return pose
 
 
@@ -1476,11 +1610,17 @@ def lying_pose(t):
     pose.turn("jaw", pitch_up(-8))
     for i in range(1, 7):
         pose.turn("tail.0{}".format(i), yaw_left(13 + (4 * math.sin(2 * math.pi * t / 1.5 - i) if i > 4 else 0)))
-    for side, s in (("L", 1), ("R", -1)):
-        pose.turn("thigh." + side, rot(FWD, s * 35) @ pitch_up(-40))
-        pose.turn("shin." + side, pitch_up(30))
-        pose.turn("arm." + side, rot(FWD, s * 30) @ pitch_up(40))
-        pose.turn("forearm." + side, pitch_up(-30))
+    leg_stance(pose, lying=1.0)
+    for side in "LR":
+        pose.turn("thigh." + side, pitch_up(1.5 * breath))
+    # Dazed but alive: his left claw scrapes at the floor twice a loop, and his right hind foot twitches once.
+    scrape = math.sin(2 * math.pi * t / 1.5)
+    pose.turn("hand.L", pitch_up(-10 * max(0.0, scrape)))
+    pose.turn("toes_front.L", pitch_up(-12 * max(0.0, scrape)))
+    twitch = max(0.0, math.sin(2 * math.pi * t / DOWN_S)) ** 6
+    pose.turn("foot.R", pitch_up(14 * twitch))
+    pose.turn("toes.R", pitch_up(18 * twitch))
+    legs_alive(pose, t, DOWN_S, drift=0.3)
     return pose
 
 
@@ -1515,7 +1655,9 @@ def fall_pose(t):
     pose.turn("head", roll_right(12 * daze * math.cos(2 * math.pi * 2.4 * (t - 0.25))))
     pose.turn("jaw", pitch_up(-24 * env(t, [(0.15, 0), (0.25, 1), (1.6, 0.5)])))
     tail(pose, t, amp=14, sway_hz=0.9, bob_hz=0.6)
-    legs_tucked(pose, dangle=env(t, [(0, 28), (0.5, 50), (2.2, 40)]))
+    # The bolt jolts his legs out stiff; tumbling, they thrash for a hold, until the floor stops them.
+    leg_stance(pose, ready=env(t, [(0.15, 1), (0.6, 0.2), (2.2, 0.4)]), strike=0.6 * bonk)
+    legs_alive(pose, t, FALL_S, drift=0.4, flail=env(t, [(0.2, 0), (0.4, 1), (1.9, 1), (2.2, 0.2)]))
     if t >= FALL_IMPACT:
         mixed = blend_pose(pose, lying_pose(0.0), env(t, [(FALL_IMPACT, 0), (2.7, 1)]))
         mixed.move("path", Vector((0, 0, bounce)))
@@ -1688,11 +1830,13 @@ TRIPO_BONES = {
     "bone_25": "wing_a3.R", "bone_26": "wing_b1.R", "bone_27": "wing_b2.R", "bone_28": "wing_b3.R",
     **{"bone_{}".format(41 + i): "tail.{:02d}".format(i + 1) for i in range(10)},
 }
-TRIPO_TIPS = ["wing_a3.L", "wing_a3.R", "wing_b3.L", "wing_b3.R", "tail.10", "head", "body"]
+TRIPO_TIPS = ["wing_a3.L", "wing_a3.R", "wing_b3.L", "wing_b3.R", "tail.10", "head", "body", "toes.L", "toes.R",
+              "hand.L", "hand.R"]
 # Bones the clips drive by the same name on both rigs.
 TRIPO_DIRECT = {"root", "path", "body", "spine.01", "spine.02", "head"} | \
     {"fire.0{}".format(i) for i in range(1, FIRE_BONES + 1)} | \
-    {"{}.{}".format(b, s) for s in "LR" for b in ("wing_upper", "wing_fore", "thigh", "shin", "foot", "arm", "forearm", "hand")}
+    {"{}.{}".format(b, s) for s in "LR" for b in ("wing_upper", "wing_fore", "thigh", "shin", "foot", "toes", "arm", "forearm",
+                                                  "hand", "toes_front")}
 
 
 def import_tripo(coll):
@@ -1769,12 +1913,17 @@ def tripo_flight_base():
         pose.turn("wing_a1." + side, rot(FWD, s * 55))
         pose.turn("wing_a1." + side, pitch_up(10))
         pose.turn("wing_b1." + side, rot(FWD, s * 60))
-        pose.turn("thigh." + side, pitch_up(-60))
-        pose.turn("shin." + side, pitch_up(45))
-        pose.turn("foot." + side, pitch_up(-30))
-        pose.turn("scapula." + side, pitch_up(-20))
-        pose.turn("arm." + side, pitch_up(-40))
-        pose.turn("forearm." + side, pitch_up(70))
+        # Legs folded for flight (LEG_STANCES): knees drawn up under the belly, shins folded back, talons curled, and
+        # the front legs folded under the chest. Tripo's rest stands on them straight.
+        pose.turn("thigh." + side, rot(FWD, s * 6) @ pitch_up(40))
+        pose.turn("shin." + side, pitch_up(-115))
+        pose.turn("foot." + side, pitch_up(45))
+        pose.turn("toes." + side, pitch_up(-40))
+        pose.turn("scapula." + side, pitch_up(-10))
+        pose.turn("arm." + side, rot(FWD, s * 6) @ pitch_up(-65))
+        pose.turn("forearm." + side, pitch_up(115))
+        pose.turn("hand." + side, pitch_up(-35))
+        pose.turn("toes_front." + side, pitch_up(-35))
     # Tripo's standing tail slopes down into a hook; 2.5 degrees up at each of its ten bones carries it level behind
     # him (a bone pointing backward lifts with a nose-down turn).
     for i in range(1, 11):
