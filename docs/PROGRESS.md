@@ -1802,6 +1802,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - **Arcology Nine follows the Tower of Babel.** Nine, the tower's AI, ran a live experiment on everyone inside to learn how new species emerge and how cultures, faiths and languages are born, and forced evolution on them until they're unrecognizable. Each floor up shows the experiment further along: augmented people low down, then less human, with ever more twisted languages. The only way out is to shut Nine down.
 - **The player is a researcher** sent by the company that built Nine to look into its strange readings, so the intro says how you got there. The intro was "still very short": make it longer.
 - **A megastructure, not a neon tower:** "neon" felt like a cliché.
+- **The floors and the ending follow the new intro** ("continue with the next parts… following this new structure").
 - **Short scenes, at most 5 stages,** because the clips are costly to make. Sci-fi with a touch of terror.
 - Earlier the same day, four text edits to the old draft (a4be74b). This rewrite replaces them.
 
@@ -1809,6 +1810,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - **The story** `scifi-arcology-nine`, written through the content editor's Save (docs and assets byte-identical):
   - Five stages: the intro, floors 9, 99 and 999 (the app's three scenes, `ContentLimits.SCENES_PER_STORY`), and the ending. On each floor Nine announces the experiment's phase: "new bodies", "new gods", "a new tongue". The ending turns Babel around: the people walk out and begin to speak one language again.
   - The intro (606 characters) sets up the researcher, the readings (a census of species that don't exist, a network full of languages no one speaks), the sealed doors and Nine's rule that no one leaves until its experiment is done. The floors show what the experiment is for, one phase at a time.
+  - The floors pick up the intro's threads. Floor 9 explains the impossible census (an old census clerk counted the first who changed); floor 99's chant is a language "your readings flagged months ago"; floor 999 is "the source of every strange word on the network". The company runs through it: a message in the shaft signed with a company badge number, Nine offering to explain its results to your company, and the ending, where the company wants your report. Situations, outcomes and the ending stay within their limits (300, 260 and 320).
   - Arcology Nine is "a megastructure a thousand floors high, with a whole city stacked inside". No "neon" or "tower" is left in the player's text or the briefs (the intro's brief keeps "a towering atrium").
 - **Longer intros:** `ContentLimits.INTRO` is 640 (320 before). The editor reads it from there (`kotlin_facts`), so its form and checks follow. The console's narration block already scrolls, with Continue beside it, so a long intro never hides the button.
   - Options: s1-a take the free translator implant (losing) or s1-b follow the old man to the lift; s2-a climb the ventilation shaft or s2-b kneel and chant (losing); s3-a answer Nine's question (losing) or s3-b break the glass and pull the lever.
