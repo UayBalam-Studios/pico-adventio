@@ -165,6 +165,15 @@ class PropsTest(unittest.TestCase):
         self.assertTrue(any("shrunk" in e for e in result["prop"]["errors"]))
         self.assert_api_error(400, "bad_height", lambda: self.editor.set_prop_height("pine_tree", 99999))
 
+    def test_only_the_lobbys_props_must_fit_under_the_window(self):
+        # A story's props stand in the room (2026-10-28): above the window's top is a warning for a story's prop, which
+        # stands around the window only when the room is off or refused, and an error for the lobby's.
+        result = self.editor.set_prop_height("pine_tree", 1400)
+        self.assertTrue(any("above the window's" in w and "around the window" in w for w in result["prop"]["warnings"]), result["prop"]["warnings"])
+        self.assertFalse(any("above the window's" in e for e in result["prop"]["errors"]))
+        result = self.editor.set_prop_height("lantern_post", 1200)
+        self.assertTrue(any(e.startswith(f"{props.LOBBY_ID} ") and "above the window's" in e for e in result["prop"]["errors"]), result["prop"]["errors"])
+
     def test_a_part_can_swing_and_stop(self):
         # A swinging part (2026-10-22): written after the entry's other keys, in the catalog's format, and listed.
         result = self.editor.set_prop_swing("pine_tree", {"part": "PH_pine_tree", "degrees": "15", "periodS": 3.0})

@@ -248,8 +248,14 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             )
             if placement_fit < config.MIN_FIT:
                 target["errors"].append(f"{set_id} {slot}: shrunk to {placement_fit:.2f} of its size to fit (under {config.MIN_FIT}); try a smaller display height or another slot")
+            # A story's props stand in the room (2026-10-28), where they may be taller than the window; only when the
+            # room is off or refused do they stand around it. The lobby's always do.
             if top > headroom(theater) + 0.01:
-                target["errors"].append(f"{set_id} {slot}: {top:.0f} dp tall, above the window's {headroom(theater):.0f} dp of headroom")
+                problem = f"{set_id} {slot}: {top:.0f} dp tall, above the window's {headroom(theater):.0f} dp of headroom"
+                if lobby:
+                    target["errors"].append(problem)
+                else:
+                    target["warnings"].append(f"{problem} (it sticks out only when the story's props stand around the window)")
             triangles += (target["probe"] or {}).get("triangles") or 0
         return {"id": set_id, "title": title, "triangles": triangles, "over": triangles > config.MAX_STORY_TRIANGLES}
 
