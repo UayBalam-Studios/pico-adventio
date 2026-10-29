@@ -85,7 +85,7 @@
   "scenes": [
     {
       "id": "s1",
-      "situation": "The goblins reach the foot of the wall, swinging grappling hooks and propping up rickety ladders. A squad of archers waits for your order, and the gate tower behind you looks a lot safer than the wall. Above it all, Rukul circles closer, watching to see who blinks first.",
+      "situation": "The goblins reach the foot of the wall, swinging grappling hooks and propping up rickety ladders. A squad of archers waits for your order. Above it all, Rukul circles closer, watching to see who blinks first.",
       "video": "a goblin army props wobbly wooden ladders against the castle wall as a red dragon circles overhead",
       "hint": "“A wall only stands while someone stands on it.”",
       "options": [
@@ -107,7 +107,7 @@
     },
     {
       "id": "s2",
-      "situation": "A huge forest troll lumbers out of the trees with moss on its shoulders and squeezes through the main gate. The lance guard waits in the courtyard for your order, and a crate of grease bottles from the castle kitchens sits by the gatehouse wall.",
+      "situation": "A huge forest troll lumbers out of the trees. With a powerful swing, it smashes through the main gate! The lance guard waits in the courtyard for your order or will you face the troll yourself?",
       "video": "a huge mossy forest troll lumbers through the main gate of the castle, ducking under the stone archway",
       "hint": "“A troll is stronger than any one guard.”",
       "options": [
@@ -137,7 +137,7 @@
           "id": "s3-a",
           "text": "Aim for the head",
           "losing": false,
-          "outcome": "The bolt clangs off Rukul's horned crown like a gong. The dragon's eyes cross, its wings fold, and it tumbles out of the sky into the forest with a crash that shakes every tower in the castle.",
+          "outcome": "The bolt strikes Rukul's horned crown with a deafening clang! The dragon reels midair, its wings falter and it tumbles out of the sky into the forest with a crash that shakes every tower in the castle.",
           "video": "a dazed red dragon tumbles out of the sunset sky toward the forest beyond the castle walls"
         },
         {
