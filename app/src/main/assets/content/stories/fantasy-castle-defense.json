@@ -18,8 +18,8 @@
       "slot": "LEFT_FLANK",
       "yawDeg": 0,
       "room": {
-        "x": -1.45,
-        "z": 0.1,
+        "x": -2.48,
+        "z": -2.57,
         "yawDeg": 13
       }
     },
@@ -28,9 +28,9 @@
       "slot": "RIGHT_FLANK",
       "yawDeg": 0,
       "room": {
-        "x": 1.45,
-        "z": 0.1,
-        "yawDeg": -6
+        "x": 2.51,
+        "z": -2.5,
+        "yawDeg": -15
       }
     },
     {
@@ -38,8 +38,8 @@
       "slot": "RIGHT_FRONT",
       "yawDeg": -15,
       "room": {
-        "x": 2.05,
-        "z": 1.11,
+        "x": 2.98,
+        "z": -1.5,
         "yawDeg": -15
       }
     },
@@ -48,8 +48,8 @@
       "slot": "LEFT_OUTER",
       "yawDeg": 10,
       "room": {
-        "x": -2.15,
-        "z": -0.95,
+        "x": -2.49,
+        "z": -0.96,
         "yawDeg": 10
       }
     },
@@ -68,8 +68,8 @@
       "slot": "LEFT_FRONT",
       "yawDeg": 0,
       "room": {
-        "x": -2.07,
-        "z": 0.77,
+        "x": -1.63,
+        "z": -1.33,
         "yawDeg": 79
       }
     }

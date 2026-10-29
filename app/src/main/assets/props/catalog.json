@@ -97,7 +97,7 @@
     },
     {
       "id": "bell_tower",
-      "heightDp": 720,
+      "heightDp": 1200,
       "halfWidthFrac": 0.26,
       "file": "bell_tower.glb",
       "swing": {
