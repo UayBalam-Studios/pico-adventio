@@ -31,6 +31,8 @@ SETTING = Obj(("intro", None), ("anchor", None), ("video", None), ("audio", None
 # A story prop's spot in the room (branch room-stage-props, 2026-10-26): meters from the window, and its turn.
 ROOM = Obj(("x", None), ("z", None), ("yawDeg", None))
 PROP = Obj(("asset", None), ("slot", None), ("yawDeg", None), ("room", ROOM))
+# A story's creature (2026-10-29): its model, and the options it falls on and breathes fire on.
+CREATURE = Obj(("model", None), ("fallOn", None), ("breatheOn", None))
 OPTION = Obj(("id", None), ("text", None), ("losing", None), ("outcome", None), ("video", None))
 SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("options", ListOf(OPTION)))
 EPILOGUE = Obj(("text", None), ("video", None))
@@ -47,6 +49,7 @@ STORY = Obj(
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.
     ("music", None),
+    ("creature", CREATURE),
     ("scenes", ListOf(SCENE)),
     ("epilogue", EPILOGUE),
 )

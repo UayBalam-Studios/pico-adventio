@@ -159,6 +159,25 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual([], run(["stone_against_sky", "other"]).errors)
         self.assert_error(run([]), f"stories[{self.grove}].music", "there's no stone_against_sky.mp3")
 
+    def test_creature(self):
+        # A story's creature (2026-10-29): it falls on safe options and breathes fire on losing ones, each listed once.
+        options = [o for scene in self.stories[self.grove]["scenes"] for o in scene["options"]]
+        safe = [o["id"] for o in options if not o.get("losing")]
+        losing = [o["id"] for o in options if o.get("losing")]
+
+        def creature(**fields):
+            return self.broken_story(lambda s: s.update(creature=dict({"model": "rukul"}, **fields)))
+
+        self.assertEqual([], creature(fallOn=safe[:1], breatheOn=losing).errors)
+        self.assertEqual([], creature().errors)
+        self.assert_error(creature(fallOn=losing[:1]), ".creature.fallOn", f"{losing[0]} is a losing option")
+        self.assert_error(creature(breatheOn=safe[:1]), ".creature.breatheOn", f"{safe[0]} is a safe option")
+        self.assert_error(creature(fallOn=["s9-z"]), ".creature.fallOn", "unknown option 's9-z'")
+        self.assert_error(creature(breatheOn=losing[:1] * 2), ".creature.breatheOn", "is listed twice")
+        self.assert_error(creature(model="Rukul Dragon"), ".creature.model", "lower-case name")
+        self.assert_error(creature(breatheOn=losing[0]), ".creature.breatheOn", "must be a list")
+        self.assert_error(self.broken_story(lambda s: s.update(creature="rukul")), ".creature", "must be an object")
+
     def test_lobby_props(self):
         lobby = helpers.load_json(helpers.FIXTURES / "content" / "lobby.json")
 
