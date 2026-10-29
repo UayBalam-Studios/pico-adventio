@@ -45,6 +45,8 @@ STORY = Obj(
     ("setting", SETTING),
     ("props", ListOf(PROP)),
     ("swingDuring", None),
+    # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.
+    ("music", None),
     ("scenes", ListOf(SCENE)),
     ("epilogue", EPILOGUE),
 )

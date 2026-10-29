@@ -6,6 +6,9 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
+import com.uaybalam.adventio.core.music.MusicCommand
+import com.uaybalam.adventio.core.music.MusicControl
+import com.uaybalam.adventio.core.music.MusicState
 import com.uaybalam.adventio.core.narration.NarrationBeats
 import com.uaybalam.adventio.core.narration.NarrationCommand
 import com.uaybalam.adventio.core.narration.NarrationControl
@@ -27,6 +30,7 @@ import com.uaybalam.adventio.core.run.RunState
 import com.uaybalam.adventio.core.run.RunStep
 import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.run.RunUiProjection
+import com.uaybalam.adventio.data.audio.MusicPlayer
 import com.uaybalam.adventio.data.audio.NarrationPlayer
 import com.uaybalam.adventio.data.video.ClipLibrary
 import com.uaybalam.adventio.log.CyLog
@@ -49,8 +53,9 @@ import kotlinx.coroutines.launch
  * current clip in the new window. DBG `autoplay` ([autoplay]) makes the run play itself. After each step it tells
  * the window whether the story's swinging props move in the current moment (2026-10-22), and the narration player
  * which voice track the current text has (2026-10-27): Continue or a card pick stops it, the run's pause pauses it,
- * and [dispose] stops it. The narration doesn't depend on the window, so a recreated window doesn't restart it.
- * Main thread only.
+ * and [dispose] stops it. It also keeps the story's score going under the run (2026-10-28, MusicControl): the run's
+ * pause pauses it, an exit or [dispose] fades it out, and the next run of the same story picks it up where it is.
+ * Neither depends on the window, so a recreated window doesn't restart them. Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -64,6 +69,8 @@ class StoryDirector(
     private val clips: ClipLibrary,
     private val narration: NarrationPlayer,
     private var narrationOn: Boolean,
+    private val music: MusicPlayer,
+    private var musicOn: Boolean,
     private val logIgnored: Boolean,
 ) {
     private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind))
@@ -80,6 +87,7 @@ class StoryDirector(
     private var swingDuring: List<String> = story.swingDuring
     private var swinging = false
     private var narrated = NarrationState()
+    private var scored = MusicState()
     private var lastAction: RunAction? = null
 
     val phase: RunPhase get() = state.phase
@@ -147,11 +155,19 @@ class StoryDirector(
         updateNarration(if (on) NarrationControl.REASON_NEXT else NarrationControl.REASON_OFF)
     }
 
+    /** The Music setting: off fades the score out; on plays it again from its beginning. */
+    fun setMusic(on: Boolean) {
+        if (on == musicOn) return
+        musicOn = on
+        updateMusic(if (on) MusicControl.REASON_NEXT else MusicControl.REASON_OFF)
+    }
+
     fun dispose() {
         tickJob?.cancel()
         refreshJob?.cancel()
         autoplayJob?.cancel()
         narration.stop(setup.runId, NarrationControl.REASON_RUN_ENDED)
+        music.stop(setup.runId, MusicControl.REASON_RUN_ENDED)
     }
 
     private fun dispatch(action: RunAction) {
@@ -164,8 +180,23 @@ class StoryDirector(
         step.effects.forEach(::execute)
         updateSwing()
         updateNarration(NarrationControl.reasonFor(lastAction))
+        updateMusic(MusicControl.reasonFor(lastAction))
         publish()
         planAutoplay()
+    }
+
+    /** Keeps the story's score in line with the run (MusicState: from the intro to the results) and its pause. */
+    private fun updateMusic(reason: String) {
+        val next = MusicState.of(state.phase, story, state.paused, musicOn)
+        for (command in MusicControl.commands(scored, next, reason)) {
+            when (command) {
+                is MusicCommand.Play -> music.play(setup.runId, story.id, command.track, command.paused)
+                is MusicCommand.Stop -> music.stop(setup.runId, command.reason)
+                MusicCommand.Pause -> music.pause(setup.runId)
+                MusicCommand.Resume -> music.resume(setup.runId)
+            }
+        }
+        scored = next
     }
 
     /** Brings the narration in line with the current text (NarrationBeats) and the run's pause (NarrationControl). */

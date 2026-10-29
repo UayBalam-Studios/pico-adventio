@@ -1729,3 +1729,68 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] On the headset, judge how long a room of 12–16 props takes to fill (F50), and the frame rate.
 - [ ] Triangles: each room-only prop adds its model's to the story's total (PERF-06), and each enchanted pine runs its own fireflies.
 - [ ] Decide whether to merge the branch.
+
+## Story scores (branch `feature/sergio/story-music`, 2026-10-28)
+
+### Human request and decisions (2026-10-28)
+- **Request:** "I want the stories to also play different scores, Stone Against Sky should be for castle defense and the other for sunlit groove. I should be able to set those songs from the content editor", with two tracks: `Stone_Against_Sky.mp3` (3:00) and `Beneath_the_Ancient_Boughs.mp3` (2:58), MP3 192 kbps 44.1 kHz stereo, about 4.3 MB each.
+- **Claude's defaults (you didn't pick these; say if you want them changed):**
+  - the score loops under the whole run, from the intro through the results, and leaving the story fades it out; Restart, Play again and Try again keep it playing;
+  - it sits under the narration: 50% on its own, dipping to 18% while a voice reads;
+  - a Music setting under Sound, on by default;
+  - scores are one folder that every story picks from, so stories can share one.
+
+### Done
+- **Files:** `app/src/main/assets/music/<name>.mp3`, in Git LFS (`.gitattributes`) and stored uncompressed (`mp3` was already in `noCompress`). A story names its score in `"music"`, after `swingDuring` (`Story.music`); a story without one is silent. Names are lower-case letters, digits and underscores (`ContentValidator.MUSIC_NAME`), the exact names AssetManager needs.
+  - `stone_against_sky` is Rukul's Wrath's, `beneath_the_ancient_boughs` the Sunlit Grove's; both files are byte for byte the ones supplied.
+- **When it plays (`MusicMoments`, `MusicState`, `MusicControl` in `:core`):**
+  - Every phase from INTRO to WON or LOST has the score; IDLE and ABANDONED don't. So it starts with the intro, plays through the flip, the rescue and the results, and an exit stops it.
+  - The run's pause (the pause menu, or the window in the background) pauses it, and Resume continues it.
+  - `StoryDirector` applies it after every step, beside the narration, and stops it in `dispose`: the results' routes back to setup and a closed window.
+  - Music off stops it; on plays it again from its start.
+- **Player (`:app`):**
+  - `MediaPlayerMusicPlayer` (`data/audio`): Android's MediaPlayer, looping, non-positional, one for the app. PICO's 6.1 docs ("Choose the right audio API") give application-wide background music to the native players when it needs no SDK mixer.
+  - Fades (`MusicConfig`, cosine-eased steps on Main): in over 1.5 s when a score starts, out over 1.2 s when it stops, 0.25 s before a pause, 0.4 s back after a resume.
+  - It dips from `VOLUME` 0.5 to `DUCKED_VOLUME` 0.18 while the narration speaks: `NarrationPlayer.speaking` is true while a voice plays. A score that starts under a voice fades in straight to the dipped level.
+  - Restart, Play again and Try again dispose the old run just before the new one starts the same score, so the player keeps it: the stop's fade is cancelled and the new run takes it over where it is (`music_kept`).
+  - `MusicLibrary` indexes `music/` on IO with exact names; a story whose score has no file stays silent (`music_missing`, once).
+- **Setting:** "Music · Each story plays its own score" under Sound in Settings, after Narration, saved as `music` in `adventio_prefs`.
+- **Debug:** `music <on|off>` (saved). `dump_state` adds `music_on` and `music=<track>,<preparing|playing|paused|stopping>,<pos_ms>,<volume %>`.
+- **Events:** `music_play`, `music_started` (the prepare time, the length and the starting volume), `music_kept`, `music_paused`, `music_resumed`, `music_duck on volume`, `music_stopped track reason pos_ms state` (reasons `exit`, `off`, `run_ended`), `music_released` (when the fade ends), `music_missing`, `music_error`.
+- **Content editor:**
+  - **Music card** (Stories tab, after Setting): the story's score from the folder's scores, or none, with a player and its length, bitrate and size. **Add a score…** (or an `.mp3` dropped on the card) uploads it as `music/<name>.mp3`, its name made from the file's (`Stone_Against_Sky.mp3` → `stone_against_sky`), and picks it; a score of that name is replaced after a confirmation, the old file to the trash. Save writes the pick.
+  - **The folder's scores** under the pick: each with the stories that use it (unsaved picks included). A score no story uses can be deleted (to the trash); the server refuses one a saved story uses. A file there that no story can name is listed with Move to trash.
+  - **Rules:** `validate.py` mirrors `MUSIC_NAME` (read from `ContentValidator.kt` by `kotlin_facts`) and refuses a score that isn't in the folder. `--check` counts the scores, fails on an unreadable MP3 or a misnamed file, and warns about a score no story uses.
+  - **Server:** `GET /api/music`, `POST /api/music/add` and `/api/music/delete`, and `/music/<file>` for the player.
+- **Tests:**
+  - `:core`: 234 (222 before): `MusicTest` replays fixture runs as `StoryDirector` does (a win, a loss, the pause, an exit, Music off and on, a story without a score, a restored run); `MusicFilesTest` checks the real `music/`; the validator and the codec check `music`.
+  - Editor: 218 (206 before): adding, replacing, naming, picking and deleting scores, the checks, strays, the field order, the rules, the facts and the `/music/` route.
+
+### Checks — docs/evidence/story-music/
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `testDebugUnitTest :core:test :app:lintDebug :app:assembleDebug` pass: 234 `:core` and 14 `:app` tests; lint 0 errors, 38 warnings, none in the changed files (the three in `strings.xml` are older). The editor suite's 218 pass; `serve.py --check` passes ("music: 2 scores; 2 of 6 stories have one") | — |
+| Design style | Not run: its script comes with `pico-cli setup --scope local`, which hasn't been run on this Mac clone. The Settings row reuses `ToggleRow` and string resources, with no new colors or sizes | — |
+| The editor | In the browser pane, on the real content: the two files went in through the card's own calls (`/api/uploads`, then `/api/music/add`, with curl), and each story picked its score in its Music card. Save added one `"music"` line to each story, both copies identical. A generated 2 s MP3 dropped on Red Dust Relay's card was added as `test_drop_score` and picked, then unpicked and deleted from the list (to the trash); Revert dropped the edit | 01, 02 |
+| Rukul's Wrath | `music_started` 655 ms after Begin (180,166 ms long, volume 0.50), playing at 6,265 ms. The pause menu paused it at 33,364 ms and Resume continued it at 33,720 ms. Restart kept it: `music_stopped reason=run_ended`, then `music_kept state=stopping` 4 ms later, and it was playing at 39,399 ms. Music off faded it out (`music_released` 1.2 s later), and on played it from its start. Exit faded it out | 04 |
+| The Sunlit Grove | The intro's voice and the score started together, and the score faded in under the voice at 18%. When the voice ended (17,319 ms) it came back to 50%. The window in the background paused it, and the foreground resumed it. Scene 1's voice dipped it to 18% again. Exit stopped both | 05 |
+| Settings | Music, "Each story plays its own score", on, under Narration; the Sound panel still fits | 03 |
+| Memory | TOTAL PSS 211,998 KB with the Grove's score and voice playing (this Mac's arm64 emulator; the earlier figures came from the x86_64 one) | — |
+| Crashes | No FATAL EXCEPTION, ANR or `music_error`, and no Adventio entry in the crash buffer | — |
+
+### Findings
+- **F52. A score starts 165–655 ms after Begin on the emulator** (MediaPlayer's prepare from the APK; 8 ms when the same file had just been prepared). It fades in over 1.5 s, so the wait isn't heard as a jump.
+- **F53. The Music card keeps the folder's list until a Save or a reload,** so a score added outside it (another editor window, a file copied by hand) appears after a reload.
+
+### Deviations
+- **PRD D-02, D-27 and AUD-03:** these exclude music and any audio besides the clips' and the sound effects. The scores are your request.
+- **SP-06:** kept. The score plays only while a run is active and in the foreground.
+- **Clip audio:** still muted (P2-D5).
+
+### Human checklist
+- [ ] Listen on the emulator or the headset. I checked the levels, fades and dips by logs, not by ear: the score at 50% on its own and 18% under a voice (`MusicConfig`), and each track's loop point (MediaPlayer loops an MP3 with a short gap at the seam).
+- [ ] Decide whether the score should keep playing on the results screen, after a loss too; it does now, until you leave the story.
+- [ ] Pick scores for the other four stories in the Music card, or leave them silent.
+- [ ] Run the design-style check on your Windows machine, where pico setup installed it: `verify-design-style.sh app/src --no-design-colors`, and once per genre.
+- [ ] Restart your own content editor: the one on port 8766 was started before the Music card existed.
+- [ ] Decide whether to merge the branch.

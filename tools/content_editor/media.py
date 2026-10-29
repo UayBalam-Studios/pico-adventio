@@ -2,8 +2,9 @@
 
 The app's ClipLibrary picks `<name>.mp4`, then `<name>.mov`, then `PH_<name>.mp4` as the video, and
 `<name>.jpg`, then `PH_<name>.jpg` as the thumbnail. A clip's beat may also have a voice track (2026-10-27),
-`voice/<story>/<name>.mp3`, which the app's VoiceLibrary finds. Names must match exactly (Android's AssetManager is
-case-sensitive; Windows isn't), so every lookup here uses exact directory listings.
+`voice/<story>/<name>.mp3`, which the app's VoiceLibrary finds, and a story a score (2026-10-28), `music/<name>.mp3`,
+which its MusicLibrary finds. Names must match exactly (Android's AssetManager is case-sensitive; Windows isn't), so
+every lookup here uses exact directory listings.
 """
 import os
 import re
@@ -37,6 +38,29 @@ def voice_root(root):
 
 def voice_name(name):
     return f"{name}{config.VOICE_EXT}"
+
+
+def music_root(root):
+    return Path(root) / config.MUSIC_DIR
+
+
+def music_name(track):
+    return f"{track}{config.MUSIC_EXT}"
+
+
+def music_tracks(root, pattern):
+    """(scores, strays) in the music folder: the names of the `<name>.mp3` files whose name the app accepts ([pattern],
+    ContentValidator.MUSIC_NAME), sorted; and every other file there, which no story can name."""
+    tracks, strays = [], []
+    for name in sorted(listing(music_root(root))):
+        if fsops.TEMP_MARK in name:
+            continue
+        stem = name[: -len(config.MUSIC_EXT)] if name.endswith(config.MUSIC_EXT) else None
+        if stem is not None and re.fullmatch(pattern, stem):
+            tracks.append(stem)
+        else:
+            strays.append(name)
+    return tracks, strays
 
 
 def listing(folder):
@@ -236,6 +260,25 @@ def voice_notes(probe, row):
         if row is not None and row.loop and duration > row.target_s:
             note += f" (its {row.target_s} s clip loops meanwhile)"
         info.append(note)
+    channels = {1: "mono", 2: "stereo"}.get(probe.get("channels"), "")
+    vbr = " VBR" if probe.get("vbr") else ""
+    info.append(" ".join(x for x in (f"{probe.get('bitrateKbps')} kbps{vbr}", f"{probe.get('sampleRate') / 1000:g} kHz", channels) if x))
+    return warnings, info
+
+
+def music_notes(probe):
+    """(warnings, info) for a score's probe result (mp3probe): its length (it loops under the whole story) and format."""
+    warnings, info = [], []
+    if probe is None:
+        return ["can't read the file"], info
+    if probe.get("error"):
+        return [probe["error"]], info
+    if probe.get("layer") != 3:
+        warnings.append(f"{probe.get('version')} Layer {probe.get('layer')}: export it as an MP3 (MPEG Layer III).")
+    duration = probe.get("durationS")
+    if duration is not None:
+        minutes, seconds = divmod(round(duration), 60)
+        info.append(f"{minutes}:{seconds:02d}, loops")
     channels = {1: "mono", 2: "stereo"}.get(probe.get("channels"), "")
     vbr = " VBR" if probe.get("vbr") else ""
     info.append(" ".join(x for x in (f"{probe.get('bitrateKbps')} kbps{vbr}", f"{probe.get('sampleRate') / 1000:g} kHz", channels) if x))

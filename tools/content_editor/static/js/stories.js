@@ -1,5 +1,6 @@
 // The Stories tab: stories grouped by genre, and an editor for the selected one.
-import { clear, dialog, fields, h, selectField, slug, textField, toast } from "./dom.js";
+import { api, musicUrl } from "./api.js";
+import { applyReport, clear, dialog, fields, formatBytes, h, pick, selectField, slug, textField, toast } from "./dom.js";
 import { releaseRoom, roomCard } from "./room.js";
 import { labelText, propLabel } from "./room_math.js";
 import { genreOf, markEdited, markStructure, state, storyIndex } from "./state.js";
@@ -39,6 +40,7 @@ const FIELD_LABELS = {
   "room.z": "Room spot z",
   "room.yawDeg": "Room spot yaw",
   swingDuring: "Swing during",
+  music: "Music",
   "epilogue.text": "Epilogue",
   "epilogue.video": "Epilogue clip brief",
   name: "Name",
@@ -283,6 +285,7 @@ function editor(entry) {
         textField({ label: "Ambience note (clip audio is never played)", path: `${base}.setting.audio`, obj: s.setting, key: "audio", max: limits["setting.audio"], multiline: true }),
       ),
     ),
+    musicCard(s, base),
     propsCard(s, base, { kind: "story", storyId: entry.origin }),
     roomCard(s, base),
   );
@@ -297,6 +300,195 @@ function editor(entry) {
     ),
   );
   return out;
+}
+
+const MUSIC_TYPES = ".mp3,audio/mpeg";
+
+/**
+ * The story's score (2026-10-28): a pick from the scores in app/src/main/assets/music, written as `music` and left out
+ * for none, with a player. In the app it loops under the whole story and dips while the narration reads; stories may
+ * share one. Adding a score (the button, or an .mp3 dropped on the card) puts it in that folder at once and picks it;
+ * Save writes the pick. The list below holds every score, and deletes one no saved story uses.
+ */
+function musicCard(s, base) {
+  const body = h("div");
+  const card = h("section", { class: "card music-card" }, h("h2", { text: "Music" }), body);
+  const draw = () => {
+    clear(body).append(...musicBody(s, base, draw));
+    applyReport(state.report);
+  };
+  if (state.music) draw();
+  else {
+    body.append(h("p", { class: "field-hint", text: "Loading the scores…" }));
+    loadMusic().then(draw);
+  }
+  card.addEventListener("dragover", (e) => {
+    if (![...(e.dataTransfer?.items || [])].some((item) => item.kind === "file")) return;
+    e.preventDefault();
+    card.classList.add("dragover");
+  });
+  card.addEventListener("dragleave", () => card.classList.remove("dragover"));
+  card.addEventListener("drop", (e) => {
+    e.preventDefault();
+    card.classList.remove("dragover");
+    const file = e.dataTransfer?.files?.[0];
+    if (file) addScore(s, file, draw);
+  });
+  return card;
+}
+
+async function loadMusic() {
+  const res = await api.music();
+  if (res.ok) state.music = res.body;
+  else {
+    toast(`The scores didn't load: ${res.body.error}`, "error", 10000);
+    state.music = { folder: "app/src/main/assets/music", pattern: "^[a-z][a-z0-9_]*$", tracks: [], strays: [] };
+  }
+}
+
+/** The pick (with its errors), the picked score's player, and the folder's scores. */
+function musicBody(s, base, redraw) {
+  const { tracks } = state.music;
+  const current = s.music ?? "";
+  const options = [["", "— none —"], ...tracks.map((t) => [t.id, t.info?.length ? `${t.id} (${t.info[0].split(",")[0]})` : t.id])];
+  if (current && !tracks.some((t) => t.id === current)) options.push([current, `${current} (missing)`]);
+  const select = h("select", null, options.map(([value, text]) => h("option", { value, text })));
+  select.value = current;
+  const player = h("div", { class: "music-player" });
+  const showPlayer = () => {
+    clear(player);
+    const track = tracks.find((t) => t.id === select.value);
+    if (!track) return;
+    player.append(
+      h("audio", { controls: true, preload: "none", src: musicUrl(track.path, track.version) }),
+      h("div", { class: "clip-meta", text: [track.name, ...track.info, formatBytes(track.size)].join(" · ") }),
+      track.warnings.map((w) => h("div", { class: "field-warn", text: w })),
+    );
+  };
+  select.addEventListener("change", () => {
+    if (select.value) s.music = select.value;
+    else delete s.music;
+    redraw(); // the list below shows who uses each score
+    markEdited();
+  });
+  showPlayer();
+  const error = h("div", { class: "field-error" });
+  const warn = h("div", { class: "field-warn" });
+  const field = h(
+    "div",
+    { class: "field" },
+    h("span", { class: "field-label", text: "Score" }),
+    h(
+      "div",
+      { class: "row" },
+      select,
+      h("button", { type: "button", class: "btn small", text: "Add a score…", onclick: () => pick(MUSIC_TYPES, (file) => addScore(s, file, redraw)) }),
+    ),
+    error,
+    warn,
+  );
+  fields.set(`${base}.music`, { wrap: field, error, warn, input: select });
+  return [
+    h("p", {
+      class: "field-hint",
+      text: "Loops quietly under the whole story, from the introduction through the results, and dips while the narration reads. Stories can share a score. Drop an .mp3 on this card to add one; Save keeps the pick.",
+    }),
+    field,
+    player,
+    scoreList(s, redraw),
+  ];
+}
+
+/**
+ * Every score in the folder with its length and the stories that pick it (edits included), and the files no story can
+ * name. A score no story picks, saved or not, can be deleted.
+ */
+function scoreList(s, redraw) {
+  const { folder, tracks, strays } = state.music;
+  const rows = tracks.map((t) => {
+    const users = state.model.stories.filter((e) => e.data.music === t.id).map(storyLabel);
+    const kept = users.length > 0 || t.usedBy.length > 0;
+    return h(
+      "li",
+      { class: "music-row" },
+      h("span", { class: "mono", text: t.name }),
+      h("span", { class: "clip-meta grow", text: [...t.info, formatBytes(t.size), users.length ? `used by ${users.join(", ")}` : "no story uses it"].join(" · ") }),
+      kept ? null : h("button", { type: "button", class: "btn small danger", text: "Delete", onclick: () => deleteScore(t, redraw) }),
+    );
+  });
+  const strayRows = strays.map((path) =>
+    h(
+      "li",
+      { class: "music-row" },
+      h("span", { class: "mono", text: path.split("/").pop() }),
+      h("span", { class: "field-warn grow", text: "No story can name it: a score is a lower-case name of letters, digits and underscores, ending in .mp3" }),
+      h("button", { type: "button", class: "btn small danger", text: "Move to trash", onclick: () => trashStray(path, redraw) }),
+    ),
+  );
+  return h(
+    "details",
+    { class: "brief music-list", open: strays.length > 0 },
+    h("summary", { text: `Scores in ${folder} (${tracks.length})` }),
+    rows.length || strayRows.length ? h("ul", null, rows, strayRows) : h("p", { class: "field-hint", text: "None yet: add one above." }),
+  );
+}
+
+/** A score's name from its file's: "Stone_Against_Sky.mp3" -> "stone_against_sky". */
+function scoreId(fileName) {
+  const id = fileName
+    .replace(/\.mp3$/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return /^[a-z]/.test(id) ? id : `score_${id}`.replace(/_+$/, "");
+}
+
+async function addScore(s, file, redraw) {
+  if (!/\.mp3$/i.test(file.name)) return toast("Choose an .mp3 file.", "error");
+  const id = scoreId(file.name);
+  if (!new RegExp(state.music.pattern).test(id)) return toast(`${file.name} doesn't make a score name; rename the file with letters and digits.`, "error");
+  const existing = state.music.tracks.find((t) => t.id === id);
+  if (existing) {
+    const users = existing.usedBy.length ? ` ${existing.usedBy.join(", ")} use${existing.usedBy.length === 1 ? "s" : ""} it.` : "";
+    const text = `${existing.name} is already a score.${users} Replace it with ${file.name}? The old file goes to the trash.`;
+    if ((await dialog(`Replace score: ${id}`, h("p", { text }), [["cancel", "Cancel"], ["replace", "Replace", "danger"]])) !== "replace") return;
+  }
+  toast(`Uploading ${file.name}…`, "", 3000);
+  const upload = await api.upload(file, file.name);
+  if (!upload.ok) return toast(`The upload failed: ${upload.body.error}`, "error", 10000);
+  if (upload.body.kind !== "audio") {
+    api.discard(upload.body.uploadId);
+    return toast(`${file.name} isn't an MP3.`, "error");
+  }
+  const res = await api.musicAdd(id, upload.body.uploadId);
+  if (!res.ok) return toast(res.body.error, "error", 10000);
+  state.music = res.body;
+  s.music = id;
+  const track = res.body.tracks.find((t) => t.id === id);
+  const lines = [`Added ${id}.mp3 (${(track?.info || []).join(" · ")}) and picked it for this story. Save to keep the pick.`];
+  if (res.body.trashed.length) lines.push("The old file went to the trash.");
+  for (const warning of track?.warnings || []) lines.push(`⚠ ${warning}`);
+  toast(lines.join("\n"), track?.warnings?.length ? "error" : "ok", 9000);
+  redraw();
+  markEdited();
+}
+
+async function deleteScore(track, redraw) {
+  const text = `Move ${track.name} to the trash? No story uses it.`;
+  if ((await dialog(`Delete score: ${track.id}`, h("p", { text }), [["cancel", "Cancel"], ["delete", "Delete", "danger"]])) !== "delete") return;
+  const res = await api.musicDelete(track.id);
+  if (!res.ok) return toast(res.body.error, "error", 10000);
+  state.music = res.body;
+  toast(`Deleted. Moved to trash: ${res.body.trashed.map((p) => p.split("/").pop()).join(", ")}`, "ok");
+  redraw();
+}
+
+async function trashStray(path, redraw) {
+  const res = await api.trashOrphan(path);
+  if (!res.ok) return toast(res.body.error, "error", 10000);
+  await loadMusic();
+  toast(`Moved to trash: ${path.split("/").pop()}`, "ok");
+  redraw();
 }
 
 /**

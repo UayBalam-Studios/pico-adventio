@@ -170,6 +170,17 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
     }
 
+    /** A story's score (2026-10-28): the lower-case name of `music/<name>.mp3`; a story without one is fine. */
+    @Test
+    fun storyMusic_rules() {
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(music = "stone_against_sky")))
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(music = null)))
+        assertRejected(storyErrors(story.copy(music = "Stone_Against_Sky")), "${story.id}.music: Stone_Against_Sky: expected a lower-case name")
+        assertRejected(storyErrors(story.copy(music = "")), "music: : expected a lower-case name")
+        assertRejected(storyErrors(story.copy(music = "stone_against_sky.mp3")), "music: stone_against_sky.mp3")
+        assertRejected(storyErrors(story.copy(music = "music/stone")), "music: music/stone")
+    }
+
     /** A prop's room spot (branch room-stage-props, 2026-10-26): around the screen, ahead of the user, only in a story. */
     @Test
     fun roomSpot_rules() {

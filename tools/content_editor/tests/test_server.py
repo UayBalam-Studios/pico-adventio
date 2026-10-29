@@ -94,6 +94,19 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(404, self.request("GET", f"/voice/../video/scifi-red-dust/PH_s1.jpg?t={self.token}")[0].status)
         self.assertEqual(404, self.request("GET", f"/media/scifi-red-dust/../../voice/scifi-red-dust/s1.mp3?t={self.token}")[0].status)
 
+    def test_scores_are_listed_and_served_as_audio(self):
+        # Story scores (2026-10-28): the Music card lists them and plays them from /music/.
+        music = self.root / config.MUSIC_DIR
+        music.mkdir(parents=True, exist_ok=True)
+        (music / "stone_against_sky.mp3").write_bytes(helpers.mp3())
+        res, body = self.api("GET", "/api/music")
+        self.assertEqual(["stone_against_sky"], [t["id"] for t in json.loads(body)["tracks"]])
+        res, body = self.request("GET", f"/music/stone_against_sky.mp3?t={self.token}", headers={"Range": "bytes=0-99"})
+        self.assertEqual((206, "audio/mpeg", 100), (res.status, res.getheader("Content-Type"), len(body)))
+        self.assertEqual(403, self.request("GET", "/music/stone_against_sky.mp3?t=wrong")[0].status)
+        # Only MP3s, and only under the music folder.
+        self.assertEqual(404, self.request("GET", f"/music/../video/scifi-red-dust/PH_s1.jpg?t={self.token}")[0].status)
+
     def test_save_flow_over_http(self):
         res, body = self.api("GET", "/api/content")
         content = json.loads(body)

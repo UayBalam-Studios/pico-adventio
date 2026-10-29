@@ -8,6 +8,8 @@ app/src/main/assets/art/**/*.png filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/*.bundle filter=lfs diff=lfs merge=lfs -text
 # Voice narration (2026-10-27)
 app/src/main/assets/voice/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+# Story scores (2026-10-28)
+app/src/main/assets/music/*.mp3 filter=lfs diff=lfs merge=lfs -text
 
 # three.js for the content editor's 3D view, vendored unchanged (tools/content_editor/static/vendor/three)
 tools/content_editor/static/vendor/** -text

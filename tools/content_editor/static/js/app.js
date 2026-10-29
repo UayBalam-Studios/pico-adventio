@@ -312,6 +312,7 @@ async function save() {
   lines.push("Check: gradlew testDebugUnitTest :core:test");
   toast(lines.join("\n"), result.warnings.length || (result.stills && !result.stills.ok) ? "error" : "ok", 9000);
   state.clips = null;
+  state.music = null; // which saved stories use each score
   await boot();
 }
 

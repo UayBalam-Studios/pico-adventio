@@ -23,6 +23,9 @@ object ContentValidator {
     /** A prop effect's name: its bundle's and scene's name, lower case as asset file names are (2026-10-26). */
     private val EFFECT_NAME = Regex("^[a-z][a-z0-9_]*$")
 
+    /** A story's score (2026-10-28): the name of `music/<name>.mp3`, lower case as asset file names are. */
+    private val MUSIC_NAME = Regex("^[a-z][a-z0-9_]*$")
+
     fun genres(genres: List<Genre>): List<ValidationError> =
         buildList {
             if (genres.isEmpty()) add(ValidationError("genres", "genres", "no genres"))
@@ -136,6 +139,9 @@ object ContentValidator {
                 }
             }
             addAll(swingDuring(id, story.swingDuring))
+            story.music?.let { music ->
+                if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
+            }
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
             length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)

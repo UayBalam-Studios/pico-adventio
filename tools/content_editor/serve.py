@@ -230,7 +230,7 @@ def make_handler(editor, token, port, hosts=None):
                     if not self._gate(api=True):
                         return
                     self._api(path, query)
-                elif path.startswith(("/media/", "/voice/")):
+                elif path.startswith(("/media/", "/voice/", "/music/")):
                     if not self._gate(api=False):
                         return
                     if not secrets.compare_digest((query.get("t") or [""])[0], token):
@@ -238,6 +238,8 @@ def make_handler(editor, token, port, hosts=None):
                         return
                     if path.startswith("/voice/"):
                         self._media(path[len("/voice/") :], config.VOICE_DIR, (config.VOICE_EXT,))
+                    elif path.startswith("/music/"):
+                        self._media(path[len("/music/") :], config.MUSIC_DIR, (config.MUSIC_EXT,))
                     else:
                         self._media(path[len("/media/") :])
                 elif path.startswith(("/asset/", "/staged/")):
@@ -274,6 +276,8 @@ def make_handler(editor, token, port, hosts=None):
                 self._json(200, editor.props())
             elif get and path == "/api/art":
                 self._json(200, editor.art())
+            elif get and path == "/api/music":
+                self._json(200, editor.music())
             elif self.command == "POST" and path == "/api/uploads":
                 length = self.headers.get("Content-Length")
                 if length is None:
@@ -305,6 +309,10 @@ def make_handler(editor, token, port, hosts=None):
                     self._json(200, editor.apply_voice(body.get("clipId"), body.get("upload")))
                 elif path == "/api/voice/remove":
                     self._json(200, editor.remove_voice(body.get("clipId")))
+                elif path == "/api/music/add":
+                    self._json(200, editor.add_music(body.get("track"), body.get("upload")))
+                elif path == "/api/music/delete":
+                    self._json(200, editor.delete_music(body.get("track")))
                 elif path == "/api/props/apply":
                     self._json(200, editor.apply_prop(body.get("propId"), body.get("upload"), body.get("heightDp"), body.get("facing", 0)))
                 elif path == "/api/props/create":
@@ -357,7 +365,7 @@ def make_handler(editor, token, port, hosts=None):
                 self.wfile.write(data)
 
         def _media(self, relative, folder=config.VIDEO_DIR, suffixes=(".mp4", ".mov", ".jpg")):
-            """A clip, a thumbnail or (from `/voice/`) a voice track, in Range-sized reads."""
+            """A clip, a thumbnail, (from `/voice/`) a voice track or (from `/music/`) a score, in Range-sized reads."""
             base = (editor.root / folder).resolve()
             target = (base / relative).resolve()
             if not target.is_relative_to(base) or not target.is_file() or target.suffix.lower() not in suffixes:

@@ -137,7 +137,7 @@ def validate_companions(report, companions_file, facts):
     return companions
 
 
-def validate_story(report, index, story, genre_ids, catalog_ids, facts):
+def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_ids=None):
     base = f"stories[{index}]"
     s = _object(report, base, story)
     limits = facts.story_limits
@@ -159,6 +159,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts):
     validate_props(report, base, s.get("props", []), catalog_ids, facts, facts.max_story_props)
     validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts)
+    validate_music(report, base, s.get("music"), facts, music_ids)
 
     scenes = s.get("scenes")
     if not isinstance(scenes, list):
@@ -296,6 +297,18 @@ def validate_swing_during(report, base, moments, facts):
         report.error(path, f"{dup} is listed twice")
 
 
+def validate_music(report, base, music, facts, music_ids):
+    """A story's score (2026-10-28; the app's ContentValidator.MUSIC_NAME): the name of `music/<name>.mp3`, or none.
+    Given [music_ids] (the scores on disk), the score must be one of them, as `:core:test`'s MusicFilesTest checks."""
+    if music is None:
+        return
+    path = f"{base}.music"
+    if not isinstance(music, str) or not re.fullmatch(facts.music_pattern, music):
+        report.error(path, "must be a score's name: lower-case letters, digits and underscores, starting with a letter")
+    elif music_ids is not None and music not in music_ids:
+        report.error(path, f"there's no {music}{config.MUSIC_EXT} in {config.MUSIC_DIR}: add it in the Music card, or pick another")
+
+
 def validate_lobby(report, lobby_file, catalog_ids, facts):
     """`lobby.json`: the props on every setup screen, with a story's prop rules. They stand only around the window, so
     there are at most as many as slots, each has a slot and none has a room spot."""
@@ -308,16 +321,17 @@ def validate_lobby(report, lobby_file, catalog_ids, facts):
             report.error(f"lobby.props[{j}].room", "only a story's props stand in the room")
 
 
-def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=None):
+def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=None, music_ids=None):
     """Checks a whole model; [stories] is a list of story objects (in the order the UI posted them). [lobby_file] is
-    checked when given."""
+    checked when given, and each story's score against [music_ids] (the scores on disk) when given."""
     report = Report()
     companions = validate_companions(report, companions_file, facts)
     if lobby_file is not None:
         validate_lobby(report, lobby_file, catalog_ids, facts)
     genre_ids = {g.get("id") for g in genres if isinstance(g, dict)}
+    music_ids = None if music_ids is None else set(music_ids)
     for i, story in enumerate(stories):
-        validate_story(report, i, story, genre_ids, set(catalog_ids), facts)
+        validate_story(report, i, story, genre_ids, set(catalog_ids), facts, music_ids)
     ids = [s.get("id") for s in stories if isinstance(s, dict) and isinstance(s.get("id"), str)]
     for dup in _duplicates(ids):
         index = max(i for i, s in enumerate(stories) if isinstance(s, dict) and s.get("id") == dup)

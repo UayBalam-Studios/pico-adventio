@@ -289,6 +289,13 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .clip-brief { color: var(--muted); font-size: 12px; max-height: 5.5em; overflow: auto; }
 .clip-voice { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .clip-voice audio { width: 100%; height: 32px; }
+/* A story's score (2026-10-28): the Music card in the Stories tab. */
+.music-card.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.music-player { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.music-player audio { width: 100%; max-width: 520px; height: 32px; }
+.music-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.music-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.music-row .grow { min-width: 220px; }
 .clip-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
 .notes { margin: 0; padding-left: 16px; font-size: 12px; }
 .notes .warn { color: var(--warn); }

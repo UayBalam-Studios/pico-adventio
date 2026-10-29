@@ -1,0 +1,40 @@
+10-28 21:46:03.992 EVT debug_cmd cmd=story arg=fantasy-sunlit-grove
+10-28 21:46:04.340 EVT debug_cmd cmd=companion arg=mara
+10-28 21:46:04.668 EVT debug_cmd cmd=begin arg=-
+10-28 21:46:04.678 EVT run_phase run=2e326935-1a98-4269-88e8-d467b3360533 from=IDLE to=INTRO scene=-
+10-28 21:46:04.866 EVT narration_play run=2e326935-1a98-4269-88e8-d467b3360533 story=fantasy-sunlit-grove track=intro paused=false
+10-28 21:46:04.880 EVT music_play run=2e326935-1a98-4269-88e8-d467b3360533 story=fantasy-sunlit-grove track=beneath_the_ancient_boughs paused=false
+10-28 21:46:05.044 EVT narration_started track=intro ms=178 duration_ms=17319 paused=false
+10-28 21:46:05.046 EVT music_started track=beneath_the_ancient_boughs ms=165 duration_ms=178416 paused=false volume=0.18
+10-28 21:46:05.863 EVT lifecycle container=room event=ON_CREATE
+10-28 21:46:05.863 EVT lifecycle container=room event=ON_START
+10-28 21:46:05.863 EVT lifecycle container=room event=ON_RESUME
+10-28 21:46:11.299 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:46:11.300 DUMP narration=intro,playing,6103 music_on=true music=beneath_the_ancient_boughs,playing,6103,18
+10-28 21:46:22.517 EVT music_duck on=false track=beneath_the_ancient_boughs volume=0.50
+10-28 21:46:22.517 EVT narration_finished track=intro duration_ms=17319
+10-28 21:46:25.744 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:46:25.744 DUMP narration=intro,finished,17319 music_on=true music=beneath_the_ancient_boughs,playing,20547,50
+10-28 21:46:26.086 EVT debug_cmd cmd=background arg=-
+10-28 21:46:26.087 EVT music_paused track=beneath_the_ancient_boughs pos_ms=20890
+10-28 21:46:28.436 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:46:28.436 DUMP narration=intro,finished,17319 music_on=true music=beneath_the_ancient_boughs,paused,21133,0
+10-28 21:46:28.763 EVT debug_cmd cmd=foreground arg=-
+10-28 21:46:28.764 EVT music_resumed track=beneath_the_ancient_boughs pos_ms=21221
+10-28 21:46:32.144 EVT debug_cmd cmd=continue arg=-
+10-28 21:46:32.144 EVT run_phase run=2e326935-1a98-4269-88e8-d467b3360533 from=INTRO to=PRESENT scene=0
+10-28 21:46:32.869 EVT narration_stopped track=intro reason=continue pos_ms=17319 state=finished
+10-28 21:46:32.871 EVT narration_play run=2e326935-1a98-4269-88e8-d467b3360533 story=fantasy-sunlit-grove track=s1 paused=false
+10-28 21:46:32.906 EVT music_duck on=true track=beneath_the_ancient_boughs volume=0.18
+10-28 21:46:32.906 EVT narration_started track=s1 ms=35 duration_ms=19801 paused=false
+10-28 21:46:34.645 EVT run_phase run=2e326935-1a98-4269-88e8-d467b3360533 from=PRESENT to=CHOOSE scene=0
+10-28 21:46:38.244 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:46:38.245 DUMP narration=s1,playing,5232 music_on=true music=beneath_the_ancient_boughs,playing,30648,18
+10-28 21:46:55.973 EVT debug_cmd cmd=exit_story arg=-
+10-28 21:46:55.973 EVT run_abandoned run=2e326935-1a98-4269-88e8-d467b3360533 reason=user
+10-28 21:46:55.974 EVT narration_stopped track=s1 reason=exit pos_ms=19801 state=finished
+10-28 21:46:55.977 EVT music_stopped track=beneath_the_ancient_boughs reason=exit pos_ms=48380 state=playing
+10-28 21:46:55.982 EVT theater_closed reason=user
+10-28 21:46:58.065 EVT music_released track=beneath_the_ancient_boughs reason=exit
+10-28 21:47:01.219 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:47:01.219 DUMP narration=- music_on=true music=-

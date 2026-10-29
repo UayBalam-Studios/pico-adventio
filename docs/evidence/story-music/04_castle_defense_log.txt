@@ -1,0 +1,36 @@
+10-28 21:44:47.650 EVT debug_cmd cmd=story arg=fantasy-castle-defense
+10-28 21:44:48.062 EVT debug_cmd cmd=companion arg=mara
+10-28 21:44:48.393 EVT debug_cmd cmd=begin arg=-
+10-28 21:44:48.422 EVT music_play run=f3eaa10d-f5d2-442c-bf15-0b95b0b2dd41 story=fantasy-castle-defense track=stone_against_sky paused=false
+10-28 21:44:49.077 EVT music_started track=stone_against_sky ms=655 duration_ms=180166 paused=false volume=0.50
+10-28 21:44:55.446 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:44:55.447 DUMP music_on=true music=stone_against_sky,playing,6265,50
+10-28 21:45:22.541 EVT debug_cmd cmd=pause arg=-
+10-28 21:45:22.545 EVT music_paused track=stone_against_sky pos_ms=33364
+10-28 21:45:24.899 EVT debug_cmd cmd=resume arg=-
+10-28 21:45:24.902 EVT music_resumed track=stone_against_sky pos_ms=33720
+10-28 21:45:27.298 EVT debug_cmd cmd=restart arg=-
+10-28 21:45:27.298 EVT music_stopped track=stone_against_sky reason=run_ended pos_ms=36029 state=playing
+10-28 21:45:27.299 EVT run_restarted old=f3eaa10d-f5d2-442c-bf15-0b95b0b2dd41 new=9dd1dbd1-0b0b-4a98-9937-137b50e02c1a
+10-28 21:45:27.302 EVT music_kept run=9dd1dbd1-0b0b-4a98-9937-137b50e02c1a track=stone_against_sky state=stopping pos_ms=36033
+10-28 21:45:30.667 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:45:30.668 DUMP music_on=true music=stone_against_sky,playing,39399,50
+10-28 21:45:31.030 EVT debug_cmd cmd=music arg=off
+10-28 21:45:31.031 EVT settings_changed key=music value=false
+10-28 21:45:31.031 EVT music_stopped track=stone_against_sky reason=off pos_ms=39762 state=playing
+10-28 21:45:32.245 EVT music_released track=stone_against_sky reason=off
+10-28 21:45:34.399 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:45:34.399 DUMP music_on=false music=-
+10-28 21:45:34.744 EVT debug_cmd cmd=music arg=on
+10-28 21:45:34.744 EVT settings_changed key=music value=true
+10-28 21:45:34.745 EVT music_play run=9dd1dbd1-0b0b-4a98-9937-137b50e02c1a story=fantasy-castle-defense track=stone_against_sky paused=false
+10-28 21:45:34.753 EVT music_started track=stone_against_sky ms=8 duration_ms=180166 paused=false volume=0.50
+10-28 21:45:39.110 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:45:39.110 DUMP music_on=true music=stone_against_sky,playing,4257,50
+10-28 21:45:39.450 EVT debug_cmd cmd=exit_story arg=-
+10-28 21:45:39.450 EVT run_abandoned run=9dd1dbd1-0b0b-4a98-9937-137b50e02c1a reason=user
+10-28 21:45:39.452 EVT music_stopped track=stone_against_sky reason=exit pos_ms=4598 state=playing
+10-28 21:45:39.458 EVT theater_closed reason=user
+10-28 21:45:41.039 EVT music_released track=stone_against_sky reason=exit
+10-28 21:45:44.255 EVT debug_cmd cmd=dump_state arg=-
+10-28 21:45:44.256 DUMP music_on=true music=-

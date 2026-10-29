@@ -4,7 +4,10 @@ import android.app.Application
 import android.os.SystemClock
 import com.uaybalam.adventio.config.VideoConfig
 import com.uaybalam.adventio.data.art.ArtSource
+import com.uaybalam.adventio.data.audio.MediaPlayerMusicPlayer
 import com.uaybalam.adventio.data.audio.MediaPlayerNarrationPlayer
+import com.uaybalam.adventio.data.audio.MusicLibrary
+import com.uaybalam.adventio.data.audio.MusicPlayer
 import com.uaybalam.adventio.data.audio.NarrationPlayer
 import com.uaybalam.adventio.data.audio.VoiceLibrary
 import com.uaybalam.adventio.data.art.BitmapCache
@@ -53,6 +56,10 @@ class AppContainer(val app: Application) {
     /** The stories' voice tracks (2026-10-27), indexed on IO at start, and the one player that narrates them. */
     val voiceLibrary = VoiceLibrary(app.assets, appScope)
     val narrationPlayer: NarrationPlayer = MediaPlayerNarrationPlayer(app.assets, voiceLibrary, clock)
+
+    /** The stories' scores (2026-10-28), indexed on IO at start, and the one player that loops them under the voice. */
+    val musicLibrary = MusicLibrary(app.assets, appScope)
+    val musicPlayer: MusicPlayer = MediaPlayerMusicPlayer(app.assets, musicLibrary, appScope, narrationPlayer.speaking, clock)
 
     /** Optional bundled art (§6.10), indexed on IO at start, and the decoded images the screens share. */
     val artSource: ArtSource = BundledArtSource(app.assets, appScope, logMissing = debugHooks.enabled)
