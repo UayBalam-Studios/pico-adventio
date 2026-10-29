@@ -79,6 +79,8 @@ class Facts:
     swing: dict = field(default_factory=dict)
     # A prop effect's name: its Spatial Editor bundle's and scene's (ContentValidator.EFFECT_NAME, 2026-10-26).
     effect_pattern: str = ""
+    # A story's score: the name of `music/<name>.mp3` (ContentValidator.MUSIC_NAME, 2026-10-28).
+    music_pattern: str = ""
     intro: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
@@ -125,6 +127,7 @@ class Facts:
             "maxWindowProps": self.max_window_props,
             "swing": self.swing,
             "effectPattern": self.effect_pattern,
+            "musicPattern": self.music_pattern,
             "moments": self.moments,
             "slots": self.slots,
             "kinds": self.kinds,
@@ -262,6 +265,10 @@ def load(root):
     if not effect:
         raise ParseError(f'{config.CONTENT_VALIDATOR_KT}: `val EFFECT_NAME = Regex("...")` not found')
     facts.effect_pattern = effect.group(1)
+    music = re.search(r'val MUSIC_NAME = Regex\("([^"]+)"\)', validator_text)
+    if not music:
+        raise ParseError(f'{config.CONTENT_VALIDATOR_KT}: `val MUSIC_NAME = Regex("...")` not found')
+    facts.music_pattern = music.group(1)
 
     theater_text = _read(root, config.THEATER_CONFIG_KT)
     facts.slots = _enum_entries(theater_text, "TheaterSlot", config.THEATER_CONFIG_KT)

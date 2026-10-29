@@ -27,6 +27,9 @@ VIDEO_DIR = "app/src/main/assets/video"
 # Voice narration (2026-10-27): `voice/<storyId>/<clip name>.mp3`, one track per beat at most.
 VOICE_DIR = "app/src/main/assets/voice"
 VOICE_EXT = ".mp3"
+# Story scores (2026-10-28): `music/<name>.mp3`, named by a story's `music`; any story may use any score.
+MUSIC_DIR = "app/src/main/assets/music"
+MUSIC_EXT = ".mp3"
 SHOTLIST = "docs/video/shotlist.csv"
 PENDING = "docs/video/pending-clips.txt"
 STILLS_SCRIPT = "tools/gen_placeholder_stills.ps1"

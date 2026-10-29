@@ -1,5 +1,6 @@
 """The editor's core, shared by the HTTP API (serve.py) and the command line (--check, --sync)."""
 import os
+import re
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -40,6 +41,7 @@ class Editor:
         self.probes = media.ProbeCache()
         self.models = media.ProbeCache(glbprobe.probe)
         self.voices = media.ProbeCache(mp3probe.probe)
+        self.scores = media.ProbeCache(mp3probe.probe)
         self.attention = []  # files a failed rollback left in an unknown state; blocks every write
         self._lock = threading.Lock()
 
@@ -115,7 +117,7 @@ class Editor:
         snap = self.load()
         companions_file, stories, lobby_file = self._model_from(payload)
         lobby_file = snap.lobby_file if lobby_file is None else lobby_file
-        return validate.validate(companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=lobby_file)
+        return validate.validate(companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=lobby_file, music_ids=self._music_ids(facts))
 
     @staticmethod
     def _model_from(payload):
@@ -209,6 +211,7 @@ class Editor:
         report = validate.validate(
             new_companions_file, new_stories, snap.genres, snap.catalog_ids, facts,
             lobby_file=snap.lobby_file if new_lobby_file is None else new_lobby_file,
+            music_ids=self._music_ids(facts),
         )
         if report.errors:
             raise ApiError(422, "invalid", f"{len(report.errors)} problems block saving", errors=report.errors)
@@ -641,6 +644,88 @@ class Editor:
             fsops.remove_empty_tree(folder)
             return {"clip": self._clip_json(self._state(row), facts), "trashed": [t.relative_to(self.root).as_posix() for _, t in moved]}
 
+    # ----- story scores (2026-10-28) -----
+
+    def _music_ids(self, facts):
+        """The scores a story can name: `music/<name>.mp3` with a name the app accepts."""
+        return media.music_tracks(self.root, facts.music_pattern)[0]
+
+    def music(self):
+        """The scores in the music folder, each with its file, length and the saved stories that use it, and the files
+        there that no story can name."""
+        facts = self.facts()
+        snap = self.load()
+        folder = media.music_root(self.root)
+        tracks, strays = media.music_tracks(self.root, facts.music_pattern)
+        listed = []
+        for track in tracks:
+            name = media.music_name(track)
+            try:
+                stat = (folder / name).stat()
+            except OSError:
+                continue
+            warnings, info = media.music_notes(self.scores.probe(folder / name))
+            listed.append(
+                {
+                    "id": track,
+                    "name": name,
+                    "path": name,
+                    "size": stat.st_size,
+                    "version": str(stat.st_mtime_ns),
+                    "info": info,
+                    "warnings": warnings,
+                    "usedBy": [sid for sid in snap.story_ids if snap.stories[sid].get("music") == track],
+                }
+            )
+        return {
+            "folder": config.MUSIC_DIR,
+            "pattern": facts.music_pattern,
+            "tracks": listed,
+            "strays": [f"{config.MUSIC_DIR}/{name}" for name in strays],
+        }
+
+    def add_music(self, track_id, upload_id):
+        """Puts the upload in the music folder as `<track_id>.mp3`, whatever the file was called; a score of that name
+        (or one differing only in letter case) goes to the trash first. Stories pick it on Save."""
+        with self.writing():
+            facts = self.facts()
+            if not isinstance(track_id, str) or not re.fullmatch(facts.music_pattern, track_id):
+                raise ApiError(400, "bad_name", "a score's name is lower-case letters, digits and underscores, starting with a letter")
+            item = self._take(upload_id, "audio")
+            probe = item.get("probe") or {}
+            if probe.get("error"):
+                raise ApiError(400, "bad_upload", probe["error"])
+            folder = media.music_root(self.root)
+            name = media.music_name(track_id)
+            replaced = sorted(n for n in media.listing(folder) if n.lower() == name.lower())
+            moved = self._move_to_trash(folder, replaced, f"music-{track_id}")
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                fsops.replace(item["path"], folder / name)
+            except (OSError, fsops.FileLocked) as e:
+                self._restore(moved)
+                raise ApiError(423, "locked_file", f"couldn't place the score: {e}") from e
+            self.staging.items.pop(upload_id, None)
+        result = self.music()
+        result.update(track=track_id, trashed=[t.relative_to(self.root).as_posix() for _, t in moved])
+        return result
+
+    def delete_music(self, track_id):
+        """Moves a score no saved story uses to the trash; the folder stays (the app's tests read it)."""
+        with self.writing():
+            snap = self.load()
+            users = [sid for sid in snap.story_ids if snap.stories[sid].get("music") == track_id]
+            if users:
+                raise ApiError(409, "in_use", f"{', '.join(users)} {'uses' if len(users) == 1 else 'use'} it: pick another score there and save first")
+            folder = media.music_root(self.root)
+            name = media.music_name(track_id) if isinstance(track_id, str) else None
+            if name is None or name not in media.listing(folder):
+                raise ApiError(404, "nothing", f"there's no score {track_id} to delete")
+            moved = self._move_to_trash(folder, [name], f"music-{track_id}")
+        result = self.music()
+        result.update(trashed=[t.relative_to(self.root).as_posix() for _, t in moved])
+        return result
+
     def trash_orphan(self, path):
         with self.writing():
             facts = self.facts()
@@ -648,6 +733,7 @@ class Editor:
             inventory = media.inventory(self.root, self.rows(snap))
             unused = set(inventory.orphans) | set(art.listing(self.root, snap.companions, snap.genres)["orphans"])
             unused |= set(props.orphans(self.root, snap.catalog)) | {f"{config.PROPS_DIR}/{n}" for n in props.wrong_case(self.root, snap.catalog)}
+            unused |= {f"{config.MUSIC_DIR}/{n}" for n in media.music_tracks(self.root, facts.music_pattern)[1]}
             if path not in unused:
                 raise ApiError(404, "unknown_orphan", f"{path} isn't an unused media file or folder")
             batch = self.trash.new_batch("orphan")
@@ -988,7 +1074,9 @@ class Editor:
         else:
             lines.append("docs/content = app/src/main/assets/content")
         stories = list(snap.stories.values())
-        report = validate.validate(snap.companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=snap.lobby_file)
+        report = validate.validate(
+            snap.companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=snap.lobby_file, music_ids=self._music_ids(facts)
+        )
         index = {i: s.get("id") for i, s in enumerate(stories)}
         for item in report.errors:
             ok = False
@@ -1038,6 +1126,19 @@ class Editor:
         lines.append(f"voices: {sum(1 for c in inventory.clips if c.voice)} of {len(inventory.clips)} beats have a voice track")
         for orphan in inventory.orphans:
             lines.append(f"WARN  {orphan}: no clip uses it")
+        tracks, strays = media.music_tracks(self.root, facts.music_pattern)
+        scored = {s.get("music") for s in stories if isinstance(s, dict) and s.get("music")}
+        lines.append(f"music: {len(tracks)} scores; {sum(1 for s in stories if isinstance(s, dict) and s.get('music'))} of {len(stories)} stories have one")
+        for track in tracks:
+            warnings, _ = media.music_notes(self.scores.probe(media.music_root(self.root) / media.music_name(track)))
+            for warning in warnings:
+                ok = False
+                lines.append(f"ERROR {config.MUSIC_DIR}/{media.music_name(track)}: {warning}")
+        for name in strays:
+            ok = False
+            lines.append(f"ERROR {config.MUSIC_DIR}/{name}: no story can name it; a score is <lower-case name>{config.MUSIC_EXT}")
+        for track in sorted(set(tracks) - scored):
+            lines.append(f"WARN  {config.MUSIC_DIR}/{media.music_name(track)}: no story uses it")
         catalog = snap.catalog if isinstance(snap.catalog, dict) else {}
         listing = props.listing(self.root, catalog, snap.stories, facts, self.models, snap.lobby_file)
         finals = sum(1 for p in listing["props"] if p["uses"] == "final")

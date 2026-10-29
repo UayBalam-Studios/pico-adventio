@@ -21,6 +21,7 @@ export const state = {
   artVersion: 0, // bumped when an image changes, so <img> tags reload it
   props: null, // the last /api/props response
   propFocus: null, // the prop id shown in the Props tab
+  music: null, // the last /api/music response: the scores a story can pick (2026-10-28)
 };
 
 export const bus = new EventTarget();

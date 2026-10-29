@@ -30,6 +30,11 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - Choose the props in the six window slots and their yaw, and see them in the **3D preview** beside the picker (see "3D preview"). A story has up to 16 props (2026-10-28): the Room card's **+ Add prop** stands more, only in the room.
 - **Swinging props move during** (2026-10-22): tick the moments (Intro, Scene 1–3, Epilogue) when the story's swinging props move, such as the bell tower's bell. A prop swings once the Props tab gives it a swing. The ticks are saved as `swingDuring`, in that order, and left out when none is ticked; the props hang still at other times, on the results and with Reduce Motion.
 - **Room** (branch `room-stage-props`, 2026-10-26): where the story's props stand around your room while it plays in Full Space, and the props that stand only there (see "Room card").
+- **Music** (2026-10-28): the story's score, which loops in the app from the introduction through the results and dips while the narration reads.
+  - Pick one of the scores in `app/src/main/assets/music/`, or none, and play it in the card; stories can share one. Save writes the pick as `music`.
+  - **Add a score…** (or drop an `.mp3` on the card) saves it as `music/<name>.mp3`, its name made from the file's (`Stone_Against_Sky.mp3` → `stone_against_sky`), and picks it. A score of that name is replaced after you confirm, and the old file goes to the trash.
+  - The list under the pick shows every score with its length and the stories that use it. A score no story uses can be deleted (to the trash), and a file no story can name (wrong case, not an `.mp3`) can be moved to the trash.
+  - The list is read when the page loads and after a Save; reload to see a score added outside the card.
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
 
 **Companions**
@@ -138,6 +143,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
 | `app/src/main/assets/video/<story>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
 | `app/src/main/assets/voice/<story>/<clip name>.mp3` | Voice changes in the Clips tab (2026-10-27) |
+| `app/src/main/assets/music/<name>.mp3` | The Music card in the Stories tab: adding, replacing and deleting scores (2026-10-28) |
 | `app/src/main/assets/art/companions/<id>.png`, `…/art/genres/<GENRE_ID>.png` | The Art tab |
 | `app/src/main/assets/props/<id>.glb` and `props/catalog.json` | The Props tab; the catalog keeps `tools/gen_placeholder_props.py --catalog`'s format (`json.dumps(…, indent=2)` + LF), and that command now merges into it |
 | `.content-editor/staging/`, `.content-editor/trash/` (gitignored) | Uploads waiting to be applied; replaced or deleted media |
@@ -157,6 +163,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - `difficulty`, when present, is EASY, NORMAL or HARD;
   - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
   - a catalog effect's name matches `ContentValidator.kt`'s `EFFECT_NAME` (2026-10-26), and its bundle is in the app's assets (the Props tab and `--check`).
+  - a story's `music`, when present, matches `ContentValidator.kt`'s `MUSIC_NAME` (2026-10-28), and the score is in `app/src/main/assets/music/` (`MusicFilesTest` checks the same).
   - a story prop's room spot (branch `room-stage-props`) has numbers within `RoomConfigCore.kt`'s limits, and a lobby prop has none.
   - a story has at most `MAX_STORY_PROPS` (16) props and the lobby `MAX_WINDOW_PROPS` (6, one per slot) (2026-10-28); a slot, when given, is one of the six and used once; a story's prop without a slot needs a room spot, and every lobby prop has a slot.
 - **Stricter rules:**
@@ -214,4 +221,4 @@ The tests run against throwaway copies of the frozen fixtures in `core/src/test/
 
 `tests/test_scene_math.py` runs the 3D preview's placement math (`static/js/scene_math.js`, no imports) in node through `tests/scene_math_runner.mjs`. It checks it against the app's `PropPlannerTest` cases, `props.py`'s fit, the emulator's depth-fit numbers, and `SwingTest`'s pivot and offsets. `tests/test_room_math.py` does the same for the Room card's and Room mode's math (`static/js/room_math.js`) against `RoomPlannerTest`. Both are skipped where `node` isn't installed (pico-cli brings it).
 
-`tests/test_mp3probe.py` covers `mp3probe.py`, the voice tracks' reader (no ffmpeg): it skips an ID3 tag, reads the first MPEG frame, and times the file from a Xing/Info header or its size at a constant bitrate.
+`tests/test_mp3probe.py` covers `mp3probe.py`, the voice tracks' and scores' reader (no ffmpeg): it skips an ID3 tag, reads the first MPEG frame, and times the file from a Xing/Info header or its size at a constant bitrate. `tests/test_music.py` covers the scores (2026-10-28): adding, replacing and deleting them, a story's pick on Save, and what `--check` says.

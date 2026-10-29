@@ -32,6 +32,9 @@ export const api = {
   remove: (clipId, video, thumbnail) => call("POST", "/api/clips/remove", { clipId, video, thumbnail }),
   voiceApply: (clipId, upload) => call("POST", "/api/voice/apply", { clipId, upload }),
   voiceRemove: (clipId) => call("POST", "/api/voice/remove", { clipId }),
+  music: () => call("GET", "/api/music"),
+  musicAdd: (track, upload) => call("POST", "/api/music/add", { track, upload }),
+  musicDelete: (track) => call("POST", "/api/music/delete", { track }),
   discard: (uploadId) => call("POST", "/api/uploads/discard", { uploadId }),
   stills: () => call("POST", "/api/stills", {}),
   trashOrphan: (path) => call("POST", "/api/orphans/trash", { path }),
@@ -82,6 +85,12 @@ export function mediaUrl(path, version) {
 export function voiceUrl(path, version) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   return `/voice/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
+}
+
+/** A story score under app/src/main/assets/music (2026-10-28), for an <audio> element. */
+export function musicUrl(path, version) {
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  return `/music/${encoded}?t=${encodeURIComponent(token)}&v=${encodeURIComponent(version ?? "")}`;
 }
 
 /** A whole prop model or art image: `props/<name>.glb` or `art/<folder>/<name>.png`. */

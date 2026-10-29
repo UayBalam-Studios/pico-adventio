@@ -28,6 +28,11 @@ class ContentIoTest(unittest.TestCase):
         out = content_io.normalize({"scenes": [], "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
         self.assertEqual(["id", "props", "swingDuring", "scenes"], list(out))
 
+    def test_music_follows_swing_during(self):
+        # A story's score (2026-10-28): after swingDuring, before the scenes, as in the app's Story.
+        out = content_io.normalize({"scenes": [], "music": "stone_against_sky", "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "props", "swingDuring", "music", "scenes"], list(out))
+
     def test_a_props_room_spot_follows_its_yaw(self):
         # A story prop's spot in the room (branch room-stage-props, 2026-10-26): after yawDeg, in RoomSpot's order; a
         # null spot (back to the slot's default) is left out.

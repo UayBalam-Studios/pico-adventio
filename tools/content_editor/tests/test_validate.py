@@ -147,6 +147,18 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["intro", "intro"])), ".swingDuring", "intro is listed twice")
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring="intro")), ".swingDuring", "must be a list")
 
+    def test_music(self):
+        # A story's score (2026-10-28): the app's MUSIC_NAME, and with the scores on disk given, one of them.
+        self.assertEqual([], self.broken_story(lambda s: s.update(music="stone_against_sky")).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(music="Stone_Against_Sky")), ".music", "a score's name")
+        self.assert_error(self.broken_story(lambda s: s.update(music="stone_against_sky.mp3")), ".music", "a score's name")
+        self.assert_error(self.broken_story(lambda s: s.update(music=3)), ".music", "a score's name")
+        stories = copy.deepcopy(self.stories)
+        stories[self.grove]["music"] = "stone_against_sky"
+        run = lambda ids: validate.validate(self.companions_file, stories, self.genres, self.catalog_ids, self.facts, music_ids=ids)  # noqa: E731
+        self.assertEqual([], run(["stone_against_sky", "other"]).errors)
+        self.assert_error(run([]), f"stories[{self.grove}].music", "there's no stone_against_sky.mp3")
+
     def test_lobby_props(self):
         lobby = helpers.load_json(helpers.FIXTURES / "content" / "lobby.json")
 
