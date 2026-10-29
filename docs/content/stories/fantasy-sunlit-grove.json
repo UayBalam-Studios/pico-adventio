@@ -17,23 +17,28 @@
       "slot": "LEFT_FLANK",
       "yawDeg": 0,
       "room": {
-        "x": -1.46,
-        "z": -0.63,
-        "yawDeg": 0
+        "x": -3.24,
+        "z": -2.91,
+        "yawDeg": -26
       }
     },
     {
       "asset": "enchanted_pine_tree",
       "slot": "RIGHT_FLANK",
-      "yawDeg": 25
+      "yawDeg": 25,
+      "room": {
+        "x": 1.3,
+        "z": -2.73,
+        "yawDeg": 26
+      }
     },
     {
       "asset": "forest_bush",
       "slot": "LEFT_FRONT",
       "yawDeg": 20,
       "room": {
-        "x": -1.18,
-        "z": 0.82,
+        "x": -2.9,
+        "z": -1.77,
         "yawDeg": 20
       }
     },
@@ -42,8 +47,8 @@
       "slot": "RIGHT_FRONT",
       "yawDeg": 0,
       "room": {
-        "x": 1.31,
-        "z": 1.15,
+        "x": -0.48,
+        "z": -1.78,
         "yawDeg": -8
       }
     },
@@ -52,8 +57,8 @@
       "slot": "LEFT_OUTER",
       "yawDeg": 35,
       "room": {
-        "x": -2.56,
-        "z": -0.72,
+        "x": -1.84,
+        "z": -2.56,
         "yawDeg": 35
       }
     },
@@ -62,9 +67,33 @@
       "slot": "RIGHT_OUTER",
       "yawDeg": -20,
       "room": {
-        "x": 2.69,
-        "z": -0.74,
+        "x": 2.7,
+        "z": -2.18,
         "yawDeg": -16
+      }
+    },
+    {
+      "asset": "pine_tree",
+      "room": {
+        "x": -1.83,
+        "z": -1.07,
+        "yawDeg": 0
+      }
+    },
+    {
+      "asset": "forest_bush",
+      "room": {
+        "x": 1.67,
+        "z": -1.34,
+        "yawDeg": -21
+      }
+    },
+    {
+      "asset": "pine_tree",
+      "room": {
+        "x": 2.91,
+        "z": -0.66,
+        "yawDeg": -17
       }
     }
   ],
@@ -86,7 +115,7 @@
           "id": "s1-b",
           "text": "Hop across the giant lily pads",
           "losing": true,
-          "outcome": "The lily pads break as you step on them.",
+          "outcome": "You leap from one giant lily pad to the next, each one sinking beneath your weight and sending ripples across the water. Halfway across, a pad tears under your boot, plunging you into the cold river.",
           "video": "The giant lily pad breaks as you step on it."
         },
         {
