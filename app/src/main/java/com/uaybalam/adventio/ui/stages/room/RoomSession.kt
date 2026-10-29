@@ -11,10 +11,12 @@ import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.creature.CreatureState
 import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.ecs.CreatureRenderer
 import com.uaybalam.adventio.ecs.PropHost
 import com.uaybalam.adventio.ecs.PropLayout
 import com.uaybalam.adventio.ecs.PropRenderer
@@ -35,7 +37,8 @@ data class RoomPropsSettings(val scale: Float)
  * renderer that stands the running story's props under it. It lives as long as the Stage's composition. Stage space is in
  * meters from the floor under the headset when the Stage opened, the user facing −Z; `null` in PICO's conversions means
  * that space. Each placement first measures where the theater window stands (it opens at a different height each time),
- * once the Stage has lined up with the user, and the props follow the window if it moves while they stand.
+ * once the Stage has lined up with the user, and the props follow the window if it moves while they stand. The story's
+ * creature (2026-10-29) flies here too, from where the window stood when the props last stood.
  */
 class RoomSession(
     private val assets: AssetManager,
@@ -45,6 +48,9 @@ class RoomSession(
     private var root: Entity? = null
     private var props: PropRenderer? = null
     private var swing = SwingState()
+    private var creature: CreatureRenderer? = null
+    private var creatureModel: String? = null
+    private var creatureState = CreatureState()
     private var placeJob: Job? = null
     private var readyAtMs = 0L
 
@@ -59,6 +65,7 @@ class RoomSession(
     val swingCount: Int get() = props?.swingCount ?: 0
     val effectSummary: String? get() = props?.effectSummary
     val swingControllers: String? get() = props?.swingControllers
+    val creatureSummary: String? get() = creature?.summary
 
     /** `dump_state`'s room_pose: where the window stood, from where, how far away and which way it faced. */
     val poseSummary: String?
@@ -76,6 +83,11 @@ class RoomSession(
         content.addEntity(root)
         this.root = root
         props = PropRenderer(PropHost.Room(root), assets, scope, clock).also { it.setSwing(swing) }
+        creature =
+            CreatureRenderer(root, assets, scope, clock).also {
+                it.show(creatureModel)
+                it.setState(creatureState)
+            }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))
@@ -127,6 +139,7 @@ class RoomSession(
         settings: RoomPropsSettings,
     ) {
         lastPose = pose
+        creature?.setPose(pose)
         val mpd = if (metersPerDp > 0f) metersPerDp else RoomConfig.FALLBACK_METERS_PER_DP
         val placements = RoomPlanner.plan(refs, catalog, pose, mpd * TheaterConfig.SCALE * settings.scale)
         val panelHalfWidthM = TheaterConfigCore.SCREEN_WIDTH_DP / 2 * mpd * TheaterConfig.SCALE
@@ -162,6 +175,18 @@ class RoomSession(
         props?.setSwing(next)
     }
 
+    /** The story's creature [model] (null for none) and what it does ([state]). */
+    @MainThread
+    fun setCreature(
+        model: String?,
+        state: CreatureState,
+    ) {
+        creatureModel = model
+        creatureState = state
+        creature?.show(model)
+        creature?.setState(state)
+    }
+
     @MainThread
     fun clearProps() {
         placeJob?.cancel()
@@ -174,6 +199,8 @@ class RoomSession(
         clearProps()
         props?.dispose()
         props = null
+        creature?.dispose()
+        creature = null
         root = null
     }
 

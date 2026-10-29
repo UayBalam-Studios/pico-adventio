@@ -1,0 +1,272 @@
+package com.uaybalam.adventio.core.creature
+
+import com.uaybalam.adventio.core.config.CreatureConfigCore
+import com.uaybalam.adventio.core.content.StoryCreature
+import com.uaybalam.adventio.core.props.RoomPlanner
+import com.uaybalam.adventio.core.props.TheaterPose
+import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.core.run.RunPhase
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * A story's creature in the room (the human's request, 2026-10-29): Rukul roams around the story's props while it
+ * plays, breathes fire at the user on a losing pick in his story's `breatheOn`, falls out of the sky on a safe pick in
+ * its `fallOn`, and lies where he fell for the rest of the run. Only in the room: around the window he has no room to
+ * fly.
+ */
+enum class CreatureAct {
+    /** Not in the room. */
+    NONE,
+
+    /** Flying his loop around the props (the `roam` clip, which carries the path). */
+    ROAM,
+
+    /** Flying in beside the user, then breathing fire at their eyes (`glide`, `breath`), then hovering there. */
+    BREATH,
+
+    /** Hovering where he is (`hover`): after his fire, through a loss. */
+    HOVER,
+
+    /** Falling out of the sky from where he is (`fall`, the app dropping him to the floor), then lying there. */
+    FALL,
+
+    /** Lying on the floor (`down`). */
+    DOWN,
+}
+
+object CreatureMoments {
+    /**
+     * What the creature does in [phase], given the options [chosen] so far in the run: he falls on a safe pick in
+     * `fallOn` and stays down for the rest of the run; on a losing pick in `breatheOn` he breathes fire through DANGER
+     * and hovers there through LOST; a rescue sends him back to roaming. An abandoned run, or a story without one, has none.
+     */
+    fun act(
+        phase: RunPhase,
+        chosen: Collection<String>,
+        creature: StoryCreature?,
+    ): CreatureAct {
+        if (creature == null || phase is RunPhase.Abandoned) return CreatureAct.NONE
+        val idle = if (chosen.any { it in creature.fallOn }) CreatureAct.DOWN else CreatureAct.ROAM
+        return when (phase) {
+            is RunPhase.Safe -> if (phase.optionId in creature.fallOn) CreatureAct.FALL else idle
+            is RunPhase.Danger -> if (phase.optionId in creature.breatheOn) CreatureAct.BREATH else idle
+            is RunPhase.Lost -> if (phase.optionId in creature.breatheOn) CreatureAct.HOVER else idle
+            else -> idle
+        }
+    }
+}
+
+/**
+ * The creature's state: the [act] the run wants, frozen while the run is [paused], and kept still by [reduceMotion]
+ * (D-23): perched instead of flying and breathing fire, lying down instead of falling.
+ */
+data class CreatureState(val act: CreatureAct = CreatureAct.NONE, val paused: Boolean = false, val reduceMotion: Boolean = false) {
+    val shown: CreatureAct
+        get() =
+            when {
+                !reduceMotion || act == CreatureAct.NONE -> act
+                act == CreatureAct.FALL || act == CreatureAct.DOWN -> CreatureAct.DOWN
+                else -> CreatureAct.HOVER
+            }
+
+    val frozen: Boolean get() = paused || reduceMotion
+}
+
+sealed interface CreatureCommand {
+    /** Shows [act] from [from]; [still] when Reduce Motion asked for it (perched or lying, never flying). */
+    data class Show(val act: CreatureAct, val from: CreatureAct, val still: Boolean) : CreatureCommand
+
+    /** Holds every clip and move where it is; [Unfreeze] goes on. A new act shows frozen when the state is. */
+    data object Freeze : CreatureCommand
+
+    data object Unfreeze : CreatureCommand
+}
+
+object CreatureControl {
+    fun commands(
+        from: CreatureState,
+        to: CreatureState,
+    ): List<CreatureCommand> =
+        buildList {
+            if (from.shown != to.shown) add(CreatureCommand.Show(to.shown, from.shown, to.reduceMotion))
+            if (!from.frozen && to.frozen) add(CreatureCommand.Freeze)
+            if (from.frozen && !to.frozen) add(CreatureCommand.Unfreeze)
+        }
+}
+
+/**
+ * `creatures/<model>.json`: the clips' timing and the roam path, as tools/blender/build_rukul.py wrote them. Positions
+ * are in the room frame (x right of the screen's center line, y up from the floor, z toward the user); a yaw of 0 faces
+ * the user, as the screen does.
+ */
+@Serializable
+data class CreatureInfo(
+    val fps: Int,
+    val clips: List<CreatureClip>,
+    val roam: RoamTrack,
+    val fall: CreatureFall,
+    val breath: CreatureBreath,
+) {
+    fun clip(name: String): CreatureClip? = clips.firstOrNull { it.name == name }
+}
+
+@Serializable
+data class CreatureClip(val name: String, val frames: Int, val seconds: Float, val loop: Boolean)
+
+/** The fall: the clip tumbles him in place; the app drops him to the floor from [dropStartS] to [impactS], where he lies [restingHeightM] up. */
+@Serializable
+data class CreatureFall(val dropStartS: Float, val impactS: Float, val restingHeightM: Float)
+
+/** The fire breath: when the flame shows, and where his mouth is and which way the flame goes at full fire, in his own frame. */
+@Serializable
+data class CreatureBreath(
+    val fireStartS: Float,
+    val fireFullS: Float,
+    val fireFadeS: Float,
+    val fireGoneS: Float,
+    val fireLengthM: Float,
+    val mouthAtFireM: List<Float>,
+    val aim: List<Float>,
+)
+
+/** One moment of the roam loop: where his pivot is and which way he heads, in the room frame. */
+data class RoamSample(val position: Vec3, val yawDeg: Float)
+
+/** The roam loop sampled in time: rows of t, x, y, z and yaw (degrees, unwrapped along the loop). */
+@Serializable
+data class RoamTrack(val samples: List<List<Float>>) {
+    val seconds: Float get() = samples.last()[T]
+
+    /** Where he is [t] seconds into the loop (any t; it wraps), between the two samples around it. */
+    fun at(t: Float): RoamSample {
+        val loop = seconds
+        val time = ((t % loop) + loop) % loop
+        val i = samples.indexOfLast { it[T] <= time }.coerceIn(0, samples.size - 2)
+        val a = samples[i]
+        val b = samples[i + 1]
+        val u = ((time - a[T]) / (b[T] - a[T])).coerceIn(0f, 1f)
+        fun lerp(k: Int) = a[k] + (b[k] - a[k]) * u
+        return RoamSample(Vec3(lerp(X), lerp(Y), lerp(Z)), CreatureStaging.normalizedYaw(lerp(YAW)))
+    }
+
+    private companion object {
+        const val T = 0
+        const val X = 1
+        const val Y = 2
+        const val Z = 3
+        const val YAW = 4
+    }
+}
+
+object CreatureCodec {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun info(text: String): CreatureInfo = json.decodeFromString(CreatureInfo.serializer(), text)
+}
+
+/** Where the creature's holder stands in Stage meters, and its yaw (0 faces +z). */
+data class CreaturePlace(val position: Vec3, val yawDeg: Float)
+
+/**
+ * Where the creature stands for each act, in Stage meters, from where the theater window stands ([TheaterPose], as
+ * RoomSession measured it for the props). The user stands at the Stage's origin, eyes at the window's height (PICO opens
+ * a window at eye level).
+ */
+object CreatureStaging {
+    /** How far a window opened above the path's height lifts him (0 to MAX_LIFT_M). */
+    fun lift(pose: TheaterPose): Float = (pose.center.y - CreatureConfigCore.PATH_WINDOW_HEIGHT_M).coerceIn(0f, CreatureConfigCore.MAX_LIFT_M)
+
+    /** A room-frame point in Stage meters: the window's floor point, its right and facing axes, and the lift. */
+    fun toStage(
+        pose: TheaterPose,
+        point: Vec3,
+        lifted: Boolean = true,
+    ): Vec3 {
+        val up = point.y + if (lifted) lift(pose) else 0f
+        return Vec3(
+            pose.center.x + pose.right.x * point.x + pose.facing.x * point.z,
+            up,
+            pose.center.z + pose.right.z * point.x + pose.facing.z * point.z,
+        )
+    }
+
+    /** The roam clip carries his path from the window's floor point, so its holder stands there, turned like the window. */
+    fun roamHolder(pose: TheaterPose): CreaturePlace = CreaturePlace(toStage(pose, Vec3.ZERO), RoomPlanner.yawDeg(pose))
+
+    /** Where he is at [sample] of the roam, for the clips played where he is. */
+    fun onPath(
+        pose: TheaterPose,
+        sample: RoamSample,
+    ): CreaturePlace = CreaturePlace(toStage(pose, sample.position), normalizedYaw(RoomPlanner.yawDeg(pose) + sample.yawDeg))
+
+    /**
+     * Beside the user, BREATH_SIDE_DEG to their left of the screen, facing them, where the flame reaches their eyes
+     * BREATH_REACH_M out from his mouth.
+     */
+    fun breath(
+        pose: TheaterPose,
+        breath: CreatureBreath,
+        user: Vec3 = Vec3.ZERO,
+    ): CreaturePlace {
+        val eye = Vec3(user.x, pose.center.y, user.z)
+        val toScreen = Vec3(-pose.facing.x, 0f, -pose.facing.z)
+        val side = turn(toScreen, CreatureConfigCore.BREATH_SIDE_DEG)
+        val yaw = yawOf(Vec3(-side.x, 0f, -side.z))
+        val mouth = vec(breath.mouthAtFireM)
+        val aim = vec(breath.aim)
+        val reach = turn(Vec3(mouth.x + aim.x * CreatureConfigCore.BREATH_REACH_M, mouth.y + aim.y * CreatureConfigCore.BREATH_REACH_M, mouth.z + aim.z * CreatureConfigCore.BREATH_REACH_M), yaw)
+        return CreaturePlace(Vec3(eye.x - reach.x, eye.y - reach.y, eye.z - reach.z), yaw)
+    }
+
+    /** Reduce Motion's perch. */
+    fun perch(pose: TheaterPose): CreaturePlace =
+        CreaturePlace(
+            toStage(pose, Vec3(CreatureConfigCore.PERCH_X_M, CreatureConfigCore.PERCH_Y_M, CreatureConfigCore.PERCH_Z_M)),
+            normalizedYaw(RoomPlanner.yawDeg(pose) + CreatureConfigCore.PERCH_YAW_DEG),
+        )
+
+    /** Lying on the floor at the down spot (a Resume after his fall), his pivot [fall].restingHeightM up. */
+    fun down(
+        pose: TheaterPose,
+        fall: CreatureFall,
+    ): CreaturePlace =
+        CreaturePlace(
+            toStage(pose, Vec3(CreatureConfigCore.DOWN_X_M, fall.restingHeightM, CreatureConfigCore.DOWN_Z_M), lifted = false),
+            normalizedYaw(RoomPlanner.yawDeg(pose) + CreatureConfigCore.DOWN_YAW_DEG),
+        )
+
+    /** Where the fall lands him: straight below [from], lying [fall].restingHeightM up. */
+    fun landing(
+        from: CreaturePlace,
+        fall: CreatureFall,
+    ): CreaturePlace = CreaturePlace(Vec3(from.position.x, fall.restingHeightM, from.position.z), from.yawDeg)
+
+    /** [v] turned [deg] about +y, as a yaw turns: +z turns toward +x, and a direction turns toward its own left. */
+    fun turn(
+        v: Vec3,
+        deg: Float,
+    ): Vec3 {
+        val r = Math.toRadians(deg.toDouble())
+        val c = cos(r).toFloat()
+        val s = sin(r).toFloat()
+        return Vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c)
+    }
+
+    /** The yaw that turns +z toward [direction] on the floor. */
+    fun yawOf(direction: Vec3): Float = Math.toDegrees(atan2(direction.x.toDouble(), direction.z.toDouble())).toFloat()
+
+    fun normalizedYaw(deg: Float): Float {
+        val d = deg % 360f
+        return when {
+            d > 180f -> d - 360f
+            d <= -180f -> d + 360f
+            else -> d
+        }
+    }
+
+    private fun vec(values: List<Float>): Vec3 = Vec3(values[0], values[1], values[2])
+}

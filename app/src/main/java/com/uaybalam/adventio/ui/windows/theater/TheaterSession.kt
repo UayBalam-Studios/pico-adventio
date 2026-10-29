@@ -10,6 +10,8 @@ import com.uaybalam.adventio.core.config.TheaterGeometry
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.creature.CreatureAct
+import com.uaybalam.adventio.core.creature.CreatureState
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.room.StoryPropsSpace
@@ -41,7 +43,9 @@ import kotlinx.coroutines.launch
  * The window-scoped playback objects: one player, one video panel and the props (SP-04, SP-05): the lobby's set
  * on the setup screens, the story's while one runs. It lives as long as the theater window's composition; the
  * run itself lives in the StoryDirector. [dispose] releases the player and the props. It also keeps the props'
- * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion.
+ * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion;
+ * and the story's creature (2026-10-29): its act from the StoryDirector ([creature]), frozen and kept still the same
+ * way, shown only while the story's props stand in the room.
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -59,6 +63,11 @@ class TheaterSession(
     private var swing = SwingState()
     private var theme = UiTheme.LOBBY
 
+    /** The running story's creature model (2026-10-29), and the creature it logged as skipped (no room). */
+    private var creatureModel: String? = null
+    private var creature = CreatureState()
+    private var creatureSkipped: String? = null
+
     /** The room Stage (branch room-stage-props, 2026-10-26): the view model routes the story's props there or here. */
     private var room: RoomSession? = null
     private var storySpace = StoryPropsSpace.WINDOW
@@ -68,6 +77,7 @@ class TheaterSession(
         scope.launch {
             container.settingsRepository.settings.map { it.reduceMotion }.distinctUntilChanged().collect { reduce ->
                 updateSwing(swing.copy(reduceMotion = reduce))
+                updateCreature(creature.copy(reduceMotion = reduce))
             }
         }
     }
@@ -89,6 +99,13 @@ class TheaterSession(
 
     /** `dump_state`'s swing tweens per swinging part: the current controller and the one before. */
     val swingControllers: String? get() = props?.swingControllers
+
+    /** `dump_state`'s creature (2026-10-29): the room's, `skipped` while the story's props stand elsewhere. */
+    val creatureSummary: String?
+        get() {
+            val model = creatureModel?.takeIf { storyMode } ?: return null
+            return if (storySpace == StoryPropsSpace.ROOM) room?.creatureSummary ?: "$model,no_room" else "$model,skipped,${storySpace.name.lowercase()}"
+        }
 
     /** `dump_state`'s prop effects (2026-10-26): emitting or not, and how many placed copies have one. */
     val effectSummary: String? get() = props?.effectSummary
@@ -131,7 +148,10 @@ class TheaterSession(
         panel?.show(true)
         val set = PropSet("$STORY_SET:${story.id}", STORY_SET, story.props, catalog, runId)
         storySet = set
+        creatureModel = story.creature?.model
+        creatureSkipped = null
         placeStory(set)
+        applyCreature()
     }
 
     /** Back to setup: the clip stops, the panel hides and the lobby's props replace the story's, which leave the room. */
@@ -144,6 +164,9 @@ class TheaterSession(
         backend.pause()
         panel?.show(false)
         updateSwing(SwingState(reduceMotion = swing.reduceMotion))
+        creatureModel = null
+        creature = CreatureState(reduceMotion = creature.reduceMotion)
+        applyCreature()
         room?.clearProps()
         props?.clear()
         lobby?.let { placeProps(it) }
@@ -162,6 +185,7 @@ class TheaterSession(
         roomSettings = settings
         if (room !== this.room) {
             this.room?.clearProps()
+            this.room?.setCreature(null, creature)
             room?.setSwing(swing)
             this.room = room
         } else if (space == storySpace) {
@@ -169,6 +193,7 @@ class TheaterSession(
         }
         storySpace = space
         if (storyMode) storySet?.let { placeStory(it) }
+        applyCreature()
     }
 
     /** Lays the room's props out again (DBG `room_scale`, `room_replace`); false when none stand there. */
@@ -227,14 +252,20 @@ class TheaterSession(
     @MainThread
     fun swing(wanted: Boolean) = updateSwing(swing.copy(wanted = wanted))
 
+    /** What the story's creature does now (StoryDirector, 2026-10-29). */
+    @MainThread
+    fun creature(act: CreatureAct) = updateCreature(creature.copy(act = act))
+
     fun pause(reason: String) {
         clipController.pause(reason)
         updateSwing(swing.copy(paused = true))
+        updateCreature(creature.copy(paused = true))
     }
 
     fun resume(reason: String) {
         clipController.resume(reason)
         updateSwing(swing.copy(paused = false))
+        updateCreature(creature.copy(paused = false))
     }
 
     /** Runs the playback probe on the theater's own player (debug, DBG `probe`). */
@@ -254,6 +285,25 @@ class TheaterSession(
         swing = next
         props?.setSwing(next)
         room?.setSwing(next)
+    }
+
+    private fun updateCreature(next: CreatureState) {
+        if (next == creature) return
+        creature = next
+        applyCreature()
+    }
+
+    /**
+     * The creature flies only in the room (the human's choice, 2026-10-29): around the window he has no room. A story
+     * whose props stand around the window logs `creature_skipped` once.
+     */
+    private fun applyCreature() {
+        val model = creatureModel?.takeIf { storyMode }
+        if (model != null && storySpace == StoryPropsSpace.WINDOW && creatureSkipped != model) {
+            creatureSkipped = model
+            CyLog.evt("creature_skipped", "model" to model, "reason" to "no_room")
+        }
+        room?.setCreature(model?.takeIf { storySpace == StoryPropsSpace.ROOM }, creature)
     }
 
     private fun placeProps(set: PropSet) {

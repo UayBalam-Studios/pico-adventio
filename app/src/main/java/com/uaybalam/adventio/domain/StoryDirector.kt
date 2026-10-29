@@ -3,6 +3,8 @@ package com.uaybalam.adventio.domain
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.creature.CreatureAct
+import com.uaybalam.adventio.core.creature.CreatureMoments
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
@@ -55,7 +57,8 @@ import kotlinx.coroutines.launch
  * which voice track the current text has (2026-10-27): Continue or a card pick stops it, the run's pause pauses it,
  * and [dispose] stops it. It also keeps the story's score going under the run (2026-10-28, MusicControl): the run's
  * pause pauses it, an exit or [dispose] fades it out, and the next run of the same story picks it up where it is.
- * Neither depends on the window, so a recreated window doesn't restart them. Main thread only.
+ * Neither depends on the window, so a recreated window doesn't restart them. And it tells the window what the
+ * story's creature does in the room (2026-10-29, CreatureMoments). Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -89,6 +92,8 @@ class StoryDirector(
     private var narrated = NarrationState()
     private var scored = MusicState()
     private var lastAction: RunAction? = null
+    private var creatureAct = CreatureAct.NONE
+    private var creatureOverride: CreatureAct? = null
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -100,6 +105,7 @@ class StoryDirector(
         currentCue?.let { session.cue(it, clips.resolve(it.clipId)) }
         state.pauses.firstOrNull()?.let { session.pause(it.name) }
         session.swing(swinging)
+        session.creature(creatureAct)
     }
 
     fun detach(session: TheaterSession) {
@@ -148,6 +154,13 @@ class StoryDirector(
         updateSwing()
     }
 
+    /** DBG `creature`: the story's creature shows [act] instead of the run's; null goes back to the run's. */
+    fun creature(act: CreatureAct?) {
+        creatureOverride = act
+        CyLog.evt("creature_override", "run" to setup.runId, "act" to (act?.name?.lowercase() ?: CREATURE_STORY))
+        updateCreature()
+    }
+
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
         if (on == narrationOn) return
@@ -179,6 +192,7 @@ class StoryDirector(
         state = step.state
         step.effects.forEach(::execute)
         updateSwing()
+        updateCreature()
         updateNarration(NarrationControl.reasonFor(lastAction))
         updateMusic(MusicControl.reasonFor(lastAction))
         publish()
@@ -211,6 +225,15 @@ class StoryDirector(
             }
         }
         narrated = next
+    }
+
+    /** Tells the window what the story's creature does now (CreatureMoments), or what DBG `creature` asked for. */
+    private fun updateCreature() {
+        val act = creatureOverride ?: CreatureMoments.act(state.phase, state.chosen.values, story.creature)
+        if (act == creatureAct) return
+        CyLog.evt("creature_moment", "run" to setup.runId, "phase" to state.phase.label, "from" to creatureAct.name.lowercase(), "to" to act.name.lowercase())
+        creatureAct = act
+        session?.creature(act)
     }
 
     /** Tells the window when the current moment starts or stops the swinging props (SwingMoments). */
@@ -303,3 +326,4 @@ private const val RESUME_REASON = "RUN"
 private const val COUNTDOWN_REFRESH_MS = 250L
 private const val AUTOPLAY_OFF = "off"
 private const val NO_MOMENTS = "none"
+private const val CREATURE_STORY = "story"

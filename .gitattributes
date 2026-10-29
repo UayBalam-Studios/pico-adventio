@@ -10,6 +10,8 @@ app/src/main/assets/*.bundle filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/voice/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 # Story scores (2026-10-28)
 app/src/main/assets/music/*.mp3 filter=lfs diff=lfs merge=lfs -text
+# Story creatures (2026-10-29): Rukul's rigged model
+app/src/main/assets/creatures/*.glb filter=lfs diff=lfs merge=lfs -text
 
 # three.js for the content editor's 3D view, vendored unchanged (tools/content_editor/static/vendor/three)
 tools/content_editor/static/vendor/** -text
@@ -18,6 +20,8 @@ tools/content_editor/static/vendor/** -text
 design/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
 design/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 design/**/*.png filter=lfs diff=lfs merge=lfs -text
+design/**/*.glb filter=lfs diff=lfs merge=lfs -text
+design/**/*.blend filter=lfs diff=lfs merge=lfs -text
 
 # Files the content editor (tools/content_editor) writes byte for byte: content JSON and the pending list stay
 # LF on every checkout (core.autocrlf is on here); the shot list keeps the studio's CRLF.

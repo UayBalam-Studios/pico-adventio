@@ -1,0 +1,25 @@
+package com.uaybalam.adventio.config
+
+/** A story's creature in the room (2026-10-29): Rukul's moves between his clips. Where he stands is CreatureConfigCore's. */
+object CreatureConfig {
+    /** `assets/creatures/<model>.glb` and `<model>.json`. */
+    const val FOLDER = "creatures"
+
+    /** Gliding in from his loop to breathe fire beside the user, and back to the loop after a rescue. */
+    const val APPROACH_S = 1.3f
+    const val RETURN_S = 1.5f
+
+    /** The crossfade into the fire breath, from it into the hover, and from the fall into lying down. */
+    const val BREATH_FADE_S = 0.25f
+    const val HOVER_FADE_S = 0.4f
+    const val DOWN_FADE_S = 0.2f
+
+    /** The crossfade between two clips played in place (into the glide, a hover from a perch). */
+    const val CLIP_FADE_S = 0.3f
+
+    /** How often a sequence checks whether its clip or move has finished. */
+    const val POLL_MS = 100L
+
+    /** How long past its length a clip or move may run before its sequence stops waiting for it. */
+    const val END_GRACE_MS = 500L
+}

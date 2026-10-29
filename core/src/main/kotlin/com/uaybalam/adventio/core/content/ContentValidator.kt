@@ -142,6 +142,7 @@ object ContentValidator {
             story.music?.let { music ->
                 if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
             }
+            story.creature?.let { addAll(creature(story, it)) }
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
             length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)
@@ -233,6 +234,31 @@ object ContentValidator {
         buildList {
             moments.filter { it !in MOMENTS }.forEach { add(ValidationError(id, "swingDuring", "unknown moment $it, expected one of ${MOMENTS.joinToString()}")) }
             duplicates(moments).forEach { add(ValidationError(id, "swingDuring", "moment $it is listed twice")) }
+        }
+
+    /**
+     * A story's creature (2026-10-29): a model name like an effect's, falling only on the story's safe options and
+     * breathing fire only on its losing ones, each option listed once.
+     */
+    private fun creature(
+        story: Story,
+        creature: StoryCreature,
+    ): List<ValidationError> =
+        buildList {
+            val id = story.id
+            if (!EFFECT_NAME.matches(creature.model)) {
+                add(ValidationError(id, "creature.model", "${creature.model}: expected a lower-case name of letters, digits and underscores"))
+            }
+            for ((field, ids, losing) in listOf(Triple("creature.fallOn", creature.fallOn, false), Triple("creature.breatheOn", creature.breatheOn, true))) {
+                duplicates(ids).forEach { add(ValidationError(id, field, "option $it is listed twice")) }
+                ids.forEach { optionId ->
+                    val option = story.option(optionId)
+                    when {
+                        option == null -> add(ValidationError(id, field, "unknown option $optionId"))
+                        option.losing != losing -> add(ValidationError(id, field, "$optionId is ${if (option.losing) "a losing" else "a safe"} option, expected ${if (losing) "losing" else "safe"} ones"))
+                    }
+                }
+            }
         }
 
     private fun duplicates(values: List<String>): List<String> = values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()

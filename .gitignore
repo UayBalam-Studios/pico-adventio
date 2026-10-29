@@ -40,6 +40,9 @@ __pycache__/
 # The content editor's staging uploads and trash (tools/content_editor)
 /.content-editor/
 
+# Blender's backup of a .blend it overwrites (tools/blender/build_rukul.py saves design/**/*.blend)
+*.blend1
+
 # Spatial Editor (editor-asset/, 2026-10-26): its caches, per-user settings and default pack output, and the pack's
 # provenance (this machine's paths, rewritten on every pack). The project file, Sources/ and the .scenes.json are tracked
 editor-asset/**/.CacheData/
