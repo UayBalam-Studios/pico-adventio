@@ -1794,3 +1794,70 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Run the design-style check on your Windows machine, where pico setup installed it: `verify-design-style.sh app/src --no-design-colors`, and once per genre.
 - [ ] Restart your own content editor: the one on port 8766 was started before the Music card existed.
 - [ ] Decide whether to merge the branch.
+
+## Red Dust Relay retold as an alien Sirens story (branch `feature/technomancer/red-dust-relay`, 2026-10-29)
+
+### Human request and decisions (2026-10-29)
+- **Rework Red Dust Relay with Arcology Nine's guidelines:**
+  - two options per scene, one safe and one losing, with no branches;
+  - at most 5 stages, because the clips are costly to make;
+  - a full intro that says who you are and how you got there;
+  - sci-fi with a touch of terror, and no clichés.
+  - "Keep it to two options like Arcology Nine."
+- **The Sirens of the Odyssey, as alien sirens.** Claude proposed the Sirens, an Orpheus version and a light touch of the old plot; the human picked the Sirens and asked for them to be alien: a life never found on Mars before, which lures people with the voices of home.
+- **The storm is like nothing anyone has ever experienced.**
+- **A wording pass** ("can you improve the wording?"), after the human read the first version. Tighter sentences and fewer repeats ("turning", "the red", "relay"), a clearer scene 3 ("When you step out onto the roof"), the song now breaking off "mid-note", and a new logline. The plot, options, hints and shot briefs are unchanged.
+
+### Done
+- **The story** `scifi-red-dust`, written through the content editor's Save (docs and assets byte-identical):
+  - **Five stages:** the intro, the storm outside the relay, the empty relay, the antenna mast (the app's three scenes), and the ending. The sirens' lure grows at each stage: a voice on your suit radio, the crew's recording, then dozens of sirens singing around the mast.
+  - **The intro** (638 characters) covers:
+    - who you are: you keep the radios running for the four settlements on Mars;
+    - the relay: their only link to Earth, run by a crew of three;
+    - the storm: a red wall a kilometer high that hasn't moved in three days, with no wind inside it and warm dust hanging in the air, turning as if it were breathing;
+    - the song on every channel: rain, and a voice calling each listener home;
+    - the crew's last message ("Something in here is alive") and your job: shut the relay down.
+  - **The scenes pay off the intro's threads:**
+    - Scene 1: "the stillest storm on record", and the voice on your radio.
+    - Scene 2: the crew's bare suit hooks, rain on every speaker, a log that names the sirens, and the relay still sending the song.
+    - Scene 3: the dish where the song comes in.
+    - Scene 2's safe outcome says where the voices come from (the sirens learned them from years of the relay's calls home) and passes on Ulysses' advice ("Tie yourself on first").
+    - The ending brings the crew back unharmed and closes on the sirens still listening under the dust.
+  - **Options:** s1-a switch off your radio and follow the cable, or s1-b answer the voice (losing); s2-a read the crew's log in silence, or s2-b play their last recording (losing); s3-a clip your tether to the mast and climb, or s3-b climb free (losing). Situations, outcomes and the ending stay within their limits (300, 260 and 320).
+  - **The rule a player can learn:** whatever sounds like home isn't, so don't listen to it. The hints point at it, the last by name: "Even Ulysses had himself tied to the mast."
+  - **The logline** is "A storm like no other has swallowed a relay on Mars, and something inside it sings in the voices of home." The old one-hour air clock is gone.
+  - **Claude's draft,** flagged `"draft"`: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. The title and props are unchanged (the antenna mast already stands at LEFT_FLANK).
+  - **Shot briefs:** no deny-list word ("hanging" is on it, so the briefs say "floating" or "suspended"), and no on-screen text (scene 2's safe clip shows a hand muting a speaker, not the log). Every field is within its limit; the longest brief is 412 of 450 characters.
+- **Longer intros:** `ContentLimits.INTRO` is 640, the same line as on `feature/technomancer/arcology-nine-text` (PR #3).
+- **Media:** the three `-c` labeled stills were deleted, and s1-b's and s3-b's redrawn as DANGER (they were safe before). 11 clips, all stills.
+- **Derived files:**
+  - The shot list has 78 rows (81 before), and the pending list drops the three `-c` clips.
+  - CLAUDE.md's clip count takes PR #3's line word for word ("11 for one whose scenes all have 2 (78 today)"). It's true on each branch alone.
+
+### Checks
+| Step | Result |
+| --- | --- |
+| Editor | `/api/validate`: 0 errors, 0 warnings. `/api/save?dryRun=1` planned only Red Dust Relay's files: the two story copies, the shot list, the pending list, the three `-c` stills deleted, and s1-b and s3-b redrawn |
+| Tools | `serve.py --check` passes; none of its warnings is about Red Dust Relay. `tools/clips.py check --story scifi-red-dust`: 11 clips, 0 errors (the 299 MB warning for the whole video folder, PERF-08, predates this) |
+| Gradle | `:core:test testDebugUnitTest` pass, run again with `--rerun`: 234 `:core` tests, including `ClipCompletenessTest`, `VoiceFilesTest` and the all-stories prop planners, and 14 `:app` tests |
+| Editor suite | 219 pass, after the intro limit changed |
+| Emulator | Not run, so the long intro hasn't been seen on the console |
+
+### Merging with PR #3
+Checked with `git merge-file` against `feature/technomancer/arcology-nine-text`:
+- `ContentLimits.kt`, CLAUDE.md and `pending-clips.txt` merge cleanly.
+- `docs/PROGRESS.md` conflicts: both branches add a section at the end. Keep all of them.
+- `docs/video/shotlist.csv` conflicts where Arcology Nine's last rows meet Red Dust Relay's first. Take either side, then run `python3.11 -I -B tools/content_editor/serve.py --sync` to rewrite it from the merged stories.
+- After both merge, the shot list has 75 rows, so CLAUDE.md's "(78 today)" needs to read 75.
+
+### Deviations
+- **PRD v1.5 isn't changed.** §6.4 still lists Red Dust Relay's old losing options (s1-c, s2-b, s3-c), and §6.5 counts three options a scene.
+- **FR-21:** the intro limit is 640 characters, not 320, as in PR #3.
+- **Tone:** the losses are eerie: you walk away calmly with the sirens. Still nothing gory, and no injury or death in the text or the briefs.
+
+### Human checklist
+- [ ] Read the new story and change anything you like; Mark reviewed in the content editor removes the draft note.
+- [ ] Make the 11 clips (`scifi-red-dust/*` in docs/video/shotlist.csv) and add them through the Clips tab.
+- [ ] Play it on the emulator or the headset. The 638-character intro will scroll on the console; decide whether that reads well.
+- [ ] Decide whether the props (an antenna mast, a light post, a crate, two rock clusters, a console pillar) still suit the story.
+- [ ] After merging this branch and PR #3, rewrite the shot list with `--sync` if it conflicts, and update CLAUDE.md's clip count to 75.
