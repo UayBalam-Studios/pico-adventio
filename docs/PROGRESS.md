@@ -1794,3 +1794,84 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Run the design-style check on your Windows machine, where pico setup installed it: `verify-design-style.sh app/src --no-design-colors`, and once per genre.
 - [ ] Restart your own content editor: the one on port 8766 was started before the Music card existed.
 - [ ] Decide whether to merge the branch.
+
+## Rukul in the room (2026-10-29)
+
+### Human request and decisions (2026-10-29)
+- **Request:** in Rukul's Wrath, model "a rigged dragon that is similar to Rukul's" in Blender through a Blender MCP connection on a new port, "animated and have it roam around the objects found in the scene", "in front of the normal UI location" on "a predetermined path"; have him "fall from the sky when the player selects a winning choice that makes the dragon lose", and on a losing choice "shoots a fire breathe into the player… break the fourth-wall".
+- **Where he flies:** "In my room, around the room props", so only in the room (Full Space), never around the window.
+- **His look:** the procedural dragon "doesn't look at all like Rukul" and "should be more realistic". You made Rukul in Tripo Studio and supplied the model ("please import this one"); his rig and clips are built on it.
+- **Then:** "Yes, wire him in".
+- **After the props moved:** pulling `main` at `c2caee6` (room-only props, "Make the bell towers bigger") moved every castle prop's room spot and made the bell towers 1200 dp (2.4 m in the room) at the back corners, where his first loop flew through them. No loop behind the screen clears both towers with his 2.9 m span, so you chose "Loop around the screen".
+
+### Done
+- **The model (`tools/blender/build_rukul.py`, Blender 5.2):**
+  - It imports your Tripo model (`design/source/fantasy-castle-defense/rukul_tripo.glb`), scales it by 2.9, moves his pivot, and renames Tripo's bones (wings, legs, ten tail bones, `snout`); with the bones it adds, his rig has 57.
+  - It adds a `path` bone that carries the roam, a `root`, and four `fire` bones from his mouth along his snout.
+  - The clips are retargeted onto his rig: `roam` (10.5 s, looping, carries the path), `hover` (2.5 s), `glide` (1.5 s), `breath` (3.4 s; the flame from 1.0 s, full at 1.22 s, gone at 2.85 s, 1.6 m long), `fall` (3 s; the drop from 0.9 s to the impact at 2.2 s) and `down` (lying, his pivot 0.33 m up).
+  - It writes `rukul.blend`, `rukul.glb` (8.96 MB; 30,988 triangles, 14 materials, 11 textures) and `rukul.path.json` (the timing and the roam path sampled for the app). The app bundles copies as `assets/creatures/rukul.glb` and `rukul.json`.
+  - `build(source="procedural")` still builds the earlier procedural dragon.
+- **The roam path:** a loop close around the screen, twenty waypoints in the room frame, fitted to Rukul's Wrath's props at their room spots (since `c2caee6`), `RoomConfig.SCALE` 2.5 and a window 1.4 m up and 1.75 m away.
+  - He passes in front of and above the screen (2.2–2.3 m up, 0.8–0.9 m toward you), swings out beside you at each end (3.15 m to the side, up to 1.08 m toward you, on an arc 0.7 m round), and beats his way across behind the screen (2.0 m up, 0.2–0.95 m behind it), bowing back between the bell towers.
+  - He never enters the wedge between you and the window (F45). Behind the screen's middle the window hides him, as it hid the first loop's longer back pass.
+  - The first loop (twelve waypoints, out past the bell towers when they stood beside the screen and 2.3 m behind it) was fitted to the props' earlier spots.
+- **Content:** Rukul's Wrath has `"creature": {"model": "rukul", "fallOn": ["s3-a"], "breatheOn": ["s1-c", "s2-a", "s3-c"]}` after `music`, in both copies (byte-identical).
+  - `ContentValidator.creature` checks a lower-case model name, that `fallOn` lists safe options and `breatheOn` losing ones, and that each is listed once. The editor's `validate.py` mirrors it; `content_io` keeps the block in order.
+- **What he does (`CreatureMoments`, `:core`):**
+
+  | Phase | Rukul |
+  | --- | --- |
+  | INTRO to CHOOSE, FLIP, a safe pick not in `fallOn`, EPILOGUE, WON | roams around the props |
+  | DANGER after a pick in `breatheOn` | glides in beside you and breathes fire at your eyes |
+  | LOST after it | hovers where he breathed |
+  | RESCUE | flies back to where he left his loop |
+  | SAFE after `s3-a` | falls out of the sky where he is |
+  | every phase after that | lies on the floor |
+  | ABANDONED, or a story without a creature | not there |
+
+- **Where he stands (`CreatureStaging`, `:core`):**
+  - The roam: his holder at the window's floor point, turned like the window; the clip carries him from there. A window opened higher than 1.4 m lifts him by the difference, up to 0.4 m.
+  - The fire: 35° to the left of the screen as you face it (outside the window's wedge), turned to you, where his flame reaches your eyes 1.5 m from his mouth.
+  - The fall: straight down from where he is, onto the floor. Lying down when he wasn't in the room to fall (a Resume, a reopened room): 2.5 m to the right of the screen's center line and 0.8 m toward you, in front of the right pine, his head toward the center line.
+  - Reduce Motion: hovering still, high to the left of the screen, or lying down.
+- **Pause and Reduce Motion (D-23):** the run's pause freezes his clip and any move; Reduce Motion keeps him still (`CreatureControl`).
+- **`CreatureRenderer` (`:app`):**
+  - It loads the model and its JSON off the main thread, checks every clip is in the model, and plays the clips by name on his skinned mesh with PICO's skeletal animation (`findSkinnedMeshEntity`, `getAnimationResources`, `playAnimation` with CROSSFADE; the fire breath and the fall play once with `repeat(0)`).
+  - Its holder hangs under the room's root. Off his loop, PICO tweens move and turn the holder (the glide in, the drop, the flight back).
+  - Each act is a short sequence; one still running when its follow-up arrives (fire into hover, fall into lying) finishes first. A wait for a clip or a move gives up 0.5 s past its length (`creature_wait_timeout`).
+- **Wiring:** `StoryDirector` works out the act after every step and sends it to `TheaterSession`, which adds the pause and Reduce Motion and passes it to the room's `RoomSession` only while the story's props stand in the room. `RoomSession` owns the renderer and hands it the window's pose each time the props stand.
+- **Debug:** `creature <roam|breath|hover|fall|down|none|story>`; `dump_state` adds `creature`.
+- **Events:** `creature_moment`, `creature_override`, `creature_loaded`, `creature_missing`, `creature_act`, `creature_clip`, `creature_place`, `creature_frozen`, `creature_skipped`, `creature_wait_timeout`.
+- **Git LFS:** `app/src/main/assets/creatures/*.glb`, `design/**/*.glb` and `design/**/*.blend`.
+- **Tests:**
+  - `:core`: 21 new (`CreatureTest`, `CreatureContentTest`, and `CreatureFilesTest` over the real assets, which reads the GLB's clip names).
+  - Editor: 1 new (`test_creature`).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Tests | Gradle `:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` pass on `c2caee6` with the new loop: 255 `:core` and 14 `:app` tests; lint 0 errors, 37 warnings, none in the new code. The APK stores `assets/creatures/rukul.glb` uncompressed. The editor suite's 220 pass; `serve.py --check` passes | — |
+| Design style | Not run: `verify-design-style.sh` comes with `pico-cli setup`, which isn't set up on this machine. The change adds no UI code | — |
+| The roam path (Blender, every frame of `roam` against the props' bounds at their room spots, `rukul.path.json` `roam.check`) | The nearest he comes to a prop is 7.3 cm (his right wingtip, the right bell tower, frame 132). The window covers him in 0 of 252 frames. The first loop measured 4.1 cm and 0 of 270 at the props' earlier spots, and flies through both towers at the current ones | — |
+| His fixed spots (Blender, his clips' bone tips placed there against the same bounds) | The fire breath 0.54 m from the nearest prop, the Reduce Motion perch 0.97 m, lying down 0.56 m (the right pine). The earlier lying spot, 2.7 m right and 0.2 m behind the screen, came within 1.3 cm of the right rock at the current spots | — |
+| Falls (lying where he'd land from each roam frame) | From 60 of 252 frames he'd land on part of a low prop, at worst 35 cm into the left rock (F57). The first loop at the earlier spots: 121 of 270, onto the bell towers then beside the screen | — |
+| Lying down | At the down pose his lowest point rests on the floor with his pivot 0.33 m up (0.67 m before his tail and wings were raised) | — |
+| The look | A three.js viewer (a private artifact) plays all six clips on the GLB in the room with the story's props. It shows the first loop at the props' earlier spots | — |
+| The emulator | Not run: this machine has no PICO emulator image | — |
+
+### Findings
+- **F54. Rukul's textures are large.** Tripo's eleven textures (4 at 2048², 4 at 1024², 3 at 512²) take about 85 MB of GPU memory uncompressed, on top of Rukul's Wrath's 144k prop triangles.
+- **F55. His path is fitted to the story's prop spots.** It was fitted to Rukul's Wrath's room spots and sizes, `RoomConfig.SCALE` 2.5 and a window 1.4 m up and 1.75 m away. Moving a prop in the Room card, resizing one, another `room_scale` or a window much nearer or further can put a prop in his way, as `c2caee6` did. After such a change, rebuild him (`tools/blender/build_rukul.py`, which reads the story's spots) and read `roam.check` in `rukul.path.json`. Clearance is measured at the bone tips, so a wing between two tips can still graze a prop.
+- **F56. His wingtips reach 3.6 m on the hardest upstrokes** (the mesh's highest point over the roam, behind the screen; the first loop reached 3.4 m), higher than most ceilings. Passthrough has no ceiling check. An earlier note here said about 2.5 m; measured on the mesh, the first loop already reached 3.4 m.
+- **F57. A fall can land him on a low prop.** He falls straight down where he is, so from about a quarter of his loop he'd lie partly through a rock or a pine behind the screen. `CreatureStaging.landing` doesn't look at the props.
+
+### Deviations
+- **PRD:** the PRD has no creature. He exists only in the room experiment (see "Room props in Full Space") and adds the content field `creature`.
+- **Content hand edit:** the `creature` block was added to both copies of `fantasy-castle-defense.json` by hand, since the editor has no form for it yet; `serve.py --check` passes.
+- **Clip playback:** CLAUDE.md said a model's own animation clips aren't played. That stays true for props; Rukul is a skinned model, which PICO 6.1 documents clip playback for.
+
+### Human checklist
+- [ ] Watch Rukul's Wrath in the room, on the headset or an emulator: his loop around the props, the fire at your eyes on `s1-c`, `s2-a` and `s3-c`, and his fall on `s3-a`. Nothing here has run on a device yet.
+- [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F54).
+- [ ] Decide whether to commit his sources (`rukul.blend`, 32.6 MB, and `rukul_tripo.glb`, 8.8 MB) in Git LFS, or keep them outside the repo.
+- [ ] Decide whether the editor should get a form for a story's creature.
