@@ -5,12 +5,18 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import com.uaybalam.adventio.config.NarrationConfig
 import com.uaybalam.adventio.log.CyLog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Plays a story's voice tracks (2026-10-27), one at a time for the whole app, so two voices never overlap. Each call
  * names its [owner] run; a call from a run that no longer owns the track does nothing. Main thread only.
  */
 interface NarrationPlayer {
+    /** True while a voice is heard: playing, not preparing, paused or finished. The story's score dips under it (2026-10-28). */
+    val speaking: StateFlow<Boolean>
+
     /** Plays [track] of [storyId] once from its beginning; [paused] holds it until [resume]. */
     fun play(
         owner: String,
@@ -50,7 +56,14 @@ class MediaPlayerNarrationPlayer(
     private var player: MediaPlayer? = null
     private var owner: String? = null
     private var track: String? = null
+    private val _speaking = MutableStateFlow(false)
+    override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
+
     private var phase: Phase? = null
+        set(value) {
+            field = value
+            _speaking.value = value == Phase.PLAYING
+        }
     private var held = false
     private var loadId = 0
     private var requestedAtMs = 0L

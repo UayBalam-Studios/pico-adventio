@@ -13,6 +13,9 @@ import kotlinx.serialization.Serializable
  *
  * [swingDuring] lists the moments when the story's swinging props move (2026-10-22): `intro`, scene ids and
  * `epilogue`. They hang still the rest of the time.
+ *
+ * [music] names the story's score (2026-10-28): `assets/music/<music>.mp3`, which loops under the whole run. Stories
+ * may share a score; a story without one plays none.
  */
 @Serializable
 data class Story(
@@ -24,6 +27,7 @@ data class Story(
     val setting: Setting,
     val props: List<PropRef> = emptyList(),
     val swingDuring: List<String> = emptyList(),
+    val music: String? = null,
     val scenes: List<Scene>,
     val epilogue: Epilogue,
 ) {

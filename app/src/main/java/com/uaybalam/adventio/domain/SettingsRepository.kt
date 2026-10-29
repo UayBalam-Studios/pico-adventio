@@ -31,6 +31,7 @@ class SettingsRepository(
                 "text_scale" to loaded.textScale,
                 "reduce_motion" to loaded.reduceMotion,
                 "narration" to loaded.narration,
+                "music" to loaded.music,
             )
         }
     }

@@ -79,6 +79,18 @@ class ContentCodecTest {
         assertEquals(emptyList<String>(), Fixtures.sunlitGrove.swingDuring)
     }
 
+    /** A story's score (2026-10-28), after `swingDuring`; a story without one has none. */
+    @Test
+    fun storyMusic_decodes() {
+        val story =
+            ContentCodec.story(
+                """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"a"},""" +
+                    """"swingDuring":["intro"],"music":"stone_against_sky","scenes":[],"epilogue":{"text":"e","video":"v"}}""",
+            )
+        assertEquals("stone_against_sky", story.music)
+        assertNull(Fixtures.sunlitGrove.music)
+    }
+
     /** A prop's room spot (branch room-stage-props, 2026-10-26); a prop without one has none, and the yaw defaults to 0. */
     @Test
     fun propRoomSpot_decodes() {

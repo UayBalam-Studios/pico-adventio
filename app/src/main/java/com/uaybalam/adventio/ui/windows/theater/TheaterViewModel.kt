@@ -126,10 +126,12 @@ class TheaterViewModel(private val container: AppContainer) {
                                 textScale = saved.textScale,
                                 reduceMotion = saved.reduceMotion,
                                 narration = saved.narration,
+                                music = saved.music,
                             ),
                     )
                 }
                 director?.setNarration(saved.narration)
+                director?.setMusic(saved.music)
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -289,6 +291,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 Settings.textScaleOrNull(event.scale)?.let { scale -> changeSetting("text_scale", scale) { it.copy(textScale = scale) } }
             is TheaterEvent.SetReduceMotion -> changeSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
             is TheaterEvent.SetNarration -> changeSetting("narration", event.on) { it.copy(narration = event.on) }
+            is TheaterEvent.SetMusic -> changeSetting("music", event.on) { it.copy(music = event.on) }
             is TheaterEvent.SetLanguage ->
                 if (_state.value.story == null) {
                     _state.update { it.copy(settings = it.settings.copy(language = event.tag)) }
@@ -502,6 +505,8 @@ class TheaterViewModel(private val container: AppContainer) {
                 clips,
                 container.narrationPlayer,
                 settings.settings.value.narration,
+                container.musicPlayer,
+                settings.settings.value.music,
                 container.debugHooks.enabled,
             )
         director = run
@@ -680,6 +685,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "reduce_motion" -> onOff(arg)?.let { onEvent(TheaterEvent.SetReduceMotion(it)) }
             "sfx" -> onOff(arg)?.let { onEvent(TheaterEvent.SetSoundEffects(it)) }
             "narration" -> onOff(arg)?.let { onEvent(TheaterEvent.SetNarration(it)) }
+            "music" -> onOff(arg)?.let { onEvent(TheaterEvent.SetMusic(it)) }
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -859,6 +865,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "reduce_motion" to s.settings.reduceMotion,
             "narration_on" to s.settings.narration,
             "narration" to container.narrationPlayer.summary,
+            "music_on" to s.settings.music,
+            "music" to container.musicPlayer.summary,
             "ui_theme" to s.uiTheme().name,
             "theme_override" to s.themeOverride?.name,
             "hover_card" to s.hoverCard,

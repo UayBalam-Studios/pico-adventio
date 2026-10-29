@@ -39,7 +39,7 @@ android {
         compose = true
     }
     androidResources {
-        // Clips, thumbnails, voice tracks, prop models and Spatial Editor bundles are read straight from the APK
+        // Clips, thumbnails, voice tracks, scores, prop models and Spatial Editor bundles are read straight from the APK
         // (`pico-cli app bundle verify` checks the bundles).
         noCompress += listOf("mp4", "mov", "jpg", "mp3", "glb", "bundle")
     }

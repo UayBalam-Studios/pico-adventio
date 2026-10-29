@@ -42,10 +42,10 @@ import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
 import kotlin.math.roundToInt
 
 /**
- * UI-07. Changes log `settings_changed`. Sound effects, Narration, Text size and Reduce motion are saved on this
- * headset; Narration (2026-10-27), Text size (UI-15) and Reduce motion (D-23) apply at once, Sound effects play from
- * Phase 5, and Language is applied and saved in Phase 4. Clip audio is never played, so there is no Video volume
- * (docs/PROGRESS.md, Phase 2).
+ * UI-07. Changes log `settings_changed`. Sound effects, Narration, Music, Text size and Reduce motion are saved on
+ * this headset; Narration (2026-10-27), Music (2026-10-28), Text size (UI-15) and Reduce motion (D-23) apply at once,
+ * Sound effects play from Phase 5, and Language is applied and saved in Phase 4. Clip audio is never played, so there
+ * is no Video volume (docs/PROGRESS.md, Phase 2).
  */
 @Composable
 fun SettingsScreen(
@@ -72,6 +72,13 @@ fun SettingsScreen(
                 caption = stringResource(R.string.set_narration_caption),
                 checked = settings.narration,
                 onCheckedChange = { onEvent(TheaterEvent.SetNarration(it)) },
+            )
+            RowDivider()
+            ToggleRow(
+                title = stringResource(R.string.set_music),
+                caption = stringResource(R.string.set_music_caption),
+                checked = settings.music,
+                onCheckedChange = { onEvent(TheaterEvent.SetMusic(it)) },
             )
             RowDivider()
             SectionHeader(stringResource(R.string.set_section_comfort))
