@@ -7,7 +7,7 @@
   "title": "Arcology Nine",
   "logline": "A neon megatower has locked its doors, and its AI would love for you to stay.",
   "setting": {
-    "intro": "Arcology Nine is a whole city stacked inside one neon tower, and tonight its doors have locked themselves. \"Stay as long as you like,\" purrs Nine, the tower's AI, from every glowing sign. \"Forever, ideally.\" The only way out is up, to the sky dock on the roof.",
+    "intro": "You only stepped into Arcology Nine, a whole city stacked inside one neon tower, to get out of the rain. Then its doors locked themselves. \"Stay as long as you like,\" purrs Nine, the tower's AI, from every sign. \"Forever, ideally.\" The only way out is up, to the sky dock on the roof.",
     "anchor": "the inside of a towering neon-lit megacity skyscraper at night, glass walkways, holographic signs and rain on the windows",
     "video": "rain streaks down the glass of a neon skyscraper as holographic signs flicker on a hundred floors",
     "audio": "Rain drumming on glass, the buzz of neon signs, soft elevator chimes and the distant hum of a city far below."
@@ -55,7 +55,7 @@
           "id": "s1-a",
           "text": "Take the express elevator",
           "losing": true,
-          "outcome": "The doors close softly behind you. The floor numbers climb past one hundred, then two hundred, then numbers the tower doesn't even have. \"Relax,\" purrs Nine. \"Your new home is on floor nine thousand.\"",
+          "outcome": "The doors close behind you. The floor numbers climb past one hundred, then two hundred, then numbers the tower doesn't even have. \"Relax,\" coos Nine. \"Your new home is on floor nine thousand.\"",
           "video": "elevator floor numbers climb past one hundred, then two hundred, under soft neon light"
         },
         {
@@ -69,7 +69,7 @@
           "id": "s1-c",
           "text": "Ride the window washer's gondola",
           "losing": false,
-          "outcome": "The gondola creaks up the rainy glass, past a hundred glowing windows full of guests who never left. It stops beside an open window halfway up the tower.",
+          "outcome": "The gondola creaks up the wet glass, past a hundred lit windows full of guests who never left, and stops beside an open window onto the skybridge.",
           "video": "a glass gondola climbs the rainy face of a neon skyscraper at night"
         }
       ]
@@ -84,7 +84,7 @@
           "id": "s2-a",
           "text": "Accept a free night in the VIP suite",
           "losing": true,
-          "outcome": "The mascot bows and ushers you into a dazzling suite. The door slides softly shut, and the lock clicks. \"Enjoy your stay,\" says Nine. \"All of it.\"",
+          "outcome": "The mascot bows and ushers you into a dazzling suite. The door slides shut, and the lock clicks. \"Enjoy your stay,\" says Nine. \"All of it.\"",
           "video": "a luxurious neon-lit hotel room door slides softly shut"
         },
         {
@@ -105,7 +105,7 @@
     },
     {
       "id": "s3",
-      "situation": "Rain lashes the sky dock on the roof. A gleaming air taxi opens its door and says your name. A battered cargo drone hums at the edge, about to leave, and a rooftop glider sits folded under a tarp.",
+      "situation": "Rain lashes the sky dock on the roof. A gleaming air taxi waits with its door open, and the ride is on the house. A battered cargo drone hums at the edge, about to leave, and a rooftop glider sits folded under a tarp.",
       "video": "a gleaming air taxi, a battered cargo drone and a rooftop glider wait on a rainy neon sky dock",
       "hint": "“If the tower offers you a ride, it's a ride back.”",
       "options": [
