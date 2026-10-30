@@ -43,13 +43,10 @@ scifi-red-dust/intro
 scifi-red-dust/s1
 scifi-red-dust/s1-a
 scifi-red-dust/s1-b
-scifi-red-dust/s1-c
 scifi-red-dust/s2
 scifi-red-dust/s2-a
 scifi-red-dust/s2-b
-scifi-red-dust/s2-c
 scifi-red-dust/s3
 scifi-red-dust/s3-a
 scifi-red-dust/s3-b
-scifi-red-dust/s3-c
 scifi-red-dust/epilogue
