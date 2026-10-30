@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import androidx.annotation.MainThread
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
+import com.pico.spatial.core.ecs.ParticleComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.animation.AnimationBindTarget
 import com.pico.spatial.core.ecs.animation.AnimationPlayConfig
@@ -12,11 +13,14 @@ import com.pico.spatial.core.ecs.animation.AnimationTransitionMode
 import com.pico.spatial.core.ecs.animation.EaseType
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
+import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.math.EulerAngles
+import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.CreatureConfig
 import com.uaybalam.adventio.core.config.CreatureConfigCore
 import com.uaybalam.adventio.core.creature.CreatureAct
+import com.uaybalam.adventio.core.creature.CreatureBreath
 import com.uaybalam.adventio.core.creature.CreatureCodec
 import com.uaybalam.adventio.core.creature.CreatureCommand
 import com.uaybalam.adventio.core.creature.CreatureControl
@@ -31,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,7 +49,9 @@ import kotlinx.coroutines.withContext
  * breathes and hovers; the fall tumbles him while a tween drops him to the floor, then lays him down; a rescue flies him
  * back to where he left his loop. [setState] takes the run's act, pause and Reduce Motion (CreatureControl); a pause
  * holds every clip and move. Each time he appears in the room he fades in, as the room's props do (the holder's
- * OpacityControllerComponent covers the model). Main thread only.
+ * OpacityControllerComponent covers the model). His fire breath is particles baked into the model; when his folder also
+ * has `<model>_fire.bundle` (Spatial Editor particles, 2026-10-30), its scene stands at his mouth turned along the flame,
+ * and emits while the breath clip is in its fire and not paused. Main thread only.
  */
 class CreatureRenderer(
     private val root: Entity,
@@ -82,6 +89,12 @@ class CreatureRenderer(
     private var move: AnimationPlaybackController? = null
     private var moveResources = listOf<AnimationResource>()
     private var disposed = false
+
+    /** The fire's particle effect: its bundle (open while its scene lives), its scene at his mouth, and its particles. */
+    private class Fire(val bundle: AssetBundle, val scene: Entity, val particles: List<ParticleComponent>)
+
+    private var fire: Fire? = null
+    private var fireOn = false
 
     /** `dump_state`'s creature: what shows, the clip, moving or frozen, and where the holder stands (Stage meters). */
     val summary: String?
@@ -140,6 +153,7 @@ class CreatureRenderer(
         leaveRoom()
         loaded?.entity?.destroy()
         loaded = null
+        dropFire()
         holder.destroy()
     }
 
@@ -156,6 +170,7 @@ class CreatureRenderer(
         loadJob?.cancel()
         loaded?.entity?.destroy()
         loaded = null
+        dropFire()
         loadJob =
             scope.launch {
                 val started = clock()
@@ -196,8 +211,81 @@ class CreatureRenderer(
                     "ms" to clock() - started,
                 )
                 begin()
+                loadFire(model, info)
             }
     }
+
+    /**
+     * The fire's particle effect, when his folder has one: the scene `<model>_fire` of `<model>_fire.bundle`, at his
+     * mouth (where it is at full fire, from `<model>.json`) and turned so its +z runs along the flame. It starts not
+     * emitting. The scene loads to the end even when the model changes meanwhile, so the bundle never closes under a load.
+     */
+    private suspend fun loadFire(
+        model: String,
+        info: CreatureInfo,
+    ) {
+        val name = model + CreatureConfig.FIRE_EFFECT
+        val file = name + CreatureConfig.BUNDLE
+        val listed = runCatching { withContext(Dispatchers.IO) { assets.list(CreatureConfig.FOLDER).orEmpty().toSet() } }.getOrDefault(emptySet())
+        if (file !in listed) {
+            CyLog.evt("creature_fire_missing", "model" to model, "reason" to "no_bundle")
+            return
+        }
+        val bundle =
+            runCatching { withContext(Dispatchers.IO) { AssetBundle.load("asset://${CreatureConfig.FOLDER}/$file") } }
+                .getOrElse {
+                    if (it is CancellationException) throw it
+                    CyLog.evt("creature_fire_missing", "model" to model, "reason" to it.javaClass.simpleName)
+                    return
+                }
+        val scene = withContext(NonCancellable) { runCatching { Entity.loadSuspend(name, bundle) } }.getOrNull()
+        if (scene == null || disposed || model != wanted || loaded?.model != model) {
+            scene?.destroy()
+            bundle.close()
+            if (scene == null) CyLog.evt("creature_fire_missing", "model" to model, "reason" to "no_scene")
+            return
+        }
+        val transform = transformOf(scene)
+        val mouth = info.breath.mouthAtFireM
+        transform.position = Vector3(mouth[0], mouth[1], mouth[2])
+        val (x, y, z, w) = CreatureStaging.fireTurn(info.breath.aim)
+        transform.quaternion = Quat(x, y, z, w)
+        holder.addChild(scene)
+        val particles = descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
+        particles.forEach { it.isEmitting = false }
+        fire = Fire(bundle, scene, particles)
+        fireOn = false
+        CyLog.evt("creature_fire", "model" to model, "state" to "loaded", "particles" to particles.size)
+    }
+
+    private fun dropFire() {
+        val f = fire ?: return
+        fire = null
+        fireOn = false
+        f.scene.destroy()
+        f.bundle.close()
+    }
+
+    /** Turns the fire's particles on or off (a running PICO effect can't be frozen, so a pause stops it emitting). */
+    private fun setFire(on: Boolean) {
+        val f = fire ?: return
+        if (on == fireOn) return
+        fireOn = on
+        f.particles.forEach { it.isEmitting = on }
+        CyLog.evt("creature_fire", "state" to if (on) "on" else "off", "particles" to f.particles.size)
+    }
+
+    /** While the breath clip plays: its particles emit through the clip's fire, from fireStartS to fireFadeS, unless paused. */
+    private suspend fun burn(timing: CreatureBreath) {
+        while (true) {
+            val t = clips.firstOrNull()?.takeIf { it.valid && clip == BREATH }?.getTime() ?: break
+            setFire(!state.frozen && t >= timing.fireStartS && t < timing.fireFadeS)
+            delay(CreatureConfig.FIRE_POLL_MS)
+        }
+        setFire(false)
+    }
+
+    private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
 
     /**
      * Shows [act]: his loop, the fire breath, a hover, the fall or lying down. A fall or a fire breath still under way
@@ -291,7 +379,13 @@ class CreatureRenderer(
         }
         logPlace("breath")
         play(l, BREATH, once = true, fadeS = CreatureConfig.BREATH_FADE_S)
-        awaitClip(l)
+        val flame = scope.launch { burn(l.info.breath) }
+        try {
+            awaitClip(l)
+        } finally {
+            flame.cancel()
+            setFire(false)
+        }
         play(l, HOVER, once = false, fadeS = CreatureConfig.HOVER_FADE_S)
     }
 
@@ -473,6 +567,7 @@ class CreatureRenderer(
     private fun leaveRoom() {
         fade?.cancel()
         fade = null
+        setFire(false)
         stopMove()
         (clips + staleClips).filter { it.valid }.forEach { it.close() }
         (onceCopies + staleOnceCopies).forEach { it.close() }

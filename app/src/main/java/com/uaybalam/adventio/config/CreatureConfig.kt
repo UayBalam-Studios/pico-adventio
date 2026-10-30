@@ -5,6 +5,14 @@ object CreatureConfig {
     /** `assets/creatures/<model>.glb` and `<model>.json`. */
     const val FOLDER = "creatures"
 
+    /**
+     * The fire breath's particle effect (2026-10-30): `<model><FIRE_EFFECT>.bundle` in FOLDER, packed from Spatial
+     * Editor, whose scene of the same name shoots its particles along +z from its origin. Optional: without it the
+     * flame baked into the model burns alone.
+     */
+    const val FIRE_EFFECT = "_fire"
+    const val BUNDLE = ".bundle"
+
     /** Gliding in from his loop to breathe fire beside the user, and back to the loop after a rescue. */
     const val APPROACH_S = 1.3f
     const val RETURN_S = 1.5f
@@ -23,6 +31,9 @@ object CreatureConfig {
 
     /** How often a sequence checks whether its clip or move has finished. */
     const val POLL_MS = 100L
+
+    /** How often the fire breath checks its clip's time to turn the fire effect's particles on and off. */
+    const val FIRE_POLL_MS = 50L
 
     /** How long past its length a clip or move may run before its sequence stops waiting for it. */
     const val END_GRACE_MS = 500L

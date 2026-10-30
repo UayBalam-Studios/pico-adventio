@@ -1,0 +1,204 @@
+{
+  "activeScenePath": "Sources/Scenes/rukul_fire.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/rukul_fire.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:rukul-fire:Root/Flame",
+          "name": "Flame",
+          "parentPath": "Root",
+          "path": "Root/Flame",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:rukul-fire:Root/Sparks",
+          "name": "Sparks",
+          "parentPath": "Root",
+          "path": "Root/Sparks",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:rukul-fire:Root/Smoke",
+          "name": "Smoke",
+          "parentPath": "Root",
+          "path": "Root/Smoke",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 3,
+      "guid": "8563b566-8f47-4c40-b026-bc2ceb0657f5",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:rukul-fire:Root/Flame",
+          "name": "Flame",
+          "path": "Root/Flame",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:rukul-fire:Root/Sparks",
+          "name": "Sparks",
+          "path": "Root/Sparks",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:rukul-fire:Root/Smoke",
+          "name": "Smoke",
+          "path": "Root/Smoke",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071067690849304,
+              0,
+              0,
+              0.7071067690849304
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:rukul-fire",
+      "name": "rukul_fire",
+      "rootCount": 3,
+      "sourcePath": "Sources/Scenes/rukul_fire.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}

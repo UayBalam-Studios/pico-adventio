@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /** Rukul in the room (2026-10-29): what he does in each phase, how pause and Reduce Motion hold him, and where he stands. */
 class CreatureTest {
@@ -158,6 +159,30 @@ class CreatureTest {
         val toUser = Vec3(-place.position.x, 0f, -place.position.z)
         assertEquals(CreatureStaging.yawOf(toUser), place.yawDeg, 0.5f)
         assertEquals(CreatureConfigCore.BREATH_SIDE_DEG, Math.toDegrees(kotlin.math.atan2(-place.position.x.toDouble(), -place.position.z.toDouble())).toFloat(), 1f)
+    }
+
+    /** [v] turned by the quaternion [q] (x, y, z, w): q v q*. */
+    private fun rotate(
+        q: List<Float>,
+        v: Vec3,
+    ): Vec3 {
+        val (x, y, z, w) = q
+        // t = 2 (q.xyz × v); v' = v + w t + q.xyz × t
+        val tx = 2f * (y * v.z - z * v.y)
+        val ty = 2f * (z * v.x - x * v.z)
+        val tz = 2f * (x * v.y - y * v.x)
+        return Vec3(v.x + w * tx + (y * tz - z * ty), v.y + w * ty + (z * tx - x * tz), v.z + w * tz + (x * ty - y * tx))
+    }
+
+    @Test
+    fun theFireEffect_turnsItsPlusZ_alongTheFlame() {
+        val forward = Vec3(0f, 0f, 1f)
+        for (aim in listOf(listOf(0f, -0.342f, 0.94f), listOf(-0.0132f, -0.4071f, 0.9133f), listOf(1f, 0f, 0f), listOf(0f, 0f, 1f), listOf(0f, 0f, -2f))) {
+            val q = CreatureStaging.fireTurn(aim)
+            assertEquals("unit", 1f, sqrt(q.sumOf { (it * it).toDouble() }.toFloat()), 1e-4f)
+            val n = sqrt(aim.sumOf { (it * it).toDouble() }.toFloat())
+            assertVec(Vec3(aim[0] / n, aim[1] / n, aim[2] / n), rotate(q, forward), 1e-3f)
+        }
     }
 
     @Test

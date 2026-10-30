@@ -8,9 +8,11 @@ import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.core.run.RunPhase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A story's creature in the room (the human's request, 2026-10-29): Rukul roams around the story's props while it
@@ -220,6 +222,24 @@ object CreatureStaging {
         val aim = vec(breath.aim)
         val reach = turn(Vec3(mouth.x + aim.x * CreatureConfigCore.BREATH_REACH_M, mouth.y + aim.y * CreatureConfigCore.BREATH_REACH_M, mouth.z + aim.z * CreatureConfigCore.BREATH_REACH_M), yaw)
         return CreaturePlace(Vec3(eye.x - reach.x, eye.y - reach.y, eye.z - reach.z), yaw)
+    }
+
+    /**
+     * The turn (x, y, z, w) that points +z along [aim]: the fire effect is made in Spatial Editor shooting along +z, and
+     * stands at his mouth turned so it follows his flame (2026-10-30).
+     */
+    fun fireTurn(aim: List<Float>): List<Float> {
+        val length = sqrt(aim[0] * aim[0] + aim[1] * aim[1] + aim[2] * aim[2])
+        if (length < 1e-6f) return listOf(0f, 0f, 0f, 1f)
+        val (x, y, z) = aim.map { it / length }
+        // The axis is +z × aim; straight back, any axis across will do.
+        val ax = -y
+        val ay = x
+        val across = sqrt(ax * ax + ay * ay)
+        if (across < 1e-6f) return if (z > 0f) listOf(0f, 0f, 0f, 1f) else listOf(0f, 1f, 0f, 0f)
+        val half = acos(z.coerceIn(-1f, 1f)) / 2f
+        val s = sin(half) / across
+        return listOf(ax * s, ay * s, 0f, cos(half))
     }
 
     /** Reduce Motion's perch. */

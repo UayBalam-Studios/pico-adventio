@@ -4,8 +4,9 @@ app/src/main/assets/video/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/video/**/*.mov filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/props/*.glb filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/art/**/*.png filter=lfs diff=lfs merge=lfs -text
-# Spatial Editor bundles (`pico-cli editor pack`), such as the fireflies effect (2026-10-26)
+# Spatial Editor bundles (`pico-cli editor pack`), such as the fireflies effect (2026-10-26) and Rukul's fire (2026-10-30)
 app/src/main/assets/*.bundle filter=lfs diff=lfs merge=lfs -text
+app/src/main/assets/creatures/*.bundle filter=lfs diff=lfs merge=lfs -text
 # Voice narration (2026-10-27)
 app/src/main/assets/voice/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 # Story scores (2026-10-28)
