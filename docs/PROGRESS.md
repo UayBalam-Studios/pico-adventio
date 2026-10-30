@@ -1873,11 +1873,11 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
   - **The logline** is "A storm like no other has swallowed a relay on Mars, and something inside it sings in the voices of home." The old one-hour air clock is gone.
   - **Claude's draft,** flagged `"draft"`: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. The title and props are unchanged (the antenna mast already stands at LEFT_FLANK).
   - **Shot briefs:** no deny-list word ("hanging" is on it, so the briefs say "floating" or "suspended"), and no on-screen text (scene 2's safe clip shows a hand muting a speaker, not the log). Every field is within its limit; the longest brief is 412 of 450 characters.
-- **Longer intros:** `ContentLimits.INTRO` is 640, the same line as on `feature/technomancer/arcology-nine-text` (PR #3).
+- **Longer intros:** `ContentLimits.INTRO` is 640, the same line as PR #3's.
 - **Media:** the three `-c` labeled stills were deleted, and s1-b's and s3-b's redrawn as DANGER (they were safe before). 11 clips, all stills.
 - **Derived files:**
-  - The shot list has 78 rows (81 before), and the pending list drops the three `-c` clips.
-  - CLAUDE.md's clip count takes PR #3's line word for word ("11 for one whose scenes all have 2 (78 today)"). It's true on each branch alone.
+  - The shot list has 75 rows with Arcology Nine merged (78 before), and the pending list drops the three `-c` clips.
+  - CLAUDE.md's clip count says 75.
 
 ### Checks
 | Step | Result |
@@ -1889,11 +1889,10 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 | Emulator | Not run, so the long intro hasn't been seen on the console |
 
 ### Merging with PR #3
-Checked with `git merge-file` against `feature/technomancer/arcology-nine-text`:
-- `ContentLimits.kt`, CLAUDE.md and `pending-clips.txt` merge cleanly.
-- `docs/PROGRESS.md` conflicts: both branches add a section at the end. Keep all of them.
-- `docs/video/shotlist.csv` conflicts where Arcology Nine's last rows meet Red Dust Relay's first. Take either side, then run `python3.11 -I -B tools/content_editor/serve.py --sync` to rewrite it from the merged stories.
-- After both merge, the shot list has 75 rows, so CLAUDE.md's "(78 today)" needs to read 75.
+PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
+- `ContentLimits.kt`, CLAUDE.md and `pending-clips.txt` merged cleanly.
+- `docs/PROGRESS.md` conflicted, as both branches add a section at the end. It keeps both, Arcology Nine's first.
+- `docs/video/shotlist.csv` conflicted where Arcology Nine's last rows meet Red Dust Relay's first. `python3.11 -I -B tools/content_editor/serve.py --sync` rewrote it from the merged stories.
 
 ### Deviations
 - **PRD v1.5 isn't changed.** §6.4 still lists Red Dust Relay's old losing options (s1-c, s2-b, s3-c), and §6.5 counts three options a scene.
@@ -1905,4 +1904,3 @@ Checked with `git merge-file` against `feature/technomancer/arcology-nine-text`:
 - [ ] Make the 11 clips (`scifi-red-dust/*` in docs/video/shotlist.csv) and add them through the Clips tab.
 - [ ] Play it on the emulator or the headset. The 638-character intro will scroll on the console; decide whether that reads well.
 - [ ] Decide whether the props (an antenna mast, a light post, a crate, two rock clusters, a console pillar) still suit the story.
-- [ ] After merging this branch and PR #3, rewrite the shot list with `--sync` if it conflicts, and update CLAUDE.md's clip count to 75.
