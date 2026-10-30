@@ -24,11 +24,14 @@ floor, z from the screen toward the user) is Blender (x, -y, z), so glTF's +Y-up
 window's floor point is the origin, its center stands WINDOW_CENTER_H up and the user USER_DISTANCE from the screen.
 Rukul faces -Y in his rest pose (toward the user, as a prop at yaw 0 does); his left is +X (Blender's .L side).
 
-Clips. `roam` carries its own path: the `path` bone flies Rukul around the room's props (window frame, absolute). The
-others are local: `path` stays at the origin, so the app stands the entity where he is (from rukul.path.json) and
+Clips. `roam` carries its own path: the `path` bone flies Rukul on a two-lap tour round the room's props (window frame,
+absolute; ROAM_WAYPOINTS), swooping low and climbing, gliding and beating, hovering once to face you. The others are
+local: `path` stays at the origin, so the app stands the entity where he is (from rukul.path.json) and
 faces it where he should look. Every clip keys every bone, so no clip inherits another's pose. His legs hold a
 dragon's stances (LEG_STANCES: flight, swept back along the tail; ready; clench; strike; lying), and legs_alive keeps
-them flexing and clawing, so they never hang stiff while the wings beat.
+them flexing and clawing, so they never hang stiff while the wings beat. The breath's fire is a particle simulation
+(fire_sim, FIRE_KINDS) baked onto bones of its own, one puff each, since glTF can't carry particles; the app can add
+Spatial Editor particles at his mouth (assets/creatures/rukul_fire.bundle).
 """
 
 import json
@@ -590,6 +593,38 @@ MOUTH = (0.0, hy(-1.03), 0.205)
 FIRE_LENGTH = 1.6
 FIRE_BONES = 4
 
+# The fire breath as particles (2026-10-30, after "The fire effect looks very unrealistic and bad, can you enhance it
+# using better particle simulation and VFX"). glTF can't carry a particle system, so fire_sim simulates them here and
+# the clip bakes them: each particle is a bone of its own under the head, its puff skinned to it, flying out of the
+# mouth, slowed by the air, tossed by gusts, rising with the heat, swelling and burning out. A bone carries one puff at
+# a time and starts the next as the last dies, so each kind streams about count / life puffs a second. Per kind: bones,
+# life (s), speed out of the mouth (m/s), cone (deg), radius at birth and at death (m), drag (1/s), rise (m/s², up),
+# toss (the gusts, m/s²), the shells' materials (inner first), when it starts after FIRE_START (s), and how far
+# along the stream it's born (m). The white core
+# dies near the mouth, the yellow-and-orange flames carry the stream, red licks flare at its edges, embers fly past
+# you and smoke rolls up after it, so the colour runs white to red along the flame as a particle's colour would.
+FIRE_KINDS = {
+    "core": dict(count=12, life=(0.18, 0.26), speed=(3.8, 4.4), cone=4.0, size=(0.035, 0.08), drag=0.6, rise=0.5,
+                 toss=1.5, shells=("fire_white", "fire_yellow"), start=0.0, at=(0.0, 0.05)),
+    "flame": dict(count=28, life=(0.38, 0.48), speed=(3.7, 4.3), cone=6.0, size=(0.05, 0.2), drag=0.45, rise=1.2,
+                  toss=3.0, shells=("fire_yellow", "fire_orange"), start=0.02, at=(0.0, 0.1)),
+    "lick": dict(count=10, life=(0.40, 0.50), speed=(3.0, 3.6), cone=11.0, size=(0.06, 0.22), drag=0.55, rise=1.8,
+                 toss=4.5, shells=("fire_orange", "fire_red"), start=0.06, at=(0.1, 0.3)),
+    "ember": dict(count=14, life=(0.55, 0.80), speed=(3.5, 4.6), cone=14.0, size=(0.014, 0.008), drag=0.4,
+                  rise=-1.0, toss=6.0, shells=("fire_ember",), start=0.05, at=(0.0, 0.2)),
+    "smoke": dict(count=6, life=(0.7, 0.9), speed=(1.4, 1.8), cone=10.0, size=(0.08, 0.28), drag=1.0, rise=1.4,
+                  toss=1.5, shells=("fire_smoke",), start=0.3, at=(0.6, 0.9)),
+}
+# Colour (linear) and alpha per material; all but the smoke glow (emissive).
+FIRE_MATERIALS = {
+    "fire_white": ((1.0, 0.97, 0.82), 0.95), "fire_yellow": ((1.0, 0.8, 0.3), 0.85),
+    "fire_orange": ((1.0, 0.36, 0.04), 0.4), "fire_red": ((0.95, 0.2, 0.02), 0.32),
+    "fire_ember": ((1.0, 0.7, 0.25), 1.0), "fire_glow": ((1.0, 0.4, 0.06), 0.3),
+    "fire_smoke": ((0.16, 0.14, 0.13), 0.2),
+}
+FIRE_PUFF_REF = 0.005  # a puff's radius at rest (m); its bone scales it up, so at rest it's a speck inside the mouth
+FIRE_PARTICLES = ["flame.{:02d}".format(i) for i in range(sum(k["count"] for k in FIRE_KINDS.values()))]
+
 SPINE_BONES = ["body", "spine.01", "spine.02", "neck.01", "neck.02", "neck.03", "head"] + \
     ["tail.0{}".format(i) for i in range(1, 7)]
 
@@ -743,30 +778,55 @@ def plates(name, coll, mat, loft, y_from, y_to, step, arc, half=0.0165, front=1.
     return obj
 
 
-def fire_blobs(coll, mats, mouth=None, direction=None):
-    """A billowing fireball from the mouth (model coordinates) along `direction` (default -Y), FIRE_LENGTH long at
-    full size: puffs that swell with distance."""
+def fire_materials():
+    mats = {}
+    for name, (color, alpha) in FIRE_MATERIALS.items():
+        smoke = name == "fire_smoke"
+        mats[name] = flat("Rukul_" + name, color, roughness=1.0 if smoke else 0.5, emission=None if smoke else color,
+                          alpha=alpha)
+    return mats
+
+
+def fire_kinds():
+    """Each particle bone's kind, in FIRE_PARTICLES order."""
+    return [kind for kind, k in FIRE_KINDS.items() for _ in range(k["count"])]
+
+
+def fire_parts(coll, mouth=None, direction=None):
+    """The fire breath's meshes, from the mouth (model coordinates) along `direction` (default -Y). On fire.01: a
+    white-hot jet out of the mouth inside a yellow sheath, and a soft glow round the mouth. On each particle bone
+    (FIRE_PARTICLES): its puff, one or two lumpy shells (FIRE_KINDS) drawn FIRE_PUFF_REF round and a little long along
+    `direction`, which fire_sim's bone scales swell and stretch."""
     rng = random.Random(11)
     mouth = M(MOUTH) if mouth is None else mouth
-    toward = Vector((0, -1, 0)) if direction is None else direction
+    toward = Vector((0, -1, 0)) if direction is None else direction.normalized()
     aim = Vector((0, -1, 0)).rotation_difference(toward).to_matrix().to_4x4()
+    mats = fire_materials()
     objs = []
-    for name, mat, count, k, spread in (("Outer", mats[0], 34, 1.0, 1.0), ("Mid", mats[1], 26, 0.68, 0.6),
-                                        ("Core", mats[2], 18, 0.4, 0.3)):
+
+    def blob(name, mat, center, radii, segments, lumps, bone):
         bm = bmesh.new()
-        for i in range(count):
-            s = ((i + rng.random()) / count) ** 0.9
-            r = (0.035 + 0.25 * s ** 0.8) * k * rng.uniform(0.8, 1.15)
-            off = Vector((rng.uniform(-1, 1), 0.0, rng.uniform(-1, 1))) * (0.13 * s * spread)
-            made = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
-            spin = Matrix.Rotation(rng.uniform(0, math.pi), 4, "Y")
-            bmesh.ops.transform(bm, verts=made["verts"],
-                                matrix=Matrix.Translation(mouth) @ aim @
-                                Matrix.Translation(Vector((0, -FIRE_LENGTH * s, 0)) + off) @ spin @
-                                Matrix.Diagonal((r, r * 1.3, r * 0.9, 1.0)))
-        obj = mesh_object("Rukul_Fire_" + name, bm, coll, mat)
+        made = bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=max(4, segments * 2 // 3), radius=1.0)
+        phase = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
+        for v in made["verts"]:
+            c = v.co
+            v.co = c * (1.0 + lumps * math.sin(3.1 * c.x + phase[0]) * math.sin(2.7 * c.y + phase[1]) *
+                        math.sin(3.4 * c.z + phase[2]))
+        bmesh.ops.transform(bm, verts=bm.verts, matrix=Matrix.Translation(mouth) @ aim @
+                            Matrix.Translation(Vector((0, -center, 0))) @ Matrix.Diagonal((*radii, 1.0)))
+        obj = mesh_object(name, bm, coll, mats[mat])
         smooth_shade(obj)
-        objs.append(tag(obj, ["fire.0{}".format(i) for i in range(1, FIRE_BONES + 1)]))
+        objs.append(tag(obj, [bone], rigid=True))
+
+    blob("Rukul_Fire_Jet", "fire_white", 0.28, (0.035, 0.3, 0.035), 12, 0.0, "fire.01")
+    blob("Rukul_Fire_Sheath", "fire_yellow", 0.32, (0.065, 0.36, 0.065), 12, 0.08, "fire.01")
+    blob("Rukul_Fire_Glow", "fire_glow", 0.08, (0.12, 0.14, 0.12), 12, 0.0, "fire.01")
+    for bone, kind in zip(FIRE_PARTICLES, fire_kinds()):
+        shells = FIRE_KINDS[kind]["shells"]
+        segments = 6 if kind == "ember" else 10
+        for i, mat in enumerate(shells):
+            r = FIRE_PUFF_REF * (0.68 if i == 0 and len(shells) > 1 else 1.0)
+            blob("Rukul_" + bone, mat, 0.0, (r, r * 1.25, r), segments, 0.0 if kind == "ember" else 0.14, bone)
     return objs
 
 
@@ -777,9 +837,6 @@ def build_mesh_parts(coll):
     flats = {
         "eye": flat("Rukul_Eye", (1.0, 0.5, 0.02), roughness=0.3, emission=(1.0, 0.45, 0.0)),
         "pupil": flat("Rukul_Pupil", (0.01, 0.01, 0.01), roughness=0.2),
-        "fire_outer": flat("Rukul_Fire_Outer", (1.0, 0.22, 0.02), emission=(1.0, 0.22, 0.02), alpha=0.4),
-        "fire_mid": flat("Rukul_Fire_Mid", (1.0, 0.52, 0.06), emission=(1.0, 0.52, 0.06), alpha=0.6),
-        "fire_core": flat("Rukul_Fire_Core", (1.0, 0.88, 0.42), emission=(1.0, 0.88, 0.42), alpha=0.85),
     }
     baked, unbaked = [], []
     body_loft, head_loft, jaw_loft = Loft(BODY, 16), Loft(HEAD, 16), Loft(JAW, 16)
@@ -936,7 +993,7 @@ def build_mesh_parts(coll):
     unbaked.append(tag(mesh_object("Rukul_Eyes", bm, coll, flats["eye"]), ["head"], rigid=True))
     unbaked.append(tag(mesh_object("Rukul_Pupils", pupils, coll, flats["pupil"]), ["head"], rigid=True))
 
-    unbaked.extend(fire_blobs(coll, (flats["fire_outer"], flats["fire_mid"], flats["fire_core"])))
+    unbaked.extend(fire_parts(coll))
     return baked, unbaked
 
 
@@ -986,6 +1043,8 @@ def bone_table():
     for i in range(FIRE_BONES):
         t.append(("fire.0{}".format(i + 1), mouth + Vector((0, -step * i, 0)), mouth + Vector((0, -step * (i + 1), 0)),
                   "head" if i == 0 else "fire.0{}".format(i), i > 0, True))
+    for name in FIRE_PARTICLES:
+        t.append((name, mouth, mouth + Vector((0, -0.05, 0)), "head", False, True))
     return t
 
 
@@ -1210,11 +1269,14 @@ class Keyer:
 
 
 FIRE_OFF = 0.001
+FIRE_AXIS = [Vector((0.0, -1.0, 0.0))]  # the way the fire leaves his mouth at rest (body frame); the build sets it
 
 
 def base_pose(fire=FIRE_OFF):
     pose = Pose()
     pose.scale("fire.01", fire)
+    for name in FIRE_PARTICLES:
+        pose.scale(name, FIRE_OFF)
     return pose
 
 
@@ -1411,36 +1473,68 @@ def bake_clip(keyer, name, seconds, pose_at, loop):
 
 # ---- roam: the path around the room ----
 
-# Waypoints in the room frame (x, height, z toward the user) and how hard he flaps there (0 glides with the wings
-# level, 1 beats them fully; it also caps his bank). A loop close around the screen (2026-10-29), since the bell towers
-# stand 2.4 m tall at the back corners (about 2.5 m behind the screen and to each side), where his 2.9 m span can't
-# pass: he passes in front of the window above the screen, so the window doesn't draw over him (F45), swings out
-# beside you at each end on an arc 0.7 m round, and beats his way across behind the screen, bowing back between the
-# towers. Level wings reach furthest sideways, so the back corners, nearest the towers, keep some beat.
+# His tour of the room (2026-10-29: the human's colleague said "it need more movement", and the human asked for "more
+# natural flows" and a path "more complex and dynamic"): two different laps that make one loop, instead of one oval
+# circled at one height. It stays close
+# around the screen, since the bell towers stand 2.4 m tall at the back corners (about 2.5 m behind the screen and to
+# each side), where his 2.9 m span can't pass. Wherever he crosses in front of the window he flies high, about 2.3 m
+# up: his hips hang some 45 cm below his pivot, and lower, the window would draw over him (F45). So he dives and climbs
+# beside you and behind the screen, not across it.
+# - Lap 1 crosses in front beating, glides down into a fast swoop low at your right, pulls up hard round the
+#   back-right corner, beats across behind the screen, swings round the back-left corner toward you, and slows to
+#   hover at your front-left, facing you (ROAM_HOVER).
+# - Lap 2 beats out of the hover across the front, dips beside your right and climbs hard into a steep banked turn,
+#   dives out of it behind the screen, and banks down round the back-left corner into a swoop low at your left,
+#   pulling up into lap 1.
+# Each waypoint is (x, height, z toward the user, effort): effort is how hard he flaps there (0 glides with the wings
+# held, 1 beats them fully), eased between waypoints, raised where he climbs and lowered where he dives; it also caps
+# his bank.
 ROAM_WAYPOINTS = [
-    (-1.00, 2.20, 0.80, 0.15),
-    (0.00, 2.30, 0.90, 0.25),
-    (1.00, 2.20, 0.80, 0.15),
-    (1.70, 2.20, 0.95, 0.05),
-    (2.45, 2.20, 1.075, 0.0),
-    (2.945, 2.20, 0.87, 0.05),
-    (3.15, 2.15, 0.375, 0.1),
-    (2.95, 2.10, 0.00, 0.15),
-    (2.45, 2.05, -0.20, 0.2),
-    (1.60, 2.00, -0.38, 0.5),
-    (0.80, 2.00, -0.75, 0.7),
-    (0.00, 2.00, -0.95, 0.85),
-    (-0.80, 2.00, -0.75, 0.7),
-    (-1.60, 2.00, -0.38, 0.5),
-    (-2.45, 2.05, -0.20, 0.2),
-    (-2.95, 2.10, 0.00, 0.15),
-    (-3.15, 2.15, 0.375, 0.1),
-    (-2.945, 2.20, 0.87, 0.05),
-    (-2.45, 2.20, 1.075, 0.0),
-    (-1.70, 2.20, 0.95, 0.05),
+    (0.00, 2.32, 0.85, 0.55),  # lap 1
+    (1.00, 2.25, 0.85, 0.3),
+    (1.85, 1.85, 1.00, 0.0),
+    (2.60, 1.55, 0.80, 0.0),
+    (3.10, 1.70, 0.25, 0.9),
+    (2.90, 1.95, -0.10, 0.8),
+    (2.40, 2.12, -0.08, 0.6),
+    (1.60, 2.12, -0.25, 0.5),
+    (0.80, 2.05, -0.70, 0.55),
+    (0.00, 2.00, -0.90, 0.6),
+    (-0.80, 2.05, -0.70, 0.6),
+    (-1.60, 2.12, -0.28, 0.5),
+    (-2.45, 2.14, -0.03, 0.4),
+    (-3.05, 2.00, 0.35, 0.3),
+    (-2.55, 1.95, 0.90, 0.5),
+    (-1.40, 2.20, 0.55, 0.5),  # the hover, about 49 degrees to your left and 2 m away
+    (-0.80, 2.25, 0.85, 0.9),  # lap 2
+    (0.20, 2.30, 0.85, 0.8),
+    (1.20, 2.15, 0.80, 0.3),
+    (2.00, 1.90, 0.75, 0.2),
+    (2.75, 2.10, 0.45, 1.0),
+    (2.95, 2.25, 0.05, 0.8),
+    (2.45, 2.15, -0.08, 0.3),
+    (1.60, 2.12, -0.25, 0.4),
+    (0.00, 1.95, -0.85, 0.4),
+    (-1.60, 2.05, -0.30, 0.4),
+    (-2.40, 2.05, -0.05, 0.2),
+    (-3.00, 1.80, 0.55, 0.0),
+    (-2.60, 1.55, 1.00, 0.0),
+    (-1.75, 1.85, 1.05, 0.9),
+    (-0.95, 2.25, 0.85, 0.7),
 ]
-ROAM_SPEED = 1.35  # m/s on the level; faster diving, slower climbing
-FLAP_PERIOD = 0.75
+ROAM_HOVER = (15, 1.6)  # he hovers at this waypoint, facing you, for this long (s)
+ROAM_SPEED = 1.35  # m/s level at CRUISE_H (roam_speed)
+CRUISE_H = 2.0
+ROAM_DENSE = 200  # path samples per waypoint
+HOVER_APPROACH_M = 0.9  # he slows over this much of the path either side of the hover
+HOVER_SLOW = 0.15  # to this share of his speed
+HOVER_EASE_M = 0.6  # and rears up into the hover over this much
+GLIDE_PERIOD, POWER_PERIOD = 0.95, 0.66  # a wingbeat's length (s) at effort 0 and at 1
+BURST_EVERY_S = 3.2  # where he'd glide on the level, he flap-glides: a burst of beats this often, then wings held
+LOOK_SHARE = 0.8  # how far his head turns toward you as he passes (1 meets your eyes; hovering, he does)
+# Ceilings (F56): his wings' roots ride about SHOULDER above his pivot and their tips reach about TIP_REACH from there,
+# so high up his upstroke and bank are trimmed to keep the tips under TIP_MAX, about where the earlier loop's reached.
+TIP_MAX, TIP_REACH, SHOULDER = 3.65, 1.6, 0.12
 
 
 def catmull_rom(points, t):
@@ -1458,82 +1552,170 @@ def roam_effort(t):
     return a + (b - a) * smooth(t - math.floor(t))
 
 
+def roam_speed(h, slope):
+    """His speed (m/s) at height h on a path rising `slope` per metre flown: like a glider he trades height for speed,
+    so he's fastest low in a dive and slowest high in a climb."""
+    s = max(-0.6, min(0.6, slope))
+    return ROAM_SPEED * max(0.6, min(1.6, 1.0 + 0.8 * (CRUISE_H - h) - 0.4 * s))
+
+
+def cyclic_mean(values, half):
+    """Each value averaged with its `half` neighbours either side, round the loop."""
+    n = len(values)
+    return [sum(values[(i + j) % n] for j in range(-half, half + 1)) / (2 * half + 1) for i in range(n)]
+
+
 def roam_track():
-    """The loop sampled once per frame: [(position, yaw deg, pitch deg, bank deg, slope, effort)], frame 0 == frame N."""
+    """The tour sampled once per frame, frame 0 == frame N: a dict per frame of
+    p                  his pivot (Blender frame)
+    yaw, pitch, bank   the path bone's turn (degrees; yaw unwrapped along the loop)
+    turn               how fast his path turns (deg/s, + to his left)
+    slope, effort      how steeply he climbs (rise per metre) and how hard he flaps (0 to 1)
+    hover              0 flying, 1 hovering at ROAM_HOVER, between as he slows into it and speeds out of it
+    lift               how far (degrees) a wing may rise above level there (TIP_MAX)
+    look               (yaw, pitch), degrees: how far his head turns toward your eyes, already weighted and eased
+    period             his wingbeat's length (s)"""
     pts = [room(*w[:3]) for w in ROAM_WAYPOINTS]
-    n = len(pts)
-    dense = [catmull_rom(pts, n * k / 4000) for k in range(4001)]
-    seg = [(dense[k + 1] - dense[k]).length for k in range(4000)]
+    total = len(pts) * ROAM_DENSE
+    dense = [catmull_rom(pts, k / ROAM_DENSE) for k in range(total + 1)]
+    seg = [(dense[k + 1] - dense[k]).length for k in range(total)]
+    arc = [0.0]
+    for length in seg:
+        arc.append(arc[-1] + length)
+    hover_at, hold = ROAM_HOVER
+    k_hover = hover_at * ROAM_DENSE
+
+    def from_hover(kf):
+        """Path length (m) between dense index kf and the hover, the shorter way round."""
+        i = min(int(kf), total - 1)
+        d = abs(arc[i] + (kf - i) * seg[i] - arc[k_hover])
+        return min(d, arc[-1] - d)
+
     times = [0.0]
-    for k in range(4000):
-        slope = (dense[k + 1].z - dense[k].z) / max(seg[k], 1e-6)
-        v = ROAM_SPEED * (1.0 - 0.55 * max(-0.6, min(0.6, slope)))
+    for k in range(total):
+        v = roam_speed(0.5 * (dense[k].z + dense[k + 1].z), (dense[k + 1].z - dense[k].z) / max(seg[k], 1e-6))
+        v *= HOVER_SLOW + (1.0 - HOVER_SLOW) * smooth(from_hover(k + 0.5) / HOVER_APPROACH_M)
         times.append(times[-1] + seg[k] / v)
-    flaps = max(1, round(times[-1] / FLAP_PERIOD))
-    frames = round(flaps * FLAP_PERIOD * FPS)
-    scale = (frames / FPS) / times[-1]
+    frames = round((times[-1] + hold) * FPS)
+    scale = (frames / FPS) / (times[-1] + hold)
     times = [x * scale for x in times]
-    track, k = [], 0
-    for f in range(frames + 1):
+    hold *= scale
+    stop = times[k_hover]
+    eye = room(0.0, EYE_H, USER_DISTANCE)
+    burst_hz = cycles(frames / FPS, 1.0 / BURST_EVERY_S)
+
+    rows, k = [], 0
+    for f in range(frames):
         t = f / FPS
-        while k < 3999 and times[k + 1] < t:
-            k += 1
-        u = (t - times[k]) / max(times[k + 1] - times[k], 1e-9)
-        track.append([dense[k].lerp(dense[k + 1], u), k])
-    out = []
-    unwrapped = None
-    for f, (p, k) in enumerate(track):
-        d = dense[min(4000, k + 8)] - dense[max(0, k - 8)]
-        yaw = math.degrees(math.atan2(d.x, -d.y))
-        if unwrapped is not None:
-            while yaw - unwrapped > 180:
-                yaw -= 360
-            while yaw - unwrapped < -180:
-                yaw += 360
-        unwrapped = yaw
+        if stop <= t <= stop + hold:
+            kf, p = float(k_hover), dense[k_hover].copy()
+        else:
+            tt = t if t < stop else t - hold
+            while k < total - 1 and times[k + 1] < tt:
+                k += 1
+            u = (tt - times[k]) / max(times[k + 1] - times[k], 1e-9)
+            kf, p = k + u, dense[k].lerp(dense[k + 1], u)
+        i = round(kf)
+        d = dense[(i + 10) % total] - dense[(i - 10) % total]
         slope = d.z / max(d.length, 1e-6)
-        pitch = max(-25.0, min(25.0, 0.7 * math.degrees(math.atan2(d.z, math.hypot(d.x, d.y)))))
-        out.append([p, yaw, pitch, 0.0, slope, roam_effort(n * k / 4000)])
-    for f in range(len(out)):
-        prev_yaw = out[f - 1][1] if f > 0 else out[-2][1] - (out[-1][1] - out[0][1])
-        next_yaw = out[f + 1][1] if f < len(out) - 1 else out[1][1] + (out[-1][1] - out[0][1])
-        out[f][3] = -0.42 * (next_yaw - prev_yaw) * FPS / 2
-    banks = [o[3] for o in out]
-    for f in range(len(out)):
-        window = [banks[(f + j) % (len(out) - 1)] for j in range(-6, 7)]
-        limit = 10.0 + 28.0 * out[f][5]
-        out[f][3] = max(-limit, min(limit, sum(window) / len(window)))
-    return out, frames, flaps
+        climb, dive = max(0.0, min(1.0, slope / 0.3)), max(0.0, min(1.0, -slope / 0.3))
+        effort = roam_effort(kf / ROAM_DENSE)
+        burst = max(0.0, math.sin(2 * math.pi * burst_hz * t)) ** 2 * (1.0 - dive) * max(0.0, 1.0 - effort / 0.35)
+        rows.append({"p": p, "yaw": math.degrees(math.atan2(d.x, -d.y)), "slope": slope,
+                     "pitch": max(-25.0, min(25.0, 0.7 * math.degrees(math.asin(max(-1.0, min(1.0, slope)))))),
+                     "effort": max(0.0, min(1.0, effort + 0.5 * climb - 0.4 * dive + 0.45 * burst)),
+                     "hover": 1.0 - smooth(from_hover(kf) / HOVER_EASE_M)})
+
+    # The path's heading, unwrapped, and how fast it turns; he banks into the turns (less when gliding).
+    for a, b in zip(rows, rows[1:]):
+        b["yaw"] += 360 * round((a["yaw"] - b["yaw"]) / 360)
+    end = rows[0]["yaw"] + 360 * round((rows[-1]["yaw"] - rows[0]["yaw"]) / 360)
+    wind = end - rows[0]["yaw"]
+
+    def yaw_at(i):
+        return rows[i % frames]["yaw"] + wind * (i // frames)
+
+    for i, r in enumerate(rows):
+        r["turn"] = (yaw_at(i + 1) - yaw_at(i - 1)) * FPS / 2
+    banks = cyclic_mean([-0.42 * r["turn"] for r in rows], 6)
+    for r, bank in zip(rows, banks):
+        r["lift"] = math.degrees(math.asin(max(-1.0, min(1.0, (TIP_MAX - SHOULDER - r["p"].z) / TIP_REACH))))
+        limit = min(12.0 + 23.0 * r["effort"], max(10.0, r["lift"] - 25.0))
+        r["bank"] = max(-limit, min(limit, bank)) * (1.0 - r["hover"])
+
+    # Hovering, he rears up and turns to face you; and as he passes, his head turns toward your eyes when you're ahead
+    # of him, beside him or just behind his shoulder, and near.
+    looks = []
+    for r in rows:
+        to_you = eye - r["p"]
+        face = math.degrees(math.atan2(to_you.x, -to_you.y))
+        face += 360 * round((r["yaw"] - face) / 360)
+        r["yaw"] += r["hover"] * (face - r["yaw"])
+        r["pitch"] += r["hover"] * (28.0 - r["pitch"])
+        turn = (rot(UP, r["yaw"]) @ roll_right(r["bank"]) @ pitch_up(r["pitch"])).to_matrix()
+        d = turn.transposed() @ (eye - (r["p"] + turn @ (FWD * 0.6)))  # from his neck, in his body's frame
+        ahead = d.dot(FWD)
+        yaw = math.degrees(math.atan2(d.dot(LEFT), ahead))
+        pitch = math.degrees(math.atan2(d.dot(UP), math.hypot(d.dot(LEFT), ahead)))
+        seen = (1.0 - smooth((abs(yaw) - 100.0) / 50.0)) * (1.0 - smooth((d.length - 3.0) / 1.5))
+        w = max(r["hover"], LOOK_SHARE * seen)
+        looks.append((w * max(-85.0, min(85.0, yaw)), w * max(-50.0, min(30.0, pitch))))
+        period = GLIDE_PERIOD + (POWER_PERIOD - GLIDE_PERIOD) * r["effort"]
+        r["period"] = period + r["hover"] * (HOVER_S / 3 - period)
+    eased = zip(cyclic_mean([lk[0] for lk in looks], 8), cyclic_mean([lk[1] for lk in looks], 8))
+    for r, look in zip(rows, eased):
+        r["look"] = look
+    rows.append(dict(rows[0], yaw=rows[0]["yaw"] + wind))
+    return rows, frames
 
 
 def roam_clip(keyer):
-    track, frames, flaps = roam_track()
+    track, frames = roam_track()
     act = keyer.start("roam")
     loop_s = frames / FPS
-    for f, (p, yaw, pitch, bank, slope, effort) in enumerate(track):
+    # The wingbeat runs at each frame's own period, all scaled a little so the loop holds a whole number of beats.
+    cycles_run = sum(1.0 / r["period"] for r in track[:-1]) / FPS
+    rate = max(1, round(cycles_run)) / cycles_run
+    phase = math.pi / 2
+    for f, r in enumerate(track):
         t = f / FPS
-        phase = 2 * math.pi * flaps * f / frames + math.pi / 2
-        climb = max(0.0, min(1.0, slope * 3))
+        hov, effort, pitch, bank = r["hover"], r["effort"], r["pitch"], r["bank"]
+        flying = 1.0 - hov
+        climb = max(0.0, min(1.0, r["slope"] * 3))
+        offset = flying * (12 - 4 * effort) + hov * 8
         amp = (6 + 40 * effort) * (1 + 0.3 * climb)
+        amp = flying * min(amp, max(12.0, r["lift"] - offset - abs(bank))) + hov * 52.0
+        # Diving, he half-folds his wings back like a stooping bird, and spreads them again to pull out.
+        stoop = 0.3 * smooth(-r["slope"] / 0.25) * (1.0 - effort) * flying
         pose = base_pose()
-        pose.turn("path", rot(UP, yaw) @ roll_right(bank) @ pitch_up(pitch))
-        pose.move("path", p)
-        pose.move("body", Vector((0, 0, -0.02 * math.sin(phase - 0.4) * (amp / 40))))
-        wings(pose, phase, amp, 12 - 4 * effort)
-        # Each wingbeat heaves through his back, and the neck gives against it so the head stays steadier.
+        pose.turn("path", rot(UP, r["yaw"]) @ roll_right(bank) @ pitch_up(pitch))
+        pose.move("path", r["p"] + Vector((0, 0, -0.045 * hov * math.sin(phase - 0.5))))
+        pose.move("body", Vector((0, 0, -0.02 * flying * math.sin(phase - 0.4) * (amp / 40))))
+        wings(pose, phase, amp, offset, fold=stoop)
+        # Each wingbeat heaves through his back, and the neck gives against it so the head stays steadier. His back
+        # bends into each turn, his neck leads it, and his tail follows round it a moment later.
         beat = min(1.2, amp / 40)
-        pose.turn("spine.01", pitch_up(1.5 * beat * math.sin(phase - 0.6)))
-        pose.turn("spine.02", pitch_up(1.0 * beat * math.sin(phase - 1.0)))
-        pose.turn("neck.01", pitch_up(-0.25 * pitch - 2.0 * beat * math.sin(phase - 0.9)))
-        pose.turn("neck.03", pitch_up(-0.25 * pitch))
-        pose.turn("head", yaw_left(-0.35 * bank))
-        pose.turn("head", roll_right(-0.4 * bank))
-        pose.turn("jaw", pitch_up(-10))
-        tail(pose, t, amp=6, sway_hz=cycles(loop_s, 0.45), bob_hz=cycles(loop_s, 0.3), beat_phase=phase, beat=beat)
-        leg_stance(pose, flight=1.0)
-        legs_alive(pose, t, loop_s, beat_phase=phase, beat=0.4 * beat, drift=0.6, grasp=1.0,
-                   flex=0.7 + 0.3 * min(1.0, beat), swim=1.0, lean=-0.3 * bank)
+        bend = max(-4.0, min(4.0, 0.03 * r["turn"])) * flying
+        lead = max(-12.0, min(12.0, 0.12 * track[(f + 7) % frames]["turn"])) * flying
+        curl = -max(-8.0, min(8.0, 0.07 * track[(f - 5) % frames]["turn"])) * flying
+        look_yaw, look_pitch = r["look"]
+        pose.turn("spine.01", yaw_left(bend) @ pitch_up(1.5 * beat * math.sin(phase - 0.6)))
+        pose.turn("spine.02", yaw_left(bend) @ pitch_up(1.0 * beat * math.sin(phase - 1.0)))
+        pose.turn("neck.01", pitch_up(-0.25 * pitch * flying + 6 * hov - 2.0 * beat * math.sin(phase - 0.9)))
+        pose.turn("neck.01", yaw_left(0.55 * look_yaw + lead) @ pitch_up(0.55 * look_pitch))
+        pose.turn("neck.02", pitch_up(-4 * hov))
+        pose.turn("neck.03", pitch_up(-0.25 * pitch * flying))
+        pose.turn("head", yaw_left(-0.35 * bank) @ roll_right(-0.4 * bank))
+        pose.turn("head", yaw_left(0.45 * look_yaw) @ pitch_up(0.45 * look_pitch))
+        pose.turn("jaw", pitch_up(-10 - 4 * hov))
+        tail(pose, t, amp=6 + 2 * hov, sway_hz=cycles(loop_s, 0.45), bob_hz=cycles(loop_s, 0.3), curl=curl,
+             lift=0.1 * pitch * flying - 7 * hov, beat_phase=phase, beat=beat)
+        leg_stance(pose, flight=flying, ready=hov)
+        legs_alive(pose, t, loop_s, beat_phase=phase, beat=flying * 0.4 * beat + hov * 0.6, drift=0.6 - 0.1 * hov,
+                   grasp=1.0 - 0.4 * hov, flex=flying * (0.7 + 0.3 * min(1.0, beat)), swim=flying, paddle=hov,
+                   lean=-0.3 * bank)
         keyer.key(f, pose)
+        phase += 2 * math.pi * rate / (r["period"] * FPS)
     keyer.finish(act, frames)
     return track, frames
 
@@ -1555,14 +1737,92 @@ def glide_pose(t):
 
 BREATH_S = 3.4
 FIRE_START, FIRE_FULL, FIRE_FADE, FIRE_GONE = 1.0, 1.22, 2.55, 2.85
+FIRE_SIM = {}
+
+
+def gust(p, t, phase):
+    """The air's push at p (m, from the mouth) at time t: a smooth, swirling field, the same for every puff of a kind."""
+    a, b, c = phase
+    return Vector((math.sin(2.1 * p.y + 1.7 * p.z + 6.3 * t + a) + 0.5 * math.sin(4.3 * p.z - 3.1 * t + b),
+                   math.sin(1.9 * p.z + 2.3 * p.x + 5.7 * t + b) + 0.5 * math.sin(3.7 * p.x + 4.1 * t + c),
+                   math.sin(2.5 * p.x + 1.3 * p.y + 6.9 * t + c) + 0.5 * math.sin(4.1 * p.y - 3.9 * t + a)))
+
+
+def fire_sim(axis):
+    """The fire breath's particles over the breath clip: {bone: [(turn, offset, scale) or None per frame]}, None while
+    the bone has no puff. Each puff leaves the mouth along `axis` within its kind's cone and flies on, slowed by drag,
+    tossed by gust, rising with the heat; it swells from its birth radius to its death radius, flickers, stretches
+    along its path while it's fast, turns to face along it, and grows in and burns out (glTF can't fade a part, so it
+    shrinks away). Emission runs from FIRE_START (plus the kind's start) to FIRE_FADE, and every puff is gone before
+    the clip ends. Seeded, so a rebuild bakes the same fire."""
+    key = tuple(round(c, 5) for c in axis)
+    if key in FIRE_SIM:
+        return FIRE_SIM[key]
+    rng = random.Random(29)
+    frames = round(BREATH_S * FPS)
+    side = axis.orthogonal().normalized()
+    sim = {}
+    bones = iter(FIRE_PARTICLES)
+    for kind, k in FIRE_KINDS.items():
+        phase = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
+        for _ in range(k["count"]):
+            bone = next(bones)
+            states = [None] * (frames + 1)
+            born = FIRE_START + k["start"] + rng.uniform(0.0, k["life"][1])
+            while True:
+                life = rng.uniform(*k["life"])
+                if born > FIRE_FADE or born + life > BREATH_S - 0.1:
+                    break
+                tilt = math.radians(k["cone"]) * math.sqrt(rng.random())
+                out = Quaternion(Quaternion(axis, rng.uniform(0, 2 * math.pi)) @ side, tilt) @ axis
+                v = out * rng.uniform(*k["speed"])
+                v0 = v.length
+                p = axis * rng.uniform(*k["at"])
+                roll, roll_rate = rng.uniform(0, 360), rng.uniform(-220, 220)
+                flicker = rng.uniform(0, 2 * math.pi)
+                now = born
+                for f in range(math.ceil(born * FPS), frames + 1):
+                    until = f / FPS
+                    if until > born + life:
+                        break
+                    steps = 4
+                    dt = (until - now) / steps
+                    for _ in range(steps):
+                        age = (now - born) / life
+                        push = gust(p, now, phase) * (k["toss"] * (0.35 + age))
+                        v = v + (-k["drag"] * v + UP * k["rise"] + push) * dt
+                        p = p + v * dt
+                        now += dt
+                    age = (until - born) / life
+                    radius = k["size"][0] + (k["size"][1] - k["size"][0]) * age ** 0.7
+                    if kind == "ember":
+                        shown = smooth(age / 0.05) * (1.0 - smooth((age - 0.8) / 0.2))
+                    else:
+                        shown = smooth(age / 0.12) * (1.0 - smooth((age - 0.65) / 0.35))
+                    s = radius * shown * (1.0 + 0.12 * math.sin(2 * math.pi * 9.0 * until + flicker)) / FIRE_PUFF_REF
+                    stretch = 1.0 + 0.7 * (v.length / v0) * (1.0 - age)
+                    turn = axis.rotation_difference(v.normalized()) @ Quaternion(axis, math.radians(roll + roll_rate * age))
+                    states[f] = (turn, p.copy(), (max(s, FIRE_OFF), max(s * stretch, FIRE_OFF), max(s, FIRE_OFF)))
+                born += life + rng.uniform(0.0, 0.04)
+            sim[bone] = states
+    FIRE_SIM[key] = sim
+    return sim
 
 
 def breath_pose(t):
     body_pitch = env(t, [(0, 28), (0.8, 46), (1.08, 4), (2.6, 4), (3.4, 28)])
     back = env(t, [(0, 0), (0.8, 0.12), (1.08, -0.16), (2.6, -0.14), (3.4, 0)])
     rise = env(t, [(0, 0), (0.8, 0.08), (1.08, -0.04), (2.6, -0.04), (3.4, 0)])
-    pose = base_pose(fire=env(t, [(0, FIRE_OFF), (FIRE_START, FIRE_OFF), (FIRE_FULL, 1.0), (FIRE_FADE, 1.0),
-                                  (FIRE_GONE, FIRE_OFF)]))
+    # The jet and the glow round his mouth flicker; the stream itself is fire_sim's particles.
+    jet = env(t, [(0, FIRE_OFF), (FIRE_START, FIRE_OFF), (FIRE_FULL, 1.0), (FIRE_FADE, 1.0), (FIRE_GONE, FIRE_OFF)])
+    pose = base_pose(fire=jet * (1.0 + 0.1 * math.sin(2 * math.pi * 11 * t) + 0.06 * math.sin(2 * math.pi * 17 * t + 1)))
+    frame = round(t * FPS)
+    for bone, states in fire_sim(FIRE_AXIS[0]).items():
+        state = states[min(frame, len(states) - 1)]
+        if state:
+            pose.turn(bone, state[0])
+            pose.move(bone, state[1])
+            pose.scale(bone, state[2])
     pose.turn("path", pitch_up(body_pitch))
     pose.move("path", Vector((0, -back, rise)))
     flap_amp = env(t, [(0, 50), (0.8, 18), (1.08, 26), (2.6, 30), (3.4, 50)])
@@ -1759,7 +2019,7 @@ def write_outputs(arm, mesh_obj, track, lengths, report):
     arm.animation_data.action = None
 
     step = 3  # 8 samples a second
-    samples = [[round(f / FPS, 4)] + to_room(p) + [round(yaw, 2)] for f, (p, yaw, *_r) in enumerate(track)
+    samples = [[round(f / FPS, 4)] + to_room(r["p"]) + [round(r["yaw"], 2)] for f, r in enumerate(track)
                if f % step == 0 or f == len(track) - 1]
     info = {
         "about": "Rukul's roam path and clip timing; written by tools/blender/build_rukul.py",
@@ -1834,7 +2094,7 @@ TRIPO_TIPS = ["wing_a3.L", "wing_a3.R", "wing_b3.L", "wing_b3.R", "tail.10", "he
               "hand.L", "hand.R"]
 # Bones the clips drive by the same name on both rigs.
 TRIPO_DIRECT = {"root", "path", "body", "spine.01", "spine.02", "head"} | \
-    {"fire.0{}".format(i) for i in range(1, FIRE_BONES + 1)} | \
+    {"fire.0{}".format(i) for i in range(1, FIRE_BONES + 1)} | set(FIRE_PARTICLES) | \
     {"{}.{}".format(b, s) for s in "LR" for b in ("wing_upper", "wing_fore", "thigh", "shin", "foot", "toes", "arm", "forearm",
                                                   "hand", "toes_front")}
 
@@ -1882,7 +2142,8 @@ def tripo_mouth(arm, parts):
 
 
 def add_tripo_bones(arm, mouth, direction):
-    """root and path above Tripo's hips, and the fire chain from the mouth (children of the head)."""
+    """root and path above Tripo's hips, and the fire chain and the fire's particle bones from the mouth (children of
+    the head)."""
     select_only(arm)
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm.data.edit_bones
@@ -1898,6 +2159,9 @@ def add_tripo_bones(arm, mouth, direction):
         b.head, b.tail = mouth + direction * step * i, mouth + direction * step * (i + 1)
         b.parent = eb["head"] if i == 0 else eb["fire.0{}".format(i)]
         b.use_connect = i > 0
+    for name in FIRE_PARTICLES:
+        b = eb.new(name)
+        b.head, b.tail, b.parent = mouth, mouth + direction * 0.05, eb["head"]
     bpy.ops.object.mode_set(mode="OBJECT")
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
@@ -1971,10 +2235,8 @@ def build_tripo(coll):
     arm, parts = import_tripo(coll)
     mouth, direction = tripo_mouth(arm, parts)
     add_tripo_bones(arm, mouth, direction)
-    flats = (flat("Rukul_Fire_Outer", (1.0, 0.22, 0.02), emission=(1.0, 0.22, 0.02), alpha=0.4),
-             flat("Rukul_Fire_Mid", (1.0, 0.52, 0.06), emission=(1.0, 0.52, 0.06), alpha=0.6),
-             flat("Rukul_Fire_Core", (1.0, 0.88, 0.42), emission=(1.0, 0.88, 0.42), alpha=0.85))
-    fire = fire_blobs(coll, flats, mouth, direction)
+    FIRE_AXIS[0] = direction.normalized()
+    fire = fire_parts(coll, mouth, direction)
     for part in fire:
         weight_part(part, arm)
     mesh_obj = join(parts + fire, "Rukul")
