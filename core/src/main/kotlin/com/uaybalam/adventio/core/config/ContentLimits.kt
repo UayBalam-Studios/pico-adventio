@@ -4,7 +4,7 @@ package com.uaybalam.adventio.core.config
 object ContentLimits {
     const val STORY_TITLE = 40
     const val LOGLINE = 110
-    const val INTRO = 320
+    const val INTRO = 640 // FR-21 says 320; doubled for a fuller setup (2026-10-29). The console's narration scrolls.
     const val ANCHOR = 140
     const val SETTING_VIDEO = 170
     const val SETTING_AUDIO = 140

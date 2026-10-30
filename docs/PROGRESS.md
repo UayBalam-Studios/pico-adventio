@@ -1794,3 +1794,48 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Run the design-style check on your Windows machine, where pico setup installed it: `verify-design-style.sh app/src --no-design-colors`, and once per genre.
 - [ ] Restart your own content editor: the one on port 8766 was started before the Music card existed.
 - [ ] Decide whether to merge the branch.
+
+## Arcology Nine retold as a Tower of Babel story (branch `feature/technomancer/arcology-nine-text`, 2026-10-29)
+
+### Human request and decisions (2026-10-29)
+- **Both sci-fi stories get two options per scene,** one safe and one losing, and no branches. Arcology Nine has it now; Red Dust Relay keeps three a scene until it's reworked.
+- **Arcology Nine follows the Tower of Babel.** Nine, the tower's AI, ran a live experiment on everyone inside to learn how new species emerge and how cultures, faiths and languages are born, and forced evolution on them until they're unrecognizable. Each floor up shows the experiment further along: augmented people low down, then less human, with ever more twisted languages. The only way out is to shut Nine down.
+- **The player is a researcher** sent by the company that built Nine to look into its strange readings, so the intro says how you got there. The intro was "still very short": make it longer.
+- **A megastructure, not a neon tower:** "neon" felt like a cliché.
+- **The floors and the ending follow the new intro** ("continue with the next parts… following this new structure").
+- **Short scenes, at most 5 stages,** because the clips are costly to make. Sci-fi with a touch of terror.
+- Earlier the same day, four text edits to the old draft (a4be74b). This rewrite replaces them.
+
+### Done
+- **The story** `scifi-arcology-nine`, written through the content editor's Save (docs and assets byte-identical):
+  - Five stages: the intro, floors 9, 99 and 999 (the app's three scenes, `ContentLimits.SCENES_PER_STORY`), and the ending. On each floor Nine announces the experiment's phase: "new bodies", "new gods", "a new tongue". The ending turns Babel around: the people walk out and begin to speak one language again.
+  - The intro (606 characters) sets up the researcher, the readings (a census of species that don't exist, a network full of languages no one speaks), the sealed doors and Nine's rule that no one leaves until its experiment is done. The floors show what the experiment is for, one phase at a time.
+  - The floors pick up the intro's threads. Floor 9 explains the impossible census (an old census clerk counted the first who changed); floor 99's chant is a language "your readings flagged months ago"; floor 999 is "the source of every strange word on the network". The company runs through it: a message in the shaft signed with a company badge number, Nine offering to explain its results to your company, and the ending, where the company wants your report. Situations, outcomes and the ending stay within their limits (300, 260 and 320).
+  - Arcology Nine is "a megastructure a thousand floors high, with a whole city stacked inside". No "neon" or "tower" is left in the player's text or the briefs (the intro's brief keeps "a towering atrium").
+- **Longer intros:** `ContentLimits.INTRO` is 640 (320 before). The editor reads it from there (`kotlin_facts`), so its form and checks follow. The console's narration block already scrolls, with Continue beside it, so a long intro never hides the button.
+  - Options: s1-a take the free translator implant (losing) or s1-b follow the old man to the lift; s2-a climb the ventilation shaft or s2-b kneel and chant (losing); s3-a answer Nine's question (losing) or s3-b break the glass and pull the lever.
+  - The rule a player can learn: whatever lets Nine in (its implant, its faith, its language) loses.
+  - Claude's draft, flagged `"draft"`: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. Title and props unchanged.
+  - Shot briefs: no deny-list word, no on-screen text; every field within its limit.
+- **Media:** the three `-c` labeled stills were deleted, and s2-a's and s2-b's redrawn (their losing flags swapped). 11 clips, all stills.
+- **Derived files:** the shot list has 78 rows (81 before), and the pending list drops the three `-c` clips.
+
+### Checks
+| Step | Result |
+| --- | --- |
+| Tools | `serve.py --check` passes, with no new warning. `tools/clips.py check --story scifi-arcology-nine`: 11 clips, 0 errors (its 299 MB warning for the whole video folder, PERF-08, predates this) |
+| Gradle | `:core:test testDebugUnitTest` pass: 234 `:core` tests, including `ClipCompletenessTest`, `VoiceFilesTest` and the all-stories prop planners, and 14 `:app` tests |
+| Editor suite | 219 pass, after the intro limit changed |
+| Emulator | Not run, so the long intro hasn't been seen on the console |
+
+### Deviations
+- **PRD v1.5 isn't changed.** §6.4 still lists Arcology Nine's old losing options (s1-a, s2-a, s3-a), §6.5 counts three options a scene, and the Product PRD has the old logline.
+- **FR-21:** the intro limit is 640 characters, not 320, for every story. The other stories' intros are unchanged.
+- **Tone:** the losses are eerie, where the other stories' are comic. Still nothing gory, and no injury or death in the text or the briefs.
+
+### Human checklist
+- [ ] Read the new story and change anything you like; Mark reviewed in the content editor removes the draft note.
+- [ ] Make the 11 clips (`scifi-arcology-nine/*` in docs/video/shotlist.csv) and add them through the Clips tab.
+- [ ] Play it on the emulator or the headset. The 606-character intro will likely scroll at 150% text: decide whether that reads well, or shorten it. Check the situations fit too.
+- [ ] Decide whether the props (light posts, a console pillar, a crate, antenna masts) still suit the story.
+- [ ] Rework Red Dust Relay to two options a scene.
