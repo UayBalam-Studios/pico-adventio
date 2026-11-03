@@ -1904,3 +1904,39 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Make the 11 clips (`scifi-red-dust/*` in docs/video/shotlist.csv) and add them through the Clips tab.
 - [ ] Play it on the emulator or the headset. The 638-character intro will scroll on the console; decide whether that reads well.
 - [ ] Decide whether the props (an antenna mast, a light post, a crate, two rock clusters, a console pillar) still suit the story.
+
+## A shared CLAUDE.md, TechnomancerDev's setup and the Tripo asset pipeline (branch `feature/technomancer/shared-context`, 2026-11-03)
+
+### Human request and decisions (2026-11-03)
+- **Give Adventio the structure Gaia got the same day.** TechnomancerDev's setup lives in the repo as independent additions, so either person can rebuild their workspace from a fresh clone, and nothing sergio-nnz uses changes.
+- **Only new sections and new files.** No existing line of CLAUDE.md, `.gitignore`, `.gitattributes`, `.mcp.json` or `PICO-*.AGENTS.md` changes.
+- **Blender stays on port 9877.** 9876 is the default that Neon Marimba and the Roblox project use, and Gaia uses 9878. The bridge moves into the repo and takes the port as an argument.
+- **The Tripo guide is written for Adventio's formats:** `.glb` props through the content editor's Props tab, and creatures built in Blender from their Tripo model.
+- **No PICO setup in Adventio clones** (TechnomancerDev's instruction, 2026-10-28), so the restore script has no setup step and the workspace's `.mcp.json` has only `blender`.
+- **sergio-nnz's OK.** For Gaia, sergio-nnz agreed on 2026-11-03 that the repo's CLAUDE.md can be shared as long as sergio-nnz's lines don't change. TechnomancerDev confirmed the same day that it covers Adventio.
+
+### Done
+- **CLAUDE.md**, after "Definition of done":
+  - "Working together": who, commits, branches, sergio-nnz's setup, no PICO setup, and the PR, commit and docs conventions of PRs #2–#4;
+  - "TechnomancerDev's sessions", with the source material outside git and "Restoring the workspace";
+  - "Asset pipeline: Tripo → Blender → Adventio", with Blender's ports and bridge;
+  - "TechnomancerDev's Windows machine": where it differs from the Stack table (pico-cli 0.6.1, Temurin, AVD `PICO_6.1`, uv's Python 3.11.16, no ffmpeg, Spatial Editor 6.1.9, the MSIX AppData redirect).
+- **`docs/assets/tripo-pipeline.md`:** what the app takes, the prompt template, the Tripo settings, the Blender steps and the Props tab, for props and creatures.
+  - It measures the props already made. They're Tripo exports at 8,649–39,795 triangles, with 2048² textures; PERF-06 asks for at most 10,000 and 1024².
+- **`tools/workspace/setup_workspace.ps1`:** writes the workspace's `CLAUDE.md` (one import line), `.mcp.json` and `.claude\launch.json` from a fresh clone, keeps a different file already there as `<name>.bak`, and lists missing tools. It installs nothing and never runs `pico-cli setup`.
+- **`tools/blender/blender_bridge.py`:** replaces `07_Adventio\.claude\blender_bridge_9877.py`, outside git, with the port as an argument (9877 by default).
+- **Outside the repo:** `07_Adventio\CLAUDE.md` imports this branch's CLAUDE.md until the PR merges, and the old bridge script is removed.
+
+### Checks
+| Step | Result |
+| --- | --- |
+| Additions only | `git diff` on CLAUDE.md and docs/PROGRESS.md adds lines and removes none. `.gitignore`, `.gitattributes`, `.mcp.json`, `.claude/launch.json` and `PICO-*.AGENTS.md` are unchanged |
+| Restore script | Run in a scratch workspace on a fresh clone of `main` with the new files: it wrote the three files and found every tool but ffmpeg. Its `.mcp.json` is byte-identical to `07_Adventio\.mcp.json`. Both JSON files parse, with LF endings and no BOM; the import and every launch path exist. A rerun left all three unchanged, and a changed file was kept as `.bak`. Run from the worktree into a second scratch folder, it imports the worktree's CLAUDE.md by its absolute path |
+| Bridge | Run against stand-ins for `bpy` and the MCP extension: port 9877 with no arguments, 9879 with `-- --port 9879`, and an autostarted bridge stopped first. Not started in Blender yet |
+| Gradle, content editor | Not run: nothing they read changed |
+
+### Human checklist
+- [ ] Confirm that "no PICO setup" still holds for Adventio.
+- [ ] Start Blender once with the new bridge (`--python tools\blender\blender_bridge.py -- --port 9877`, from this worktree until the PR merges) and check that the `blender` MCP connects.
+- [ ] Back up the source material (`Content\`, `ChooseYourPath\` and the documents at the workspace root): GitHub doesn't have it.
+- [ ] After the PR merges, put the main clone on an up-to-date `main` and rerun the script from it.
