@@ -250,3 +250,133 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Don't install machine-wide dev tools (Python, ffmpeg, …) ahead of need. When a phase needs one, ask the human; they may supply the generated files instead (docs/placeholder-assets.md).
 
 Definition of done: the app builds, unit tests pass, it installs and launches on the emulator without a crash or ANR, the evidence is saved, docs/PROGRESS.md is updated, and the human checklist is printed.
+
+## Working together (added 2026-11-03)
+Everything above this section is sergio-nnz's and stays as sergio-nnz wrote it. This section and the ones after it were added through PRs, with sergio-nnz's OK, so the team shares one CLAUDE.md. Where they differ from a rule above, they say so.
+- **Who.**
+  - sergio-nnz started Adventio and built its phases, owns `main`, and reviews and merges PRs.
+  - TechnomancerDev joined on 2026-10-28, works on Windows, makes the 3D assets (Tripo → Blender) and takes on tasks sergio-nnz hands over, such as story rewrites.
+  - "The human" above means whoever is driving the session.
+- **Commits.** The Rules above name sergio-nnz as the author and committer. TechnomancerDev's commits are authored and committed as TechnomancerDev, the git identity on the Windows machine. Neither credits Claude: no `Co-Authored-By` trailer in commits and no "Generated with Claude Code" line in PRs, whatever a tool's default says.
+- **TechnomancerDev's branches.**
+  - Each feature, asset or handed-over task gets its own `feature/technomancer/<topic>` branch, cut from the latest `origin/main` with `--no-track`, and a PR into `main`.
+  - Sessions on the Windows machine never commit to or push `main`, never touch `feature/sergio/*`, `room-stage-props` or another session's branch, never force-push, and never merge their own PRs.
+- **Leave sergio-nnz's setup alone.** Don't change:
+  - the plugin-context block at the top of this file, `PICO-*.AGENTS.md`, `.mcp.json` or `.claude/launch.json`;
+  - the toolchain or SDK versions;
+  - the existing lines of `.gitignore` and `.gitattributes` (a feature that needs a pattern adds a line of its own);
+
+  unless a PR both agreed on says so. Add context in sections of its own instead of rewriting existing lines.
+- **No PICO setup in Adventio on the Windows machine** (TechnomancerDev's instruction, 2026-10-28). Don't run `pico-cli setup`, in any scope, in an Adventio clone, and don't add or regenerate the files it owns ("PICO tooling files" in the Rules). pico-cli's other commands work without it. Where a step above or in the PRD says to run setup, skip it and say so.
+- **Independent setups, one repo.** Each person's setup lives in sections and files of its own here, so either of them can rebuild their workspace from a fresh clone and keep working alone. TechnomancerDev's is "TechnomancerDev's sessions", "Asset pipeline: Tripo → Blender → Adventio", "TechnomancerDev's Windows machine", docs/assets/tripo-pipeline.md, `tools/workspace/` and `tools/blender/blender_bridge.py`. None of it is read by the app, the build, the content editor or sergio-nnz's setup.
+
+### Pull requests from `feature/technomancer` branches
+Open one only when TechnomancerDev says so.
+1. **Prepare.** Commit everything. Merge the latest `origin/main` in with a merge commit (`Merge main (<what it brings>) into the <Feature> branch`). Keep both sides' docs/PROGRESS.md sections, rewrite a conflicted `docs/video/shotlist.csv` with `serve.py --sync`, and rerun the checks.
+2. **Push.** `git push -u origin feature/technomancer/<topic>`
+3. **Create.** `gh pr create --repo UayBalam-Studios/pico-adventio --base main --head feature/technomancer/<topic> --title "<title>" --body-file <file> --assignee TechnomancerDev --reviewer sergio-nnz`
+   - Not a draft, and no labels. sergio-nnz merges it.
+
+**Title:** `<Feature>: <what the player gets, in plain words>`, in sentence case, with no type prefix and no closing period, such as "Rukul: the castle story's dragon in the room".
+
+**Body**, in this order (as in PRs #2–#4):
+1. **Opening, with no heading.** What it is and what the player sees, often with bullets (one a scene, for a story).
+2. **`## Changes`.** Bullets led by a bold category: **Content**, **`:core`**, **`:app`**, **Assets**, **Tools**, **Docs**.
+3. **Optional sections about the feature,** such as Rukul's "The tour" and "The fire".
+4. **`## Checks`.**
+   - **Gradle:** the tasks, with test counts and lint errors.
+   - **Content editor:** its suite, `serve.py --check` and `tools/clips.py check`.
+   - **Blender,** for an asset: what was measured or rendered.
+   - What ran on the emulator, and what didn't.
+   - "**Not run on a headset yet.**" when true.
+   - `Evidence: docs/evidence/<topic>/`.
+5. **`## Known issues`** (with their F-numbers) and/or **`## Notes`.**
+6. **Last line:** ``Details are in `docs/PROGRESS.md`, "<section>".``
+
+**Commits.**
+- Headline: `<Feature>: <what changed>`.
+- Body: plain sentences or `- ` bullets.
+- End with a `<Feature>: checks, evidence and docs` commit.
+
+**Docs.** Each feature gets:
+- a docs/PROGRESS.md section at the end, ``## <Title> (branch `feature/technomancer/<topic>`, <date>)``, with `### Human request and decisions (<date>)`, `### Done`, `### Checks` (a Step | Result table), `### Findings` when there are any, `### Deviations` and `### Human checklist`;
+- findings numbered on from the highest F-number in use, open PRs included (Rukul's PR #2 has F54–F59);
+- evidence in `docs/evidence/<topic>/`.
+
+### TechnomancerDev's sessions (Claude desktop app)
+- **Folders.** `D:\Freelance\PICO_XR_SpatialApps\07_Adventio\Repo\` holds:
+  - `pico-adventio`, the main clone;
+  - one worktree per feature or asset, `pico-adventio-<slug>`, such as `pico-adventio-rukul`.
+- **Outside git, in `07_Adventio\`.** `tools/workspace/setup_workspace.ps1` writes these (see "Restoring the workspace"):
+  - `CLAUDE.md`, which only imports this file;
+  - `.mcp.json`, with only `blender`, on port 9877;
+  - `.claude\launch.json`: the content editor on 8766 and 8767 and the UI mockups on 8777, with absolute paths into the clone. The repo's `.claude/launch.json` has paths relative to the repo root, which don't resolve from the workspace.
+- **Source material, also outside git.** GitHub doesn't have it, so it needs a backup of its own. Nothing in it is read by the build.
+  - `Content\`: the raw Sunlit Grove clips and thumbnails, `rukul_reference.png` (Rukul's Wrath's look), and `Voice\sg_*.mp3`, the raw narration, renamed into `assets/voice/fantasy-sunlit-grove/<clip>.mp3`.
+  - `ChooseYourPath\`: sergio-nnz's original brief (`ChooseYourPath_PendingTitle.docx`) and `Stories and Prompts.docx`, the Sunlit Grove's video prompts.
+  - `Thumbnail Prompts.docx`: the image prompts for the three genre cards and the three companion portraits.
+  - PRD v1.5 as `.md` and `.docx` (docs/PRD.md and `docs/PRD_Product_v1.5.docx` are the repo's copies), and PRD v1.4's `shotlist.csv` and `fantasy-sunlit-grove.json`, which the repo's `docs/` versions replace.
+- **Where sessions start.** In `07_Adventio` (the PICOXR-Adventio preset), so they get the `blender` MCP and the launch entries. They then work in their own worktree.
+- **One session per asset.** When TechnomancerDev asks for a new asset, an Adventio session starts a dedicated session for it instead of building it in place:
+  1. Pick a lowercase-hyphen slug, and check that no branch or folder uses it.
+  2. From the main clone: `git fetch origin --prune`, then `git worktree add --no-track -b feature/technomancer/<slug> ../pico-adventio-<slug> origin/main`.
+  3. Call `start_session` (`user_asked`, `fresh`, cwd `07_Adventio`) with title `<Asset name> asset` and name `asset-<slug>`. The brief gives the request in TechnomancerDev's words, the worktree's path, and "Follow CLAUDE.md".
+  4. File it under the **PICOXR-Adventio** sidebar group and share its link.
+- **The emulator.** Don't start or stop the shared emulator (`PICO_6.1`) unless TechnomancerDev says so (2026-10-29).
+
+### Restoring the workspace
+If the Windows workspace is lost, GitHub and the script bring back everything but the source material. Nothing here changes sergio-nnz's files or setup.
+1. **Git LFS.** It's in Git for Windows' system config here, so a clone fetches the clips, art and models. On a new machine, run `git lfs install` once first.
+2. **Clone.** `git clone https://github.com/UayBalam-Studios/pico-adventio.git D:\Freelance\PICO_XR_SpatialApps\07_Adventio\Repo\pico-adventio`
+3. **Run the script.** `powershell -ExecutionPolicy Bypass -File D:\Freelance\PICO_XR_SpatialApps\07_Adventio\Repo\pico-adventio\tools\workspace\setup_workspace.ps1`
+   - It writes the workspace's `CLAUDE.md`, `.mcp.json` and `.claude\launch.json`, pointing at the clone it runs from. A different file already there is kept as `<name>.bak`.
+   - It lists the tools it finds and the ones missing (Git LFS, python3.11, uvx and its Python 3.14, Blender, the JDK, the Android SDK, pico-cli, ffmpeg), and installs nothing.
+   - It never runs `pico-cli setup`.
+   - `-BlenderPort`, `-BlenderPath`, `-Python` and `-Workspace` override the defaults.
+   - Run from a worktree, it points the workspace at that worktree instead. Rerun it from the main clone to switch back.
+4. **The source material.** Copy `Content\`, `ChooseYourPath\` and the documents back into `07_Adventio\` from their backup.
+5. **Reopen in the desktop app.**
+   - Start a session in `07_Adventio` and approve its `blender` MCP server.
+   - Recreate the **PICOXR-Adventio** sidebar group and the PICOXR-Adventio preset (folder `07_Adventio`). The app keeps those, not the repo.
+6. **Branches.** Feature branches come back from `origin` (`git worktree add ../pico-adventio-<slug> feature/technomancer/<slug>`). Work that was never pushed is lost.
+
+## Asset pipeline: Tripo → Blender → Adventio (added 2026-11-03)
+- **The rules above apply as they are.** A final prop is `props/<id>.glb`, 1.0 unit tall with its pivot at the bottom center, added through the content editor's Props tab ("Prop models" in the Rules). PERF-06 allows at most 10,000 triangles and 1024² textures a prop, and 60,000 triangles a story. A story's creature is a skinned model built by a script in `tools/blender/` from its Tripo model (`build_rukul.py`, on Rukul's branch).
+- **The steps.** Details, the prompt template and the Blender settings are in docs/assets/tripo-pipeline.md.
+  1. Write the Tripo prompt from the story and the catalog row, and save it as `design/source/props/<id>/tripo.md`.
+  2. TechnomancerDev generates the model in Tripo and downloads the GLB. A prop's download stays outside the repo, in `07_Adventio\Assets\<id>\`. A creature's goes in `design/source/<story-id>/` (Git LFS), because its build script rebuilds from it.
+  3. In Blender:
+     - apply its transforms;
+     - scale it to 1.0 m tall, with the pivot at the bottom center and its front facing −Y (+Z in glTF);
+     - decimate it to at most 10,000 triangles;
+     - resize its textures to 1024².
+  4. Add it through the Props tab, place it in the stories and run the checks. Commit the model, the catalog, the story files and `tripo.md`.
+- **Blender on the Windows machine.**
+  - Blender 5.2 with the Blender Lab MCP extension v1.0.3 (`bl_ext.user_default.mcp`). The extension's saved port stays 9876.
+  - Adventio's bridge runs on port **9877**. Neon Marimba and the Roblox project use the default 9876, and Gaia uses 9878.
+  - Start it from the main clone with `& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --python tools\blender\blender_bridge.py -- --port 9877`. `tools/blender/blender_bridge.py` takes the port, stops a bridge the extension autostarted on its saved port, and leaves the extension's saved preferences alone.
+  - `07_Adventio\.mcp.json` registers the `blender` MCP with `BLENDER_MCP_PORT=9877`. Its uvx is pinned to `--python 3.14`: without the pin, uvx picks a broken CPython 3.11.13 in the Claude app's private AppData and the server dies with "Connection closed" (2026-10-28).
+  - The bridge speaks null-delimited JSON on its port, `{"type": "execute", "code": "...", "strict_json": false}`, as the MCP's `execute_blender_code` does, so a script can drive Blender when a session hasn't loaded the MCP.
+  - `build_rukul.py` runs through the bridge or with `blender --background --python`.
+
+## TechnomancerDev's Windows machine (added 2026-11-03)
+The Stack table above was recorded on sergio-nnz's machine. This one differs as below (checked 2026-11-03). The commands above work unchanged unless a row says otherwise.
+
+| Item | This machine |
+| --- | --- |
+| Shells | PowerShell 5.1 (primary) and Git Bash |
+| PICO CLI | 0.6.1, global npm at `%APPDATA%\npm\pico-cli`. The Terminal panel note above applies |
+| PICO setup | None in Adventio clones ("Working together"). The global `%USERPROFILE%\.pico\.pico-env.json` is **unity**, for the Unity projects |
+| JDK for Gradle | Eclipse Temurin 21.0.12.1+1 at `C:\Program Files\Java\jdk-21`, the Stack table's path, so the Gradle prefix works unchanged. `JAVA_HOME` is also set machine-wide. Temurin, not Oracle, because Oracle's free terms for JDK 21 updates ended in September 2026 |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk` (platforms android-35 and android-37.0). There's no local.properties, so add `$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk";` to the Gradle prefix |
+| Emulator | AVD **`PICO_6.1`**, bundle 6.1.0, in `%USERPROFILE%\.pico\avd` (not `~\.android\avd`), with the bundle in `%LOCALAPPDATA%\PICO\sdk\6.1\emulator`. It's shared with other projects and boots in about 2 minutes: `pico-cli emulator start --avd PICO_6.1 --watch -y` |
+| Python | `python3.11` is `C:\Users\m_riq\.local\bin\python3.11.exe`, uv's CPython 3.11.16 in `C:\Users\m_riq\.local\share\uv\python`. `C:\Python314\python.exe` (3.14) runs the Blender MCP. `python3` in Git Bash is the Windows Store stub |
+| Installs from Claude's shells | The Claude desktop app is an MSIX package: what its shells write under `%APPDATA%` lands in `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\`, where other programs don't see it. Install per-user tools outside AppData (uv's Pythons went in with `UV_PYTHON_INSTALL_DIR`). A stray CPython 3.11.13 stuck there is harmless |
+| ffmpeg | Not installed. The content editor's thumbnails need it; `tools/clips.py` doesn't. Ask before installing it (Rules) |
+| Spatial Editor | 6.1.9 at `%LOCALAPPDATA%\PICO\sdk\6.1\editor\SpatialEditor`. Rukul's fire scene was saved with it, so the project file says 6.1.9 on his branch |
+| Blender | 5.2 at `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` ("Asset pipeline") |
+| Git | Git LFS 3.5.1 in Git for Windows' system config, and `core.autocrlf=true` |
+
+**Notes:**
+- **Gradle:** prefix each command with `$env:JAVA_HOME='C:\Program Files\Java\jdk-21'; $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk";`. Kotlin 2.1 writes a `.kotlin/` folder at the repo root that `.gitignore` doesn't list: leave it untracked.
+- **Content editor:** a second copy on port 8767 (`content-editor-8767` in the workspace's launch.json) serves when 8766 is already taken, such as by an editor TechnomancerDev started.
