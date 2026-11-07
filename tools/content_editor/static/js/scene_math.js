@@ -5,6 +5,39 @@
 // Meters are the app's SpatialView meters: the origin at the window's centre, +x right, +y up, +z toward the viewer,
 // and z = 0 on the window plane. x and y scale with k = metersPerDp × SCALE; z values never do.
 
+/**
+ * [theater] laid out for screen size [size] (TheaterLayout.kt, 2026-11-07), as kotlin_facts.theater_for does: the screen
+ * centered across the window, the console under it after the gap (up to its cap where the window has the room), the two
+ * centered top to bottom. The page's facts hold the default size's layout.
+ */
+export function theaterFor(theater, size) {
+  const { widthDp, heightDp } = theater.screenSizes[size];
+  const windowH = theater.windowHeightDp;
+  const consoleHeightDp = Math.min(theater.consoleMaxHeightDp, windowH - heightDp - theater.consoleGapDp);
+  const top = (windowH - (heightDp + theater.consoleGapDp + consoleHeightDp)) / 2;
+  return {
+    ...theater,
+    screenSize: size,
+    screenWidthDp: widthDp,
+    screenHeightDp: heightDp,
+    consoleHeightDp,
+    screenCenterYDp: windowH / 2 - top - heightDp / 2,
+    groundLineYDp: windowH / 2 - top - heightDp,
+    frontFallbackDxDp: widthDp / 2 + theater.frontFallbackFromEdgeDp,
+  };
+}
+
+/** Each slot's {dxDp, zM} for [theater]'s screen size (TheaterLayout.slotDxDp, kotlin_facts.slot_offsets_for). */
+export function slotOffsetsFor(theater) {
+  const edge = theater.screenWidthDp / 2;
+  const distance = {
+    FLANK: edge + theater.flankFromEdgeDp,
+    FRONT: edge + theater.frontFromEdgeDp,
+    OUTER: Math.max(theater.windowWidthDp / 2 - theater.outerFromWindowEdgeDp, edge + theater.outerMinFromEdgeDp),
+  };
+  return Object.fromEntries(Object.entries(theater.slotSpecs).map(([name, s]) => [name, { dxDp: s.side * distance[s.kind], zM: s.zM }]));
+}
+
 /** dx (dp) and z (m) of a slot under the shipped probe answers (PropPlanner.slotOffset); null for an unknown slot. */
 export function slotOffset(slot, theater, offsets) {
   const base = offsets[slot];
@@ -69,8 +102,8 @@ export function depthFit(pivotZ, backZ, frontZ, depthM, theater) {
 }
 
 /**
- * The window in meters (AdventioWindow.kt): the box, the screen region with its video panel, and the console below it
- * after the gap, [consoleDp] tall (it follows its text in the app, up to consoleHeightDp). A story of [genre] takes its
+ * The window in meters (AdventioWindow.kt): the box, the screen region with its video panel, and the console centered
+ * below it after the gap, consoleWidthDp wide and [consoleDp] tall (it follows its text in the app, up to consoleHeightDp). A story of [genre] takes its
  * UI theme's corners (UiTheme.forStory, 2026-10-23); the lobby and any genre without a theme keep the lobby's.
  */
 export function windowLayout(theater, metersPerDp, consoleDp, genre = null) {
@@ -92,7 +125,7 @@ export function windowLayout(theater, metersPerDp, consoleDp, genre = null) {
     },
     console: {
       top: (screenBottomDp - theater.consoleGapDp) * k,
-      width: theater.screenWidthDp * k,
+      width: theater.consoleWidthDp * k,
       height: consoleHeightDp * k,
       corner: (theme ? theme.consoleDp : theater.consoleCornerDp) * k,
     },

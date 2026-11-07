@@ -4,7 +4,7 @@ import com.uaybalam.adventio.core.config.TheaterConfigCore
 
 /** Tunables of the theater window (D-18, SP-03, SP-05, TECH-08). */
 object TheaterConfig {
-    /** One factor for the whole window; the manifest's defaultsize must match (2640x1712 × SCALE). */
+    /** One factor for the whole window; the manifest's defaultsize must match (2700x1800 × SCALE). */
     const val SCALE = 1.0f
     const val VIDEO_Z_M = TheaterConfigCore.VIDEO_Z_M
 

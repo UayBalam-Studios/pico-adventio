@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.theme
 
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.config.TheaterGeometry
+import com.uaybalam.adventio.core.config.TheaterLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,8 +43,8 @@ class UiThemeTest {
 
     @Test
     fun videoPanel_takesTheThemesCorner() {
-        val lobby = TheaterGeometry.videoPanel(METERS_PER_DP, 1f)
-        val scifi = TheaterGeometry.videoPanel(METERS_PER_DP, 1f, cornerDp = UiTheme.SCIFI.screenCornerDp)
+        val lobby = TheaterGeometry.videoPanel(TheaterLayout.DEFAULT, METERS_PER_DP, 1f)
+        val scifi = TheaterGeometry.videoPanel(TheaterLayout.DEFAULT, METERS_PER_DP, 1f, cornerDp = UiTheme.SCIFI.screenCornerDp)
         assertEquals(0.043f, lobby.cornerRadiusM, 1e-6f)
         assertEquals(0.009f, scifi.cornerRadiusM, 1e-6f)
         assertEquals(lobby.widthM, scifi.widthM, 0f)

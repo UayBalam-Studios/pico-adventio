@@ -34,6 +34,7 @@ import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.ui.common.TwoTapButton
 import com.uaybalam.adventio.ui.theme.AdventioType
@@ -97,6 +98,20 @@ fun SettingsScreen(
             )
         }
         Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(UiConfig.CARD_GAP_DP.dp)) {
+            SettingsPanel(Modifier.fillMaxWidth()) {
+                SectionHeader(stringResource(R.string.set_screen_size))
+                Choices(
+                    options =
+                        listOf(
+                            stringResource(R.string.screen_small) to ScreenSize.SMALL,
+                            stringResource(R.string.screen_medium) to ScreenSize.MEDIUM,
+                            stringResource(R.string.screen_large) to ScreenSize.LARGE,
+                        ),
+                    selected = settings.screenSize,
+                    onSelect = { onEvent(TheaterEvent.SetScreenSize(it)) },
+                )
+                Caption(stringResource(R.string.set_screen_size_caption))
+            }
             SettingsPanel(Modifier.fillMaxWidth()) {
                 SectionHeader(stringResource(R.string.set_language))
                 Choices(

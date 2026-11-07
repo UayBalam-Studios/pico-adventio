@@ -124,8 +124,8 @@ MAX_STORY_TRIANGLES = 60_000
 MODEL_WARN_BYTES = 10 * 1024 * 1024
 MAX_TEXTURE_PX = 2048
 FACINGS = (0, 90, 180, 270)
-# A display height above this can't fit any slot (the window is 1712 dp tall).
-MAX_PROP_HEIGHT_DP = 1712
+# A display height above this can't fit any slot (the window is 1800 dp tall).
+MAX_PROP_HEIGHT_DP = 1800
 # What the Props tab proposes for a new swing (2026-10-22): degrees each way and seconds for a swing there and back.
 # The app's limits come from ContentLimits.kt.
 SWING_DEFAULT = {"degrees": 15, "periodS": 3}

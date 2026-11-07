@@ -52,20 +52,20 @@ class SceneMathTest(unittest.TestCase):
         # PropPlannerTest: front allowed, behind allowed (its default).
         front = self.theater_with(frontAllowed=True, behindAllowed=True)
         flank, outer = self.js(self.plan("LEFT_FLANK", front), self.plan("RIGHT_OUTER", front))
-        self.assertVec((-0.93, -0.044, 0.06), flank["position"])
+        self.assertVec((-1.05, -0.135, 0.06), flank["position"])
         self.assertAlmostEqual(0.76, flank["scale"], places=4)
         self.assertEqual(1, flank["fit"])
-        self.assertAlmostEqual(184 / 228, outer["fit"], places=4)
-        self.assertAlmostEqual(0.76 * 184 / 228, outer["scale"], places=4)
+        self.assertAlmostEqual(174 / 228, outer["fit"], places=4)
+        self.assertAlmostEqual(0.76 * 174 / 228, outer["scale"], places=4)
         # Front not allowed: the fronts move out and back, the flanks go behind.
         no_front = self.theater_with(frontAllowed=False, behindAllowed=True)
         left_front, left_flank = self.js(self.plan("LEFT_FRONT", no_front), self.plan("LEFT_FLANK", no_front))
-        self.assertVec((-0.87, -0.044, -0.04), left_front["position"])
+        self.assertVec((-0.99, -0.135, -0.04), left_front["position"])
         self.assertAlmostEqual(-0.04, left_flank["position"]["z"])
         # Behind not allowed (today): the outers come just in front of the plane.
         no_behind = self.theater_with(frontAllowed=True, behindAllowed=False)
         right_outer, right_front = self.js(self.plan("RIGHT_OUTER", no_behind), self.plan("RIGHT_FRONT", no_behind))
-        self.assertVec((1.12, -0.044, 0.02), right_outer["position"])
+        self.assertVec((1.16, -0.135, 0.02), right_outer["position"])
         self.assertAlmostEqual(0.16, right_front["position"]["z"])
         # SCALE 0.8 scales x, y and the size, never z.
         full, small = self.js(self.plan("LEFT_FLANK", front), self.plan("LEFT_FLANK", self.theater_with(frontAllowed=True, behindAllowed=True, scale=0.8)))
@@ -106,17 +106,30 @@ class SceneMathTest(unittest.TestCase):
             self.assertEqual(offset, got_offset)
             self.assertAlmostEqual(fit, got_fit, places=9)
 
+    def test_each_screen_size_matches_kotlin_facts(self):
+        # The Screen size switch (2026-11-07): theaterFor and slotOffsetsFor mirror kotlin_facts' theater_for and slot_offsets_for.
+        sizes = list(self.theater["screenSizes"])
+        results = self.js(*(("theaterFor", self.theater, size) for size in sizes))
+        offsets = self.js(*(("slotOffsetsFor", t) for t in results))
+        for size, got, got_offsets in zip(sizes, results, offsets):
+            want = kotlin_facts.theater_for(self.theater, size)
+            for key in ("screenSize", "screenWidthDp", "screenHeightDp", "consoleHeightDp", "screenCenterYDp", "groundLineYDp", "frontFallbackDxDp"):
+                self.assertEqual(want[key], got[key], f"{size} {key}")
+            want_offsets = {s: {"dxDp": dx, "zM": z} for s, (dx, z) in kotlin_facts.slot_offsets_for(want).items()}
+            self.assertEqual(want_offsets, got_offsets, size)
+
     def test_the_window_layout(self):
         (layout,) = self.js(("windowLayout", self.theater, config.PREVIEW["metersPerDp"], config.PREVIEW["consoleStoryDp"]))
-        self.assertAlmostEqual(1.056, layout["halfWidthM"])
-        self.assertAlmostEqual(0.6848, layout["halfHeightM"])
+        self.assertAlmostEqual(1.08, layout["halfWidthM"])
+        self.assertAlmostEqual(0.72, layout["halfHeightM"])
         self.assertAlmostEqual(0.512, layout["depthM"])
-        self.assertAlmostEqual(-0.0352, layout["groundY"])
-        self.assertAlmostEqual(0.3248, layout["screen"]["centerY"])
-        self.assertAlmostEqual(1.28, layout["screen"]["width"])
+        self.assertAlmostEqual(-0.108, layout["groundY"])
+        self.assertAlmostEqual(0.306, layout["screen"]["centerY"])
+        self.assertAlmostEqual(1.472, layout["screen"]["width"])
         self.assertAlmostEqual(0.0344, layout["screen"]["corner"])
         self.assertAlmostEqual(0.001, layout["screen"]["z"])
-        self.assertAlmostEqual(-0.0608, layout["console"]["top"])
+        self.assertAlmostEqual(-0.132, layout["console"]["top"])
+        self.assertAlmostEqual(1.28, layout["console"]["width"])
         self.assertAlmostEqual(0.28, layout["console"]["height"])
         self.assertAlmostEqual(0.0512, layout["console"]["corner"])
 

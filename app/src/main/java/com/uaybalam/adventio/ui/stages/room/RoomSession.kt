@@ -8,7 +8,7 @@ import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.TheaterConfig
-import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.props.RoomPlanner
@@ -99,13 +99,14 @@ class RoomSession(
         metersPerDp: Float,
         settings: RoomPropsSettings,
         replace: Boolean = false,
+        layout: TheaterLayout = TheaterLayout.DEFAULT,
     ) {
         val renderer = props ?: return
         if ((renderer.has(key) || settlingKey == key) && !replace) return
         placeJob?.cancel()
         renderer.clear()
         settlingKey = key
-        val stand = { pose: TheaterPose -> stand(renderer, key, set, refs, catalog, runId, pose, metersPerDp, settings) }
+        val stand = { pose: TheaterPose -> stand(renderer, key, set, refs, catalog, runId, pose, metersPerDp, settings, layout) }
         placeJob =
             scope.launch {
                 stand(settledPose(anchor))
@@ -125,11 +126,12 @@ class RoomSession(
         pose: TheaterPose,
         metersPerDp: Float,
         settings: RoomPropsSettings,
+        layout: TheaterLayout,
     ) {
         lastPose = pose
         val mpd = if (metersPerDp > 0f) metersPerDp else RoomConfig.FALLBACK_METERS_PER_DP
         val placements = RoomPlanner.plan(refs, catalog, pose, mpd * TheaterConfig.SCALE * settings.scale)
-        val panelHalfWidthM = TheaterConfigCore.SCREEN_WIDTH_DP / 2 * mpd * TheaterConfig.SCALE
+        val panelHalfWidthM = layout.screenWidthDp / 2 * mpd * TheaterConfig.SCALE
         val blocked = placements.count { p -> catalog.asset(p.assetId)?.let { RoomPlanner.blocksPanels(p, it, pose, panelHalfWidthM) } == true }
         val spots = refs.count { it.room != null }
         val fields = arrayOf<Pair<String, Any?>>("spots" to "$spots/${refs.size}", "scale" to settings.scale, "pose" to pose.source, "blocked" to blocked)

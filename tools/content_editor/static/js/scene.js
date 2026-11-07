@@ -13,7 +13,7 @@ import { api, assetUrl, mediaUrl } from "./api.js";
 import { clear, h } from "./dom.js";
 import { bus } from "./state.js";
 import { blocksPanels, labelText, panelHalfWidthM, propLabel, roomPlacement, spotOf } from "./room_math.js";
-import { depthFit, logLines, placement, swingAngle, swingOffsetS, windowLayout } from "./scene_math.js";
+import { depthFit, logLines, placement, slotOffsetsFor, swingAngle, swingOffsetS, theaterFor, windowLayout } from "./scene_math.js";
 import { createEnvironment, createLoader, disposeTree, hangOnHinge } from "./three_common.js";
 
 // Geometry this far past a wall counts as cut (the app logs bounds to the millimetre).
@@ -51,15 +51,17 @@ let shownMoments = null; // the owner's swingDuring as the legend shows it
 let mode = "window"; // the Window/Room switch (stories only): around the window, or in the room
 let clipOn = true; // the "Cut at the window" toggle
 let boxOn = false; // the "Window box" toggle
+let screenSize = null; // the Screen size switch (2026-11-07); null is the app's default size
 
 /**
  * Shows the preview in [container], with its legend in [legend], for [owner] (a story's data or the lobby file; the
  * preview reads its `props`). [screen] is {kind: "story", storyId} (null until the story is first saved) or
  * {kind: "lobby"}; [facts] and [config] are the page's facts and its `scene` block (config.PREVIEW).
  */
-export function mountScene(container, legend, { owner, screen, facts, config }) {
+export function mountScene(container, legend, { owner, screen, facts: baseFacts, config }) {
   if (!document.body.contains(container)) return;
   if (mount) detach();
+  const facts = sizedFacts(baseFacts);
   try {
     view ??= buildView(facts, config);
   } catch (e) {
@@ -72,8 +74,8 @@ export function mountScene(container, legend, { owner, screen, facts, config }) 
     swingOn = false;
     swingAmplitude = 0;
   }
-  container.append(view.renderer.domElement, tools(screen), note);
-  mount = { container, legend, note, owner, screen, facts, config, observer: new ResizeObserver(resize) };
+  container.append(view.renderer.domElement, tools(screen, facts), note);
+  mount = { container, legend, note, owner, screen, facts, baseFacts, config, observer: new ResizeObserver(resize) };
   mount.observer.observe(container);
   resize();
   if (newOwner) {
@@ -103,6 +105,7 @@ export function releasePreview(keep) {
   mode = "window";
   clipOn = true;
   boxOn = false;
+  screenSize = null;
   for (const promise of templates.values()) promise.then(disposeTree, () => {});
   templates.clear();
   view.disposing = true;
@@ -115,6 +118,24 @@ export function releasePreview(keep) {
   view.renderer.forceContextLoss();
   view = null;
   listing = null;
+}
+
+/** The page's facts at the Screen size switch's size: the theater laid out for it, and its slots' offsets. */
+function sizedFacts(facts) {
+  const size = screenSize ?? facts.theater.defaultScreenSize;
+  if (!facts.theater.screenSizes || size === facts.theater.screenSize) return facts;
+  const theater = theaterFor(facts.theater, size);
+  return { ...facts, theater, slotOffsets: slotOffsetsFor(theater) };
+}
+
+/** The Screen size switch: the window's screen, console and slots take that size, so the scene is built again. */
+function setScreenSize(value) {
+  if (!mount || value === mount.facts.theater.screenSize) return;
+  const { container, legend, owner, screen, baseFacts, config } = mount;
+  releasePreview(false);
+  screenSize = value;
+  container.replaceChildren();
+  mountScene(container, legend, { owner, screen, facts: baseFacts, config });
 }
 
 function detach() {
@@ -152,7 +173,8 @@ function buildView(facts, config) {
   renderer.domElement.addEventListener("pointerleave", () => (controls.enableZoom = false));
   renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    if (!view?.disposing) lost();
+    // A disposed renderer loses its context later, when the next view may already stand (the Screen size switch).
+    if (view?.renderer === renderer && !view.disposing) lost();
   });
 
   const layout = windowLayout(facts.theater, config.metersPerDp, config.consoleStoryDp, themeGenre());
@@ -436,7 +458,7 @@ function preset(name) {
   requestRender();
 }
 
-function tools(screen) {
+function tools(screen, facts) {
   const button = (label, name) => h("button", { type: "button", class: "btn small", text: label, onclick: () => preset(name) });
   const toggle = (label, checked, apply, extra = "") => {
     const box = h("input", { type: "checkbox", checked });
@@ -455,6 +477,16 @@ function tools(screen) {
     boxOn = on;
     applyMode();
   };
+  const sizes = Object.keys(facts.theater.screenSizes || {});
+  const sizeButton = (value) =>
+    h("button", {
+      type: "button",
+      class: "btn small",
+      text: value[0] + value.slice(1).toLowerCase(),
+      title: `The app's ${value.toLowerCase()} Screen size (Settings)`,
+      dataset: { size: value },
+      onclick: () => setScreenSize(value),
+    });
   return h(
     "div",
     { class: "scene-tools" },
@@ -467,6 +499,7 @@ function tools(screen) {
           modeButton("room", "Room", "Around you in Full Space, where the Room card puts them"),
         )
       : null,
+    sizes.length > 1 ? h("span", { class: "scene-sizes scene-window-only" }, ...sizes.map(sizeButton)) : null,
     button("Eye", "eye"),
     button("Side", "side"),
     button("Top", "top"),
@@ -500,6 +533,7 @@ function applyMode() {
   view.box.visible = boxOn && !inRoom;
   for (const el of mount.container.querySelectorAll(".scene-window-only")) el.hidden = inRoom;
   for (const el of mount.container.querySelectorAll(".scene-modes .btn")) el.classList.toggle("active", el.dataset.mode === mode);
+  for (const el of mount.container.querySelectorAll(".scene-sizes .btn")) el.classList.toggle("active", el.dataset.size === mount.facts.theater.screenSize);
   requestRender();
 }
 
@@ -573,10 +607,12 @@ function lost() {
     class: "btn small",
     text: "Restart preview",
     onclick: () => {
-      const { container, legend, owner, screen, facts, config } = mount;
+      const { container, legend, owner, screen, baseFacts, config } = mount;
+      const size = screenSize;
       releasePreview(false);
+      screenSize = size;
       clear(container);
-      mountScene(container, legend, { owner, screen, facts, config });
+      mountScene(container, legend, { owner, screen, facts: baseFacts, config });
     },
   });
   clear(mount.container).append(h("p", { class: "scene-hint", text: "The 3D preview stopped: the browser reset its graphics." }), restart);

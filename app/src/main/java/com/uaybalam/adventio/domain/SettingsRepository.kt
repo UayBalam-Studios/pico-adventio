@@ -32,6 +32,7 @@ class SettingsRepository(
                 "reduce_motion" to loaded.reduceMotion,
                 "narration" to loaded.narration,
                 "music" to loaded.music,
+                "screen_size" to loaded.screenSize.name,
             )
         }
     }
