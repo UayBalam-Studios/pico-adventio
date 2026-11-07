@@ -1904,3 +1904,87 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Make the 11 clips (`scifi-red-dust/*` in docs/video/shotlist.csv) and add them through the Clips tab.
 - [ ] Play it on the emulator or the headset. The 638-character intro will scroll on the console; decide whether that reads well.
 - [ ] Decide whether the props (an antenna mast, a light post, a crate, two rock clusters, a console pillar) still suit the story.
+
+## A bigger video screen (2026-11-06)
+
+### Human request
+"Make the video screen a bit bigger."
+
+### Done
+- **The screen region and the video panel grew 10% each way (21% in area),** from 1600×900 to 1760×990 dp (1.41 × 0.79 m), still 16:9.
+- **The console keeps its original size** (the human's decision, 2026-11-07): 1600 dp wide (`TheaterConfigCore.CONSOLE_WIDTH_DP`; it used to follow the screen's width) and up to 780 dp tall, centered under the screen. The gap above it went from 32 to 30 dp to keep the window within the cap. The editor's 3D preview reads `consoleWidthDp`. The room's no-prop wedge still uses the screen's half-width, which covers the narrower console.
+- **The window is now 2700×1800 dp** (`TheaterConfigCore`, the manifest's `defaultsize`). The screen grew into the wings, which narrowed from 520 to 470 dp. The screen center is 405 dp above the window center, and the props' ground line is −90 dp.
+- **The prop slots moved out with the screen's edge.** The flanks and fronts moved 80 dp (±1010 and ±840 dp, with the front fallback at 950 dp), so each stands where it did beside the screen. The outers moved only 40 dp (±1160 dp) because the wings narrowed. In the window's narrower wings the pine at an outer slot now fits at 0.763 (it was 0.807), still above the editor's 0.6 warning.
+- The screen's content (setup screens and overlays) keeps its sizes, so it has more room around it.
+- The content editor reads the layout from the Kotlin files, so its 3D preview and room plan follow. Its tests, `MAX_PROP_HEIGHT_DP` (1800) and the headroom note (974 dp) were updated.
+
+### Findings
+- **F54. The emulator gives a window at most 5400×3600 px (2700×1800 dp at 2 px per dp).** A 2960×1892 dp try was clamped to that size (`ContainerManager … size(5400, 3600, 1280)`). The layout kept its 2960 dp, so the screen region sat 130 dp right of the window's center and the video panel slid left of its frame. The old 2640 dp window was already 60 dp short of the cap. A bigger screen than 1760×990 needs narrower wings or a shorter console. The headset's cap is unchecked.
+
+### Checks
+- `:core:test` (234), `testDebugUnitTest` (14) and the content editor's tests (219) pass, and the debug APK builds.
+- On the emulator the window is 5400×3600 px and `video_panel_created w_m=1.41 h_m=0.79`. The panel fills the screen region's frame, and the console lines up under it (docs/evidence/bigger-screen/01_lobby.jpg, 02_story.jpg, taken after the console went back to 1600 dp). There was no crash or ANR.
+- `--check` reports one error, `lantern_post`'s half-width. It comes from the untracked `lantern_post.glb` and shows without this change too.
+
+### Human checklist
+- [ ] On the headset, check the bigger screen and that the video panel fills its frame.
+- [ ] Say whether 10% is enough. More would take room from the wings or the console.
+
+## Screen sizes (2026-11-07)
+
+### Human request and decisions
+- "Make the screen a bit bigger as our default. Also introduce 3 different sizes in the settings menu."
+- The sizes, chosen from three options: Small 1600×900, Medium 1840×1035 (the default) and Large 2080×1170 dp, all 16:9.
+- The human accepted that Large's console drops to 600 dp, so its tallest state scrolls even at 100% text.
+
+### Done
+- **The window keeps one size, 2700×1800 dp,** for every screen size. That's the emulator's cap (F54), so the window never resizes; only the layout inside it changes.
+- **`:core`** (pure Kotlin, JVM tests):
+  - `ScreenSize` (`DEFAULT = MEDIUM`, `fromName` falls back to it), `SlotKind` and `TheaterSlot(side, kind, zM)` live in `TheaterConfigCore.kt`.
+  - The new `TheaterLayout.of(size)` lays a size out:
+    - the screen centered across the window;
+    - the console (1600 dp wide) after the 30 dp gap, up to `min(780, 1800 − screenH − 30)`: 780, 735 and 600 dp;
+    - the two centered top to bottom.
+  - The screen's center is 405, 382.5 and 315 dp above the window's center, and the ground line is −45, −135 and −270 dp.
+  - The slots stand at fixed distances from the screen's edge: flanks 130 dp outside, fronts 40 dp inside, the fronts' fallback 70 dp outside. The outers stand 190 dp inside the window's edge, but at least 200 dp beyond the screen's.
+  - `TheaterGeometry`, `PropPlanner.plan` and `RoomSession`'s wedge take the layout. `PropPlanner.FRONT_FALLBACK_DX_DP` became `TheaterConfigCore.FRONT_FALLBACK_FROM_EDGE_DP`.
+- **Settings:**
+  - `Settings.screenSize` is saved as `screen_size` in `adventio_prefs`; an unknown name reads as Medium.
+  - Settings shows a "Screen size" panel (Small, Medium, Large) at the top of its right column, which fits at Small.
+- **Live change:**
+  - `TheaterSession` follows the setting. `VideoPanel.setGeometry` builds a new mesh (setMesh releases the old one, F33), keeps the theme's corner and moves the panel. The props standing around the window stand again.
+  - A story's props in the room don't move, but the room's wedge uses the new width.
+  - The setting is only reachable from the lobby; the debug command also works mid-story.
+- **Window composable:** `AdventioWindow` places the screen region and the console from the layout.
+- **Debug:** `screen_size <small|medium|large>`; `dump_state` adds `screen_size`.
+- **Events:** `screen_size size w_dp h_dp console_max_dp`, `video_panel_resized ok w_m h_m y_m`, `props_placed screen=`, and `settings_loaded screen_size=`.
+- **Content editor:**
+  - `kotlin_facts` reads the sizes, their default, the slot specs and the slot rules. `theater_for` and `slot_offsets_for` lay out any size, and `facts.theater` holds the default's.
+  - `scene_math.js` mirrors them (`theaterFor`, `slotOffsetsFor`).
+  - The 3D preview has a Small/Medium/Large switch (window mode).
+  - The props check uses the tightest headroom (Small, 929 dp), and the room plan's wedge the widest screen (Large).
+  - Fits are reported at the default size, which is where `PropPlannerAllStoriesTest` holds them to its 0.6 minimum; every size keeps every prop inside the window.
+
+### Findings
+- **F55. Large squeezes the outer slots.** The wings are 310 dp, so an outer prop shrinks more: the frozen pine fits at about 0.41 there, against 0.76 at Small and Medium. Stories mostly stand their props in the room, so this shows only in the lobby and when the room can't open.
+- **F56. At Large the console tops out at 600 dp.** At 125% text the Sunlit Grove's first situation scrolls (docs/evidence/screen-sizes/large_3_story.jpg). The tallest state at 100% (676 dp) scrolls too.
+
+### Checks
+- `:core:test` (236), `testDebugUnitTest` (14) and the content editor's tests (221) pass, and the debug APK builds.
+- `--check` reports only the earlier `lantern_post` error (the untracked model).
+- **Emulator** (text size 125% from earlier testing, `room_props off`): `screen_size` switched Small → Medium → Large while the lobby was open.
+  - Each switch logged `video_panel_resized ok=true` with 1.28 × 0.72, 1.47 × 0.83 and 1.66 × 0.94 m.
+  - Each switch logged `props_placed screen=<size>`.
+  - At each size the video fills its frame, the console sits centered under it, and the props stand beside the screen.
+  - The evidence is in docs/evidence/screen-sizes/ (`<size>_1_settings`, `_2_lobby`, `_3_story`).
+  - Settings fits at Small. There was no FATAL or ANR. The emulator was set back to Medium.
+- **The content editor's preview switch** (the human's restarted editor, 2026-11-07): Small, Medium and Large each rebuild the preview. The Sunlit Grove's flanks stand at ±0.744, 0.84 and 0.936 m and its outers at ±0.928, 0.928 and 0.992 m (the app's dx at 0.0008 m/dp).
+  - **F57.** The first try lost the preview ("the browser reset its graphics"). The disposed renderer's late `webglcontextlost` event checked the global `view`, which was by then the new one, so it stopped the new preview. Now each renderer's handler checks its own view, and Restart preview keeps the chosen size.
+- **Not checked:** a tap on the Settings control itself. `input tap` doesn't work on spatial containers. The control sends the same event as the debug command, which was checked.
+
+### Deviations
+- PRD SP-03 and SP-05's fixed screen and slot positions now depend on the Screen size setting.
+
+### Human checklist
+- [ ] On the headset, try all three sizes from Settings and check that the window isn't clamped (F54 is the emulator's cap).
+- [ ] Decide whether Large's 600 dp console, which scrolls the longest texts, is acceptable, and whether its squeezed outer props are.

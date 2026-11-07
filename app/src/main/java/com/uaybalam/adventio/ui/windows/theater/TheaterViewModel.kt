@@ -6,6 +6,7 @@ import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.config.VideoConfig
+import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.ContentBundle
@@ -127,6 +128,7 @@ class TheaterViewModel(private val container: AppContainer) {
                                 reduceMotion = saved.reduceMotion,
                                 narration = saved.narration,
                                 music = saved.music,
+                                screenSize = saved.screenSize,
                             ),
                     )
                 }
@@ -292,6 +294,7 @@ class TheaterViewModel(private val container: AppContainer) {
             is TheaterEvent.SetReduceMotion -> changeSetting("reduce_motion", event.on) { it.copy(reduceMotion = event.on) }
             is TheaterEvent.SetNarration -> changeSetting("narration", event.on) { it.copy(narration = event.on) }
             is TheaterEvent.SetMusic -> changeSetting("music", event.on) { it.copy(music = event.on) }
+            is TheaterEvent.SetScreenSize -> changeSetting("screen_size", event.size.name) { it.copy(screenSize = event.size) }
             is TheaterEvent.SetLanguage ->
                 if (_state.value.story == null) {
                     _state.update { it.copy(settings = it.settings.copy(language = event.tag)) }
@@ -686,6 +689,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "sfx" -> onOff(arg)?.let { onEvent(TheaterEvent.SetSoundEffects(it)) }
             "narration" -> onOff(arg)?.let { onEvent(TheaterEvent.SetNarration(it)) }
             "music" -> onOff(arg)?.let { onEvent(TheaterEvent.SetMusic(it)) }
+            "screen_size" -> ScreenSize.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { onEvent(TheaterEvent.SetScreenSize(it)) }
             "dump_state" -> dumpState()
             "probe" -> runProbe()
             "probe_result" -> probeResult(arg)
@@ -867,6 +871,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "narration" to container.narrationPlayer.summary,
             "music_on" to s.settings.music,
             "music" to container.musicPlayer.summary,
+            "screen_size" to s.settings.screenSize.name,
             "ui_theme" to s.uiTheme().name,
             "theme_override" to s.themeOverride?.name,
             "hover_card" to s.hoverCard,

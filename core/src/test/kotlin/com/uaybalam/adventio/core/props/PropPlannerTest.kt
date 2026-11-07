@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * FR-24 with metersPerDp 0.001, against the frozen catalog: the content editor changes the real one (a final model
+ * FR-24 with metersPerDp 0.001 at the default screen size (Medium), against the frozen catalog: the content editor changes the real one (a final model
  * brings its own measured width), so exact sizes need the placeholder values.
  */
 class PropPlannerTest {
@@ -38,7 +38,7 @@ class PropPlannerTest {
     @Test
     fun pineAtLeftFlank_fitsWithoutShrinking() {
         val placement = plan(TheaterSlot.LEFT_FLANK)
-        assertVec(Vec3(-0.93f, -0.044f, 0.06f), placement.position)
+        assertVec(Vec3(-1.05f, -0.135f, 0.06f), placement.position)
         assertEquals(0.76f, placement.scale, 1e-4f)
         assertEquals(1f, placement.fit, 0f)
     }
@@ -46,15 +46,15 @@ class PropPlannerTest {
     @Test
     fun pineAtRightOuter_isScaledToFit() {
         val placement = plan(TheaterSlot.RIGHT_OUTER)
-        assertEquals(184f / 228f, placement.fit, 1e-4f)
-        assertEquals(0.76f * 184f / 228f, placement.scale, 1e-4f)
-        assertEquals(0.613f, placement.scale, 1e-3f)
+        assertEquals(174f / 228f, placement.fit, 1e-4f)
+        assertEquals(0.76f * 174f / 228f, placement.scale, 1e-4f)
+        assertEquals(0.58f, placement.scale, 1e-3f)
     }
 
     @Test
     fun frontNotAllowed_movesFrontsAndFlanksBehind() {
         val behind = PropConstraints(frontAllowed = false)
-        assertVec(Vec3(-0.87f, -0.044f, -0.04f), plan(TheaterSlot.LEFT_FRONT, behind).position)
+        assertVec(Vec3(-0.99f, -0.135f, -0.04f), plan(TheaterSlot.LEFT_FRONT, behind).position)
         assertEquals(-0.04f, plan(TheaterSlot.LEFT_FLANK, behind).position.z, 0f)
         assertEquals(-0.04f, plan(TheaterSlot.RIGHT_FLANK, behind).position.z, 0f)
     }
@@ -62,7 +62,7 @@ class PropPlannerTest {
     @Test
     fun behindNotAllowed_bringsOutersJustInFront() {
         val noBehind = PropConstraints(frontAllowed = true, behindAllowed = false)
-        assertVec(Vec3(1.12f, -0.044f, PropPlanner.OUTER_FALLBACK_Z_M), plan(TheaterSlot.RIGHT_OUTER, noBehind).position)
+        assertVec(Vec3(1.16f, -0.135f, PropPlanner.OUTER_FALLBACK_Z_M), plan(TheaterSlot.RIGHT_OUTER, noBehind).position)
         assertEquals(PropPlanner.OUTER_FALLBACK_Z_M, plan(TheaterSlot.LEFT_OUTER, noBehind).position.z, 0f)
         assertEquals(0.06f, plan(TheaterSlot.LEFT_FLANK, noBehind).position.z, 0f)
         assertEquals(0.16f, plan(TheaterSlot.RIGHT_FRONT, noBehind).position.z, 0f)

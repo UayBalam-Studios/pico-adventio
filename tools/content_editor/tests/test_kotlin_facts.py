@@ -101,13 +101,33 @@ class KotlinFactsTest(unittest.TestCase):
         # The window's layout and depth, the depth fit and the app's scale (the Stories and Lobby 3D preview, 2026-10-21).
         theater = kotlin_facts.load(helpers.REPO).theater
         self.assertEqual(
-            {"screenWidthDp": 1600, "screenHeightDp": 900, "screenCenterYDp": 406, "consoleGapDp": 32, "consoleHeightDp": 780,
+            {"screenWidthDp": 1840, "screenHeightDp": 1035, "screenCenterYDp": 382.5, "consoleGapDp": 30, "consoleWidthDp": 1600, "consoleHeightDp": 735,
              "videoCornerDp": 43, "windowDepthDp": 640, "nominalHeightM": 1.0, "planeClearanceM": 0.005, "scale": 1.0,
              "videoPlaneZM": 0.001, "consoleCornerDp": 64},
-            {key: theater[key] for key in ("screenWidthDp", "screenHeightDp", "screenCenterYDp", "consoleGapDp", "consoleHeightDp",
+            {key: theater[key] for key in ("screenWidthDp", "screenHeightDp", "screenCenterYDp", "consoleGapDp", "consoleWidthDp", "consoleHeightDp",
                                            "videoCornerDp", "windowDepthDp", "nominalHeightM", "planeClearanceM", "scale",
                                            "videoPlaneZM", "consoleCornerDp")},
         )
+
+    def test_each_screen_size_lays_out_as_the_app_does(self):
+        # The Screen size setting (2026-11-07): TheaterLayout.kt's numbers, which TheaterGeometryTest pins too.
+        facts = kotlin_facts.load(helpers.REPO)
+        self.assertEqual(["SMALL", "MEDIUM", "LARGE"], list(facts.theater["screenSizes"]))
+        self.assertEqual(("MEDIUM", "MEDIUM"), (facts.theater["defaultScreenSize"], facts.theater["screenSize"]))
+        expected = {
+            "SMALL": (1600, 900, 405, -45, 780, {"RIGHT_FLANK": 930, "RIGHT_OUTER": 1160, "RIGHT_FRONT": 760}, 870),
+            "MEDIUM": (1840, 1035, 382.5, -135, 735, {"RIGHT_FLANK": 1050, "RIGHT_OUTER": 1160, "RIGHT_FRONT": 880}, 990),
+            "LARGE": (2080, 1170, 315, -270, 600, {"RIGHT_FLANK": 1170, "RIGHT_OUTER": 1240, "RIGHT_FRONT": 1000}, 1110),
+        }
+        for size, (width, height, center, ground, console, dx, fallback) in expected.items():
+            theater = kotlin_facts.theater_for(facts.theater, size)
+            got = (theater["screenWidthDp"], theater["screenHeightDp"], theater["screenCenterYDp"], theater["groundLineYDp"], theater["consoleHeightDp"])
+            self.assertEqual((width, height, center, ground, console), got, size)
+            self.assertEqual(fallback, theater["frontFallbackDxDp"], size)
+            offsets = kotlin_facts.slot_offsets_for(theater)
+            self.assertEqual(dx, {slot: offsets[slot][0] for slot in dx}, size)
+            self.assertEqual(-offsets["RIGHT_FLANK"][0], offsets["LEFT_FLANK"][0], size)
+        self.assertEqual(kotlin_facts.slot_offsets_for(facts.theater), facts.slot_offsets)
 
     def test_the_3d_preview_gets_the_genre_themes_corners(self):
         # UiTheme's screen corners and UiConfig's console corners, by genre (2026-10-23).

@@ -5,11 +5,16 @@ import com.uaybalam.adventio.core.props.Vec3
 /** The video panel's size and center in SpatialView meters (SP-04). */
 data class PanelGeometry(val widthM: Float, val heightM: Float, val cornerRadiusM: Float, val center: Vec3)
 
-/** Converts the dp layout of [TheaterConfigCore] into SpatialView meters. z values are never scaled. */
+/** Converts a [TheaterLayout] (dp) into SpatialView meters. z values are never scaled. */
 object TheaterGeometry {
-    fun slotPosition(slot: TheaterSlot, metersPerDp: Float, scale: Float): Vec3 {
+    fun slotPosition(
+        layout: TheaterLayout,
+        slot: TheaterSlot,
+        metersPerDp: Float,
+        scale: Float,
+    ): Vec3 {
         val k = metersPerDp * scale
-        return Vec3(slot.dxDp * k, TheaterConfigCore.GROUND_LINE_Y_DP * k, slot.zM)
+        return Vec3(layout.slotDxDp(slot) * k, layout.groundLineYDp * k, slot.zM)
     }
 
     /**
@@ -17,6 +22,7 @@ object TheaterGeometry {
      * theme's screen corner (UiTheme.screenCornerDp); the lobby's is VIDEO_CORNER_DP.
      */
     fun videoPanel(
+        layout: TheaterLayout,
         metersPerDp: Float,
         scale: Float,
         zM: Float = TheaterConfigCore.VIDEO_Z_M,
@@ -24,10 +30,10 @@ object TheaterGeometry {
     ): PanelGeometry {
         val k = metersPerDp * scale
         return PanelGeometry(
-            widthM = TheaterConfigCore.SCREEN_WIDTH_DP * k,
-            heightM = TheaterConfigCore.SCREEN_HEIGHT_DP * k,
+            widthM = layout.screenWidthDp * k,
+            heightM = layout.screenHeightDp * k,
             cornerRadiusM = cornerDp * k,
-            center = Vec3(0f, TheaterConfigCore.SCREEN_CENTER_Y_DP * k, zM),
+            center = Vec3(0f, layout.screenCenterYDp * k, zM),
         )
     }
 }

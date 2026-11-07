@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.ui.windows.theater
 
+import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.content.Companion
@@ -12,7 +13,7 @@ import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.theme.UiTheme
 
 /**
- * Settings shown in UI-07. Sound effects, Narration, Music, Text size and Reduce motion are saved (SettingsRepository);
+ * Settings shown in UI-07. Sound effects, Narration, Music, Text size, Reduce motion and Screen size are saved (SettingsRepository);
  * Language stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played.
  */
 data class SettingsUi(
@@ -21,6 +22,7 @@ data class SettingsUi(
     val reduceMotion: Boolean = false,
     val narration: Boolean = true,
     val music: Boolean = true,
+    val screenSize: ScreenSize = ScreenSize.DEFAULT,
     val language: String = LANGUAGE_SYSTEM,
 ) {
     companion object {
@@ -161,6 +163,8 @@ sealed interface TheaterEvent {
     data class SetNarration(val on: Boolean) : TheaterEvent
 
     data class SetMusic(val on: Boolean) : TheaterEvent
+
+    data class SetScreenSize(val size: ScreenSize) : TheaterEvent
 
     data class SetLanguage(val tag: String) : TheaterEvent
 

@@ -2,6 +2,7 @@ package com.uaybalam.adventio.data.settings
 
 import android.content.Context
 import androidx.core.content.edit
+import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.core.settings.Settings
 
@@ -13,8 +14,9 @@ interface SettingsStore {
 }
 
 /**
- * SharedPreferences `adventio_prefs` (DATA-05): `sfx`, `text_scale`, `reduce_motion`, `narration` and `music`. There
- * is no `video_volume`, since clip audio is never played. A text scale that isn't one of the choices reads as 100%.
+ * SharedPreferences `adventio_prefs` (DATA-05): `sfx`, `text_scale`, `reduce_motion`, `narration`, `music` and `screen_size`.
+ * There is no `video_volume`, since clip audio is never played. A text scale that isn't one of the choices reads as 100%,
+ * and a screen size that isn't one of the sizes as the default.
  */
 class PrefsSettingsStore(private val context: Context) : SettingsStore {
     private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
@@ -27,6 +29,7 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
             reduceMotion = prefs.getBoolean(KEY_REDUCE_MOTION, defaults.reduceMotion),
             narration = prefs.getBoolean(KEY_NARRATION, defaults.narration),
             music = prefs.getBoolean(KEY_MUSIC, defaults.music),
+            screenSize = ScreenSize.fromName(prefs.getString(KEY_SCREEN_SIZE, null)),
         )
     }
 
@@ -37,6 +40,7 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
             putBoolean(KEY_REDUCE_MOTION, settings.reduceMotion)
             putBoolean(KEY_NARRATION, settings.narration)
             putBoolean(KEY_MUSIC, settings.music)
+            putString(KEY_SCREEN_SIZE, settings.screenSize.name)
         }
     }
 
@@ -47,5 +51,6 @@ class PrefsSettingsStore(private val context: Context) : SettingsStore {
         const val KEY_REDUCE_MOTION = "reduce_motion"
         const val KEY_NARRATION = "narration"
         const val KEY_MUSIC = "music"
+        const val KEY_SCREEN_SIZE = "screen_size"
     }
 }

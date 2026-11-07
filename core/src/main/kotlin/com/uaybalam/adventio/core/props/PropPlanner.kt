@@ -1,6 +1,8 @@
 package com.uaybalam.adventio.core.props
 
+import com.uaybalam.adventio.core.config.SlotKind
 import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.config.TheaterSlot
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
@@ -46,15 +48,14 @@ fun propLabel(
 ): String = props[index].slot ?: "ROOM_${props.subList(0, index + 1).count { it.slot == null }}"
 
 /**
- * Prop planning (FR-24), pure. x = dx × k, y = the screen's bottom edge, z from the slot table, with
- * k = metersPerDp × SCALE; scale = heightDp × k ÷ the nominal 1.0 m height × fit, where
- * fit = min(1, (1320 − 16 − |dx|) ÷ (halfWidthFrac × heightDp)) keeps the prop inside the window.
+ * Prop planning (FR-24), pure. x = the slot's dx for the screen size × k, y = the screen's bottom edge, z from the slot
+ * table, with k = metersPerDp × SCALE; scale = heightDp × k ÷ the nominal 1.0 m height × fit, where
+ * fit = min(1, (1350 − 16 − |dx|) ÷ (halfWidthFrac × heightDp)) keeps the prop inside the window.
  */
 object PropPlanner {
     const val NOMINAL_HEIGHT_M = 1.0f
     const val EDGE_MARGIN_DP = 16f
     const val BEHIND_Z_M = -0.04f
-    const val FRONT_FALLBACK_DX_DP = 870f
     const val OUTER_FALLBACK_Z_M = 0.02f
 
     /** How far a prop stays inside the window's box, from its back wall (the window plane) and its front. */
@@ -97,6 +98,7 @@ object PropPlanner {
         constraints: PropConstraints,
         metersPerDp: Float,
         scale: Float,
+        layout: TheaterLayout = TheaterLayout.DEFAULT,
     ): List<PropPlacement> {
         val k = metersPerDp * scale
         val halfWidthDp = TheaterConfigCore.WINDOW_WIDTH_DP / 2f
@@ -104,14 +106,14 @@ object PropPlanner {
         return props.mapIndexedNotNull { index, ref ->
             val slot = ref.theaterSlot ?: return@mapIndexedNotNull null
             val asset = catalog.asset(ref.asset) ?: return@mapIndexedNotNull null
-            val (dxDp, zM) = slotOffset(slot, constraints)
+            val (dxDp, zM) = slotOffset(layout, slot, constraints)
             val fit = min(1f, (halfWidthDp - EDGE_MARGIN_DP - abs(dxDp)) / (asset.halfWidthFrac * asset.heightDp))
             PropPlacement(
                 assetId = asset.id,
                 slot = slot,
                 index = index,
                 label = slot.name,
-                position = Vec3(dxDp * k, TheaterConfigCore.GROUND_LINE_Y_DP * k, zM),
+                position = Vec3(dxDp * k, layout.groundLineYDp * k, zM),
                 yawDeg = ref.yawDeg,
                 scale = asset.heightDp * k / NOMINAL_HEIGHT_M * fit,
                 fit = fit,
@@ -123,16 +125,19 @@ object PropPlanner {
      * dx (dp) and z (m) of a slot. Without front placement, flanks go behind the panel and fronts move out;
      * without behind placement, the outers come just in front of the plane.
      */
-    private fun slotOffset(slot: TheaterSlot, constraints: PropConstraints): Pair<Float, Float> {
+    private fun slotOffset(
+        layout: TheaterLayout,
+        slot: TheaterSlot,
+        constraints: PropConstraints,
+    ): Pair<Float, Float> {
+        val dxDp = layout.slotDxDp(slot)
         if (constraints.frontAllowed) {
-            val outer = slot == TheaterSlot.LEFT_OUTER || slot == TheaterSlot.RIGHT_OUTER
-            return slot.dxDp to if (outer && !constraints.behindAllowed) OUTER_FALLBACK_Z_M else slot.zM
+            return dxDp to if (slot.kind == SlotKind.OUTER && !constraints.behindAllowed) OUTER_FALLBACK_Z_M else slot.zM
         }
-        return when (slot) {
-            TheaterSlot.LEFT_FLANK, TheaterSlot.RIGHT_FLANK -> slot.dxDp to BEHIND_Z_M
-            TheaterSlot.LEFT_FRONT -> -FRONT_FALLBACK_DX_DP to BEHIND_Z_M
-            TheaterSlot.RIGHT_FRONT -> FRONT_FALLBACK_DX_DP to BEHIND_Z_M
-            TheaterSlot.LEFT_OUTER, TheaterSlot.RIGHT_OUTER -> slot.dxDp to slot.zM
+        return when (slot.kind) {
+            SlotKind.FLANK -> dxDp to BEHIND_Z_M
+            SlotKind.FRONT -> layout.frontFallbackDxDp(slot) to BEHIND_Z_M
+            SlotKind.OUTER -> dxDp to slot.zM
         }
     }
 }

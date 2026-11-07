@@ -52,7 +52,7 @@ import com.uaybalam.adventio.ui.windows.theater.setup.TitleScreen
 import kotlinx.coroutines.delay
 
 /**
- * The screen region (SP-03, 1600×900 dp). During setup it is system glass (`Material.Regular`, so PicoTheme's
+ * The screen region (SP-03; 1600×900, 1840×1035 or 2080×1170 dp by the Screen size setting, 2026-11-07). During setup it is system glass (`Material.Regular`, so PicoTheme's
  * adaptive labels stay readable in light and dark surroundings) hosting the current setup screen; in story
  * mode it is transparent over the video panel and draws the UI-08 overlays. In a genre theme (2026-10-23) the story's
  * overlays take the theme's screen corner, which the video panel follows, and draw its border over the clip.

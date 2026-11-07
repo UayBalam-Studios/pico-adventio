@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 import config
+import kotlin_facts
 
 GEN_PLACEHOLDERS = Path(__file__).resolve().parents[1] / "gen_placeholder_props.py"
 PROP_ID_PATTERN = r"^[a-z0-9]+(_[a-z0-9]+)*$"
@@ -156,8 +157,10 @@ def fit(dx, height_dp, half_width_frac, theater):
 
 
 def headroom(theater):
-    """How tall a prop may stand above the ground line before it leaves the window (884 dp at SCALE 1)."""
-    return theater["windowHeightDp"] / 2 - theater["groundLineYDp"] - theater["edgeMarginDp"]
+    """How tall a prop may stand above the ground line before it leaves the window, at the screen size that leaves the
+    least (Small's 929 dp at SCALE 1): the ground line drops as the screen grows (2026-11-07)."""
+    lowest = max(kotlin_facts.theater_for(theater, size)["groundLineYDp"] for size in theater["screenSizes"])
+    return theater["windowHeightDp"] / 2 - lowest - theater["edgeMarginDp"]
 
 
 # ---------- the listing ----------
