@@ -82,6 +82,17 @@
     "epilogue"
   ],
   "music": "stone_against_sky",
+  "creature": {
+    "model": "rukul",
+    "fallOn": [
+      "s3-a"
+    ],
+    "breatheOn": [
+      "s1-c",
+      "s2-a",
+      "s3-c"
+    ]
+  },
   "scenes": [
     {
       "id": "s1",

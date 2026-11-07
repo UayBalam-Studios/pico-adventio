@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
  *
  * [music] names the story's score (2026-10-28): `assets/music/<music>.mp3`, which loops under the whole run. Stories
  * may share a score; a story without one plays none.
+ * [creature] is a creature that flies around the room while the story plays (2026-10-29): Rukul in Rukul's Wrath.
  */
 @Serializable
 data class Story(
@@ -28,6 +29,7 @@ data class Story(
     val props: List<PropRef> = emptyList(),
     val swingDuring: List<String> = emptyList(),
     val music: String? = null,
+    val creature: StoryCreature? = null,
     val scenes: List<Scene>,
     val epilogue: Epilogue,
 ) {
@@ -81,3 +83,12 @@ data class PropRef(val asset: String, val slot: String? = null, val yawDeg: Floa
  */
 @Serializable
 data class RoomSpot(val x: Float, val z: Float, val yawDeg: Float = 0f)
+
+/**
+ * A story's creature (the human's request, 2026-10-29): [model] names `creatures/<model>.glb`, a skinned model with its
+ * clips, and `creatures/<model>.json`, their timing and the roam path (both from tools/blender/build_rukul.py). While
+ * the story plays in the room it roams around the story's props; it breathes fire at the user on the losing options in
+ * [breatheOn], and falls out of the sky on the safe options in [fallOn], then lies where it fell for the rest of the run.
+ */
+@Serializable
+data class StoryCreature(val model: String, val fallOn: List<String> = emptyList(), val breatheOn: List<String> = emptyList())

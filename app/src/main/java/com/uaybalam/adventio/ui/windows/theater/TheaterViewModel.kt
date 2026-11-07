@@ -12,6 +12,7 @@ import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.ContentBundle
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.creature.CreatureAct
 import com.uaybalam.adventio.core.nav.LobbyNav
 import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.core.nav.LobbySelection
@@ -666,6 +667,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "ability" -> director?.useAbility()
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
+            "creature" -> creature(arg)
             "prop_swap" -> propSwap(arg)
             "room_props" -> onOff(arg)?.let(::roomProps)
             "room_scale" -> arg.toFloatOrNull()?.let(::roomScale)
@@ -729,6 +731,20 @@ class TheaterViewModel(private val container: AppContainer) {
             SWING_STORY -> run.swingDuring(null)
             SWING_NONE -> run.swingDuring(emptyList())
             else -> run.swingDuring(arg.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+        }
+    }
+
+    /**
+     * DBG `creature roam|breath|hover|fall|down|none|story` (2026-10-29): the current run's creature shows that act
+     * instead of the run's (`story` goes back to it). Only a story with a creature, in the room, shows one.
+     */
+    private fun creature(arg: String) {
+        val run = director ?: return
+        if (arg.equals(CREATURE_STORY, ignoreCase = true)) {
+            run.creature(null)
+        } else {
+            CreatureAct.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let(run::creature)
+                ?: CyLog.evt("creature_rejected", "arg" to arg)
         }
     }
 
@@ -883,6 +899,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_swing" to room?.swingCount,
             "room_effects" to room?.effectSummary,
             "room_pose" to room?.poseSummary,
+            "creature" to session?.creatureSummary,
             "room_enabled" to roomEnabled,
             "room_scale" to roomSettings.scale,
         )
@@ -934,6 +951,9 @@ private const val AUTOPLAY_OFF = "off"
 /** DBG `swing_during story` and `swing_during none`. */
 private const val SWING_STORY = "story"
 private const val SWING_NONE = "none"
+
+/** DBG `creature story`. */
+private const val CREATURE_STORY = "story"
 
 /** DBG `prop_swap none`. */
 private const val SWAP_NONE = "none"

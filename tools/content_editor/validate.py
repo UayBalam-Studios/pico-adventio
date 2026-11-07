@@ -160,6 +160,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts)
     validate_music(report, base, s.get("music"), facts, music_ids)
+    validate_creature(report, base, s.get("creature"), s.get("scenes"))
 
     scenes = s.get("scenes")
     if not isinstance(scenes, list):
@@ -307,6 +308,36 @@ def validate_music(report, base, music, facts, music_ids):
         report.error(path, "must be a score's name: lower-case letters, digits and underscores, starting with a letter")
     elif music_ids is not None and music not in music_ids:
         report.error(path, f"there's no {music}{config.MUSIC_EXT} in {config.MUSIC_DIR}: add it in the Music card, or pick another")
+
+
+def validate_creature(report, base, creature, scenes):
+    """A story's creature (2026-10-29; the app's ContentValidator.creature): a lower-case model name, falling only on
+    the story's safe options and breathing fire only on its losing ones, each listed once."""
+    if creature is None:
+        return
+    path = f"{base}.creature"
+    c = _object(report, path, creature)
+    model = c.get("model")
+    if not isinstance(model, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", model):
+        report.error(f"{path}.model", "must be a lower-case name of letters, digits and underscores")
+    losing = {}
+    for scene in scenes if isinstance(scenes, list) else []:
+        for option in scene.get("options", []) if isinstance(scene, dict) else []:
+            if isinstance(option, dict) and isinstance(option.get("id"), str):
+                losing[option["id"]] = bool(option.get("losing"))
+    for key, wants_losing in (("fallOn", False), ("breatheOn", True)):
+        ids = c.get(key, [])
+        if not isinstance(ids, list):
+            report.error(f"{path}.{key}", "must be a list of option ids")
+            continue
+        for dup in sorted(_duplicates(i for i in ids if isinstance(i, str))):
+            report.error(f"{path}.{key}", f"option {dup} is listed twice")
+        for option_id in ids:
+            if option_id not in losing:
+                report.error(f"{path}.{key}", f"unknown option {option_id!r}")
+            elif losing[option_id] != wants_losing:
+                kind = "a losing" if losing[option_id] else "a safe"
+                report.error(f"{path}.{key}", f"{option_id} is {kind} option; use {'losing' if wants_losing else 'safe'} ones")
 
 
 def validate_lobby(report, lobby_file, catalog_ids, facts):
