@@ -73,6 +73,11 @@
     <string name="set_text_size">Text size</string>
     <string name="set_reduce_motion">Reduce motion</string>
     <string name="set_reduce_motion_caption">Fades instead of card flips</string>
+    <string name="set_screen_size">Screen size</string>
+    <string name="set_screen_size_caption">How big the video screen stands in the window.</string>
+    <string name="screen_small">Small</string>
+    <string name="screen_medium">Medium</string>
+    <string name="screen_large">Large</string>
     <string name="set_language">Language</string>
     <string name="set_language_caption">Follows the headset unless you change it here.</string>
     <string name="lang_system">System</string>

@@ -1,16 +1,20 @@
 package com.uaybalam.adventio.core.settings
 
+import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.config.SettingsConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** FR-23, DATA-05: the text scales a saved setting can hold. */
+/** FR-23, DATA-05: the text scales a saved setting can hold, and the screen size (2026-11-07). */
 class SettingsTest {
     @Test
     fun textScales_areTheThreeChoices() {
         assertEquals(listOf(1f, 1.25f, 1.5f), SettingsConfig.TEXT_SCALES)
-        assertEquals(Settings(soundEffects = true, textScale = 1f, reduceMotion = false, narration = true, music = true), Settings())
+        assertEquals(
+            Settings(soundEffects = true, textScale = 1f, reduceMotion = false, narration = true, music = true, screenSize = ScreenSize.MEDIUM),
+            Settings(),
+        )
     }
 
     @Test

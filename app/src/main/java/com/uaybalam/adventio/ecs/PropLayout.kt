@@ -2,6 +2,7 @@ package com.uaybalam.adventio.ecs
 
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.props.PropConstraints
@@ -33,20 +34,24 @@ sealed interface PropLayout {
     /** A Planar window is a box from its plane to [depthM] in front; PICO clips 3D content outside it (2026-10-21). */
     data class DepthBox(val depthM: Float, val constraints: PropConstraints)
 
-    /** Around the screen: PropPlanner's slots, inside the window's box. */
-    class Window(private val metersPerDp: Float) : PropLayout {
+    /** Around the screen: PropPlanner's slots for the screen's size ([layout]), inside the window's box. */
+    class Window(
+        private val metersPerDp: Float,
+        private val layout: TheaterLayout,
+    ) : PropLayout {
         private val constraints = PropConstraints(TheaterConfig.FRONT_ALLOWED, TheaterConfig.BEHIND_ALLOWED)
 
         override fun plan(
             props: List<PropRef>,
             catalog: PropCatalog,
-        ): List<PropPlacement> = PropPlanner.plan(props, catalog, constraints, metersPerDp, TheaterConfig.SCALE)
+        ): List<PropPlacement> = PropPlanner.plan(props, catalog, constraints, metersPerDp, TheaterConfig.SCALE, layout)
 
         override val box = DepthBox(TheaterConfigCore.WINDOW_DEPTH_DP * metersPerDp, constraints)
 
         override val appearEach = false
 
-        override val logFields: Array<Pair<String, Any?>> = arrayOf("front_allowed" to TheaterConfig.FRONT_ALLOWED, "behind_allowed" to TheaterConfig.BEHIND_ALLOWED)
+        override val logFields: Array<Pair<String, Any?>> =
+            arrayOf("front_allowed" to TheaterConfig.FRONT_ALLOWED, "behind_allowed" to TheaterConfig.BEHIND_ALLOWED, "screen" to layout.size.name)
     }
 
     /** In the room: the placements RoomSession planned, in Stage meters, with what it logs about them. */

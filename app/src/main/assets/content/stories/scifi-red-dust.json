@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-14), not the validated file. Id, title, losing options and props from PRD section 6.4; logline from the Product PRD's pitch; shot-brief fields (anchor, setting.video, scenes[].video, options[].video, epilogue.video) verbatim from the v1.4 shot list; scene 2 says \"the uplink is down\" (PRD v1.4 change log). Drafted: intro, situations, hints, option texts, outcomes, epilogue text, setting.audio and prop yaws. Replace with the validated file unchanged.",
+  "draft": "Claude draft (2026-10-29) from the human's direction, replacing the 2026-10-14 draft. The human's: the Sirens of the Odyssey retold as alien sirens, a life never found before on Mars that lures people with the voices of home; a dust storm unlike anything anyone has experienced; sci-fi with a touch of terror, two options per scene, short scenes. Drafted: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. Title and props unchanged.",
   "id": "scifi-red-dust",
   "genre": "SCIFI",
   "difficulty": "NORMAL",
   "title": "Red Dust Relay",
-  "logline": "A Martian storm has swallowed the relay. You have one hour of air.",
+  "logline": "A storm like no other has swallowed a relay on Mars, and something inside it sings in the voices of home.",
   "setting": {
-    "intro": "Three days ago, a dust storm swallowed the Red Dust Relay, and Mars stopped talking to Earth. You're the only one close enough to fix it. Your rover's headlights barely cut through the swirling red haze, the outpost's domes glow faintly ahead, and your suit holds one hour of air.",
-    "anchor": "a lonely research outpost on the red surface of Mars during a swirling dust storm, glowing domes and antennas",
-    "video": "a rover's headlights cut through a swirling red dust storm toward the glowing domes of an outpost",
-    "audio": "Howling wind, dust hissing against a rover's hull, the steady hum of a suit's air supply and a slow, distant beacon chirp."
+    "intro": "You keep the radios running for the four settlements on Mars, and every word between them and Earth passes through Red Dust Relay, a lonely station on the plains with a crew of three. Three days ago, a storm rose over it like nothing anyone has ever seen: a red wall a kilometer high that hasn't moved since. Inside, there's no wind. The dust hangs in the air, warm, turning slowly, as if it were breathing. Then the relay began sending something new on every channel: the sound of rain, and a voice calling each listener home. The crew's last message said only, \"Something in here is alive.\" Now you're driving in to shut the relay down.",
+    "anchor": "a lonely relay station on Mars deep inside a vast, windless red dust storm, the dust suspended around low domes and a tall antenna mast",
+    "video": "a rover's headlights crawl toward a towering wall of red dust that stands perfectly still on the Martian plain, a relay station's antenna mast faint inside it",
+    "audio": "No wind at all: a suit's slow breathing, soft rain over a radio and faint voices singing somewhere far off in the dust."
   },
   "props": [
     {
@@ -47,94 +47,73 @@
   "scenes": [
     {
       "id": "s1",
-      "situation": "You park the rover as close as you dare and step out into the storm. A guide cable runs toward the relay and vanishes into the dust. Off to your left, a beacon blinks somewhere in the swirl, and straight ahead, a faint glow might be the domes.",
-      "video": "a guide cable vanishes into red dust while a blinking beacon glows somewhere in the storm",
-      "hint": "“Beacons mark where things were lost.”",
+      "situation": "You step out of the rover into the stillest storm on record. Red dust hangs around you like fog, and a guide cable leads off into it toward the relay. Then your helmet radio clicks on by itself, and someone you left behind on Earth says your name, softly, from somewhere out in the red.",
+      "video": "a guide cable leads into still, floating red dust as tall, faint shapes drift at the edge of a suit's lights",
+      "hint": "“Out here, no one who loves you is calling.”",
       "options": [
         {
           "id": "s1-a",
-          "text": "Follow the guide cable",
+          "text": "Switch off your radio and follow the cable",
           "losing": false,
-          "outcome": "Hand over hand, you follow the cable through the howling dust until an airlock appears out of the swirl and slides open with a friendly hiss.",
-          "video": "gloved hands follow a guide cable through a swirling red dust storm to an airlock"
+          "outcome": "You switch the radio off, and the voice cuts out mid-word. Hand over hand, you follow the cable through the dust. Twice, tall shapes slide past your lights without a sound. Then the relay's airlock looms out of the haze, open, as if the crew left in a hurry.",
+          "video": "gloved hands follow a guide cable through motionless red dust to an open airlock as tall, faint shapes drift past in the haze"
         },
         {
           "id": "s1-b",
-          "text": "Walk straight toward the faint glow",
-          "losing": false,
-          "outcome": "You walk toward the glow, counting your steps. A dome looms out of the storm right where you hoped it would be, its airlock lit and waiting.",
-          "video": "a glowing dome looms out of a red dust storm ahead"
-        },
-        {
-          "id": "s1-c",
-          "text": "Head for the blinking beacon",
+          "text": "Answer the voice: it could be the crew",
           "losing": true,
-          "outcome": "The beacon belongs to an old lander, half buried in the sand and still blinking hello to no one. When you turn around, the storm has erased your tracks. It looks like you'll both be waiting a long time for an answer.",
-          "video": "a blinking beacon pulses on an old lander half buried in red sand"
+          "outcome": "You answer, and the voice laughs with relief, exactly as you remember. It's close, just ahead in the dust, so you let go of the cable to follow. However far you walk, it stays a few steps ahead, and you don't mind at all. By morning, the relay is far behind.",
+          "video": "a tall, faint figure waits in the floating red dust just ahead as a guide cable falls slack and is left behind"
         }
       ]
     },
     {
       "id": "s2",
-      "situation": "Inside, the control room is dark and the uplink is down. The fuse box on the wall is cracked, a ladder climbs to a roof hatch beside the big dish, and behind a locked grate, a small reactor hums at half power. Your air gauge reads forty minutes.",
-      "video": "a dim relay control room with a cracked fuse box, a ladder to a roof hatch and a small reactor behind a locked grate",
-      "hint": "“A grate that's locked is locked for a reason.”",
+      "situation": "Inside, it's warm and empty. Three suit hooks hang bare, and every speaker hisses with rain. On the console, the crew's log lies open: they'd named the things in the storm sirens. Beside it, their last recording waits to be played. And the relay is still sending the song to every settlement.",
+      "video": "a warm, empty relay control room with three bare suit hooks and a glowing console as fine red dust drifts in the air",
+      "hint": "“Some songs are safer read than heard.”",
       "options": [
         {
           "id": "s2-a",
-          "text": "Replace the cracked fuse",
+          "text": "Read the crew's log in silence",
           "losing": false,
-          "outcome": "You swap the cracked fuse for a spare from your belt. It clicks into place, and row after row of consoles flicker back to life in green.",
-          "video": "a new fuse clicks into place and rows of consoles light up green"
+          "outcome": "You mute the speakers and read. The sirens live in the dust, older than anything on Earth. For years they listened in on the relay's calls home, until they knew every voice. The last entry reads, \"Cut the feed at the top of the mast. Tie yourself on first.\"",
+          "video": "a gloved hand turns a speaker dial to silence as a pale console glow lights an empty, dusty control room"
         },
         {
           "id": "s2-b",
-          "text": "Push the reactor to full power",
+          "text": "Play the crew's last recording",
           "losing": true,
-          "outcome": "You pry open the grate and push the reactor to full power. It glows brighter and brighter, every alarm goes off at once, and the relay seals itself in lockdown with you inside. The next crew is due in six months.",
-          "video": "a reactor core glows brighter and brighter behind a grate as alarms flash"
-        },
-        {
-          "id": "s2-c",
-          "text": "Climb up and turn the dish by hand",
-          "losing": false,
-          "outcome": "You climb out through the roof hatch into the storm and heave the big dish around by hand. It locks onto the sky, and below you the relay starts to talk again.",
-          "video": "a satellite dish on a dome roof swings slowly toward the sky in a dust storm"
+          "outcome": "The recording starts with rain. Then the chief's voice, calm and kind, tells you it's all right now: home is just outside. Smiling, you suit up at the far airlock and follow three sets of boot prints out into the red.",
+          "video": "an outer airlock door slides open onto warm red dust as three sets of boot prints lead away into the haze"
         }
       ]
     },
     {
       "id": "s3",
-      "situation": "Back outside, your air gauge reads fifteen minutes, and the rover is a long way off. The station's boxy crawler waits by the airlock, a rocky ridge line runs toward the rover's lights, and a smooth, dry riverbed cuts straight across.",
-      "video": "a station crawler, a rocky ridge line and a smooth dry riverbed stretch toward a distant rover",
-      "hint": "“On Mars, the smoothest road is the softest.”",
+      "situation": "The song pours in through the big dish at the top of the antenna mast. When you step out onto the roof, the dust gathers around the mast into tall, swaying shapes, dozens of them, and every one sings in a voice you know. The feed cable is at the very top, and your tether is clipped to your belt.",
+      "video": "tall, swaying shapes of red dust gather around the foot of a high antenna mast with a dish at its top, deep in a still storm",
+      "hint": "“Even Ulysses had himself tied to the mast.”",
       "options": [
         {
           "id": "s3-a",
-          "text": "Drive the station's crawler",
+          "text": "Clip your tether to the mast and climb",
           "losing": false,
-          "outcome": "The crawler grumbles to life and trundles through the dust, slow and steady and sure, all the way to your rover's door.",
-          "video": "a boxy crawler rolls through red dust toward a waiting rover"
+          "outcome": "You clip on and climb. The song begs, then pulls, and your hands try to let go, but the tether holds. At the top, you tear the feed cable out of the dish. The song breaks off mid-note, and all around the mast, the tall shapes crumble back into dust.",
+          "video": "a tether clipped to an antenna mast pulls taut as gloved hands climb toward a dish and the dust shapes below fall apart"
         },
         {
           "id": "s3-b",
-          "text": "Run along the rocky ridge",
-          "losing": false,
-          "outcome": "You run along the ridge with the storm at your back. The rover's headlights flash to greet you, and you climb aboard with minutes of air to spare.",
-          "video": "running along a rocky red ridge toward a rover with glowing headlights"
-        },
-        {
-          "id": "s3-c",
-          "text": "Take the shortcut across the riverbed",
+          "text": "Climb free to reach the top faster",
           "losing": true,
-          "outcome": "The riverbed is smooth because it isn't solid. Your boots sink into dust as soft as water, and in three steps you're stuck fast up to your waist, with the rover's lights still far away.",
-          "video": "boots sink into soft red dust that ripples like water across a dry riverbed"
+          "outcome": "You climb fast, but halfway up, the song slips inside your helmet, and you can't remember why you're climbing. So you climb down, slowly, and step out into the swaying dust. The sirens make room for you among them, and the singing never stops.",
+          "video": "dozens of tall, swaying shapes of red dust slowly turn toward the viewer at the foot of an antenna mast"
         }
       ]
     }
   ],
   "epilogue": {
-    "text": "You tumble into the rover just as the storm blows itself out. Through the clearing dust, a green light blinks steadily on the relay dome: the uplink is back, and Mars is talking to Earth again. You top up your air, lean back and take the long, quiet drive home.",
-    "video": "the dust storm clears over a rover as a green light blinks steadily on a distant relay dome"
+    "text": "The storm falls out of the sky all at once, like a curtain, and dawn breaks over a silent plain. Where the boot prints end, three suited figures stand blinking, unharmed, remembering nothing. The relay is talking to Earth again, and Earth wants to know what you found. Under the dust, something is still listening.",
+    "video": "a vast red dust storm falls out of the sky at once over a relay station at dawn, leaving three suited figures standing on a quiet plain"
   }
 }

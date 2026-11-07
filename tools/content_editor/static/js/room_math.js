@@ -61,9 +61,13 @@ export function maxForwardM(room) {
   return Math.round((room.userDistanceM - room.aheadMarginM) * 1000) / 1000;
 }
 
-/** The screen's and the console's half-width in meters: the window column a prop mustn't stand in front of. */
+/**
+ * The screen's half-width in meters at its largest size (the console is narrower): the window column a prop mustn't stand
+ * in front of, whichever Screen size the user picks (2026-11-07).
+ */
 export function panelHalfWidthM(theater, metersPerDp) {
-  return (theater.screenWidthDp / 2) * metersPerDp * theater.scale;
+  const widest = Math.max(theater.screenWidthDp, ...Object.values(theater.screenSizes || {}).map((s) => s.widthDp));
+  return (widest / 2) * metersPerDp * theater.scale;
 }
 
 /** How tall a catalog prop stands in the room, in meters: its height at the window's meters per dp and scale, times the room size. */

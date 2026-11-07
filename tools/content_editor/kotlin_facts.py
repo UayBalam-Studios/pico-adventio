@@ -6,8 +6,9 @@
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
   pattern a prop effect's name must match (2026-10-26).
 - ClipIds.kt: the intro's and the epilogue's names, which with the scene ids are a story's swing moments.
-- TheaterConfigCore.kt: the TheaterSlot names and offsets, the window's size, depth and layout (screen, console,
-  video panel), and the props' ground line.
+- TheaterConfigCore.kt: the TheaterSlot names, sides and kinds, the slot rules, the window's size and depth, the console,
+  and the screen sizes with their default (2026-11-07). `theater_for` lays a size out as TheaterLayout.kt does: the
+  screen and console centered, the props' ground line and the slots' dx; `theater` holds the default size's.
 - PropPlanner.kt and the app's TheaterConfig.kt: the fit rule's margin and fallbacks, the depth fit's clearance,
   the app's SCALE and video plane, the shipped probe answers (front and behind) and a swing's timing, so the
   editor's FR-24 fits and its 3D preview match the app's.
@@ -89,7 +90,8 @@ class Facts:
     difficulties: list = field(default_factory=list)
     default_difficulty: str = ""
     probe_paths: list = field(default_factory=list)
-    # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m), and the theater's constants.
+    # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m) at the default screen size, and the theater's
+    # constants with the default size's layout (theater_for lays out any other).
     slot_offsets: dict = field(default_factory=dict)
     theater: dict = field(default_factory=dict)
     # Where a story's props stand in the room (branch room-stage-props): default spots by slot kind, limits, size.
@@ -140,6 +142,38 @@ class Facts:
             "theater": self.theater,
             "room": self.room,
         }
+
+
+def theater_for(theater, size):
+    """[theater] laid out for screen size [size], as TheaterLayout.kt does: the screen centered across the window, the
+    console under it after the gap (up to its cap where the window has the room), the two centered top to bottom. Adds the
+    screen's size, center and ground line (dp from the window's center, +y up), the console's cap and the fronts' fallback dx."""
+    screen = theater["screenSizes"][size]
+    width, height = screen["widthDp"], screen["heightDp"]
+    window_h = theater["windowHeightDp"]
+    console = min(theater["consoleMaxHeightDp"], window_h - height - theater["consoleGapDp"])
+    top = (window_h - (height + theater["consoleGapDp"] + console)) / 2
+    return dict(
+        theater,
+        screenSize=size,
+        screenWidthDp=width,
+        screenHeightDp=height,
+        consoleHeightDp=console,
+        screenCenterYDp=window_h / 2 - top - height / 2,
+        groundLineYDp=window_h / 2 - top - height,
+        frontFallbackDxDp=width / 2 + theater["frontFallbackFromEdgeDp"],
+    )
+
+
+def slot_offsets_for(theater):
+    """Each slot's (dx dp, z m) for [theater]'s screen size (TheaterLayout.slotDxDp)."""
+    edge = theater["screenWidthDp"] / 2
+    distance = {
+        "FLANK": edge + theater["flankFromEdgeDp"],
+        "FRONT": edge + theater["frontFromEdgeDp"],
+        "OUTER": max(theater["windowWidthDp"] / 2 - theater["outerFromWindowEdgeDp"], edge + theater["outerMinFromEdgeDp"]),
+    }
+    return {name: (spec["side"] * distance[spec["kind"]], spec["zM"]) for name, spec in theater["slotSpecs"].items()}
 
 
 def _read(root, relative):
@@ -272,13 +306,19 @@ def load(root):
 
     theater_text = _read(root, config.THEATER_CONFIG_KT)
     facts.slots = _enum_entries(theater_text, "TheaterSlot", config.THEATER_CONFIG_KT)
-    offsets = dict(
-        (name, (float(dx), float(z)))
-        for name, dx, z in re.findall(r"^\s*([A-Z][A-Z0-9_]*)\(\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)", theater_text, re.M)
-    )
-    if set(offsets) != set(facts.slots):
-        raise ParseError(f"{config.THEATER_CONFIG_KT}: TheaterSlot entries aren't all `NAME(dxf, zf)` any more")
-    facts.slot_offsets = {name: offsets[name] for name in facts.slots}
+    specs = {
+        name: {"side": int(side), "kind": kind, "zM": float(z)}
+        for name, side, kind, z in re.findall(
+            r"^\s*([A-Z][A-Z0-9_]*)\(\s*(-?1)\s*,\s*SlotKind\.([A-Z]+)\s*,\s*(-?[\d.]+)f\s*\)", theater_text, re.M
+        )
+    }
+    if set(specs) != set(facts.slots) or {s["kind"] for s in specs.values()} - set(ROOM_SPOT_KINDS):
+        raise ParseError(f"{config.THEATER_CONFIG_KT}: TheaterSlot entries aren't all `NAME(±1, SlotKind.<KIND>, zf)` any more")
+    sizes_block = re.search(r"enum class ScreenSize\b[^{]*\{(.*?);", theater_text, re.S)
+    sizes = re.findall(r"^\s*([A-Z][A-Z0-9_]*)\(\s*([\d.]+)f\s*,\s*([\d.]+)f\s*\)", sizes_block.group(1), re.M) if sizes_block else []
+    default_size = re.search(r"val DEFAULT = ([A-Z][A-Z0-9_]*)\b", theater_text)
+    if not sizes or not default_size or default_size.group(1) not in [name for name, _, _ in sizes]:
+        raise ParseError(f"{config.THEATER_CONFIG_KT}: enum class ScreenSize's `NAME(widthf, heightf)` entries or its DEFAULT not found")
     # Around the window a prop takes a slot, so the window holds one prop per slot; a story holds at least that.
     if facts.max_window_props != len(facts.slots) or facts.max_story_props < facts.max_window_props:
         raise ParseError(
@@ -290,19 +330,24 @@ def load(root):
     facts.theater = {
         "windowWidthDp": _float_const(theater_text, "WINDOW_WIDTH_DP", config.THEATER_CONFIG_KT),
         "windowHeightDp": _float_const(theater_text, "WINDOW_HEIGHT_DP", config.THEATER_CONFIG_KT),
-        "groundLineYDp": _float_const(theater_text, "GROUND_LINE_Y_DP", config.THEATER_CONFIG_KT),
         "edgeMarginDp": _float_const(planner_text, "EDGE_MARGIN_DP", config.PROP_PLANNER_KT),
-        "frontFallbackDxDp": _float_const(planner_text, "FRONT_FALLBACK_DX_DP", config.PROP_PLANNER_KT),
         "behindZM": _float_const(planner_text, "BEHIND_Z_M", config.PROP_PLANNER_KT),
         "outerFallbackZM": _float_const(planner_text, "OUTER_FALLBACK_Z_M", config.PROP_PLANNER_KT),
         "frontAllowed": _bool_const(app_theater_text, "FRONT_ALLOWED", config.APP_THEATER_CONFIG_KT),
         "behindAllowed": _bool_const(app_theater_text, "BEHIND_ALLOWED", config.APP_THEATER_CONFIG_KT),
         # The window's layout and depth, the depth fit and the app's scale (the 3D preview, 2026-10-21).
-        "screenWidthDp": _float_const(theater_text, "SCREEN_WIDTH_DP", config.THEATER_CONFIG_KT),
-        "screenHeightDp": _float_const(theater_text, "SCREEN_HEIGHT_DP", config.THEATER_CONFIG_KT),
-        "screenCenterYDp": _float_const(theater_text, "SCREEN_CENTER_Y_DP", config.THEATER_CONFIG_KT),
         "consoleGapDp": _float_const(theater_text, "CONSOLE_GAP_DP", config.THEATER_CONFIG_KT),
-        "consoleHeightDp": _float_const(theater_text, "CONSOLE_HEIGHT_DP", config.THEATER_CONFIG_KT),
+        "consoleWidthDp": _float_const(theater_text, "CONSOLE_WIDTH_DP", config.THEATER_CONFIG_KT),
+        "consoleMaxHeightDp": _float_const(theater_text, "CONSOLE_HEIGHT_DP", config.THEATER_CONFIG_KT),
+        # The screen sizes (2026-11-07) and where the slots stand from the screen's edge (TheaterLayout.slotDxDp).
+        "screenSizes": {name: {"widthDp": float(w), "heightDp": float(hgt)} for name, w, hgt in sizes},
+        "defaultScreenSize": default_size.group(1),
+        "slotSpecs": {name: specs[name] for name in facts.slots},
+        "flankFromEdgeDp": _float_const(theater_text, "FLANK_FROM_EDGE_DP", config.THEATER_CONFIG_KT),
+        "frontFromEdgeDp": _float_const(theater_text, "FRONT_FROM_EDGE_DP", config.THEATER_CONFIG_KT),
+        "frontFallbackFromEdgeDp": _float_const(theater_text, "FRONT_FALLBACK_FROM_EDGE_DP", config.THEATER_CONFIG_KT),
+        "outerFromWindowEdgeDp": _float_const(theater_text, "OUTER_FROM_WINDOW_EDGE_DP", config.THEATER_CONFIG_KT),
+        "outerMinFromEdgeDp": _float_const(theater_text, "OUTER_MIN_FROM_EDGE_DP", config.THEATER_CONFIG_KT),
         "videoCornerDp": _float_const(theater_text, "VIDEO_CORNER_DP", config.THEATER_CONFIG_KT),
         "windowDepthDp": _float_const(theater_text, "WINDOW_DEPTH_DP", config.THEATER_CONFIG_KT),
         "nominalHeightM": _float_const(planner_text, "NOMINAL_HEIGHT_M", config.PROP_PLANNER_KT),
@@ -316,6 +361,8 @@ def load(root):
         "swingPhaseStep": _float_const(app_theater_text, "SWING_PHASE_STEP", config.APP_THEATER_CONFIG_KT),
     }
     facts.theater["themeCorners"] = _theme_corners(_read(root, config.UI_THEME_KT), theater_text, ui_text)
+    facts.theater = theater_for(facts.theater, facts.theater["defaultScreenSize"])
+    facts.slot_offsets = slot_offsets_for(facts.theater)
     facts.room = _room(root, facts.slots)
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)

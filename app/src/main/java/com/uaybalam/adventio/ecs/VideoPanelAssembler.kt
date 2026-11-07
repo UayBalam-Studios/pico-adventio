@@ -19,13 +19,16 @@ import com.uaybalam.adventio.log.CyLog
 
 /**
  * The one video panel entity of the theater (SP-04). It takes no input and lives as long as the window. Its corner
- * follows the UI theme's screen (2026-10-23).
+ * follows the UI theme's screen (2026-10-23), and its size and height the Screen size setting (2026-11-07).
  */
 class VideoPanel(
     val entity: Entity,
-    val geometry: PanelGeometry,
+    geometry: PanelGeometry,
     private val player: VideoPlayerComponent,
 ) {
+    var geometry = geometry
+        private set
+
     private var cornerM = geometry.cornerRadiusM
 
     @MainThread
@@ -49,6 +52,29 @@ class VideoPanel(
         val set = runCatching { player.setMesh(mesh) }.onFailure { CyLog.evt("video_panel_corner_failed", "reason" to it.javaClass.simpleName) }.isSuccess
         if (set) this.cornerM = cornerM else mesh.close()
         return set
+    }
+
+    /**
+     * Gives the panel [next]'s size and center, keeping its current corner; false if the SDK can't make that mesh (the
+     * panel stays as it was). Like [setCorner], it builds a new mesh, since setMesh releases the one it replaces.
+     */
+    @MainThread
+    fun setGeometry(next: PanelGeometry): Boolean {
+        if (next.widthM == geometry.widthM && next.heightM == geometry.heightM && next.center == geometry.center) return true
+        val mesh =
+            runCatching { MeshResource.createVideoPanel(next.widthM, next.heightM, cornerM) }
+                .onFailure { CyLog.evt("video_panel_resize_failed", "reason" to it.javaClass.simpleName) }
+                .getOrNull()
+                ?.takeIf { it.valid }
+                ?: return false
+        val set = runCatching { player.setMesh(mesh) }.onFailure { CyLog.evt("video_panel_resize_failed", "reason" to it.javaClass.simpleName) }.isSuccess
+        if (!set) {
+            mesh.close()
+            return false
+        }
+        entity.components.get<TransformComponent>()?.position = Vector3(next.center.x, next.center.y, next.center.z)
+        geometry = next.copy(cornerRadiusM = cornerM)
+        return true
     }
 }
 

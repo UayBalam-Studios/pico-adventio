@@ -7,6 +7,7 @@ import com.pico.spatial.core.ecs.Entity
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterGeometry
+import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.Story
@@ -45,7 +46,8 @@ import kotlinx.coroutines.launch
  * run itself lives in the StoryDirector. [dispose] releases the player and the props. It also keeps the props'
  * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion;
  * and the story's creature (2026-10-29): its act from the StoryDirector ([creature]), frozen and kept still the same
- * way, shown only while the story's props stand in the room.
+ * way, shown only while the story's props stand in the room. The panel and the props follow the Screen size setting
+ * (2026-11-07).
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -62,6 +64,7 @@ class TheaterSession(
     private var storySet: PropSet? = null
     private var swing = SwingState()
     private var theme = UiTheme.LOBBY
+    private var layout = TheaterLayout.of(container.settingsRepository.settings.value.screenSize)
 
     /** The running story's creature model (2026-10-29), and the creature it logged as skipped (no room). */
     private var creatureModel: String? = null
@@ -79,6 +82,9 @@ class TheaterSession(
                 updateSwing(swing.copy(reduceMotion = reduce))
                 updateCreature(creature.copy(reduceMotion = reduce))
             }
+        }
+        scope.launch {
+            container.settingsRepository.settings.map { it.screenSize }.distinctUntilChanged().collect { size -> setLayout(TheaterLayout.of(size)) }
         }
     }
 
@@ -122,7 +128,7 @@ class TheaterSession(
         val player = (backend as? CypressVideoBackend)?.player
         if (player != null) {
             panel =
-                VideoPanelAssembler.create(player, TheaterGeometry.videoPanel(metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ()))?.also {
+                VideoPanelAssembler.create(player, TheaterGeometry.videoPanel(layout, metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ()))?.also {
                     it.show(storyMode)
                     content.addEntity(it.entity)
                 }
@@ -203,7 +209,7 @@ class TheaterSession(
         val set = storySet ?: return false
         val room = room ?: return false
         if (!storyMode || storySpace != StoryPropsSpace.ROOM) return false
-        room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, settings, replace = true)
+        room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, settings, replace = true, layout = layout)
         return true
     }
 
@@ -212,7 +218,7 @@ class TheaterSession(
         when {
             storySpace == StoryPropsSpace.ROOM && room != null -> {
                 dropWindowProps()
-                room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, roomSettings)
+                room.place(set.key, set.set, set.props, set.catalog, set.runId, anchor, metersPerDp, roomSettings, layout = layout)
             }
             storySpace == StoryPropsSpace.HOLD -> {
                 dropWindowProps()
@@ -241,9 +247,36 @@ class TheaterSession(
         applyTheme()
     }
 
+    /**
+     * The Screen size setting (2026-11-07): the panel takes the screen's new size and height, and the props standing around
+     * the window stand again beside it. The window itself keeps its size (TheaterLayout).
+     */
+    @MainThread
+    private fun setLayout(next: TheaterLayout) {
+        if (next == layout) return
+        layout = next
+        val panel = panel
+        val resized = panel?.setGeometry(TheaterGeometry.videoPanel(next, metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ(), theme.screenCornerDp))
+        CyLog.evt(
+            "screen_size",
+            "size" to next.size.name,
+            "w_dp" to next.screenWidthDp,
+            "h_dp" to next.screenHeightDp,
+            "console_max_dp" to next.consoleHeightDp,
+        )
+        if (panel != null) {
+            CyLog.evt("video_panel_resized", "ok" to resized, "w_m" to panel.geometry.widthM, "h_m" to panel.geometry.heightM, "y_m" to panel.geometry.center.y)
+        }
+        val windowSet = if (storyMode) storySet?.takeIf { storySpace == StoryPropsSpace.WINDOW } else lobby
+        if (windowSet != null) {
+            props?.clear()
+            placeProps(windowSet)
+        }
+    }
+
     private fun applyTheme() {
         val panel = panel ?: return
-        val cornerM = TheaterGeometry.videoPanel(metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ(), theme.screenCornerDp).cornerRadiusM
+        val cornerM = TheaterGeometry.videoPanel(layout, metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ(), theme.screenCornerDp).cornerRadiusM
         val ok = panel.setCorner(cornerM)
         CyLog.evt("video_panel_corner", "theme" to theme.name, "corner_dp" to theme.screenCornerDp, "ok" to ok)
     }
@@ -311,7 +344,7 @@ class TheaterSession(
         if (renderer == null) {
             pendingProps = set
         } else {
-            renderer.place(set.key, set.set, set.props, set.catalog, PropLayout.Window(metersPerDp), set.runId)
+            renderer.place(set.key, set.set, set.props, set.catalog, PropLayout.Window(metersPerDp, layout), set.runId)
         }
     }
 

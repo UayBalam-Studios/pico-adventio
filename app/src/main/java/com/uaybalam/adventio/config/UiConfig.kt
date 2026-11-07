@@ -3,7 +3,8 @@ package com.uaybalam.adventio.config
 /**
  * UI sizes in dp (UI-01–UI-10, SP-08) and interaction timings, taken from docs/ui/mockups at each region's scale
  * and rounded to whole dp: × 1.43 on the screen region (1120×630 design px → 1600×900 dp) and × 1.6 on the console
- * (1000 px → 1600 dp). The comments give the mockups' px. The PRD's lobby-window card sizes (UI-02–UI-05) were for
+ * (1000 px → 1600 dp). The screen has three sizes since 2026-11-07 (TheaterLayout) and the console stays 1600 dp; their content keeps these
+ * sizes. The comments give the mockups' px. The PRD's lobby-window card sizes (UI-02–UI-05) were for
  * a 1440×900 window and are not used by the one-window design; the console follows the mockups' sizes rather than
  * UI-09's (the human's decision, 2026-10-19).
  */
@@ -11,7 +12,7 @@ object UiConfig {
     const val MIN_TARGET_DP = 56
     const val CONFIRM_ARM_MS = 3_000L
 
-    // Screen region (1600×900) content, × 1.43.
+    // Screen region content, × 1.43.
     /** The mockups' 30 px screen; matches the video panel's corner radius (TheaterConfigCore.VIDEO_CORNER_DP) so setup and story line up. */
     const val SCREEN_CORNER_DP = 43
 

@@ -1840,6 +1840,155 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 - [ ] Decide whether the props (light posts, a console pillar, a crate, antenna masts) still suit the story.
 - [ ] Rework Red Dust Relay to two options a scene.
 
+## Red Dust Relay retold as an alien Sirens story (branch `feature/technomancer/red-dust-relay`, 2026-10-29)
+
+### Human request and decisions (2026-10-29)
+- **Rework Red Dust Relay with Arcology Nine's guidelines:**
+  - two options per scene, one safe and one losing, with no branches;
+  - at most 5 stages, because the clips are costly to make;
+  - a full intro that says who you are and how you got there;
+  - sci-fi with a touch of terror, and no clichés.
+  - "Keep it to two options like Arcology Nine."
+- **The Sirens of the Odyssey, as alien sirens.** Claude proposed the Sirens, an Orpheus version and a light touch of the old plot; the human picked the Sirens and asked for them to be alien: a life never found on Mars before, which lures people with the voices of home.
+- **The storm is like nothing anyone has ever experienced.**
+- **A wording pass** ("can you improve the wording?"), after the human read the first version. Tighter sentences and fewer repeats ("turning", "the red", "relay"), a clearer scene 3 ("When you step out onto the roof"), the song now breaking off "mid-note", and a new logline. The plot, options, hints and shot briefs are unchanged.
+
+### Done
+- **The story** `scifi-red-dust`, written through the content editor's Save (docs and assets byte-identical):
+  - **Five stages:** the intro, the storm outside the relay, the empty relay, the antenna mast (the app's three scenes), and the ending. The sirens' lure grows at each stage: a voice on your suit radio, the crew's recording, then dozens of sirens singing around the mast.
+  - **The intro** (638 characters) covers:
+    - who you are: you keep the radios running for the four settlements on Mars;
+    - the relay: their only link to Earth, run by a crew of three;
+    - the storm: a red wall a kilometer high that hasn't moved in three days, with no wind inside it and warm dust hanging in the air, turning as if it were breathing;
+    - the song on every channel: rain, and a voice calling each listener home;
+    - the crew's last message ("Something in here is alive") and your job: shut the relay down.
+  - **The scenes pay off the intro's threads:**
+    - Scene 1: "the stillest storm on record", and the voice on your radio.
+    - Scene 2: the crew's bare suit hooks, rain on every speaker, a log that names the sirens, and the relay still sending the song.
+    - Scene 3: the dish where the song comes in.
+    - Scene 2's safe outcome says where the voices come from (the sirens learned them from years of the relay's calls home) and passes on Ulysses' advice ("Tie yourself on first").
+    - The ending brings the crew back unharmed and closes on the sirens still listening under the dust.
+  - **Options:** s1-a switch off your radio and follow the cable, or s1-b answer the voice (losing); s2-a read the crew's log in silence, or s2-b play their last recording (losing); s3-a clip your tether to the mast and climb, or s3-b climb free (losing). Situations, outcomes and the ending stay within their limits (300, 260 and 320).
+  - **The rule a player can learn:** whatever sounds like home isn't, so don't listen to it. The hints point at it, the last by name: "Even Ulysses had himself tied to the mast."
+  - **The logline** is "A storm like no other has swallowed a relay on Mars, and something inside it sings in the voices of home." The old one-hour air clock is gone.
+  - **Claude's draft,** flagged `"draft"`: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. The title and props are unchanged (the antenna mast already stands at LEFT_FLANK).
+  - **Shot briefs:** no deny-list word ("hanging" is on it, so the briefs say "floating" or "suspended"), and no on-screen text (scene 2's safe clip shows a hand muting a speaker, not the log). Every field is within its limit; the longest brief is 412 of 450 characters.
+- **Longer intros:** `ContentLimits.INTRO` is 640, the same line as PR #3's.
+- **Media:** the three `-c` labeled stills were deleted, and s1-b's and s3-b's redrawn as DANGER (they were safe before). 11 clips, all stills.
+- **Derived files:**
+  - The shot list has 75 rows with Arcology Nine merged (78 before), and the pending list drops the three `-c` clips.
+  - CLAUDE.md's clip count says 75.
+
+### Checks
+| Step | Result |
+| --- | --- |
+| Editor | `/api/validate`: 0 errors, 0 warnings. `/api/save?dryRun=1` planned only Red Dust Relay's files: the two story copies, the shot list, the pending list, the three `-c` stills deleted, and s1-b and s3-b redrawn |
+| Tools | `serve.py --check` passes; none of its warnings is about Red Dust Relay. `tools/clips.py check --story scifi-red-dust`: 11 clips, 0 errors (the 299 MB warning for the whole video folder, PERF-08, predates this) |
+| Gradle | `:core:test testDebugUnitTest` pass, run again with `--rerun`: 234 `:core` tests, including `ClipCompletenessTest`, `VoiceFilesTest` and the all-stories prop planners, and 14 `:app` tests |
+| Editor suite | 219 pass, after the intro limit changed |
+| Emulator | Not run, so the long intro hasn't been seen on the console |
+
+### Merging with PR #3
+PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
+- `ContentLimits.kt`, CLAUDE.md and `pending-clips.txt` merged cleanly.
+- `docs/PROGRESS.md` conflicted, as both branches add a section at the end. It keeps both, Arcology Nine's first.
+- `docs/video/shotlist.csv` conflicted where Arcology Nine's last rows meet Red Dust Relay's first. `python3.11 -I -B tools/content_editor/serve.py --sync` rewrote it from the merged stories.
+
+### Deviations
+- **PRD v1.5 isn't changed.** §6.4 still lists Red Dust Relay's old losing options (s1-c, s2-b, s3-c), and §6.5 counts three options a scene.
+- **FR-21:** the intro limit is 640 characters, not 320, as in PR #3.
+- **Tone:** the losses are eerie: you walk away calmly with the sirens. Still nothing gory, and no injury or death in the text or the briefs.
+
+### Human checklist
+- [ ] Read the new story and change anything you like; Mark reviewed in the content editor removes the draft note.
+- [ ] Make the 11 clips (`scifi-red-dust/*` in docs/video/shotlist.csv) and add them through the Clips tab.
+- [ ] Play it on the emulator or the headset. The 638-character intro will scroll on the console; decide whether that reads well.
+- [ ] Decide whether the props (an antenna mast, a light post, a crate, two rock clusters, a console pillar) still suit the story.
+
+## A bigger video screen (2026-11-06)
+
+### Human request
+"Make the video screen a bit bigger."
+
+### Done
+- **The screen region and the video panel grew 10% each way (21% in area),** from 1600×900 to 1760×990 dp (1.41 × 0.79 m), still 16:9.
+- **The console keeps its original size** (the human's decision, 2026-11-07): 1600 dp wide (`TheaterConfigCore.CONSOLE_WIDTH_DP`; it used to follow the screen's width) and up to 780 dp tall, centered under the screen. The gap above it went from 32 to 30 dp to keep the window within the cap. The editor's 3D preview reads `consoleWidthDp`. The room's no-prop wedge still uses the screen's half-width, which covers the narrower console.
+- **The window is now 2700×1800 dp** (`TheaterConfigCore`, the manifest's `defaultsize`). The screen grew into the wings, which narrowed from 520 to 470 dp. The screen center is 405 dp above the window center, and the props' ground line is −90 dp.
+- **The prop slots moved out with the screen's edge.** The flanks and fronts moved 80 dp (±1010 and ±840 dp, with the front fallback at 950 dp), so each stands where it did beside the screen. The outers moved only 40 dp (±1160 dp) because the wings narrowed. In the window's narrower wings the pine at an outer slot now fits at 0.763 (it was 0.807), still above the editor's 0.6 warning.
+- The screen's content (setup screens and overlays) keeps its sizes, so it has more room around it.
+- The content editor reads the layout from the Kotlin files, so its 3D preview and room plan follow. Its tests, `MAX_PROP_HEIGHT_DP` (1800) and the headroom note (974 dp) were updated.
+
+### Findings
+- **F54. The emulator gives a window at most 5400×3600 px (2700×1800 dp at 2 px per dp).** A 2960×1892 dp try was clamped to that size (`ContainerManager … size(5400, 3600, 1280)`). The layout kept its 2960 dp, so the screen region sat 130 dp right of the window's center and the video panel slid left of its frame. The old 2640 dp window was already 60 dp short of the cap. A bigger screen than 1760×990 needs narrower wings or a shorter console. The headset's cap is unchecked.
+
+### Checks
+- `:core:test` (234), `testDebugUnitTest` (14) and the content editor's tests (219) pass, and the debug APK builds.
+- On the emulator the window is 5400×3600 px and `video_panel_created w_m=1.41 h_m=0.79`. The panel fills the screen region's frame, and the console lines up under it (docs/evidence/bigger-screen/01_lobby.jpg, 02_story.jpg, taken after the console went back to 1600 dp). There was no crash or ANR.
+- `--check` reports one error, `lantern_post`'s half-width. It comes from the untracked `lantern_post.glb` and shows without this change too.
+
+### Human checklist
+- [ ] On the headset, check the bigger screen and that the video panel fills its frame.
+- [ ] Say whether 10% is enough. More would take room from the wings or the console.
+
+## Screen sizes (2026-11-07)
+
+### Human request and decisions
+- "Make the screen a bit bigger as our default. Also introduce 3 different sizes in the settings menu."
+- The sizes, chosen from three options: Small 1600×900, Medium 1840×1035 (the default) and Large 2080×1170 dp, all 16:9.
+- The human accepted that Large's console drops to 600 dp, so its tallest state scrolls even at 100% text.
+
+### Done
+- **The window keeps one size, 2700×1800 dp,** for every screen size. That's the emulator's cap (F54), so the window never resizes; only the layout inside it changes.
+- **`:core`** (pure Kotlin, JVM tests):
+  - `ScreenSize` (`DEFAULT = MEDIUM`, `fromName` falls back to it), `SlotKind` and `TheaterSlot(side, kind, zM)` live in `TheaterConfigCore.kt`.
+  - The new `TheaterLayout.of(size)` lays a size out:
+    - the screen centered across the window;
+    - the console (1600 dp wide) after the 30 dp gap, up to `min(780, 1800 − screenH − 30)`: 780, 735 and 600 dp;
+    - the two centered top to bottom.
+  - The screen's center is 405, 382.5 and 315 dp above the window's center, and the ground line is −45, −135 and −270 dp.
+  - The slots stand at fixed distances from the screen's edge: flanks 130 dp outside, fronts 40 dp inside, the fronts' fallback 70 dp outside. The outers stand 190 dp inside the window's edge, but at least 200 dp beyond the screen's.
+  - `TheaterGeometry`, `PropPlanner.plan` and `RoomSession`'s wedge take the layout. `PropPlanner.FRONT_FALLBACK_DX_DP` became `TheaterConfigCore.FRONT_FALLBACK_FROM_EDGE_DP`.
+- **Settings:**
+  - `Settings.screenSize` is saved as `screen_size` in `adventio_prefs`; an unknown name reads as Medium.
+  - Settings shows a "Screen size" panel (Small, Medium, Large) at the top of its right column, which fits at Small.
+- **Live change:**
+  - `TheaterSession` follows the setting. `VideoPanel.setGeometry` builds a new mesh (setMesh releases the old one, F33), keeps the theme's corner and moves the panel. The props standing around the window stand again.
+  - A story's props in the room don't move, but the room's wedge uses the new width.
+  - The setting is only reachable from the lobby; the debug command also works mid-story.
+- **Window composable:** `AdventioWindow` places the screen region and the console from the layout.
+- **Debug:** `screen_size <small|medium|large>`; `dump_state` adds `screen_size`.
+- **Events:** `screen_size size w_dp h_dp console_max_dp`, `video_panel_resized ok w_m h_m y_m`, `props_placed screen=`, and `settings_loaded screen_size=`.
+- **Content editor:**
+  - `kotlin_facts` reads the sizes, their default, the slot specs and the slot rules. `theater_for` and `slot_offsets_for` lay out any size, and `facts.theater` holds the default's.
+  - `scene_math.js` mirrors them (`theaterFor`, `slotOffsetsFor`).
+  - The 3D preview has a Small/Medium/Large switch (window mode).
+  - The props check uses the tightest headroom (Small, 929 dp), and the room plan's wedge the widest screen (Large).
+  - Fits are reported at the default size, which is where `PropPlannerAllStoriesTest` holds them to its 0.6 minimum; every size keeps every prop inside the window.
+
+### Findings
+- **F55. Large squeezes the outer slots.** The wings are 310 dp, so an outer prop shrinks more: the frozen pine fits at about 0.41 there, against 0.76 at Small and Medium. Stories mostly stand their props in the room, so this shows only in the lobby and when the room can't open.
+- **F56. At Large the console tops out at 600 dp.** At 125% text the Sunlit Grove's first situation scrolls (docs/evidence/screen-sizes/large_3_story.jpg). The tallest state at 100% (676 dp) scrolls too.
+
+### Checks
+- `:core:test` (236), `testDebugUnitTest` (14) and the content editor's tests (221) pass, and the debug APK builds.
+- `--check` reports only the earlier `lantern_post` error (the untracked model).
+- **Emulator** (text size 125% from earlier testing, `room_props off`): `screen_size` switched Small → Medium → Large while the lobby was open.
+  - Each switch logged `video_panel_resized ok=true` with 1.28 × 0.72, 1.47 × 0.83 and 1.66 × 0.94 m.
+  - Each switch logged `props_placed screen=<size>`.
+  - At each size the video fills its frame, the console sits centered under it, and the props stand beside the screen.
+  - The evidence is in docs/evidence/screen-sizes/ (`<size>_1_settings`, `_2_lobby`, `_3_story`).
+  - Settings fits at Small. There was no FATAL or ANR. The emulator was set back to Medium.
+- **The content editor's preview switch** (the human's restarted editor, 2026-11-07): Small, Medium and Large each rebuild the preview. The Sunlit Grove's flanks stand at ±0.744, 0.84 and 0.936 m and its outers at ±0.928, 0.928 and 0.992 m (the app's dx at 0.0008 m/dp).
+  - **F57.** The first try lost the preview ("the browser reset its graphics"). The disposed renderer's late `webglcontextlost` event checked the global `view`, which was by then the new one, so it stopped the new preview. Now each renderer's handler checks its own view, and Restart preview keeps the chosen size.
+- **Not checked:** a tap on the Settings control itself. `input tap` doesn't work on spatial containers. The control sends the same event as the debug command, which was checked.
+
+### Deviations
+- PRD SP-03 and SP-05's fixed screen and slot positions now depend on the Screen size setting.
+
+### Human checklist
+- [ ] On the headset, try all three sizes from Settings and check that the window isn't clamped (F54 is the emulator's cap).
+- [ ] Decide whether Large's 600 dp console, which scrolls the longest texts, is acceptable, and whether its squeezed outer props are.
+
 ## Rukul in the room (2026-10-29)
 
 ### Human request and decisions (2026-10-29)
@@ -1961,7 +2110,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 | The roam path (Blender, every frame of `roam` against the props' bounds at their room spots, `rukul.path.json` `roam.check`) | **The tour:** the nearest he comes to a prop is 14.7 cm (his right wingtip, the right bell tower, frame 480 of 623), measured at his wingtips, toes and front claws. The window covers him in 0 of 623 frames. His highest wingtip reaches 3.66 m, and the mesh's highest point 3.56 m. **Drafts of the tour:** the first went 10.7 cm into the right tower, the window covered him in 59 frames (its front passes were too low), and its wingtip reached 3.99 m. Two more went 1.4 cm and 5.6 cm into the towers before the back corners moved forward. **Earlier loops:** the loop before the tour, 7.4 cm and 0 of 252. The first loop, 4.1 cm and 0 of 270 at the props' earlier spots; it flies through both towers at the current ones | — |
 | His legs (Blender, side views with his wings folded away for the check, and from below and ahead as you see him) | At first his hind feet hung below him and his feet and claws moved 0 cm against his body in `roam`, `hover`, `glide` and `down`. Now, flying, his hind legs sweep back along the tail and flex, and his front legs ease forward and back; he reaches forward when he hovers, strikes forward at the fire and folds his legs beside him lying down. Over a clip, in `roam` the hind feet travel 20–23 cm, the toes 30–35 cm and the front claws 21–29 cm (the stiff tuck: 6, 12–13 and 12–22 cm; the front stroke you called too much: 34–50 cm, twice as fast); in `glide` 9–22 cm; in `hover` the toes 31 cm and the front claws 22–36 cm; in `breath` 18–34 cm and in `fall` 36–51 cm. Five tuck stances and three swept-back ones were tried before these. **In the tour**, flying (frames 0–200 and 380–600), the hind feet travel 22–26 cm, the toes 31–38 cm and the front claws 16–31 cm, about as before. Over the whole tour they travel more (the toes 69–72 cm), since he drops into `ready` to hover | 02_hover_legs_before.jpg, 02_hover_legs_after.jpg, 03_roam_legs_before.jpg, 03_roam_legs_after.jpg, 04_breath_legs_after.jpg, 06_down_legs_after.jpg, 07_roam_from_below.jpg, 08_hover_from_below.jpg, 09_leg_stances_tried.jpg, 10_hind_legs_swept_back_tried.jpg |
 | His fixed spots (Blender, his clips' bone tips placed there against the same bounds) | The fire breath 0.54 m from the nearest prop, the Reduce Motion perch 0.97 m, lying down 0.56 m (the right pine). The earlier lying spot, 2.7 m right and 0.2 m behind the screen, came within 1.3 cm of the right rock at the current spots | — |
-| Falls (lying where he'd land from each roam frame) | From 144 of the tour's 623 frames he'd land on part of a low prop, at worst 35 cm into the left rock (F57); 61 of 252 on the loop before. The first loop at the earlier spots: 121 of 270, onto the bell towers then beside the screen | — |
+| Falls (lying where he'd land from each roam frame) | From 144 of the tour's 623 frames he'd land on part of a low prop, at worst 35 cm into the left rock (F61); 61 of 252 on the loop before. The first loop at the earlier spots: 121 of 270, onto the bell towers then beside the screen | — |
 | Lying down | At the down pose his lowest point rests on the floor with his pivot 0.33 m up (0.67 m before his tail and wings were raised) | — |
 | The look | A three.js viewer (a private artifact) plays all six clips on the GLB in the room with the story's props. It shows the first loop at the props' earlier spots | — |
 | The fire breath (Blender EEVEE, plain sRGB, the `breath` clip from your side and from his left at 1.15–2.6 s; the old fire rendered from the previous `rukul.blend` in git) | Before: a fixed cone of hard-edged layers that scales up and back. After: a turbulent stream that billows, white-yellow at his mouth and orange-red further out, with embers flying past and smoke rolling off its end. Its white core reads a little less bright than the old cutout's. PICO renders emissive and blended materials its own way, so the look on the emulator or headset may differ | 14_fire_before_after.jpg |
@@ -1969,19 +2118,19 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 | The emulator (`PICO_6.1`, bundle 6.1.0) | The build of `5cb142d`: the room opens in Full Space (2.7 s) and Rukul loads (7.9 s, then 6.0 s) and flies his loop around the props; the window opened 1.59 m up lifts him 0.19 m. One run ended when the home launcher came up (the window went to the background); the next stayed. The first leg build: Rukul fades in (`creature_appear act=roam fade_ms=400`), and you saw his legs hang straight. The dragon stances ran on it too, and you asked for more flex, the hind legs nearer the tail and more front-leg movement; then the flexing build, and you found the front legs too busy. The tour build, which also has the calmer front legs, ran on 2026-10-30: Rukul loads (8.1 s, `roam_s=25.96`), fades in and flies the tour. Eight screenshots over about 90 s caught him overhead in front, close at your left, beside the right tower, and out of view between them; in none does the window cover him. Its fire breath and fall weren't triggered. Each emulator session ended in an orderly shutdown; the third log shows its window asked to close (`EmulatorQtWindow::slot_requestClose` after a guest system sync), the first two then an access violation on exit, and the tour's session closed the same way. Nothing in the logs points at the app | 01_emulator_roam.jpg, 05_emulator_roam_log.txt, 13_emulator_tour.jpg |
 
 ### Findings
-- **F54. Rukul's textures are large.** Tripo's eleven textures (4 at 2048², 4 at 1024², 3 at 512²) take about 85 MB of GPU memory uncompressed, on top of Rukul's Wrath's 144k prop triangles.
-- **F55. His path is fitted to the story's prop spots.** It was fitted to Rukul's Wrath's room spots and sizes, `RoomConfig.SCALE` 2.5 and a window 1.4 m up and 1.75 m away. Moving a prop in the Room card, resizing one, another `room_scale` or a window much nearer or further can put a prop in his way, as `c2caee6` did. After such a change, rebuild him (`tools/blender/build_rukul.py`, which reads the story's spots) and read `roam.check` in `rukul.path.json`. Clearance is measured at the bone tips, so a wing between two tips can still graze a prop.
-- **F56. His wingtips reach 3.6 m on the hardest upstrokes** (the mesh's highest point over the roam: 3.56 m on the tour, where `TIP_MAX` trims his upstroke and bank high up; 3.6 m on the loop before, behind the screen; 3.4 m on the first loop), higher than most ceilings. Passthrough has no ceiling check. An earlier note here said about 2.5 m; measured on the mesh, the first loop already reached 3.4 m.
-- **F57. A fall can land him on a low prop.** He falls straight down where he is, so from about a quarter of his loop he'd lie partly through a rock or a pine behind the screen. `CreatureStaging.landing` doesn't look at the props.
-- **F58. The baked fire is near a joint limit and has glTF's limits.**
+- **F58. Rukul's textures are large.** Tripo's eleven textures (4 at 2048², 4 at 1024², 3 at 512²) take about 85 MB of GPU memory uncompressed, on top of Rukul's Wrath's 144k prop triangles.
+- **F59. His path is fitted to the story's prop spots.** It was fitted to Rukul's Wrath's room spots and sizes, `RoomConfig.SCALE` 2.5 and a window 1.4 m up and 1.75 m away. Moving a prop in the Room card, resizing one, another `room_scale` or a window much nearer or further can put a prop in his way, as `c2caee6` did. After such a change, rebuild him (`tools/blender/build_rukul.py`, which reads the story's spots) and read `roam.check` in `rukul.path.json`. Clearance is measured at the bone tips, so a wing between two tips can still graze a prop.
+- **F60. His wingtips reach 3.6 m on the hardest upstrokes** (the mesh's highest point over the roam: 3.56 m on the tour, where `TIP_MAX` trims his upstroke and bank high up; 3.6 m on the loop before, behind the screen; 3.4 m on the first loop), higher than most ceilings. Passthrough has no ceiling check. An earlier note here said about 2.5 m; measured on the mesh, the first loop already reached 3.4 m.
+- **F61. A fall can land him on a low prop.** He falls straight down where he is, so from about a quarter of his loop he'd lie partly through a rock or a pine behind the screen. `CreatureStaging.landing` doesn't look at the props.
+- **F62. The baked fire is near a joint limit and has glTF's limits.**
   - Its 70 particle bones bring his skin to 127 joints. Renderers often cap a skin at 128 or 256 joints, and PICO's cap isn't documented, so this needs a run on the emulator or headset.
   - glTF has no camera-facing sprites, no additive blending and no per-part fade. So each puff is a lumpy translucent blob that shrinks away instead of fading, and blended puffs in one mesh can draw in the wrong order.
   - The Spatial Editor layer has none of these limits.
-- **F59. Spatial Editor 6.1.9's Particle component, as the window shows it.**
+- **F63. Spatial Editor 6.1.9's Particle component, as the window shows it.**
   - It follows RealityKit's emitter more than Unity's: an Emitter tab (Auto Play, Loop, emission and idle durations, Warmup, Shape) and a Particles tab (birth rate and bursts, simulation and description space, lifetime, speed, mass, size, size over life, spreading angle, rotation, max count, colour, rendering and material, trail, collision, Motion, Noise, attractor, vortex, camera fade, spline).
   - Max Particle Count stops at 255. Gravity is only Motion's acceleration vector, in the description space. Noise has strength, scale, animation speed, seed, octaves and an integer frequency. A range is "Random Between Two Constants" (saved as `value` = min, `range` = max).
   - A cone emits along its node's +y; Emission Space Normal with the spreading angle gives the cone's width.
-- **F60. Driving the Editor's window by desktop control is slow and flaky.**
+- **F64. Driving the Editor's window by desktop control is slow and flaky.**
   - The first click after a key press, Escape or a wheel scroll is often lost; a dropdown item takes a slow press (move onto it, hold, release), and only once the particle preview is stopped. A popup can stay open unseen and block the Inspector until Escape.
   - The gradient editor adds a stop on a double-click and drops one dragged off the bar; after a stop's Location changes, its panel shows stale values until the editor is reopened.
   - Building the three layers this way took about an hour. A change to the recipe is quicker done by you in the window, or by a short follow-up of mine with these notes.
@@ -1989,7 +2138,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
 ### Deviations
 - **PRD:** the PRD has no creature. He exists only in the room experiment (see "Room props in Full Space") and adds the content field `creature`.
 - **Content hand edit:** the `creature` block was added to both copies of `fantasy-castle-defense.json` by hand, since the editor has no form for it yet; `serve.py --check` passes.
-- **The fire's Editor layer:** the recipe's max 300 for the flame, its gravity and its noise scroll speed are adapted to what the Particle component offers, and `Smoke`'s size curve starts at 1.01 (Done, "Skipped or adapted"; F59).
+- **The fire's Editor layer:** the recipe's max 300 for the flame, its gravity and its noise scroll speed are adapted to what the Particle component offers, and `Smoke`'s size curve starts at 1.01 (Done, "Skipped or adapted"; F63).
 - **Clip playback:** CLAUDE.md said a model's own animation clips aren't played. That stays true for props; Rukul is a skinned model, which PICO 6.1 documents clip playback for.
 
 ### Human checklist
@@ -2018,7 +2167,7 @@ The human asked to make the drafts playable now instead of in Phase 4. This pull
       - noise 0.25;
       - blending Transparent.
   - Skip whatever PICO's Particle component doesn't offer, and note it.
-- [ ] Watch the fire breath on the emulator or the headset (DBG `creature breath`): the baked flame with the particle layer on top (`creature_fire state=loaded particles=3`, then `on`). Check that the flame runs along his breath, that the sparks' fall (0.25 g) and the smoke's rise (0.08 g) read right, and that the model's 127 joints draw correctly (F58). Nothing of the layer has run on the emulator or a headset yet.
-- [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F54).
+- [ ] Watch the fire breath on the emulator or the headset (DBG `creature breath`): the baked flame with the particle layer on top (`creature_fire state=loaded particles=3`, then `on`). Check that the flame runs along his breath, that the sparks' fall (0.25 g) and the smoke's rise (0.08 g) read right, and that the model's 127 joints draw correctly (F62). Nothing of the layer has run on the emulator or a headset yet.
+- [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F58).
 - [ ] Decide whether to commit his sources (`rukul.blend`, 32.6 MB, and `rukul_tripo.glb`, 8.8 MB) in Git LFS, or keep them outside the repo.
 - [ ] Decide whether the editor should get a form for a story's creature.

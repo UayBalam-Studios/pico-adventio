@@ -39,7 +39,7 @@ class PropsTest(unittest.TestCase):
         self.assertEqual("placeholder", pine["uses"])
         self.assertEqual([], pine["errors"])
         fits = {(p["story"], p["slot"]): p["fit"] for p in pine["placements"]}
-        self.assertEqual(0.807, fits[("fantasy-sunlit-grove", "RIGHT_OUTER")])  # the PRD's minimum for the launch content
+        self.assertEqual(0.763, fits[("fantasy-sunlit-grove", "RIGHT_OUTER")])  # the launch content's smallest fit (0.807 before the screen grew, 2026-11-06)
         self.assertEqual(1.0, fits[("fantasy-sunlit-grove", "LEFT_FLANK")])
         self.assertEqual([], listing["orphans"])
         self.assertTrue(all(s["triangles"] > 0 and not s["over"] for s in listing["stories"]))

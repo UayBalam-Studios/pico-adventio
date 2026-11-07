@@ -33,6 +33,7 @@ import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
+import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AdventioApp
 import com.uaybalam.adventio.ui.common.LocalBitmapCache
@@ -45,7 +46,8 @@ import java.util.Locale
  * screen region and the console in front (SP-03). [modifier] carries the window scope's `windowConstraints`,
  * which fixes the window size (`ContentSize`); the wings stay transparent. Text size and Reduce motion
  * apply to everything in it (UI-15, D-23), and the UI theme on screen to the screen region and the console
- * (2026-10-23: the lobby's on the setup screens, the story's genre's in story mode).
+ * (2026-10-23: the lobby's on the setup screens, the story's genre's in story mode). The Screen size setting places the
+ * screen and the console in the window (TheaterLayout, 2026-11-07); the window keeps its size.
  */
 @Composable
 fun AdventioWindow(modifier: Modifier = Modifier) {
@@ -79,9 +81,7 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
 
     val width = theaterDp(TheaterConfigCore.WINDOW_WIDTH_DP)
     val height = theaterDp(TheaterConfigCore.WINDOW_HEIGHT_DP)
-    val wing = theaterDp(TheaterConfigCore.WING_WIDTH_DP)
-    val screenWidth = theaterDp(TheaterConfigCore.SCREEN_WIDTH_DP)
-    val screenHeight = theaterDp(TheaterConfigCore.SCREEN_HEIGHT_DP)
+    val layout = TheaterLayout.of(state.settings.screenSize)
     Box(modifier = modifier.size(width, height)) {
         TheaterSpatialView(session, Modifier.fillMaxSize())
         AdventioReading(textScale = state.settings.textScale, reduceMotion = state.settings.reduceMotion, bitmaps = container.bitmapCache) {
@@ -91,16 +91,19 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
                     overlay = overlay,
                     debug = container.debugHooks.enabled,
                     onEvent = viewModel::onEvent,
-                    modifier = Modifier.offset(x = wing).size(screenWidth, screenHeight),
+                    modifier =
+                        Modifier
+                            .offset(x = theaterDp(layout.screenLeftDp), y = theaterDp(layout.screenTopDp))
+                            .size(theaterDp(layout.screenWidthDp), theaterDp(layout.screenHeightDp)),
                 )
                 ConsoleArea(
                     state = state,
                     onEvent = viewModel::onEvent,
                     modifier =
                         Modifier
-                            .offset(x = wing, y = screenHeight + theaterDp(TheaterConfigCore.CONSOLE_GAP_DP))
-                            .width(screenWidth)
-                            .heightIn(max = theaterDp(TheaterConfigCore.CONSOLE_HEIGHT_DP)),
+                            .offset(x = theaterDp(layout.consoleLeftDp), y = theaterDp(layout.consoleTopDp))
+                            .width(theaterDp(TheaterConfigCore.CONSOLE_WIDTH_DP))
+                            .heightIn(max = theaterDp(layout.consoleHeightDp)),
                 )
             }
         }

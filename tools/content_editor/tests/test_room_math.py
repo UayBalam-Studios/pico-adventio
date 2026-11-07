@@ -76,9 +76,9 @@ class RoomMathTest(unittest.TestCase):
         self.assertTrue(p["pushed"])
 
     def test_only_a_prop_between_the_user_and_the_panels_blocks_them(self):
-        half = 0.64
+        half = 1040 * MPD  # the Large screen's half-width, 0.832 m: the widest wedge
         r = 0.3 * 1.52
-        self.assertEqual([half], self.js(("panelHalfWidthM", self.theater, MPD)))
+        self.assertEqual([half], self.js(("panelHalfWidthM", self.theater, MPD)))  # the Large screen's, the widest
         cases = {
             "in front of the screen": ((0, 0.8), True),
             "half across the console's edge": ((0.9, 0.5), True),
@@ -156,7 +156,7 @@ class RoomMathTest(unittest.TestCase):
 
     def test_a_free_spot_keeps_clear_of_the_others(self):
         r = 0.3 * 1.52
-        half = 0.64
+        half = 1040 * MPD  # the Large screen's half-width, 0.832 m: the widest wedge
         # The Sunlit Grove's six slots at their default spots, the pine's size each.
         defaults = [{"x": x, "z": z, "r": r} for x, z in ((-1.45, 0.1), (1.45, 0.1), (-2.0, -1.0), (2.0, -1.0), (-1.3, 1.35), (1.3, 1.35))]
         placed = list(defaults)
