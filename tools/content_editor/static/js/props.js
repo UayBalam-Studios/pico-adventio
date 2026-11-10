@@ -2,8 +2,9 @@
 // the PH_ placeholder otherwise, scaled as if the model were 1.0 unit tall with its pivot at the bottom center. An
 // uploaded .glb is fitted to that on the server (only its root changes), measured, and previewed in 3D before it's
 // applied. A part of the model can swing (2026-10-22), during the moments each story picks. A prop can carry a Spatial
-// Editor particle effect (2026-10-26), which this page can't draw, and props can share a model file. Catalog changes
-// apply at once, not with Save; a replaced model goes to .content-editor/trash.
+// Editor particle effect (2026-10-26), which this page can't draw, and props can share a model file. A prop's screens
+// can be a display (2026-11-09): a material of its model that the app swaps for a Spatial Editor shader graph. Catalog
+// changes apply at once, not with Save; a replaced model goes to .content-editor/trash.
 import { api, assetUrl, stagedUrl } from "./api.js";
 import { clear, dialog, formatBytes, h, modal, pick, toast } from "./dom.js";
 import { state } from "./state.js";
@@ -134,6 +135,7 @@ function pane(prop, limits) {
   const caption = h("p", { class: "field-hint", text: used ? `Showing ${used.name}.` : "No model to show." });
   const swing = swingFields(prop, limits);
   const effect = effectFields(prop, state.props.effects);
+  const display = displayFields(prop, state.props.effects);
   if (used) {
     makeViewer(stage).then((v) => {
       if (!v) return;
@@ -195,6 +197,7 @@ function pane(prop, limits) {
         ]),
         swing,
         effect,
+        display,
       ),
     ),
     prop.errors.length || prop.warnings.length || prop.info.length
@@ -270,6 +273,27 @@ function effectFields(prop, effects) {
     ? "Made in Spatial Editor around a 1.0-unit-tall prop and packed into app/src/main/assets; the app plays it around each copy, and this page doesn't draw it."
     : "No Spatial Editor bundle in app/src/main/assets yet: pack one with pico-cli editor pack.";
   return h("div", { class: "field prop-effect" }, h("span", { class: "field-label", text: "Effect" }), h("div", { class: "row wrap" }, choice, set), h("p", { class: "field-hint", text: hint }));
+}
+
+/**
+ * The prop's display (2026-11-09): a material of its model (the screens) that the app swaps, in every copy, for the
+ * Spatial Editor shader graph of the same name, whose picture zooms and whose power the story switches. Only bundles
+ * named like one of the model's materials can be chosen. This page shows the model's own material, a still picture.
+ */
+function displayFields(prop, bundles) {
+  const materials = prop.probe?.materialNames || [];
+  const usable = bundles.filter((name) => materials.includes(name));
+  const choice = h("select", null, h("option", { value: "", text: "— none —" }), usable.map((name) => h("option", { value: name, text: name })));
+  if (prop.display && !usable.includes(prop.display)) {
+    const why = bundles.includes(prop.display) ? "not a material of the model" : "no bundle";
+    choice.append(h("option", { value: prop.display, text: `${prop.display} (${why})` }));
+  }
+  choice.value = prop.display ?? "";
+  const set = h("button", { type: "button", class: "btn small", text: "Set display", onclick: () => setDisplay(prop, choice.value) });
+  const hint = usable.length
+    ? "The app gives this material the Spatial Editor shader graph of the same name: its picture zooms, and it switches off when a won story reaches its epilogue."
+    : "No bundle in app/src/main/assets is named like one of this model's materials: name the screens' material in Blender and pack a shader graph of that name.";
+  return h("div", { class: "field prop-display" }, h("span", { class: "field-label", text: "Display" }), h("div", { class: "row wrap" }, choice, set), h("p", { class: "field-hint", text: hint }));
 }
 
 /** Upload, fit, preview and apply a model: for [prop], or a new prop when it's null. */
@@ -446,6 +470,15 @@ async function setEffect(prop, effect) {
   apply(res.body.props);
   const set = res.body.prop.effect;
   toast(set ? `${prop.id} carries ${set} now.` : `${prop.id} has no effect now.`, res.body.prop.errors.length ? "error" : "ok");
+  draw();
+}
+
+async function setDisplay(prop, display) {
+  const res = await api.propDisplay(prop.id, display || null);
+  if (!res.ok) return toast(res.body.error, "error", 9000);
+  apply(res.body.props);
+  const set = res.body.prop.display;
+  toast(set ? `${prop.id}'s ${set} screens take the shader graph now.` : `${prop.id} has no display now.`, res.body.prop.errors.length ? "error" : "ok");
   draw();
 }
 

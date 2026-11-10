@@ -259,6 +259,51 @@ class PropsTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("props/pine_tree: the effect glow" in line for line in lines), lines)
 
+    def test_a_display_can_be_set_and_cleared(self):
+        # A display (2026-11-09): a bundle named like one of the model's materials, written after the entry's other keys.
+        self.bundle("pine_tree_part0")
+        result = self.editor.set_prop_display("pine_tree", "pine_tree_part0")
+        self.assertEqual(
+            {"id": "pine_tree", "heightDp": 760, "halfWidthFrac": 0.3, "file": "pine_tree.glb", "ph": "PH_pine_tree.glb", "display": "pine_tree_part0"},
+            self.entry("pine_tree"),
+        )
+        self.assertEqual(props.catalog_bytes(self.catalog()), (self.root / config.CATALOG).read_bytes())
+        self.assertEqual(("pine_tree_part0", []), (result["prop"]["display"], result["prop"]["errors"]))
+        self.assertIn("pine_tree_part0", result["prop"]["probe"]["materialNames"])
+        self.assertFalse([line for line in self.editor.check()[1] if "display" in line])
+        result = self.editor.set_prop_display("pine_tree", "")
+        self.assertNotIn("display", self.entry("pine_tree"))
+        self.assertIsNone(result["prop"]["display"])
+
+    def test_a_bad_display_is_refused(self):
+        self.bundle("pine_tree_part0")
+        self.bundle("fireflies")
+        cases = (
+            ("Pine_Tree_Part0", "lower-case"),
+            (7, "lower-case"),
+            ("pine_tree_part1", "no assets/pine_tree_part1.bundle"),
+            ("fireflies", "no material named fireflies"),
+        )
+        for display, fragment in cases:
+            with self.subTest(display=display):
+                with self.assertRaises(service.ApiError) as caught:
+                    self.editor.set_prop_display("pine_tree", display)
+                self.assertEqual((400, "bad_display"), (caught.exception.status, caught.exception.code))
+                self.assertIn(fragment, caught.exception.message)
+        self.assertNotIn("display", self.entry("pine_tree"))
+
+    def test_a_display_the_model_lacks_is_an_error_and_fails_the_check(self):
+        # A hand-edited catalog: the app would log prop_display_missing and PropFilesTest fails.
+        self.bundle("screens")
+        catalog = self.catalog()
+        next(p for p in catalog["props"] if p["id"] == "pine_tree")["display"] = "screens"
+        (self.root / config.CATALOG).write_bytes(props.catalog_bytes(catalog))
+        pine = next(p for p in self.editor.props()["props"] if p["id"] == "pine_tree")
+        self.assertTrue(any("no material named screens" in e for e in pine["errors"]), pine["errors"])
+        ok, lines = self.editor.check()
+        self.assertFalse(ok)
+        self.assertTrue(any("props/pine_tree: the model has no material named screens" in line for line in lines), lines)
+
     def test_a_shared_model_stays_with_the_props_that_use_it(self):
         # enchanted_pine_tree (2026-10-26) is pine_tree's model, placeholder and all, with an effect.
         self.bundle()
@@ -327,6 +372,7 @@ class CatalogMergeTest(unittest.TestCase):
         catalog["props"][1].pop("ph")
         catalog["props"][2]["swing"] = {"part": "bell", "degrees": 15, "periodS": 3}
         catalog["props"][2]["effect"] = "fireflies"
+        catalog["props"][2]["display"] = "screens"
         catalog["props"].append(props.entry("stone_arch", 500, 0.55))
         self.path.write_bytes(props.catalog_bytes(catalog))
         helpers.placeholders.write_catalog(str(self.path))
@@ -338,6 +384,7 @@ class CatalogMergeTest(unittest.TestCase):
         # A swing (2026-10-22) and an effect (2026-10-26) the editor wrote survive too.
         self.assertEqual({"part": "bell", "degrees": 15, "periodS": 3}, merged["props"][2]["swing"])
         self.assertEqual("fireflies", merged["props"][2]["effect"])
+        self.assertEqual("screens", merged["props"][2]["display"])
         self.assertEqual(f"PH_{merged['props'][1]['id']}.glb", merged["props"][1]["ph"])
         self.assertNotIn("ph", next(p for p in merged["props"] if p["id"] == "stone_arch"))
         self.assertEqual(props.catalog_bytes(merged), self.path.read_bytes())

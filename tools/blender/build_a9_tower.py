@@ -4,9 +4,9 @@ Runs inside Blender 5.2: through the Blender MCP bridge, or `blender --backgroun
 It rebuilds the scene from nothing (it clears the open file first), then writes, in design/source/scifi-arcology-nine/:
   a9_tower.blend   the editable source: the tower, and the procedural materials of its two parts kept on the hidden
                    objects A9BodySource and A9CrownSource
-  a9_tower.glb     one mesh on one node, 1.0 unit tall with its pivot at the bottom centre, in two primitives (the body and
-                   the crown), each with its own baked textures, all JPEGs; the content editor's Props tab adds it to the
-                   catalog as assets/props/a9_tower.glb
+  a9_tower.glb     one mesh on one node, 1.0 unit tall with its pivot at the bottom centre, in three primitives: the body
+                   and the crown, each with its own baked textures, and the screens (material a9_display, the eye); all
+                   JPEGs; the content editor's Props tab adds it to the catalog as assets/props/a9_tower.glb
 
 Source. a9_tower_tripo.glb in the same folder (Tripo, 2026-11-09, from the human's concept of the arcology): one mesh of
 78k triangles, 1.0 unit tall and centred, with 4096² textures. The build no longer uses its mesh: it models the tower
@@ -32,24 +32,30 @@ of which carry the crown's turrets; and down each side a buttress spine (a plate
 finial, a channel of dark panes down its middle) on a stepped foot. Its parts are open where nothing can see in (the
 glazing's inside, the podium's underside, the backs of the screens), so the atlas holds only what shows.
 
-The screens (the human's correction: Tripo's large dark rectangles are giant electronic displays, not windows, and
-they're off, since Nine has been shut down). Each is one smooth, slightly curved display in a bright steel bezel,
-mounted proud of the storey's wall between the beams, its face set back inside the bezel; near-black blue-grey and
-satin like Tripo's (its texels' median), with no image, light or divisions. They follow Tripo's rows (ROW_SCREENS):
-storeys with a screen in every bay alternate with storeys where only the centre bays, front and back, have one, with a
-narrow screen beside each and small windows elsewhere; under the crown, each centre bay has a stacked pair.
+The screens (the human's correction: Tripo's large dark rectangles are giant electronic displays, not windows). Each is
+one smooth, slightly curved display in a bright steel bezel, mounted proud of the storey's wall between the beams, its
+face set back inside the bezel, with no divisions. They follow Tripo's rows (ROW_SCREENS): storeys with a screen in
+every bay alternate with storeys where only the centre bays, front and back, have one, with a narrow screen beside each
+and small windows elsewhere; under the crown, each centre bay has a stacked pair.
+
+Nine's eye (the human, 2026-11-09: the screens show their eye image, glowing blue and slowly zooming, and shut down when
+the player wins and the epilogue starts). Every screen shows the eye (a9_eye.png beside this script's output), cropped
+to fill it and centred on its middle (the Display coordinates: Parts.screen), in their own material, a9_display: dark
+like a switched-off screen, the eye in its emission. That's the GLB's still picture; in the app the screens take the
+shader graph of the same name (assets/a9_display.bundle, Spatial Editor), which zooms the eye about each screen's middle
+and dims it to the dark screen at the epilogue. The screens keep no room in the body's atlas (SCREEN_UV_SCALE).
 
 Surfaces (the human, of a first flat crown: "I didn't like the low poly style"). Hard edges are bevelled under weighted
 normals, so they catch the light (no Bevel shader node: stacked parts touch, and it rounded the normals against their
 neighbours, F70), and round parts are smooth. Procedural Cycles materials give the tower its detail: glossy steel
 plating in an aligned grid, with smaller plates set in or raised, rare small amber lights, grime and vertical streaks;
-on the crown, glass in a grid of framed windows, some lit amber or white from inside; on the body, the dark screens in
-their bezels, steel bands with small windows punched in them, a few lit, and the arcade's glazing, all aglow; segmented
+on the crown, glass in a grid of framed windows, some lit amber or white from inside; on the body, the screens' bright
+bezels, steel bands with small windows punched in them, a few lit, and the arcade's glazing, all aglow; segmented
 amber light lines. Every part carries a PATTERN_UV that runs round its own axis (arc length,
 height) or across its faces, so panels stay upright and the same size everywhere, and the body's rows hold whole
 windows. The build bakes each part's materials into its own atlas (Cycles: colour darkened by ambient occlusion,
 roughness, a tangent-space normal map, emission), fills each atlas between its islands (fill_gaps), and gives each part
-one textured material, since glTF carries only images. Colours are tuned on the emulator: PICO renders flat-lit colour
+one textured material, since glTF carries only images (and the screens their own, a9_display). Colours are tuned on the emulator: PICO renders flat-lit colour
 far darker than Blender (F69), and a body of dark glass rendered nearly black there (F71).
 
 Frames. Blender is Z-up; the tower's entrance faces -Y, which glTF's +Y-up export turns into +Z, toward the user at
@@ -160,6 +166,10 @@ ROUGH_LO, ROUGH_HI = 0.12, 0.26
 
 PATTERN_UV = "Pattern"  # the procedural materials' coordinates; removed before export
 BAKE_UV = "UVMap"  # each part's atlas (glTF TEXCOORD_0)
+DISPLAY_UV = "Display"  # each screen's crop of the eye (Parts.screen); the screens' UVMap after the join
+# The screens' islands in the body's atlas, shrunk to specks before packing: the screens take the eye, not the atlas,
+# but stay in the bake so the bezels' occlusion sees them.
+SCREEN_UV_SCALE = 0.04
 
 # Linear colours, tuned on the emulator (F69): the steel's two tones are light, since the tower has no baked highlights.
 STEEL_A = (0.53, 0.54, 0.56)
@@ -178,6 +188,17 @@ SCREEN_DARK = (0.034, 0.040, 0.050)
 SCREEN_ROUGH = (0.22, 0.34)
 SCREEN_SHEEN = (0.88, 1.22)
 BEZEL_COLOR = (0.70, 0.71, 0.73)
+# Nine's eye on the screens (the human, 2026-11-09). The GLB's still picture: the screens dark like a switched-off screen
+# (DISPLAY_OFF), the eye in their emission at DISPLAY_GLOW (at most 1, so glTF needs no KHR_materials_emissive_strength).
+# In the app the shader graph of the same name (assets/a9_display.bundle) takes their place: the same dark base and the
+# eye's emission, which it zooms (uv_scale) and dims (power).
+DISPLAY_NAME = "a9_display"  # the screens' material; the catalog's "display" and the bundle's material share it
+EYE_IMAGE = "a9_eye.png"  # the human's eye, in OUT_DIR
+EYE_SIZE = (1024, 512)  # the GLB's copy: a screen spans a few hundred pixels at most from a seat in the room
+EYE_ASPECT = 2.0  # the eye's width over its height (1774 x 887)
+DISPLAY_OFF = SCREEN_DARK
+DISPLAY_GLOW = 0.85
+DISPLAY_ROUGH = 0.28
 FRAME = (0.24, 0.25, 0.27)
 AMBER = (1.0, 0.5, 0.16)
 WINDOW_WARM = (1.0, 0.52, 0.16)
@@ -419,6 +440,38 @@ def bezel_material():
     return sh.finish(color, roughness, grain, strength=0.15, distance=0.0002)
 
 
+def eye_image():
+    """The human's eye (EYE_IMAGE) at EYE_SIZE, packed into the .blend; the GLB carries it as a JPEG."""
+    img = bpy.data.images.load(str(OUT_DIR / EYE_IMAGE))
+    w, h = img.size
+    if abs(w / h - EYE_ASPECT) > 0.01:
+        raise ValueError(f"{EYE_IMAGE} is {w}x{h}; the screens' crops expect a width {EYE_ASPECT} times its height")
+    img.name = "A9_Eye"
+    img.scale(*EYE_SIZE)
+    img.pack()
+    return img
+
+
+def display_material(eye):
+    """The screens in the GLB: dark like a switched-off screen, the eye glowing in their emission. It's the still
+    picture (Blender, the content editor's preview, and the app when the shader graph doesn't load); in the app the
+    shader graph of the same name takes its place, zooming the eye and dimming it."""
+    mat = bpy.data.materials.new(DISPLAY_NAME)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*DISPLAY_OFF, 1.0)
+    bsdf.inputs["Roughness"].default_value = DISPLAY_ROUGH
+    bsdf.inputs["Metallic"].default_value = 0.0
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = eye
+    tex.extension = "EXTEND"  # glTF CLAMP_TO_EDGE, as the shader graph's image
+    links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = DISPLAY_GLOW
+    return mat
+
+
 def lobby_material():
     """The arcade's glazing, lit from inside like Tripo's: a grid of panes that all glow, some brighter than others, so
     the ground floor reads as one warm band under the storeys."""
@@ -539,6 +592,7 @@ class Parts:
     def __init__(self):
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new(PATTERN_UV)
+        self.display = self.bm.loops.layers.uv.new(DISPLAY_UV)
 
     def face(self, verts, mat, uv, smooth=False, toward=None):
         """A face; [toward], when given, is the side it faces (the body's parts are open, so normals can't be
@@ -760,6 +814,27 @@ class Parts:
         r = (shell_r(z0) + shell_r(z1)) / 2
         bezel_uv, face_uv = cylinder_uv(0.0, 0.0, r + BEZEL_OUT, z0), cylinder_uv(0.0, 0.0, r + SCREEN_OUT, z0)
         flat = polar_uv(0.0, 0.0)
+
+        def crop(j):
+            """The eye's crop for the face between rows j and j+1 (Display coordinates): the eye fills the face, its
+            middle on the face's middle, cut at the sides or the top and bottom as the face's shape needs. The radius
+            is fixed, as the pattern's (F72), so the eye stands upright; the wider of the face's two edges sets the
+            width, so no corner reaches past the image."""
+            a0, b0, a1, b1 = cols[j][1], cols[j][n + 1], cols[j + 1][1], cols[j + 1][n + 1]
+            mid, zmid, radius = (a0 + b0 + a1 + b1) / 4, (rows[j] + rows[j + 1]) / 2, r + SCREEN_OUT
+            wc = max(max(b0 - a0, b1 - a1) * radius, EYE_ASPECT * (rows[j + 1] - rows[j]))
+            hc = wc / EYE_ASPECT
+
+            def uv(verts):
+                out = []
+                for v in verts:
+                    t = math.atan2(v.co.y, v.co.x)
+                    t += 2 * math.pi * round((mid - t) / (2 * math.pi))
+                    out.append((0.5 + (t - mid) * radius / wc, 0.5 + (v.co.z - zmid) / hc))
+                return out
+            return uv
+
+        crops = {j: crop(j) for j in range(1, len(rows) - 1, 2)}
         for i in range(n + 2):
             for j in range(len(rows) - 1):
                 if (i, j) not in openings:
@@ -767,7 +842,9 @@ class Parts:
                     self.face(quad, BEZEL, bezel_uv, True, toward=outward(quad))
                     continue
                 quad = [back[i, j], back[i + 1, j], back[i + 1, j + 1], back[i, j + 1]]
-                self.face(quad, SCREEN, face_uv, True, toward=outward(quad))
+                f = self.face(quad, SCREEN, face_uv, True, toward=outward(quad))
+                for loop, coords in zip(f.loops, crops[j]([loop.vert for loop in f.loops])):
+                    loop[self.display].uv = coords
                 # The bezel's inner sides, round the face.
                 self.face([front[i][j], front[i + 1][j], back[i + 1, j], back[i, j]], BEZEL, flat, toward=UP)
                 self.face([front[i][j + 1], front[i + 1][j + 1], back[i + 1, j + 1], back[i, j + 1]], BEZEL, flat, toward=DOWN)
@@ -1227,11 +1304,17 @@ def bake_part(obj, label, size=TEXTURE_SIZE, aux=AUX_SIZE):
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
     edit = bmesh.from_edit_mesh(me)
     uv = edit.loops.layers.uv[BAKE_UV]
+    has_screens = len(me.materials) > SCREEN  # the body's slots; the crown has three
     for f in edit.faces:
-        if abs(f.normal.z) > 0.9:
-            center = sum((loop[uv].uv for loop in f.loops), Vector((0.0, 0.0))) / len(f.loops)
-            for loop in f.loops:
-                loop[uv].uv = center + (loop[uv].uv - center) * CAP_UV_SCALE
+        if has_screens and f.material_index == SCREEN:
+            scale = SCREEN_UV_SCALE  # the screens show the eye (their own material, at the join), not the atlas
+        elif abs(f.normal.z) > 0.9:
+            scale = CAP_UV_SCALE
+        else:
+            continue
+        center = sum((loop[uv].uv for loop in f.loops), Vector((0.0, 0.0))) / len(f.loops)
+        for loop in f.loops:
+            loop[uv].uv = center + (loop[uv].uv - center) * scale
     bmesh.update_edit_mesh(me)
     bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -1313,18 +1396,29 @@ def textured(label, color, metal_rough, normal, emission):
 
 
 def join_parts(parts):
-    """Joins a textured copy of each part into the tower; the procedural originals stay hidden in the .blend."""
+    """Joins a textured copy of each part into the tower; the procedural originals stay hidden in the .blend. A part
+    given a [display] material keeps its screens on it, with their crops of the eye (Display) as their UVMap."""
     copies = []
-    for obj, mat in parts:
+    for obj, mat, display in parts:
         copy = obj.copy()
         copy.data = obj.data.copy()
         bpy.context.scene.collection.objects.link(copy)
         me = copy.data
-        me.uv_layers.remove(me.uv_layers[PATTERN_UV])
+        screens = {p.index for p in me.polygons if p.material_index == SCREEN} if display else set()
+        if screens:
+            crops, atlas = me.uv_layers[DISPLAY_UV].data, me.uv_layers[BAKE_UV].data
+            for i in screens:
+                for li in me.polygons[i].loop_indices:
+                    atlas[li].uv = crops[li].uv
+        for name in (PATTERN_UV, DISPLAY_UV):
+            if name in me.uv_layers:
+                me.uv_layers.remove(me.uv_layers[name])
         me.materials.clear()
         me.materials.append(mat)
+        if display:
+            me.materials.append(display)
         for poly in me.polygons:
-            poly.material_index = 0
+            poly.material_index = 1 if poly.index in screens else 0
         obj.name = obj.data.name = obj.name + "Source"
         obj.hide_set(True)
         obj.hide_render = True
@@ -1376,8 +1470,9 @@ def build(stages=("bake", "export"), bake_size=TEXTURE_SIZE, aux_size=AUX_SIZE):
     info = {"body_triangles": triangles(body), "crown_triangles": triangles(crown)}
     if "bake" not in stages:
         return info
-    tower = join_parts([(body, textured("Body", *bake_part(body, "Body", bake_size, aux_size))),
-                        (crown, textured("Crown", *bake_part(crown, "Crown", bake_size, aux_size)))])
+    display = display_material(eye_image())
+    tower = join_parts([(body, textured("Body", *bake_part(body, "Body", bake_size, aux_size)), display),
+                        (crown, textured("Crown", *bake_part(crown, "Crown", bake_size, aux_size)), None)])
     me = tower.data
     top = max(v.co.z for v in me.vertices)
     for mesh in (o.data for o in bpy.data.objects if o.type == "MESH"):

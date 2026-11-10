@@ -16,6 +16,7 @@ import com.uaybalam.adventio.core.narration.NarrationCommand
 import com.uaybalam.adventio.core.narration.NarrationControl
 import com.uaybalam.adventio.core.narration.NarrationState
 import com.uaybalam.adventio.core.progress.RunSnapshot
+import com.uaybalam.adventio.core.props.DisplayMoments
 import com.uaybalam.adventio.core.props.SwingMoments
 import com.uaybalam.adventio.core.run.Autoplay
 import com.uaybalam.adventio.core.run.AutoplayMode
@@ -94,6 +95,8 @@ class StoryDirector(
     private var lastAction: RunAction? = null
     private var creatureAct = CreatureAct.NONE
     private var creatureOverride: CreatureAct? = null
+    private var displayOn = true
+    private var displayOverride: Boolean? = null
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -108,6 +111,7 @@ class StoryDirector(
         val pause = state.pauses.firstOrNull()
         if (pause != null) session.pause(pause.name) else session.resume(RESUME_REASON)
         session.swing(swinging)
+        session.display(displayOn)
         session.creature(creatureAct)
     }
 
@@ -164,6 +168,13 @@ class StoryDirector(
         updateCreature()
     }
 
+    /** DBG `display`: the props' displays [on] or off instead of the run's moment; null goes back to the run's. */
+    fun display(on: Boolean?) {
+        displayOverride = on
+        CyLog.evt("display_override", "run" to setup.runId, "on" to (on?.let { if (it) DISPLAY_ON else DISPLAY_OFF } ?: DISPLAY_STORY))
+        updateDisplay()
+    }
+
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
         if (on == narrationOn) return
@@ -195,6 +206,7 @@ class StoryDirector(
         state = step.state
         step.effects.forEach(::execute)
         updateSwing()
+        updateDisplay()
         updateCreature()
         updateNarration(NarrationControl.reasonFor(lastAction))
         updateMusic(MusicControl.reasonFor(lastAction))
@@ -237,6 +249,15 @@ class StoryDirector(
         CyLog.evt("creature_moment", "run" to setup.runId, "phase" to state.phase.label, "from" to creatureAct.name.lowercase(), "to" to act.name.lowercase())
         creatureAct = act
         session?.creature(act)
+    }
+
+    /** Tells the window when the run's moment turns the props' displays on or off (DisplayMoments), or DBG `display`. */
+    private fun updateDisplay() {
+        val on = displayOverride ?: DisplayMoments.on(state.phase)
+        if (on == displayOn) return
+        displayOn = on
+        CyLog.evt("prop_display_moment", "run" to setup.runId, "phase" to state.phase.label, "on" to on)
+        session?.display(on)
     }
 
     /** Tells the window when the current moment starts or stops the swinging props (SwingMoments). */
@@ -330,3 +351,6 @@ private const val COUNTDOWN_REFRESH_MS = 250L
 private const val AUTOPLAY_OFF = "off"
 private const val NO_MOMENTS = "none"
 private const val CREATURE_STORY = "story"
+private const val DISPLAY_ON = "on"
+private const val DISPLAY_OFF = "off"
+private const val DISPLAY_STORY = "story"

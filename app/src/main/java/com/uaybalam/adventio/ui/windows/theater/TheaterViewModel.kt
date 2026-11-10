@@ -668,6 +668,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
             "creature" -> creature(arg)
+            "display" -> display(arg)
+            "display_fallback" -> displayFallback(arg)
             "prop_swap" -> propSwap(arg)
             "room_props" -> onOff(arg)?.let(::roomProps)
             "room_scale" -> arg.toFloatOrNull()?.let(::roomScale)
@@ -746,6 +748,33 @@ class TheaterViewModel(private val container: AppContainer) {
             CreatureAct.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let(run::creature)
                 ?: CyLog.evt("creature_rejected", "arg" to arg)
         }
+    }
+
+    /**
+     * DBG `display on|off|story` (2026-11-09): the props' displays on or off instead of the current run's moment
+     * (`story` goes back to it), so the shutdown can be seen without playing to the epilogue.
+     */
+    private fun display(arg: String) {
+        val run = director ?: return
+        if (arg.equals(DISPLAY_STORY, ignoreCase = true)) {
+            run.display(null)
+        } else {
+            onOff(arg)?.let(run::display) ?: CyLog.evt("display_rejected", "arg" to arg)
+        }
+    }
+
+    /**
+     * DBG `display_fallback on|off` (2026-11-09): copies placed from now on keep their model's own screens, as when the
+     * bundle is missing (`room_replace` stands the room's props again).
+     */
+    private fun displayFallback(arg: String) {
+        val on = onOff(arg)
+        if (on == null) {
+            CyLog.evt("display_rejected", "arg" to arg)
+            return
+        }
+        session?.setDisplayFallback(on)
+        CyLog.evt("display_fallback", "on" to on)
     }
 
     /**
@@ -873,6 +902,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "props" to session?.propsPlaced,
             "swing" to session?.swingSummary,
             "effects" to session?.effectSummary,
+            "display" to session?.displaySummary,
             "prop_swap" to propSwap?.let { "${it.first}:${it.second}" },
             "swing_tweens" to session?.swingControllers,
             "charges" to run?.charges,
@@ -898,6 +928,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_props" to room?.placedCount,
             "room_swing" to room?.swingCount,
             "room_effects" to room?.effectSummary,
+            "room_display" to room?.displaySummary,
             "room_pose" to room?.poseSummary,
             "creature" to session?.creatureSummary,
             "room_enabled" to roomEnabled,
@@ -954,6 +985,9 @@ private const val SWING_NONE = "none"
 
 /** DBG `creature story`. */
 private const val CREATURE_STORY = "story"
+
+/** DBG `display story`. */
+private const val DISPLAY_STORY = "story"
 
 /** DBG `prop_swap none`. */
 private const val SWAP_NONE = "none"

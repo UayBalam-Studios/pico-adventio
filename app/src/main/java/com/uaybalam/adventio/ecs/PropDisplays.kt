@@ -1,0 +1,391 @@
+package com.uaybalam.adventio.ecs
+
+import androidx.annotation.MainThread
+import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.ModelComponent
+import com.pico.spatial.core.ecs.animation.AnimationBindTarget
+import com.pico.spatial.core.ecs.animation.AnimationPlaybackController
+import com.pico.spatial.core.ecs.animation.EaseType
+import com.pico.spatial.core.ecs.animation.RepeatMode
+import com.pico.spatial.core.ecs.animation.SpatialAnimation
+import com.pico.spatial.core.ecs.animation.TweenAnimation
+import com.pico.spatial.core.ecs.resource.AnimationResource
+import com.pico.spatial.core.ecs.resource.Material
+import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.pico.spatial.core.math.Color4
+import com.uaybalam.adventio.config.DisplayConfig
+import com.uaybalam.adventio.core.config.DisplayConfigCore
+import com.uaybalam.adventio.core.content.PropAsset
+import com.uaybalam.adventio.core.props.DisplayCommand
+import com.uaybalam.adventio.core.props.DisplayControl
+import com.uaybalam.adventio.core.props.DisplayState
+import com.uaybalam.adventio.core.props.PowerCurve
+import com.uaybalam.adventio.core.props.PropPlacement
+import com.uaybalam.adventio.log.CyLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The displays of one PropRenderer's placed copies (2026-11-09: Nine's eye on Arcology Nine's tower). A prop whose
+ * catalog entry names a display gets, in every placed copy, the shader-graph material of that name from
+ * `assets/<display>.bundle` in place of the model's material of that name (copies don't share materials:
+ * PropRenderer's clone keeps them apart, and the shader graph can't be copied, so each copy loads its own). Its picture
+ * zooms in a looping PICO tween of uv_scale ([DisplayConfig.ZOOM_TWEEN]; else a ticker), and its power follows
+ * [set]'s [DisplayState]: DisplayControl's flicker, fades, and the zoom's pause and resume. Without the bundle, the
+ * material or its parameters, a copy keeps the model's own material (a still picture), whose emission the power dims.
+ */
+internal class PropDisplays(
+    private val host: PropHost,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val shelf: BundleShelf,
+) {
+    /**
+     * One placed copy's screens: the [entity] whose ModelComponent holds them at [index], with the [shader] put there,
+     * or the model's own [pbr] material and its [emissive] colour when the shader graph didn't come.
+     */
+    private class Copy(
+        val entity: Entity,
+        val index: Int,
+        val shader: ShaderGraphMaterial?,
+        val pbr: PhysicallyBasedMaterial?,
+        val emissive: Color4?,
+        val zoom: AnimationResource?,
+    ) {
+        var controller: AnimationPlaybackController? = null
+    }
+
+    private val copies = mutableListOf<Copy>()
+    private var state = DisplayState()
+    private var level = 1f
+    private var powerJob: Job? = null
+    private var zoomJob: Job? = null
+    private var zoomS = 0f
+    private var ticker = !DisplayConfig.ZOOM_TWEEN
+
+    /** DBG `display_fallback`: copies placed from now on keep the model's own material, as when the bundle is missing. */
+    var forceFallback = false
+
+    /** `dump_state`'s displays: on or off, paused, still (Reduce Motion), the power, and each copy's surface and zoom. */
+    val summary: String
+        get() {
+            val head = listOfNotNull(if (state.on) "on" else "off", "paused".takeIf { state.paused }, "still".takeIf { state.reduceMotion }, "%.2f".format(level), "${copies.size}")
+            val each = copies.map { copy ->
+                val shader = copy.shader
+                if (shader == null) "pbr" else "shader@${describe(copy.controller)}:${"%.3f".format(runCatching { shader.getParameter(DisplayConfig.PARAM_UV_SCALE, Float::class.javaObjectType) }.getOrNull() ?: Float.NaN)}"
+            }
+            return (head + each).joinToString(",")
+        }
+
+    /**
+     * Gives a placed copy ([model], just cloned, still unseen) its display [name]: finds the screens' material, puts the
+     * shader graph in its place, and brings the copy into the current state. A copy without the material gets nothing.
+     */
+    suspend fun attach(
+        asset: PropAsset,
+        placement: PropPlacement,
+        model: Entity,
+        name: String,
+    ) {
+        val startedAt = clock()
+        val slot = findSlot(model, name)
+        if (slot == null) {
+            CyLog.evt("prop_display_missing", "asset" to asset.id, "slot" to placement.label, "display" to name, "reason" to "no_material", "materials" to materialNames(model), *host.logFields)
+            return
+        }
+        val (entity, index, original) = slot
+        val shader = if (forceFallback) null.also { missing(asset, placement, name, "forced") } else loadShader(asset, placement, name)
+        if (!currentCoroutineContext().isActive) {
+            shader?.close()
+            return
+        }
+        val copy =
+            if (shader != null && swapIn(entity, index, shader)) {
+                Copy(entity, index, shader, null, null, if (ticker) null else zoomTween(index))
+            } else {
+                shader?.close()
+                val pbr = original as? PhysicallyBasedMaterial
+                if (pbr == null) {
+                    missing(asset, placement, name, "not_pbr")
+                    return
+                }
+                Copy(entity, index, null, pbr, runCatching { pbr.getEmissiveColor() }.getOrNull(), null)
+            }
+        CyLog.evt(
+            "prop_display",
+            "asset" to asset.id,
+            "slot" to placement.label,
+            "display" to name,
+            "surface" to if (copy.shader != null) "shader" else "pbr",
+            "entity" to entity.getName(),
+            "index" to index,
+            "params" to copy.shader?.let { runCatching { it.getParameterNames().joinToString("|") }.getOrNull() },
+            "driver" to if (ticker) "ticker" else "tween",
+            "load_ms" to clock() - startedAt,
+            *host.logFields,
+        )
+        join(copy)
+    }
+
+    /**
+     * The displays' state (TheaterSession, through PropRenderer): the run's moment, its pause and Reduce Motion. The
+     * power changes for every copy at once; a copy placed later joins at the current power.
+     */
+    @MainThread
+    fun set(next: DisplayState) {
+        val commands = DisplayControl.commands(state, next)
+        state = next
+        if (commands.isEmpty()) return
+        for (command in commands) {
+            when (command) {
+                is DisplayCommand.Power -> power(command.curve)
+                DisplayCommand.ZoomPause -> zoom(run = false)
+                DisplayCommand.ZoomResume -> zoom(run = true)
+            }
+        }
+        if (copies.isNotEmpty()) {
+            CyLog.evt(
+                "prop_display",
+                "state" to commands.joinToString("+") { it.label },
+                "count" to copies.size,
+                "paused" to state.paused,
+                "reduce_motion" to state.reduceMotion,
+                *host.logFields,
+            )
+        }
+    }
+
+    /** The set's copies are gone (their entities, and with them the materials); the state and the power stay. */
+    @MainThread
+    fun clear() {
+        stopTicker()
+        copies.forEach { copy ->
+            copy.controller?.takeIf { it.valid }?.close()
+            copy.zoom?.close()
+        }
+        copies.clear()
+    }
+
+    @MainThread
+    fun dispose() {
+        clear()
+        powerJob?.cancel()
+        powerJob = null
+    }
+
+    /** The entity holding the material named [name], its index in that entity's ModelComponent, and the material. */
+    private fun findSlot(
+        model: Entity,
+        name: String,
+    ): Triple<Entity, Int, Material>? {
+        for (entity in descendants(model)) {
+            val materials = entity.components.get<ModelComponent>()?.materials ?: continue
+            for (i in 0 until materials.size) {
+                val material = materials[i]
+                if (nameOf(material) == name) return Triple(entity, i, material)
+            }
+        }
+        return null
+    }
+
+    private fun materialNames(model: Entity): String =
+        descendants(model).flatMap { entity -> entity.components.get<ModelComponent>()?.materials?.map(::nameOf).orEmpty() }.joinToString("|")
+
+    private fun nameOf(material: Material): String =
+        when (material) {
+            is PhysicallyBasedMaterial -> material.getName()
+            is ShaderGraphMaterial -> material.getName()
+            is UnlitMaterial -> material.getName()
+            else -> ""
+        }
+
+    /** The display's shader graph from its bundle, with every parameter the app sets; null (logged) when it won't come. */
+    private suspend fun loadShader(
+        asset: PropAsset,
+        placement: PropPlacement,
+        name: String,
+    ): ShaderGraphMaterial? {
+        val bundle =
+            shelf.get(
+                name,
+                loaded = { file -> CyLog.evt("prop_display_bundle", "display" to name, "file" to file) },
+                failed = { CyLog.evt("prop_display_bundle_failed", "display" to name, "reason" to it.javaClass.simpleName) },
+            )
+        if (bundle == null) {
+            missing(asset, placement, name, "no_bundle")
+            return null
+        }
+        val shader =
+            shelf.loading { withContext(Dispatchers.IO) { runCatching { ShaderGraphMaterial.loadFromAssetBundle(bundle, DisplayConfig.materialPath(name)) } } }
+                .onFailure { missing(asset, placement, name, "load_failed", it.javaClass.simpleName) }
+                .getOrNull() ?: return null
+        val params = runCatching { shader.getParameterNames().toSet() }.getOrDefault(emptySet())
+        if (!params.containsAll(DisplayConfig.PARAMS)) {
+            missing(asset, placement, name, "params", params.joinToString("|"))
+            shader.close()
+            return null
+        }
+        return shader
+    }
+
+    /** Puts [shader], set to the current power and the zoom's start, in the copy's material slot; false if it fails. */
+    private fun swapIn(
+        entity: Entity,
+        index: Int,
+        shader: ShaderGraphMaterial,
+    ): Boolean =
+        runCatching {
+            shader.setParameter(DisplayConfig.PARAM_GLOW, DisplayConfig.GLOW)
+            shader.setParameter(DisplayConfig.PARAM_UV_SCALE, DisplayControl.uvScale(DisplayConfigCore.ZOOM_MIN))
+            shader.setParameter(DisplayConfig.PARAM_POWER, level)
+            val materials = requireNotNull(entity.components.get<ModelComponent>()).materials
+            materials[index] = shader
+        }.onFailure { CyLog.evt("prop_display_missing", "display" to shader.getName(), "reason" to "swap_failed", "error" to it.javaClass.simpleName) }.isSuccess
+
+    /** The copy's own looping zoom: uv_scale eased from the zoom's start to its peak and back, over and over. */
+    private fun zoomTween(index: Int): AnimationResource =
+        AnimationResource.generateWithTweenAnimation(
+            TweenAnimation.createTweenAnimation(
+                name = ZOOM_ANIMATION,
+                bindTarget = AnimationBindTarget.bindMaterial(index, DisplayConfig.PARAM_UV_SCALE),
+                from = DisplayControl.uvScale(DisplayConfigCore.ZOOM_MIN),
+                to = DisplayControl.uvScale(DisplayConfigCore.ZOOM_MAX),
+                duration = DisplayConfigCore.ZOOM_SWEEP_S,
+                repeatMode = RepeatMode.REVERSE,
+                repeatCount = SpatialAnimation.INFINITE,
+                easeType = EaseType.EASE_INOUT,
+            ),
+        )
+
+    /** A new copy takes the current power and the zoom's state: its tween plays, then pauses unless the display zooms. */
+    private fun join(copy: Copy) {
+        apply(copy, level)
+        val zoom = copy.zoom
+        if (zoom != null && !ticker) {
+            val controller = runCatching { copy.entity.playAnimation(zoom) }.getOrNull()
+            if (controller == null || !controller.valid) {
+                switchToTicker("play_failed")
+            } else {
+                copy.controller = controller
+                if (!state.zooming) controller.pause()
+            }
+        }
+        copies += copy
+        if (ticker && state.zooming) startTicker()
+    }
+
+    /** Pauses or resumes every copy's zoom. */
+    private fun zoom(run: Boolean) {
+        if (ticker) {
+            if (run) startTicker() else stopTicker()
+            return
+        }
+        copies.forEach { copy -> copy.controller?.takeIf { it.valid }?.let { if (run) it.resume() else it.pause() } }
+    }
+
+    /** The power along [curve] from where it is, every FRAME_MS, for every copy; with no copies it only moves the level. */
+    private fun power(curve: PowerCurve) {
+        powerJob?.cancel()
+        val from = level
+        if (copies.isEmpty()) {
+            level = curve.target
+            return
+        }
+        val startedAt = clock()
+        val duration = DisplayControl.durationMs(curve)
+        powerJob =
+            scope.launch {
+                while (true) {
+                    val elapsed = clock() - startedAt
+                    level = DisplayControl.power(curve, from, elapsed)
+                    copies.forEach { apply(it, level) }
+                    if (elapsed >= duration) break
+                    delay(DisplayConfig.FRAME_MS)
+                }
+                CyLog.evt("prop_display_power", "curve" to curve.name.lowercase(), "power" to "%.2f".format(level), "ms" to clock() - startedAt, "count" to copies.size, *host.logFields)
+            }
+    }
+
+    private fun apply(
+        copy: Copy,
+        power: Float,
+    ) {
+        runCatching {
+            val shader = copy.shader
+            if (shader != null) {
+                shader.setParameter(DisplayConfig.PARAM_POWER, power)
+            } else {
+                val e = copy.emissive ?: return
+                copy.pbr?.setEmissiveColor(Color4(e.red * power, e.green * power, e.blue * power, e.alpha))
+            }
+        }
+    }
+
+    /** The tween wouldn't play: from now on the app sets every copy's uv_scale itself (DisplayControl.zoom). */
+    private fun switchToTicker(reason: String) {
+        if (ticker) return
+        ticker = true
+        copies.forEach { copy -> copy.controller?.takeIf { it.valid }?.close() }
+        CyLog.evt("prop_display_zoom", "driver" to "ticker", "reason" to reason, *host.logFields)
+    }
+
+    private fun startTicker() {
+        if (zoomJob != null || copies.none { it.shader != null }) return
+        zoomJob =
+            scope.launch {
+                var last = clock()
+                while (true) {
+                    delay(DisplayConfig.FRAME_MS)
+                    val now = clock()
+                    zoomS += (now - last) / 1000f
+                    last = now
+                    val scale = DisplayControl.uvScale(DisplayControl.zoom(zoomS))
+                    copies.forEach { copy -> copy.shader?.let { runCatching { it.setParameter(DisplayConfig.PARAM_UV_SCALE, scale) } } }
+                }
+            }
+    }
+
+    private fun stopTicker() {
+        zoomJob?.cancel()
+        zoomJob = null
+    }
+
+    private fun missing(
+        asset: PropAsset,
+        placement: PropPlacement,
+        name: String,
+        reason: String,
+        detail: String? = null,
+    ) = CyLog.evt("prop_display_missing", "asset" to asset.id, "slot" to placement.label, "display" to name, "reason" to reason, "detail" to detail, *host.logFields)
+
+    private fun describe(controller: AnimationPlaybackController?): String =
+        when {
+            controller == null -> "-"
+            !controller.valid -> "invalid"
+            controller.isPlaying() -> "playing@%.2f".format(controller.getTime())
+            controller.isPaused() -> "paused@%.2f".format(controller.getTime())
+            else -> "idle"
+        }
+
+    private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
+
+    private val DisplayCommand.label: String
+        get() =
+            when (this) {
+                is DisplayCommand.Power -> if (curve.target > 0f) "on" else "off:${curve.name.lowercase()}"
+                DisplayCommand.ZoomPause -> "zoom_pause"
+                DisplayCommand.ZoomResume -> "zoom_resume"
+            }
+
+    private companion object {
+        const val ZOOM_ANIMATION = "display_zoom"
+    }
+}

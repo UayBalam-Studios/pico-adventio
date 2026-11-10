@@ -12,6 +12,7 @@ import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.creature.CreatureState
+import com.uaybalam.adventio.core.props.DisplayState
 import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.props.TheaterPose
@@ -48,6 +49,8 @@ class RoomSession(
     private var root: Entity? = null
     private var props: PropRenderer? = null
     private var swing = SwingState()
+    private var display = DisplayState()
+    private var displayFallback = false
     private var creature: CreatureRenderer? = null
     private var creatureModel: String? = null
     private var creatureState = CreatureState()
@@ -64,6 +67,7 @@ class RoomSession(
     val placedCount: Int get() = props?.placedCount ?: 0
     val swingCount: Int get() = props?.swingCount ?: 0
     val effectSummary: String? get() = props?.effectSummary
+    val displaySummary: String? get() = props?.displaySummary
     val swingControllers: String? get() = props?.swingControllers
     val creatureSummary: String? get() = creature?.summary
 
@@ -82,7 +86,12 @@ class RoomSession(
         val root = Entity().also { it.setName(ROOT_NAME) }
         content.addEntity(root)
         this.root = root
-        props = PropRenderer(PropHost.Room(root), assets, scope, clock).also { it.setSwing(swing) }
+        props =
+            PropRenderer(PropHost.Room(root), assets, scope, clock).also {
+                it.setSwing(swing)
+                it.setDisplay(display)
+                it.forceDisplayFallback = displayFallback
+            }
         creature =
             CreatureRenderer(root, assets, scope, clock).also {
                 it.show(creatureModel)
@@ -175,6 +184,20 @@ class RoomSession(
     fun setSwing(next: SwingState) {
         swing = next
         props?.setSwing(next)
+    }
+
+    /** The props' displays (2026-11-09): the run's moment, its pause and Reduce Motion, from TheaterSession. */
+    @MainThread
+    fun setDisplay(next: DisplayState) {
+        display = next
+        props?.setDisplay(next)
+    }
+
+    /** DBG `display_fallback`: the room's copies placed from now on keep their model's own screens. */
+    @MainThread
+    fun setDisplayFallback(on: Boolean) {
+        displayFallback = on
+        props?.forceDisplayFallback = on
     }
 
     /** The story's creature [model] (null for none) and what it does ([state]). */

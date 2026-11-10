@@ -2315,4 +2315,67 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] On the headset, look from your usual seat: does the crown rise above the screen? If the window opens high and hides it (F68), move the tower nearer the screen in the Room card (its axis no nearer than about 1.05 m behind it), or beside the screen.
 - [ ] Decide whether 3.6 m (1800 dp, the editor's most) is the height you want.
 - [ ] Decide whether the modelled tower suits the story, crown and body, beside Tripo's original (docs/evidence/a9-tower/16_tripo_body_front.jpg and 28_screens_front.jpg), or what to change. Its shapes, colours, panel sizes and roughness are constants and part functions in `tools/blender/build_a9_tower.py`, rebuilt through the Blender MCP and re-applied in the Props tab. Judge colours on the emulator or headset (F69, F71).
-- [ ] Check the screens are what you meant. Their rows follow Tripo's (26 against 27), but the pilasters at 45° split Tripo's wide side screens in two. On the headset, check they read as dark screens, not holes or grey panels (`SCREEN_DARK`, F74).
+- [ ] Check the screens are what you meant. Their rows follow Tripo's (26 against 27), but the pilasters at 45° split Tripo's wide side screens in two. On the headset, check they read as dark screens, not holes or grey panels (`SCREEN_DARK`, F74). Since "Nine's eye on the tower" below, this is how they look after a won story's epilogue.
+
+## Nine's eye on the tower (Arcology Nine, branch `sergio/story/archology9`, 2026-11-09)
+
+### Human request
+- With their eye image (a blue digital eye, 1774 × 887): "I want the screens to show this eye."
+- "It they should also be animated so the image slowly zooms in and out."
+- "I would also like the screens to be slightly emissive with a glowing blue light."
+- "Use the Blender MCP to achieve this if possible."
+- "The screens should also just down in the case the player beats the 3 scenarios and reaches the outro."
+- Asked how (PICO can't animate a texture inside a GLB: its PBR materials have no UV transform, blend shapes move only positions, and glTF clips play only on skinned meshes), they chose a Spatial Editor shader graph for the zoom over an all-Blender trick (recessed screens with growing eye panels behind them). For the shutdown they chose "flicker, then off".
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`, through the Blender MCP):
+  - The human's eye is kept as `design/source/scifi-arcology-nine/a9_eye.png`. The build loads it at 1024 × 512 (`EYE_SIZE`).
+  - Every screen face gets its own crop of the eye (the `Display` UV layer, `Parts.screen`): the eye fills the screen, its middle on the screen's middle, cut at the sides or top and bottom as the screen's shape needs. Wide screens show the whole eye, narrow ones the iris, each half of a stacked pair a band through the pupil.
+  - At the join the screens move from the body's atlas to their own material, `a9_display`, and their crops become their UVs. Their islands in the atlas shrink to specks first (`SCREEN_UV_SCALE`), so the atlas loses nothing.
+  - `a9_display` in the GLB is a still picture: a dark base (`DISPLAY_OFF`, the lifted `SCREEN_DARK`) with the eye in its emission at 0.85. The content editor's preview shows it, and the app falls back to it.
+  - The GLB now has three primitives, `A9_Body`, `a9_display` and `A9_Crown`: 23,442 triangles as before, 4.5 MB (the eye adds 0.25 MB). Evidence 34 and 35.
+- **The shader graph** (Spatial Editor 6.1.7 on this Mac, through its MCP):
+  - Scene `a9_display` (`editor-asset/src/main/res3d/SpatialPackContent/Sources/Scenes/a9_display.usda`) holds a hidden plane whose material is the shader graph. Its eye is `Sources/Textures/a9_eye.jpg` (1024 × 512), and a copy of the material is in `Sources/Materials/a9_display.usda`.
+  - The graph: texture coordinates scaled about (0.5, 0.5) by `uv_scale` (multiply and add nodes; Place 2D is uncatalogued for runtime), the eye (clamped), times a blue tint (0.8, 0.9, 1.0), times `glow`, times `power`, into the emission; the dark base, roughness 0.28, no metal. Its inputs `uv_scale`, `glow` and `power` are the runtime parameters.
+  - Authored as USDA, validated, previewed (36 at `uv_scale` 1, 37 at 0.6), committed, then packed with the window closed: `pico-cli editor pack ... --scene-files Sources/Scenes/a9_display.usda --output-path app/src/main/assets/a9_display.bundle --bundle-name a9_display` (1.9 MB, Git LFS). The material's path in the bundle is `a9_display/Root/a9_display/DefaultMaterial`.
+- **Core:**
+  - `PropAsset.display` (the catalog's `"display"`): the model's material of that name takes the bundle's shader graph of the same name. `ContentValidator` checks the name only, with the effect's rule.
+  - `DisplayMoments.on(phase)`: off for `Epilogue` and `Won` only, so a loss, a new run and the lobby are on. `DisplayState`, `DisplayControl.commands` (power curves and zoom pause/resume), `power()` and `zoom()`, with the timing in `DisplayConfigCore`: the zoom 1.0 to 1.3 over 8 s each way; a 400 ms fade on; the shutdown's two dips 350 ms apart, then a fade, about 1 s (PRD SP-09: no flashing faster than 3 Hz); under Reduce Motion an 800 ms fade instead (D-23).
+  - Tests: `DisplayTest` (11: the phase rule, a win, a new run, a loss, pauses, Reduce Motion, the curves, SP-09, the zoom), and the catalog's codec, validator and file tests (every display has its bundle and names a material of its model).
+- **App:**
+  - `PropDisplays` (`ecs/`, owned by `PropRenderer`): per placed copy it finds the model's material by name, loads the shader graph from the bundle (off the main thread), sets `glow`, `uv_scale` and `power`, and puts it in the material's slot. Its zoom is a looping tween of `uv_scale` (`bindMaterial`), paused and resumed with the run; its power steps every 16 ms along the curve. Without the bundle, the material or its parameters, the copy keeps the GLB's still picture, whose emission the power dims.
+  - `BundleShelf` (`ecs/`) now loads and closes the bundles of a renderer's effects and displays.
+  - `StoryDirector` sends the display's moment after every step and on `attach`; `TheaterSession` adds the run's pause and Reduce Motion and passes the state to the window's renderer and the room's.
+  - DBG `display <on|off|story>` and `display_fallback <on|off>`; `dump_state` adds `display` and `room_display`.
+- **Content editor:** the probe lists a model's `materialNames`; the Props tab has a Display picker (bundles named like one of the model's materials); `--check` flags a display without its bundle or its material. Tests: 4 new (226 in all).
+- **Fix, found on the way (F80):** Pause → Restart no longer leaves the new run paused.
+
+### Findings
+- **F75. PICO keeps a glTF material's name.** The loaded tower's entity `A9Tower` has a ModelComponent whose material 1 is named `a9_display`, so the app finds a display's screens by name (`prop_display ... entity=A9Tower index=1`).
+- **F76. A tween's `bindMaterial(index, "<name>")` drives a shader graph's own input.** The zoom's tween of `uv_scale` runs in PICO and reads back moving (0.966, 0.991, 0.840 a few seconds apart); its controller pauses and resumes it.
+- **F77. Spatial Editor's material validator rejects a graph whose visible colour comes only through the material's inputs** (`visual_effect_likely_invisible`, 30 of 100). With the tint and the dark base as constants on their nodes it passes (40 of 100, a warning). Only the material's inputs become runtime parameters (`uv_scale`, `glow`, `power`). Previewing needs the Editor's window (`show_editor_window`), and its screenshot camera only looked straight down (a `look_at` put it 720 m up), so the preview plane was laid flat to shoot it.
+- **F78. The first shader graph load from a bundle took about 2.9 s** in the room (`load_ms=2865`), so the tower stood that much later than the other props; the second copy, around the window, took 1 ms.
+- **F79. The emulator records the screen at one frame a second** (16 frames in 16 s), so the 1-second flicker can't be watched in a recording (42: on, mid-shutdown, off). Its log, `prop_display_power curve=flicker_off power=0.00 ms=1016`, and `DisplayTest` cover it; its look is for the headset.
+- **F80. Pause, then Restart, left the session paused** (from before this work): the new run's clip showed its thumbnail and never played, and swings, the creature and the displays stayed frozen. `StoryDirector.attach` now resumes the session when the new run isn't paused: `run_restarted`, then `video_resumed`, and the clip and the zoom run.
+
+### Checks
+- **Tests and build:** `:core:test` (273) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`); the content editor's tests (226) pass. The debug APK builds, and `pico-cli app bundle verify` finds its three bundles stored uncompressed.
+- **Content check:** `--check` reports only the earlier `lantern_post` error (the untracked model).
+- **Emulator** (Arcology Nine, Rook):
+  - In the room: `prop_display_bundle display=a9_display`, then `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader entity=A9Tower index=1 params=uv_scale|glow|power driver=tween load_ms=2865 space=room` (38).
+  - Up close, through `room_props off` and `prop_swap light_post:a9_tower`: both copies `surface=shader`; the screens show the eye, glowing (39).
+  - Zoom: `room_display=on,1.00,1,shader@playing@14.00:0.966`, then `@17.00:0.991`, then `@21.00:0.840`.
+  - Pause: `prop_display state=zoom_pause ... paused=true`, the zoom held at 0.840 over 3 s, then `zoom_resume`. Reduce Motion the same (`still`), and back.
+  - A win (`autoplay safe`): at `to=EPILOGUE`, `prop_display_moment phase=EPILOGUE on=false`, `prop_display state=zoom_pause+off:flicker_off`, `prop_display_power curve=flicker_off power=0.00 ms=1016`; nothing at `to=WON` (`display=off,0.00`). The screens go dark (40, 42).
+  - Play again: `run_restarted`, `prop_display state=on+zoom_resume`, `curve=fade_in power=1.00 ms=410`, with no second `props_placed`.
+  - Under Reduce Motion a win logs `off:fade_off ... ms=816` (no flicker), and Play again `on` without the zoom until Reduce Motion is off.
+  - A loss (`autoplay losing`): no `prop_display` event, `display=on` on the results, and none after Try again.
+  - Pause, then Restart: `video_resumed`, `clip_pos_ms` moving (6126, then 9467), the swing and the zoom running (F80).
+  - Fallback (`display_fallback on`, the story begun again): `prop_display_missing ... reason=forced`, `surface=pbr`, the GLB's still eye; `display off` flickers it dark too (41: the shader zoomed in, the still picture, both dark).
+  - No FATAL or ANR; the only errors are the emulator's video codec messages. The app was relaunched afterwards, so the switches are off.
+
+### Human checklist
+- [ ] On the headset, look at the screens: the eye's brightness and blue (`DisplayConfig.GLOW` 0.85, the shader's tint), the zoom's depth and speed (`DisplayConfigCore` `ZOOM_MAX` 1.3, `ZOOM_SWEEP_S` 8 s), and whether every screen showing its own eye is what you meant.
+- [ ] Win a run and watch the shutdown at the epilogue: two flickers, then dark (`FLICKER_OFF`). Do you want it longer, or the screens' "off" darker or lighter (`DISPLAY_OFF`)?
+- [ ] When the room opens, check the tower doesn't pop in at full glow while the other props fade in, and whether its later arrival (F78) bothers you.
+- [ ] Check the eye isn't upside down on the screens (the shader samples its own copy of the image).

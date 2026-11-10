@@ -118,7 +118,8 @@
       "id": "a9_tower",
       "heightDp": 1800,
       "halfWidthFrac": 0.3,
-      "file": "a9_tower.glb"
+      "file": "a9_tower.glb",
+      "display": "a9_display"
     }
   ]
 }

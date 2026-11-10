@@ -170,6 +170,19 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
     }
 
+    /** A prop's display (2026-11-09): a lower-case name, its bundle's and its material's. */
+    @Test
+    fun catalogDisplay_rules() {
+        fun withDisplay(display: String) = catalog.copy(props = catalog.props.mapIndexed { i, prop -> if (i == 0) prop.copy(display = display) else prop })
+        val id = catalog.props[0].id
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withDisplay("a9_display")))
+        assertEquals(emptyList<ValidationError>(), ContentValidator.catalog(withDisplay("glow_2")))
+        assertRejected(ContentValidator.catalog(withDisplay("A9_Display")), "$id.display: A9_Display: expected a lower-case name")
+        assertRejected(ContentValidator.catalog(withDisplay("")), "$id.display: : expected a lower-case name")
+        assertRejected(ContentValidator.catalog(withDisplay("a9 display")), "display: a9 display")
+        assertRejected(ContentValidator.catalog(withDisplay("x/a9_display")), "display: x/a9_display")
+    }
+
     /** A story's score (2026-10-28): the lower-case name of `music/<name>.mp3`; a story without one is fine. */
     @Test
     fun storyMusic_rules() {

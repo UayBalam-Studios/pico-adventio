@@ -14,6 +14,7 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.creature.CreatureAct
 import com.uaybalam.adventio.core.creature.CreatureState
 import com.uaybalam.adventio.core.director.ClipCue
+import com.uaybalam.adventio.core.props.DisplayState
 import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.room.StoryPropsSpace
 import com.uaybalam.adventio.core.theme.UiTheme
@@ -47,7 +48,8 @@ import kotlinx.coroutines.launch
  * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion;
  * and the story's creature (2026-10-29): its act from the StoryDirector ([creature]), frozen and kept still the same
  * way, shown only while the story's props stand in the room. The panel and the props follow the Screen size setting
- * (2026-11-07).
+ * (2026-11-07). The props' displays (2026-11-09: Nine's eye) are on by the run's moment ([display]), their zoom frozen
+ * by the run's pause and held by Reduce Motion.
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -63,6 +65,8 @@ class TheaterSession(
     private var lobby: PropSet? = null
     private var storySet: PropSet? = null
     private var swing = SwingState()
+    private var display = DisplayState()
+    private var displayFallback = false
     private var theme = UiTheme.LOBBY
     private var layout = TheaterLayout.of(container.settingsRepository.settings.value.screenSize)
 
@@ -80,6 +84,7 @@ class TheaterSession(
         scope.launch {
             container.settingsRepository.settings.map { it.reduceMotion }.distinctUntilChanged().collect { reduce ->
                 updateSwing(swing.copy(reduceMotion = reduce))
+                updateDisplay(display.copy(reduceMotion = reduce))
                 updateCreature(creature.copy(reduceMotion = reduce))
             }
         }
@@ -115,6 +120,9 @@ class TheaterSession(
 
     /** `dump_state`'s prop effects (2026-10-26): emitting or not, and how many placed copies have one. */
     val effectSummary: String? get() = props?.effectSummary
+
+    /** `dump_state`'s displays around the window (2026-11-09); the room's are RoomSession's. */
+    val displaySummary: String? get() = props?.displaySummary
     val clipState: String get() = clipController.phaseName
     val clipPositionMs: Long get() = backend.positionMs()
 
@@ -134,7 +142,12 @@ class TheaterSession(
                 }
             if (theme != UiTheme.LOBBY) applyTheme()
         }
-        props = PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also { it.setSwing(swing) }
+        props =
+            PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also {
+                it.setSwing(swing)
+                it.setDisplay(display)
+                it.forceDisplayFallback = displayFallback
+            }
         pendingProps?.let { placeProps(it) }
         pendingProps = null
     }
@@ -170,6 +183,7 @@ class TheaterSession(
         backend.pause()
         panel?.show(false)
         updateSwing(SwingState(reduceMotion = swing.reduceMotion))
+        updateDisplay(DisplayState(reduceMotion = display.reduceMotion))
         creatureModel = null
         creature = CreatureState(reduceMotion = creature.reduceMotion)
         applyCreature()
@@ -193,6 +207,8 @@ class TheaterSession(
             this.room?.clearProps()
             this.room?.setCreature(null, creature)
             room?.setSwing(swing)
+            room?.setDisplay(display)
+            room?.setDisplayFallback(displayFallback)
             this.room = room
         } else if (space == storySpace) {
             return
@@ -289,15 +305,29 @@ class TheaterSession(
     @MainThread
     fun creature(act: CreatureAct) = updateCreature(creature.copy(act = act))
 
+    /** Whether the run's moment has the props' displays on (StoryDirector, 2026-11-09): off from a won run's epilogue. */
+    @MainThread
+    fun display(on: Boolean) = updateDisplay(display.copy(on = on))
+
+    /** DBG `display_fallback`: copies placed from now on keep their model's own screens, as without the bundle. */
+    @MainThread
+    fun setDisplayFallback(on: Boolean) {
+        displayFallback = on
+        props?.forceDisplayFallback = on
+        room?.setDisplayFallback(on)
+    }
+
     fun pause(reason: String) {
         clipController.pause(reason)
         updateSwing(swing.copy(paused = true))
+        updateDisplay(display.copy(paused = true))
         updateCreature(creature.copy(paused = true))
     }
 
     fun resume(reason: String) {
         clipController.resume(reason)
         updateSwing(swing.copy(paused = false))
+        updateDisplay(display.copy(paused = false))
         updateCreature(creature.copy(paused = false))
     }
 
@@ -318,6 +348,12 @@ class TheaterSession(
         swing = next
         props?.setSwing(next)
         room?.setSwing(next)
+    }
+
+    private fun updateDisplay(next: DisplayState) {
+        display = next
+        props?.setDisplay(next)
+        room?.setDisplay(next)
     }
 
     private fun updateCreature(next: CreatureState) {

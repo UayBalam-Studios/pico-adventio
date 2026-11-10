@@ -67,6 +67,17 @@ class ContentCodecTest {
         assertTrue(Fixtures.catalog.props.all { it.effect == null })
     }
 
+    /** A prop's display (2026-11-09) decodes; a prop without one has none. */
+    @Test
+    fun catalogDisplay_decodes() {
+        val catalog =
+            ContentCodec.catalog(
+                """{"version":1,"props":[{"id":"a9_tower","heightDp":1800,"halfWidthFrac":0.3,"file":"a9_tower.glb","display":"a9_display"}]}""",
+            )
+        assertEquals("a9_display", catalog.props.single().display)
+        assertTrue(Fixtures.catalog.props.all { it.display == null })
+    }
+
     /** The moments when a story's swinging props move (2026-10-22); a story without any has none. */
     @Test
     fun storySwingDuring_decodes() {
