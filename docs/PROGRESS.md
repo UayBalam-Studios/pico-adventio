@@ -2426,3 +2426,40 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] On the headset, judge the glow's strength and reach (`DisplayConfig.HALO` 1.0; `GLOW_REACH`, `GLOW_FALLOFF` and `GLOW_COLOR` in the build), and whether it lying over the ledges and pilasters reads as light rather than a sticker.
 - [ ] Walk round the tower and check no halo shows through it at the sides.
 - [ ] Win a run and watch the glow go out with the screens.
+
+## The whole screen glows (Arcology Nine, branch `sergio/story/archology9-followup`, 2026-11-10)
+
+### Human request
+- With a close-up of a screen after the halos: "only around the screen we have this emissive material, but I think you misunderstood. The entire screen needs to be emissive. The eye needs to be emissive as well. Not just around it, but the entire thing."
+- "So commit what you currently have first, and then iterate again": the halos are commit `129b4b4`.
+
+### Done
+- **Why the eye looked printed:** the shader graph put the eye in the emission of a lit Preview Surface (a dark, glossy base reflecting the room) at 0.85, and PICO tone-mapped it. On the emulator the screens averaged luma 104 against the facade's 123: darker than the steel round them.
+- **The shader graph** (Spatial Editor 6.1.7 through its MCP; scene `a9_display`, packed to `app/src/main/assets/a9_display.bundle`):
+  - The screen is all emission now: a Preview Surface with a black base and metallic 1, so no light falls on it and nothing reflects in it.
+  - Its emission is the dark "off" (`DISPLAY_OFF`, a little brighter toward one edge), plus (the eye × tint × `glow` + a blue (0.02, 0.06, 0.16) × `lift`) × `power`. A new input, `lift`, makes the eye's dark parts glow a dim blue instead of black.
+  - The material asks for no tone mapping (`applyToneMapping = 0`), but PICO applies it anyway (F84).
+  - The material's path in the bundle is unchanged (`a9_display/Root/a9_display/DefaultMaterial`).
+- **App:** `DisplayConfig.LIFT` (1.5) and `PARAM_LIFT`, which `PropDisplays` sets with `glow`. `GLOW` went from 0.85 to 3.0 to rise through the tone curve. Nothing else changed: power, flicker, zoom, pause, Reduce Motion and the fallback keep their paths.
+
+### Findings
+- **F84. PICO tone-maps a shader graph's emission even with `applyToneMapping = 0`.**
+  - A switched-off screen, emitting (0.034, 0.040, 0.050) × about 1.05, rendered at (26, 29, 35) instead of its raw (53, 58, 65). The lit screen's pupils came out at (42, 67, 128) instead of a raw (66, 95, 149).
+  - The figures fit an ACES-like curve at about 0.6 exposure. The flag is documented for the built-in Unlit material only.
+  - So the screen's brightness comes from `glow`. At 3.0 the screens average luma 145 against the facade's 125, their brightest pixels near white (223, 233, 237) and their pupils mid-blue (54, 88, 164) (48, 49).
+- **F85. Spatial Editor's material validator refuses a graph on the Unlit Surface** (`ND__unlit_surfaceshader`): `visual_effect_likely_invisible`, 30 of 100. Its visibility check only follows a PBR surface's diffuse, emissive, normal and roughness inputs, so it never sees the unlit colour. An emission-only Preview Surface passes (40, a warning), as in F77.
+- Opening the project in the Editor rewrote `ModelView` (its last scene) and the `.spatialproject` version (6.1.9 to this Mac's 6.1.7); both were put back.
+
+### Checks
+- **Tests and build:** `:core:test` (274) and `testDebugUnitTest` (14) pass on a fresh run, and the content editor's tests pass. `--check` reports only the `lantern_post` error. `pico-cli app bundle verify` finds the three bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... params=uv_scale|glow|power|lift driver=tween glow=true load_ms=70 space=room`.
+  - The screens glow bright blue, brighter than the facade, their irises burning to white-cyan, the eye still readable (48; 49: before and after).
+  - The zoom moves (`0.964`, then `0.790` four seconds later). `pause` holds it at `0.776` over 3 s, and `resume` lets it run again.
+  - `display off`: `prop_display_power curve=flicker_off power=0.00 ms=1002`; the screens go dark and the halos out (50). `display story`: `curve=fade_in power=1.00 ms=402`.
+  - No FATAL, ANR or exceptions in the app's error log.
+  - This launch put the window against the emulator's curtain wall, so part of the tower stands in the virtual room's empty blue void behind it. That's the emulator's room, not the app.
+
+### Human checklist
+- [ ] On the headset, judge the screens' brightness: `DisplayConfig.GLOW` (3.0) for the picture, `LIFT` (1.5) for its dark parts. Both are set at runtime, so changing them needs no Spatial Editor work.
+- [ ] Look at the switched-off screens after a won epilogue. Without reflections they're flatter and darker than before (the tone curve crushes their dark grey). Lighter means changing the graph's "off" colour and packing again.

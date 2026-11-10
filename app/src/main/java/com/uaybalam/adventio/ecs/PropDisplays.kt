@@ -251,6 +251,7 @@ internal class PropDisplays(
     ): Boolean =
         runCatching {
             shader.setParameter(DisplayConfig.PARAM_GLOW, DisplayConfig.GLOW)
+            shader.setParameter(DisplayConfig.PARAM_LIFT, DisplayConfig.LIFT)
             shader.setParameter(DisplayConfig.PARAM_UV_SCALE, DisplayControl.uvScale(DisplayConfigCore.ZOOM_MIN))
             shader.setParameter(DisplayConfig.PARAM_POWER, level)
             val materials = requireNotNull(entity.components.get<ModelComponent>()).materials
