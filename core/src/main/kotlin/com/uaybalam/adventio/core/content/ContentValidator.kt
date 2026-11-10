@@ -153,7 +153,6 @@ object ContentValidator {
             story.creature?.let { addAll(creature(story, it)) }
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
-            length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)
             length(id, "setting.anchor", story.setting.anchor, ContentLimits.ANCHOR)
             length(id, "setting.video", story.setting.video, ContentLimits.SETTING_VIDEO)
             length(id, "setting.audio", story.setting.audio, ContentLimits.SETTING_AUDIO)

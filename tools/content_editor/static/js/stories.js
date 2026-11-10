@@ -277,7 +277,7 @@ function editor(entry) {
       "section",
       { class: "card" },
       h("h2", { text: "Setting" }),
-      textField({ label: "Introduction", path: `${base}.setting.intro`, obj: s.setting, key: "intro", max: limits["setting.intro"], multiline: true }),
+      textField({ label: "Introduction", path: `${base}.setting.intro`, obj: s.setting, key: "intro", multiline: true }),
       briefDetails(
         "Shot brief for the intro clip (never shown to players)",
         textField({ label: "Anchor: the place every clip of this story shows", path: `${base}.setting.anchor`, obj: s.setting, key: "anchor", max: limits["setting.anchor"], multiline: true, brief: true }),

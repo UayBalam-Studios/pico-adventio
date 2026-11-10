@@ -170,6 +170,12 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
     }
 
+    /** A story's introduction has no length limit (the human's decision, 2026-11-09). */
+    @Test
+    fun storyIntro_hasNoLengthLimit() {
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(setting = story.setting.copy(intro = "x".repeat(2000)))))
+    }
+
     /** A prop's display (2026-11-09): a lower-case name, its bundle's and its material's. */
     @Test
     fun catalogDisplay_rules() {

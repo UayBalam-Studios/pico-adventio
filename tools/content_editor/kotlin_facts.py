@@ -27,11 +27,11 @@ from pathlib import Path
 
 import config
 
-# Field path (as validate.py names it) -> ContentLimits constant.
+# Field path (as validate.py names it) -> ContentLimits constant. A field without one has no limit: the introduction's
+# was removed (the human's decision, 2026-11-09).
 STORY_LIMITS = {
     "title": "STORY_TITLE",
     "logline": "LOGLINE",
-    "setting.intro": "INTRO",
     "setting.anchor": "ANCHOR",
     "setting.video": "SETTING_VIDEO",
     "setting.audio": "SETTING_AUDIO",

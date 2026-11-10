@@ -2379,3 +2379,20 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Win a run and watch the shutdown at the epilogue: two flickers, then dark (`FLICKER_OFF`). Do you want it longer, or the screens' "off" darker or lighter (`DISPLAY_OFF`)?
 - [ ] When the room opens, check the tower doesn't pop in at full glow while the other props fade in, and whether its later arrival (F78) bothers you.
 - [ ] Check the eye isn't upside down on the screens (the shader samples its own copy of the image).
+
+## Introductions without a length limit (2026-11-09)
+
+### Human request
+- "I want to make a quit update to Arcologyy 9 introduction but the character limit is not letting me save, remove that safeguard."
+
+### Done
+- The introduction's limit is gone (FR-21 said 320; it became 640 on 2026-10-29): `ContentLimits.INTRO` and its check in `ContentValidator` are removed, the content editor no longer reads it (`kotlin_facts.STORY_LIMITS`, `validate.py`), and its Introduction field shows no counter. The other text limits stay.
+- Tests: `ContentValidatorTest.storyIntro_hasNoLengthLimit`, and in the editor `test_an_introduction_has_no_length_limit` and a `test_kotlin_facts` check.
+
+### Checks
+- `:core:test` (274) and `testDebugUnitTest` (14) pass, and the app compiles; the content editor's tests (227) pass; `--check` reports only the earlier `lantern_post` error.
+
+### Human checklist
+- [ ] Restart the content editor to save the longer introduction (a running editor still has the old rule), and check how it reads in the console.
+- [ ] If Arcology Nine's introduction has a voice track, record it again for the new text.
+
