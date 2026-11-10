@@ -28,17 +28,6 @@ action-night-express/s3-a
 action-night-express/s3-b
 action-night-express/s3-c
 action-night-express/epilogue
-scifi-arcology-nine/intro
-scifi-arcology-nine/s1
-scifi-arcology-nine/s1-a
-scifi-arcology-nine/s1-b
-scifi-arcology-nine/s2
-scifi-arcology-nine/s2-a
-scifi-arcology-nine/s2-b
-scifi-arcology-nine/s3
-scifi-arcology-nine/s3-a
-scifi-arcology-nine/s3-b
-scifi-arcology-nine/epilogue
 scifi-red-dust/intro
 scifi-red-dust/s1
 scifi-red-dust/s1-a
