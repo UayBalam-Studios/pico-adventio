@@ -103,7 +103,10 @@ class StoryDirector(
     fun attach(session: TheaterSession) {
         this.session = session
         currentCue?.let { session.cue(it, clips.resolve(it.clipId)) }
-        state.pauses.firstOrNull()?.let { session.pause(it.name) }
+        // A new run (Restart, Play again) attaches to the session the last one left: if that one was paused (Restart
+        // from the pause menu), the session's media and props stay paused unless the new run says otherwise.
+        val pause = state.pauses.firstOrNull()
+        if (pause != null) session.pause(pause.name) else session.resume(RESUME_REASON)
         session.swing(swinging)
         session.creature(creatureAct)
     }
