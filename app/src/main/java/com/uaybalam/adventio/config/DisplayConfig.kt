@@ -24,6 +24,15 @@ object DisplayConfig {
     /** The eye's glow: its emission's strength at full power (the shader's tint pushes it a little toward blue). */
     const val GLOW = 0.85f
 
+    /**
+     * The screens' halos (2026-11-10): the model's material `<display>_glow`, blended additively round each screen (and
+     * in the room drawn over the ledges and pilasters that stand out in front of it), its light HALO times the GLB's
+     * emissive (GLOW_COLOR in tools/blender/build_a9_tower.py). The power moves its alpha, so it dims and flickers with
+     * the screens.
+     */
+    const val GLOW_SUFFIX = "_glow"
+    const val HALO = 1.0f
+
     /** The shader-graph material in `<display>.bundle`: scene `<display>`, the plane `<display>`, its material. */
     fun materialPath(display: String): String = "$display/Root/$display/DefaultMaterial"
 }

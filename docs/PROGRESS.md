@@ -2396,3 +2396,33 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Restart the content editor to save the longer introduction (a running editor still has the old rule), and check how it reads in the console.
 - [ ] If Arcology Nine's introduction has a voice track, record it again for the new text.
 
+## The screens' glow (Arcology Nine, branch `sergio/story/archology9-followup`, 2026-11-10)
+
+### Human request
+- With a close-up of the tower's screens: "Now add the emission from the screens. I currently don't see any glow coming from them."
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`; headless Blender 5.2.1, as the Blender MCP bridge didn't answer):
+  - Each screen gets a halo: a ring from 2 mm inside its face's edge to 2.4 cm outside it (8.6 cm in the room), 0.8 mm in front of its bezel, with rounded corners. A stacked pair shares one ring: a ring per face crossed onto the other face.
+  - Material `a9_display_glow`: its light is the emissive factor `GLOW_COLOR` (0.06, 0.30, 1.0), and its falloff the alpha of a 4 × 128 PNG (`glow_profile`): from 0 at the ring's inner edge up to 1 at the face's edge, then down to 0 as (1 − s)^1.6. Its base colour is the same blue, so Blender and the content editor's preview blend it as a soft blue glow (43).
+  - The halos are built after the bake, so they shade nothing. The GLB has four primitives: 25,802 triangles (2,360 of them the halos), 4.7 MB.
+- **App** (`PropDisplays`, `DisplayConfig`): `glowOf` finds `<display>_glow` in each placed copy and makes it additive, black and metallic (only its light shows), with back faces culled and no depth writes; in the room it also skips the depth test. Its light is `HALO` (1.0) times the GLB's, and the power moves its alpha (`setBaseColor(0, 0, 0, power)`), so the glow flickers off at a won epilogue and fades back on with the screens.
+- **Applied** through the content editor's prop apply, on a temporary editor (port 8767; the running one has `main`'s code): `assets/props/a9_tower.glb` is byte-identical to the build, and the catalog didn't change.
+
+### Findings
+- **F81. glTF decodes an emissive texture as sRGB, and PICO's ADD blend multiplies the colour by the alpha** (PICO's own ADD demo: the additive contribution shrinks as alpha drops). The first two halos put their falloff in both, so their light fell as about (1 − t)^4.5, gone by the bezel's edge: they only tinted the bezels (45, left). Now the falloff lives only in the alpha (linear), and the light is a constant.
+- **F82. The ledges (1 cm out) and pilasters (1.15 cm) stand in front of the halo**, while the bezels stand only 3.5 mm out, so they hid most of the ring even with the right falloff. In the room the halo skips the depth test (`setDepthTest(false)`, PICO 6.1) and lies over them like bloom; back-face culling keeps the far side's halos hidden, and the window still draws over the halos behind it (F45). Around the window the halo keeps the test, so it can't draw over the window's panels.
+- **F83. A pale blue (0.40, 0.65, 1.0) added up to white** on the light steel (45, middle). A nearly pure blue (0.06, 0.30, 1.0) reads as blue light (45, right; 44).
+
+### Checks
+- **Tests and build:** `:core:test` (274) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`), and the content editor's tests (227) pass. `--check` reports only the earlier `lantern_post` error (the untracked model). `pico-cli app bundle verify` finds the three bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... glow=true load_ms=76 space=room`. A blue glow surrounds every screen, over its bezel, the ledges and the pilasters (44).
+  - `display off`: `prop_display state=zoom_pause+off:flicker_off`, then `prop_display_power curve=flicker_off power=0.00 ms=1011`. The halos go out with the pictures (46). `display story`: `curve=fade_in power=1.00 ms=400`, and they're back.
+  - Around the window (the Sunlit Grove with `room_props off` and `prop_swap enchanted_pine_tree:a9_tower`): three copies, `surface=shader ... glow=true`. Their halos sit behind the ledges and pilasters (the depth test on) and nothing draws over the window's panels (47).
+  - No FATAL, ANR or exceptions in the app's error log. The overrides are off again.
+
+### Human checklist
+- [ ] On the headset, judge the glow's strength and reach (`DisplayConfig.HALO` 1.0; `GLOW_REACH`, `GLOW_FALLOFF` and `GLOW_COLOR` in the build), and whether it lying over the ledges and pilasters reads as light rather than a sticker.
+- [ ] Walk round the tower and check no halo shows through it at the sides.
+- [ ] Win a run and watch the glow go out with the screens.

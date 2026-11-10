@@ -4,9 +4,10 @@ Runs inside Blender 5.2: through the Blender MCP bridge, or `blender --backgroun
 It rebuilds the scene from nothing (it clears the open file first), then writes, in design/source/scifi-arcology-nine/:
   a9_tower.blend   the editable source: the tower, and the procedural materials of its two parts kept on the hidden
                    objects A9BodySource and A9CrownSource
-  a9_tower.glb     one mesh on one node, 1.0 unit tall with its pivot at the bottom centre, in three primitives: the body
-                   and the crown, each with its own baked textures, and the screens (material a9_display, the eye); all
-                   JPEGs; the content editor's Props tab adds it to the catalog as assets/props/a9_tower.glb
+  a9_tower.glb     one mesh on one node, 1.0 unit tall with its pivot at the bottom centre, in four primitives: the body
+                   and the crown, each with its own baked textures, the screens (material a9_display, the eye) and their
+                   halos (a9_display_glow); JPEGs, and the halo's alpha as a PNG; the content editor's Props tab adds it
+                   to the catalog as assets/props/a9_tower.glb
 
 Source. a9_tower_tripo.glb in the same folder (Tripo, 2026-11-09, from the human's concept of the arcology): one mesh of
 78k triangles, 1.0 unit tall and centred, with 4096² textures. The build no longer uses its mesh: it models the tower
@@ -44,6 +45,13 @@ to fill it and centred on its middle (the Display coordinates: Parts.screen), in
 like a switched-off screen, the eye in its emission. That's the GLB's still picture; in the app the screens take the
 shader graph of the same name (assets/a9_display.bundle, Spatial Editor), which zooms the eye about each screen's middle
 and dims it to the dark screen at the epilogue. The screens keep no room in the body's atlas (SCREEN_UV_SCALE).
+
+Their glow (the human, 2026-11-10: "I don't see any glow coming from them"). PICO has no bloom, so each screen gets a
+halo: a ring round its face (one round a stacked pair), just in front of its bezel, with rounded corners, whose blue
+light fades outward (material a9_display_glow, GLOW_*). Its light is a constant colour and its alpha the falloff: the
+app blends it additively, which in PICO adds the colour times the alpha, so it brightens the bezel and the facade round
+the screen like light spilling off it, and dims it with the screens. The halos are built after the bake, so they cast
+no shadow on what's behind.
 
 Surfaces (the human, of a first flat crown: "I didn't like the low poly style"). Hard edges are bevelled under weighted
 normals, so they catch the light (no Bevel shader node: stacked parts touch, and it rounded the normals against their
@@ -199,6 +207,22 @@ EYE_ASPECT = 2.0  # the eye's width over its height (1774 x 887)
 DISPLAY_OFF = SCREEN_DARK
 DISPLAY_GLOW = 0.85
 DISPLAY_ROUGH = 0.28
+# The screens' halos (2026-11-10): a ring round each screen's face, from GLOW_INSET inside its edge to GLOW_REACH outside,
+# GLOW_LIFT in front of its bezel, its corners quarter circles of GLOW_CORNER segments. Its light is GLOW_COLOR (linear),
+# constant, and its alpha (the base colour texture's, linear) the falloff: rising from 0 at the inner edge to 1 at the
+# face's edge, so the ring's inner edge never shows over the picture, then falling to 0 at the outer as
+# (1 - s) ** GLOW_FALLOFF. The app scales it (DisplayConfig.HALO) and, in the room, draws it over the ledges and
+# pilasters round the screen like bloom (they stand out in front of it and hid most of it). The first two rings put the
+# falloff in an emissive texture as well, which glTF decodes as sRGB and PICO's additive blend multiplies by the alpha:
+# their light fell as (1 - t) ** 4.5 and only tinted the bezels on the emulator.
+GLOW_NAME = DISPLAY_NAME + "_glow"  # the app finds it by name, beside the display's material
+GLOW_REACH = 0.024  # 8.6 cm in the room
+GLOW_INSET = 0.002
+GLOW_LIFT = 0.0008
+GLOW_CORNER = 6
+GLOW_COLOR = (0.06, 0.30, 1.0)  # nearly pure blue: on the light steel, a paler blue (0.40, 0.65, 1.0) added up to white
+GLOW_FALLOFF = 1.6
+GLOW_TEXTURE = 128  # the falloff's pixels, along the ring's width
 FRAME = (0.24, 0.25, 0.27)
 AMBER = (1.0, 0.5, 0.16)
 WINDOW_WARM = (1.0, 0.52, 0.16)
@@ -472,6 +496,72 @@ def display_material(eye):
     return mat
 
 
+def glow_profile():
+    """The halo's alpha across its ring, at each of GLOW_TEXTURE pixels from the inner edge (v 0) to the outer (v 1):
+    rising smoothly from 0 to 1 over GLOW_INSET, to the face's edge, then falling to 0 over GLOW_REACH."""
+    d = -GLOW_INSET + (np.arange(GLOW_TEXTURE) + 0.5) / GLOW_TEXTURE * (GLOW_INSET + GLOW_REACH)
+    rise = np.clip(d / GLOW_INSET + 1.0, 0.0, 1.0)
+    fall = np.clip(1.0 - d / GLOW_REACH, 0.0, 1.0) ** GLOW_FALLOFF
+    return np.where(d < 0.0, rise * rise * (3.0 - 2.0 * rise), fall)
+
+
+def srgb(c):
+    """A linear colour channel, encoded as an 8-bit image stores it (glTF decodes a colour texture as sRGB)."""
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def glow_material():
+    """The screens' halos in the GLB: their light GLOW_COLOR in the emission and the base colour, their falloff in the
+    base colour texture's alpha (glTF BLEND), along v. Previews blend it as a soft blue glow; the app blends it
+    additively, dark and unlit, its light times the alpha, and dims it with the screens."""
+    img = bpy.data.images.new("A9_Glow", 4, GLOW_TEXTURE, alpha=True)
+    a = np.ones((GLOW_TEXTURE, 4, 4), np.float32)
+    a[..., :3] = [srgb(c) for c in GLOW_COLOR]
+    a[..., 3] = glow_profile()[:, None]
+    img.pixels.foreach_set(a.ravel())
+    img.pack()
+    mat = bpy.data.materials.new(GLOW_NAME)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    mat.surface_render_method = "BLENDED"
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.extension = "EXTEND"
+    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bsdf.inputs["Emission Color"].default_value = (*GLOW_COLOR, 1.0)
+    bsdf.inputs["Emission Strength"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Metallic"].default_value = 0.0
+    return mat
+
+
+def glow_object(quads, mat):
+    """The screens' halos as an object of their own, joined into the tower after the bake."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new(BAKE_UV)
+    for points, vs in quads:
+        if newell(points).dot(outward_point(points)) < 0.0:
+            points, vs = points[::-1], vs[::-1]
+        f = bm.faces.new([bm.verts.new(p) for p in points])
+        for loop, v in zip(f.loops, vs):
+            loop[uv].uv = (0.5, v)
+    me = bpy.data.meshes.new("A9Glow")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    obj = bpy.data.objects.new("A9Glow", me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def outward_point(points):
+    c = sum(points, Vector((0.0, 0.0, 0.0))) / len(points)
+    return Vector((c.x, c.y, 0.0))
+
+
 def lobby_material():
     """The arcade's glazing, lit from inside like Tripo's: a grid of panes that all glow, some brighter than others, so
     the ground floor reads as one warm band under the storeys."""
@@ -593,6 +683,7 @@ class Parts:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new(PATTERN_UV)
         self.display = self.bm.loops.layers.uv.new(DISPLAY_UV)
+        self.glow = []  # the screens' halos: (points, v per point), made into their own object after the bake
 
     def face(self, verts, mat, uv, smooth=False, toward=None):
         """A face; [toward], when given, is the side it faces (the body's parts are open, so normals can't be
@@ -605,6 +696,39 @@ class Parts:
         for loop, coords in zip(f.loops, uv([loop.vert for loop in f.loops])):
             loop[self.uv].uv = coords
         return f
+
+    def glow_ring(self, lower, upper, za, zb, n):
+        """A screen's halo: a ring round its face, or round both faces of a stacked pair (their outer edges are columns
+        1..n+1 of [lower] at za and of [upper] at zb), from GLOW_INSET inside their edge to GLOW_REACH outside it,
+        GLOW_LIFT in front of the bezel; v runs from 0 at the inner edge to 1 at the outer. Its long sides follow the
+        face's columns, so it curves with it, and its corners are quarter circles about the ring's inner corners."""
+        def radius(z):
+            return shell_r(z) + BEZEL_OUT + GLOW_LIFT
+
+        def pt(bearing, z):
+            return Vector(point(bearing, radius(z), z))
+
+        width = GLOW_INSET + GLOW_REACH
+        za_in, zb_in = za + GLOW_INSET, zb - GLOW_INSET
+        bottom, top = list(lower[1 : n + 2]), list(upper[1 : n + 2])
+        for row, z in ((bottom, za), (top, zb)):
+            row[0] += GLOW_INSET / radius(z)
+            row[-1] -= GLOW_INSET / radius(z)
+        rim = (0.0, 0.0, 1.0, 1.0)
+        for row, z, s in ((bottom, za_in, -1.0), (top, zb_in, 1.0)):
+            for k in range(n):
+                self.glow.append(([pt(row[k], z), pt(row[k + 1], z), pt(row[k + 1], z + s * width), pt(row[k], z + s * width)], rim))
+        for edge, side in ((0, -1.0), (-1, 1.0)):
+            a, b = bottom[edge], top[edge]
+            self.glow.append(([pt(a, za_in), pt(b, zb_in), pt(b + side * width / radius(zb_in), zb_in),
+                               pt(a + side * width / radius(za_in), za_in)], rim))
+            for c, z, s in ((a, za_in, -1.0), (b, zb_in, 1.0)):
+                arc = []
+                for t in np.linspace(0.0, math.pi / 2, GLOW_CORNER + 1):
+                    zt = z + s * width * math.sin(t)
+                    arc.append(pt(c + side * width * math.cos(t) / radius(zt), zt))
+                for p, q in zip(arc, arc[1:]):
+                    self.glow.append(([pt(c, z), p, q], (0.0, 1.0, 1.0)))
 
     def ring(self, cx, cy, z, r, n, phase):
         if r <= 0.0:
@@ -835,6 +959,7 @@ class Parts:
             return uv
 
         crops = {j: crop(j) for j in range(1, len(rows) - 1, 2)}
+        self.glow_ring(cols[1], cols[-2], rows[1], rows[-2], n)  # one halo round the faces: a pair's would cross
         for i in range(n + 2):
             for j in range(len(rows) - 1):
                 if (i, j) not in openings:
@@ -1395,9 +1520,10 @@ def textured(label, color, metal_rough, normal, emission):
     return mat
 
 
-def join_parts(parts):
+def join_parts(parts, extra=()):
     """Joins a textured copy of each part into the tower; the procedural originals stay hidden in the .blend. A part
-    given a [display] material keeps its screens on it, with their crops of the eye (Display) as their UVMap."""
+    given a [display] material keeps its screens on it, with their crops of the eye (Display) as their UVMap. The
+    [extra] objects (the halos) join as they are."""
     copies = []
     for obj, mat, display in parts:
         copy = obj.copy()
@@ -1424,6 +1550,7 @@ def join_parts(parts):
         obj.hide_render = True
         copies.append(copy)
     tower = copies[0]
+    copies += list(extra)
     with bpy.context.temp_override(active_object=tower, selected_editable_objects=copies, selected_objects=copies):
         bpy.ops.object.join()
     tower.name = tower.data.name = "A9Tower"
@@ -1464,15 +1591,19 @@ def triangles(obj):
 def build(stages=("bake", "export"), bake_size=TEXTURE_SIZE, aux_size=AUX_SIZE):
     reset_scene()
     steel, light = steel_material(), light_material()
-    body = finish_part(build_body(), "A9Body", [steel, windows_material(), light, pane_material(), lobby_material(),
-                                                screen_material(), bezel_material()], BODY_BEVEL, unbevelled=(LIGHT, SCREEN))
+    parts = build_body()
+    halos = parts.glow
+    body = finish_part(parts, "A9Body", [steel, windows_material(), light, pane_material(), lobby_material(),
+                                         screen_material(), bezel_material()], BODY_BEVEL, unbevelled=(LIGHT, SCREEN))
     crown = build_crown(body_radius(), [steel, glass_material(), light])
-    info = {"body_triangles": triangles(body), "crown_triangles": triangles(crown)}
+    info = {"body_triangles": triangles(body), "crown_triangles": triangles(crown), "glow_triangles": sum(len(points) - 2 for points, _ in halos)}
     if "bake" not in stages:
         return info
     display = display_material(eye_image())
-    tower = join_parts([(body, textured("Body", *bake_part(body, "Body", bake_size, aux_size)), display),
-                        (crown, textured("Crown", *bake_part(crown, "Crown", bake_size, aux_size)), None)])
+    body_mat = textured("Body", *bake_part(body, "Body", bake_size, aux_size))
+    crown_mat = textured("Crown", *bake_part(crown, "Crown", bake_size, aux_size))
+    glow = glow_object(halos, glow_material())  # after the bakes: the halos mustn't shade the bezels
+    tower = join_parts([(body, body_mat, display), (crown, crown_mat, None)], extra=[glow])
     me = tower.data
     top = max(v.co.z for v in me.vertices)
     for mesh in (o.data for o in bpy.data.objects if o.type == "MESH"):

@@ -10,7 +10,9 @@ import com.pico.spatial.core.ecs.animation.RepeatMode
 import com.pico.spatial.core.ecs.animation.SpatialAnimation
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
+import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.Material
+import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
@@ -50,7 +52,8 @@ internal class PropDisplays(
 ) {
     /**
      * One placed copy's screens: the [entity] whose ModelComponent holds them at [index], with the [shader] put there,
-     * or the model's own [pbr] material and its [emissive] colour when the shader graph didn't come.
+     * or the model's own [pbr] material and its [emissive] colour when the shader graph didn't come. Its [glow] is the
+     * screens' halo material, when the model has one (glowOf).
      */
     private class Copy(
         val entity: Entity,
@@ -61,6 +64,7 @@ internal class PropDisplays(
         val zoom: AnimationResource?,
     ) {
         var controller: AnimationPlaybackController? = null
+        var glow: PhysicallyBasedMaterial? = null
     }
 
     private val copies = mutableListOf<Copy>()
@@ -80,7 +84,8 @@ internal class PropDisplays(
             val head = listOfNotNull(if (state.on) "on" else "off", "paused".takeIf { state.paused }, "still".takeIf { state.reduceMotion }, "%.2f".format(level), "${copies.size}")
             val each = copies.map { copy ->
                 val shader = copy.shader
-                if (shader == null) "pbr" else "shader@${describe(copy.controller)}:${"%.3f".format(runCatching { shader.getParameter(DisplayConfig.PARAM_UV_SCALE, Float::class.javaObjectType) }.getOrNull() ?: Float.NaN)}"
+                val surface = if (shader == null) "pbr" else "shader@${describe(copy.controller)}:${"%.3f".format(runCatching { shader.getParameter(DisplayConfig.PARAM_UV_SCALE, Float::class.javaObjectType) }.getOrNull() ?: Float.NaN)}"
+                if (copy.glow != null) "$surface+glow" else surface
             }
             return (head + each).joinToString(",")
         }
@@ -119,6 +124,7 @@ internal class PropDisplays(
                 }
                 Copy(entity, index, null, pbr, runCatching { pbr.getEmissiveColor() }.getOrNull(), null)
             }
+        copy.glow = glowOf(model, name)
         CyLog.evt(
             "prop_display",
             "asset" to asset.id,
@@ -129,6 +135,7 @@ internal class PropDisplays(
             "index" to index,
             "params" to copy.shader?.let { runCatching { it.getParameterNames().joinToString("|") }.getOrNull() },
             "driver" to if (ticker) "ticker" else "tween",
+            "glow" to (copy.glow != null),
             "load_ms" to clock() - startedAt,
             *host.logFields,
         )
@@ -323,11 +330,38 @@ internal class PropDisplays(
             if (shader != null) {
                 shader.setParameter(DisplayConfig.PARAM_POWER, power)
             } else {
-                val e = copy.emissive ?: return
-                copy.pbr?.setEmissiveColor(Color4(e.red * power, e.green * power, e.blue * power, e.alpha))
+                copy.emissive?.let { e -> copy.pbr?.setEmissiveColor(e.scaled(power)) }
             }
         }
+        runCatching { copy.glow?.setBaseColor(Color4(0f, 0f, 0f, power)) }
     }
+
+    /**
+     * The screens' halo (2026-11-10): the model's material `<display>_glow`, its light a constant colour (the GLB's
+     * emissive) and its falloff in its alpha. Made additive, PICO adds its light times its alpha to what's behind it,
+     * like a glow; black and metallic, it shows only that light, the same in any room's lighting; its light is set to
+     * HALO times the GLB's, and the power ([apply]) moves its alpha. It stays out of the depth buffer, and in the room
+     * out of the depth test too: the ledges and pilasters round each screen stand out in front of it and hid most of it,
+     * so it lies over them like bloom (back faces culled, so the halos on the tower's far side stay hidden). Around the
+     * window it keeps the test, so it never draws over the window's own panels. Null when the model has none.
+     */
+    private fun glowOf(
+        model: Entity,
+        name: String,
+    ): PhysicallyBasedMaterial? {
+        val material = findSlot(model, name + DisplayConfig.GLOW_SUFFIX)?.third as? PhysicallyBasedMaterial ?: return null
+        return runCatching {
+            material.setBlendingMode(BlendingMode.ADD)
+            material.setCullingMode(MaterialCullingMode.BACK)
+            material.setDepthWrite(false)
+            material.setDepthTest(host !is PropHost.Room)
+            material.setMetallic(1f)
+            material.setEmissiveColor(material.getEmissiveColor().scaled(DisplayConfig.HALO))
+            material
+        }.onFailure { CyLog.evt("prop_display_missing", "display" to name, "reason" to "glow_failed", "error" to it.javaClass.simpleName) }.getOrNull()
+    }
+
+    private fun Color4.scaled(f: Float): Color4 = Color4(red * f, green * f, blue * f, alpha)
 
     /** The tween wouldn't play: from now on the app sets every copy's uv_scale itself (DisplayControl.zoom). */
     private fun switchToTicker(reason: String) {
