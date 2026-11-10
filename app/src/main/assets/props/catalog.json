@@ -113,6 +113,12 @@
       "file": "pine_tree.glb",
       "ph": "PH_pine_tree.glb",
       "effect": "fireflies"
+    },
+    {
+      "id": "a9_tower",
+      "heightDp": 1800,
+      "halfWidthFrac": 0.3,
+      "file": "a9_tower.glb"
     }
   ]
 }

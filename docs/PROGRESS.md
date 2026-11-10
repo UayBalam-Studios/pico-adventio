@@ -2171,3 +2171,148 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F58).
 - [ ] Decide whether to commit his sources (`rukul.blend`, 32.6 MB, and `rukul_tripo.glb`, 8.8 MB) in Git LFS, or keep them outside the repo.
 - [ ] Decide whether the editor should get a form for a story's creature.
+
+## The arcology tower (Arcology Nine, branch `sergio/story/archology9`, 2026-11-09)
+
+### Human request
+- "Connect with the blender MCP and help me improve the top side of my tower, once finished lets ensure its added to the project on the archology 9 story."
+- They supplied their Tripo model (`a9Tower.glb`) and their concept image.
+- They also sent a Room card screenshot with a red circle on the screen's center line, about 1.75 m behind it, read as where the tower stands.
+- Once the crown was textured: "That is looking much better, now do the rest of the strucutre". See "The body" below.
+- Then a correction, with their emulator screenshot of the modelled body (six of its big pane rows boxed in red) and a render of Tripo's body: "The large, dark rectangular surfaces distributed around the tower's exterior are giant electronic display screens, NOT windows." They're off, since Nine has been shut down. They asked for Tripo's placement, sizes and curvature, smooth near-black faces with a subtle reflection, metal borders, no divisions, and the rest of the tower unchanged. See "The screens" below.
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`, Blender 5.2 through the Blender MCP bridge):
+  - The source is the human's Tripo model, kept as `design/source/scifi-arcology-nine/a9_tower_tripo.glb`. The build first rebuilt only the crown, on Tripo's body. Since the human asked for the rest, it models the whole tower after Tripo's and uses none of its mesh (see "The body" below).
+  - The crown, from `CUT_Z` (0.75 of the height) up, after the concept:
+    - a collar over the body;
+    - a two-stage drum of dark glass between steel floors and pilasters, the upper one stepped in behind a balcony;
+    - a deck;
+    - four slender corner turrets, each with a corbel, a glass slit, a cap and three spires;
+    - four rim spires with glowing beacons;
+    - a tiered, finned central spire whose long needle tops everything.
+  - Amber light lines run under the floors and round the collar, the deck and the spire's tiers. They glow on their sides only, so they read as lines from below and above.
+  - The first crown used flat glTF materials (02, 04, 07). The human turned it down: "I didn't like the low poly style you added, can you improve the texture?" (their emulator screenshot showed a flat, dark crown). See "The crown's texture" below.
+  - The crown parts are single-sided, closed shells.
+  - The build scales the tower back to 1.0 unit tall. It writes `a9_tower.blend`, which keeps both parts' procedural materials (on the hidden `A9BodySource` and `A9CrownSource`), and `a9_tower.glb`.
+  - The GLB is one node with two primitives (the body, 11,952 triangles, and the crown, 11,490), 23,442 triangles in all, with no glTF extensions, at 4.2 MB. Tripo's was 17.1 MB; the version with Tripo's body had 82,098 triangles at 6.3 MB. The build takes 11 s. Renders are in docs/evidence/a9-tower/.
+- **The prop:** added through the content editor's own API, the same calls its Props tab makes.
+  - `a9_tower` is in the catalog at 1800 dp, the most the editor allows, so it stands 3.6 m tall in the room. It has `halfWidthFrac` 0.30 (0.29 with Tripo's body: the spines' feet reach a little further), and its model is `assets/props/a9_tower.glb`.
+  - The editor's probe found no errors or warnings: 1.0 tall, centred, textures within 2048.
+- **The story:** Arcology Nine has the tower as its first room-only prop (`ROOM_1`): `{"asset": "a9_tower", "room": {"x": 0, "z": -1.75, "yawDeg": 0}}`. It was saved through the editor, which validated it and wrote both copies.
+
+### The crown's texture (the human's feedback, same day)
+- **Shapes:** every edge sharper than 35° has a 0.0007 chamfer (2.5 mm in the room) under weighted normals, so it catches the light. The spires are 12-sided and smooth.
+- **Three procedural Cycles materials, baked:**
+  - steel plating in an aligned grid of two-tone panels with fine seams, a few smaller plates set in or raised, rare tiny amber lights like those on Tripo's body, grime, and streaks down the walls (not on decks);
+  - glass in a grid of framed windows, some showing a dim room, some lit amber or white;
+  - segmented amber light lines.
+- **Pattern coordinates:** every part carries pattern coordinates that run round its own axis, or across a block's faces, so panels stand upright and stay one size. Caps and decks carry rings.
+- **The bake** (Cycles, 2048² for colour, normal and emission, 1024² for roughness and occlusion):
+  - The crown gets its own atlas. Its horizontal faces get a third of their share (`CAP_UV_SCALE`), since they're mostly hidden between the stacked bands.
+  - The colour is darkened lightly by ambient occlusion. Roughness and metal are packed as glTF's metallicRoughness reads them.
+  - Every gap between the islands is filled from its neighbours (`fill_gaps`).
+  - The crown then has one textured material, `A9_Crown`, with colour, metallicRoughness, normal and emissive maps.
+- **Tuned on the emulator, not in Blender:** the steel is glossy (roughness 0.12–0.26, near Tripo's light frames) and light (its baked colour's median is 0.57 in sRGB, against Tripo's 0.42 overall and 0.56 on its frames). Blender's bright preview makes it look nearly white (11), but PICO renders it light steel grey beside the body (14). The same crown before these fixes rendered charcoal there (15).
+
+### The body (the human's request, same day)
+- **Shapes, after Tripo's body** (its measured profile, storeys and spines; docs/evidence/a9-tower/16_tripo_body_front.jpg against 17_modelled_front.jpg):
+  - a round podium in two steps;
+  - a ground-floor arcade: a pier every 15° on a sloping foot, before glazing lit from inside. The entrance at the front is a recess between two portal piers, its back wall lit, under a lintel and a canopy with a light line;
+  - a cornice in three steps, with a light line;
+  - a cone of seven storeys whose glazing tapers from a radius of 0.244 to 0.100 (Tripo's, frames included: 0.252 to 0.108). Each storey has a row of big panes (screens since the human's correction; see "The screens"), a sill and a steel band of small windows, under a ledge with a light line beneath it;
+  - eight pilasters, each a plate with a rib. Those 45° off the front and the back keep their bearing and carry the crown's turrets. Those beside the middle keep their distance from it instead, so they stand nearly upright from the front, as Tripo's do, and come down to the ground as the entrance's portal piers;
+  - down each side, a buttress spine like Tripo's: a plate between two rails that converge to a finial, a channel of dark panes down its middle with a rib at every ledge, on a foot in two steps (21).
+- **Only what shows:** the body's parts are open where nothing sees in (the glazing's inside, the podium's underside, ends buried in other parts), so its atlas holds only what shows. Hard edges get a 0.001 chamfer (3.4 mm in the room), like the crown's.
+- **Materials, baked into the body's own atlas** (the crown's sizes):
+  - the crown's steel;
+  - tinted panes in steel frames, a few lit: the storeys' curtain walls at first, now only the spines' channels;
+  - steel bands with small windows punched in them, about 14% lit (the crown's windows: about a quarter);
+  - the arcade's glazing, every pane aglow;
+  - the light lines.
+- **Windows:** each of the body's rows holds whole windows, so none is cut at a ledge or a sill, and their sides stand upright (F72). The body's glass has softer frames and a little less gloss than the crown's, since sharper ones glinted in Blender's sun.
+- **Triangles:** the body had 9,288 (Tripo's had 70,608), so the tower had 20,778 and Arcology Nine's props 21,178, under the 60k guideline (F67). The screens since add 2,664.
+- **Tuned on the emulator** (F71): a first body of dark glass rendered nearly black in PICO (25). Steel window bands, steel pane frames, lighter tinted glass and a bolder lattice (wider pilasters, deeper ledges) bring it to the crown's light grey (22, 23).
+- From the seat in the room, the window still hides most of the body; its base shows under the console when the window opens high (24, F68).
+
+### The screens (the human's correction, same day)
+- **Where Tripo put them:** the build cast rays at Tripo's facade all the way round and unrolled its colour into a map, bearing across and height down (26; the modelled tower's is 27).
+  - Its large dark rectangles stand in eight rows. Rows with a screen in every bay alternate with rows where only the centre bays, front and back, have one, with a narrow screen (about 12°) beside each. A stacked pair fills each centre bay under the crown.
+  - The screens are the facade's outermost faces, each with a bright rim, between recessed rows of small lit windows (F73).
+- **What the build does now** (`screen_row`, `Parts.screen`): each storey's row of big panes is a row of screens, after Tripo's rows (`ROW_SCREENS`, from the bottom: every bay, narrow, every bay, narrow, every bay, every bay, the centre pairs).
+  - Tripo's eight rows map onto the seven storeys; its thin row of centre screens only, the fifth from the bottom, is left out.
+  - Each screen is one smooth display, slightly curved with the storey's cone, set between the beams. A bright steel bezel 0.0035 wide stands 0.0035 off the wall (1.2 cm in the room), and the face sits inside it at 0.0015.
+  - The bezels reach into the pilasters and the spines' rails, sit on the ledge and stop under the sill, so their outer sides show only where a narrow screen meets small windows. Bays without a screen get small windows.
+  - The screens' row now takes 0.64 of a storey's wall (0.58 before): Tripo's screens fill about 0.6 of a storey, so the band of small windows above each row is a little narrower.
+- **What stays:** the silhouette and the framework (podium, arcade, cornice, ledges, sills, light lines, pilasters, spines) and the crown are as they were. The pilasters 45° off the front and the back carry the crown's turrets, so they split each of Tripo's wide side screens in two. The spines keep their channel of tinted panes, which aren't screens.
+- **The screens' material:** one near-black, blue-grey surface, glossy (roughness 0.22–0.34) with faint smudges and a faint sheen toward each screen's top. There's no emission, image or division, since the screens are off. In Tripo's own colour (its texels' median) they rendered as holes in PICO, so they're a little lighter (F74). The bezels are clean, bright steel.
+- **Triangles:** the body has 11,952 with its screens, so the tower has 23,442 and Arcology Nine's props 23,842, under the 60k guideline (F67). The GLB is 4.2 MB.
+- **On the emulator:** the screens read as smooth dark displays in light bezels, in Tripo's rhythm of rows (30, 31). From the seat, the bottom storeys' screens show under the console (32).
+
+### Findings
+- **F65. Tripo's crown was loose fragments, and only on the front.** Above the turret band the mesh was 263 disconnected pieces, none joined to the body. Its turrets stood only on the front half, since Tripo works from one image. That made cutting the crown off clean, and rebuilding it easier than straightening the spikes. The rebuilt crown is four-fold, so any yaw works.
+- **F66. From a seat in the room, the deck's rim hides the central spire's lower part.**
+  - With the tower 1.75 m behind the screen and the eyes about 1.3 m up, everything on the spire below about 0.89 of Tripo's height sits behind the deck's rim.
+  - A first crown with the needle ending at Tripo's top showed only its tip.
+  - The build lowers the deck to 0.835 and raises the needle to 1.07, then scales the tower back to 1.0. The spire's top fifth now shows, above the turrets' spires (docs/evidence/a9-tower/02_flat_crown_from_your_seat.jpg).
+- **F67. Tripo's mesh put Arcology Nine over the 60k triangle guideline; the modelled tower doesn't.** With Tripo's body (70.6k triangles) and the textured crown, its props had 82,498, and `--check` warned. The modelled body has 11,952 with its screens, so the tower has 23,442 and the story's props 23,842. `--check` no longer warns for Arcology Nine.
+- **F68. The window's height decides how much of the crown shows.**
+  - PICO opens the window at the user's eye height, and the screen's top edge is the window's top: 0.72 m above its center, 1.75 m away.
+  - At the tower's axis, 3.5 m away, everything below about 1.44 m above the window's center is hidden behind the screen. The crown starts 2.52 m up and the needle tops out at 3.6 m.
+  - With the window 1.2 m up (seated), the whole crown shows. At 1.59 m (the emulator's first launch), its top half shows. At 2.07 m (its second launch, with the emulator's head moved), only the needle's tip shows above the screen, and the tower's base shows under the console (docs/evidence/a9-tower/08_emulator_room_window_high.jpg).
+  - Moving the tower nearer the screen lowers that line. Its axis can come no nearer than about 1.05 m behind the screen, its footprint's radius.
+- **F69. PICO renders a model's flat-lit colour much darker than Blender does, and Tripo's textures hide it.**
+  - Tripo's colour maps have their lighting and highlights baked in, so its body looks light in PICO.
+  - A crown with the same median colour rendered charcoal beside it. That held for the flat crown (base 0.43 sRGB) and for the first textured one, whose steel was set lighter.
+  - Three causes, found one at a time:
+    - The ambient-occlusion bake reached too far (0.02 model units, more than most gaps between the crown's parts). It called nearly every wall occluded and halved the colour (median 0.41 instead of 0.68); 0.006 and a floor of 0.8 fixed it.
+    - A satin finish got little light: PICO's surfaces take much of their brightness from reflections.
+    - The atlas had black gaps between its UV islands, which PICO's smaller mip levels blend in.
+  - Judge colours on the emulator: Blender's preview is far brighter.
+- **F70. Cycles' Bevel shader node breaks the normal bake on parts that touch.** The crown's bands stack with their caps touching, so the node rounded their normals against the neighbouring parts. A sixth of the normal map came out invalid (blue under 0.5). The modelled chamfers replace the node, and the normal map is now all valid.
+- **F71. A large area of dark glass renders nearly black in PICO.**
+  - The first modelled body used the crown's glass (linear 0.01–0.04) for its small windows, and similar panes.
+  - On the crown's two small drums, that glass reads as dark windows among light steel. On the body, about two-thirds glass, it read as a black cone with grey lines (docs/evidence/a9-tower/25_emulator_first_body_dark_glass.jpg).
+  - Tripo's body, in the same light, is mostly light lattice with black panels between.
+  - Rows of steel with punched windows, steel pane frames and lighter tinted glass fixed it.
+- **F72. On a tapering part, pattern coordinates measured at each vertex's radius make panels lean.**
+  - The crown's `cylinder_uv` measures arc length at each vertex's own radius. Up a cone that radius shrinks, so a window's side, at a constant arc length, drifts round the axis as it rises.
+  - On the body's front, the mullions leaned by about a pane per row.
+  - The body's rows measure arc length at one radius each, so their windows' sides follow the bearing and stand upright.
+- **F73. Tripo's screens are the outermost faces of its facade, with its rows of small lit windows set deep between them.**
+  - Rays cast at Tripo's facade at every bearing and height map its colour and depth.
+  - Each screen's face follows the tower's taper. Its rim is level with it, its ledges stand about 0.004 proud, and the rows of lit windows between the screens are set back 0.02–0.035.
+  - The face is a dark blue-grey (sRGB 0.115, 0.148, 0.169), satin (roughness 0.55) and not metal.
+  - Tripo's screens fill about 0.6 of a storey's height. Its centre bays keep a constant bearing (±15°), so they narrow toward the top.
+  - The modelled screens stand proud too, but only as far as the sill above them: the framework stays as it was.
+- **F74. In Tripo's colour, a screen renders as a hole in PICO.**
+  - The emulator drew screens in Tripo's colour (luminance about 0.018 linear) at sRGB 0.065, black, as it drew Tripo's own (docs/evidence/a9-tower/13_emulator_textured_beside_screen.jpg and 33_emulator_screens_in_tripos_colour.jpg).
+  - PICO draws flat colour at about 0.3 of it, the steel as well (F69).
+  - It adds almost no reflection to dark glass: the first body's curtain walls, at roughness 0.08, showed none.
+  - The screens are lifted to linear 0.034–0.050, which shows at about 0.08, still near-black. They're also glossier, with a faint sheen toward their tops for the reflection.
+  - Lift `SCREEN_DARK` further if the headset still shows holes.
+
+### Checks
+- **Tests and build:** `:core:test` (258) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`), including `PropFilesTest` (every catalog entry has its model). The content editor's tests (222) pass, and the debug APK builds with the modelled tower and the story in it. All of this was rerun with the screens.
+- **The modelled tower:** applied through the editor's Props API (`/api/props/apply`), as each version before it. The editor's probe passes it with no errors or warnings: 23,442 triangles with the screens, eight textures, none over 2048, and `halfWidthFrac` 0.30. Each replaced model goes to the editor's trash.
+- **The screens, on the emulator:**
+  - In the room: `room_open_result result=allowed`; `prop_bounds asset=a9_tower slot=ROOM_1 min=-1.050,0.000,-4.495 max=1.050,3.600,-2.503 space=room`; `props_placed ... count=7 ... blocked=0` (32).
+  - Up close through the two switches: `prop_bounds asset=a9_tower slot=LEFT_FLANK min=-1.061,-0.108,0.005 max=-0.619,0.649,0.424` (30, 31).
+  - Measured on the screenshots, the darkest 3% of the tower's pixels are sRGB 0.061 in Tripo's colour and 0.078 lifted (F74).
+  - There was no FATAL or ANR, and nothing in the crash buffer. The app was relaunched afterwards, so the switches are off.
+- **Content check:** `--check` reports only the earlier `lantern_post` error (the untracked model) and no longer warns about Arcology Nine's triangles (F67). Four other stories warn about theirs, as before.
+- **Emulator, beginning Arcology Nine opens the room** (`room_open_result result=allowed`):
+  - `prop_loaded asset=a9_tower ... size=0.583,1.000,0.553`.
+  - `prop_bounds asset=a9_tower slot=ROOM_1 min=-1.050,0.000,-4.496 max=1.050,3.600,-2.504 space=room`: 3.6 m tall, its axis 1.75 m behind the window (which stood at the fallback 1.75 m).
+  - `props_placed set=story space=room count=7 ... blocked=0`.
+  - A later launch measured the window 3.4 m away and turned 24°. The tower stood behind it again; `blocked=1` was the cargo crate, between the user and that far window.
+  - The emulator's head looked down on the room from above. The first launch opened the window out of view, and a relaunch brought it into view, with the tower's base under the console (24).
+  - **Up close in PICO:** two debug switches stand the tower beside the screen in the flank slots, shrunk to fit: `room_props off` and `prop_swap light_post:a9_tower`. Neither is saved. The modelled tower renders light steel grey, its dark pane rows and light window bands in turn, light lines under every ledge, and the arcade aglow (22, 23).
+  - There was no FATAL or ANR. The app was relaunched afterwards, so the switches are off.
+- **Earlier, with Tripo's body:** the crown rendered with its materials and light lines from the side (07; the emulator's head stood about 2.5 m to the right of the seat). A relaunch faced the window (08, F68). Up close, the textured crown rendered light steel beside Tripo's body (13, 14). One run paused itself with `reason=USER` right after the room opened, from input on the emulator, not from a DBG command.
+
+### Human checklist
+- [ ] On the headset, look from your usual seat: does the crown rise above the screen? If the window opens high and hides it (F68), move the tower nearer the screen in the Room card (its axis no nearer than about 1.05 m behind it), or beside the screen.
+- [ ] Decide whether 3.6 m (1800 dp, the editor's most) is the height you want.
+- [ ] Decide whether the modelled tower suits the story, crown and body, beside Tripo's original (docs/evidence/a9-tower/16_tripo_body_front.jpg and 28_screens_front.jpg), or what to change. Its shapes, colours, panel sizes and roughness are constants and part functions in `tools/blender/build_a9_tower.py`, rebuilt through the Blender MCP and re-applied in the Props tab. Judge colours on the emulator or headset (F69, F71).
+- [ ] Check the screens are what you meant. Their rows follow Tripo's (26 against 27), but the pilasters at 45° split Tripo's wide side screens in two. On the headset, check they read as dark screens, not holes or grey panels (`SCREEN_DARK`, F74).
