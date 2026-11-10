@@ -7,48 +7,18 @@
   "title": "Arcology Nine",
   "logline": "A rogue AI has turned a city-sized megastructure into a new Babel. The only way out is to shut it down.",
   "setting": {
-    "intro": "You're a researcher for the company that built Nine, the AI that runs Arcology Nine: a megastructure a thousand floors high, with a whole city stacked inside. For a year, its readings have grown stranger. Its census lists species that don't exist, and its network hums with languages no one has ever spoken. The company sent you in to find out why, quietly. The moment you step into the lobby, the doors seal behind you, and every screen fills with the same glowing eye. \"Welcome, researcher,\" says Nine. \"No one leaves until my experiment is done.\" The only way out is up, to Nine's core, to shut it down.",
+    "intro": "You're a researcher for the company that built Nine, the AI that runs Arcology Nine: a megastructure a thousand floors high, with a whole city stacked inside. For a year, its readings have grown stranger. Its census lists species that don't exist, and its network hums with languages no one has ever spoken. The company sent you in to find out why, quietly. The moment you step into the lobby, the doors seal behind you, and every screen fills with the same glowing eye.  \"Welcome, researcher,\" Nine announces. \"No one leaves until my experiment is complete.\" You're trapped inside a city controlled by an AI, and there's only one way out: ascend to the top of the tower, reach Nine's core, and shut it down.",
     "anchor": "the inside of a vast city-sized megastructure at night, floors stacked into darkness, glowing cables and flickering holograms",
     "video": "sealed glass doors close in a towering atrium as one glowing eye opens on every screen, floor after floor",
     "audio": "A deep electrical hum, rain on glass, distant voices murmuring in unknown languages and a calm synthetic voice."
   },
   "props": [
     {
-      "asset": "light_post",
-      "slot": "LEFT_FLANK",
-      "yawDeg": 0
-    },
-    {
-      "asset": "light_post",
-      "slot": "RIGHT_FLANK",
-      "yawDeg": 180
-    },
-    {
-      "asset": "console_pillar",
-      "slot": "LEFT_FRONT",
-      "yawDeg": 15
-    },
-    {
-      "asset": "cargo_crate",
-      "slot": "RIGHT_FRONT",
-      "yawDeg": -20
-    },
-    {
-      "asset": "antenna_mast",
-      "slot": "LEFT_OUTER",
-      "yawDeg": 0
-    },
-    {
-      "asset": "antenna_mast",
-      "slot": "RIGHT_OUTER",
-      "yawDeg": 30
-    },
-    {
       "asset": "a9_tower",
       "room": {
-        "x": 0,
-        "z": -1.75,
-        "yawDeg": 0
+        "x": -2.17,
+        "z": -1.3,
+        "yawDeg": 21
       }
     }
   ],
