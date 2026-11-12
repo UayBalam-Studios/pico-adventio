@@ -13,7 +13,10 @@ data class PropCatalog(val version: Int = 1, val props: List<PropAsset>) {
  * placeholder model; a prop added in the content editor has none, only its final [file], which another prop may share.
  * [swing] is a part of the model that swings during the story moments a story picks (2026-10-22). [effect] is a
  * particle effect made in Spatial Editor that plays around the prop (2026-10-26): `assets/<effect>.bundle`, scene
- * `<effect>`, authored around a 1.0-unit-tall prop standing at the origin.
+ * `<effect>`, authored around a 1.0-unit-tall prop standing at the origin. [display] names the prop's screens
+ * (2026-11-09, Arcology Nine's tower): per placed copy, the model's material named `<display>` is replaced by the
+ * shader-graph material of the same name in `assets/<display>.bundle` (Spatial Editor, scene `<display>`), whose
+ * picture zooms and whose power the run switches (DisplayMoments). Without the bundle, the model's own material stays.
  */
 @Serializable
 data class PropAsset(
@@ -24,6 +27,7 @@ data class PropAsset(
     val ph: String? = null,
     val swing: PropSwing? = null,
     val effect: String? = null,
+    val display: String? = null,
 )
 
 /**

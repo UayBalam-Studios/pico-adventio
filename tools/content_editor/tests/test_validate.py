@@ -50,6 +50,11 @@ class ValidateTest(unittest.TestCase):
     def test_title_41_characters(self):
         self.assert_error(self.broken_story(lambda s: s.update(title="x" * 41)), ".title", "41 characters, at most 40")
 
+    def test_an_introduction_has_no_length_limit(self):
+        # The human's decision (2026-11-09): the introduction's 640-character limit is gone.
+        report = self.broken_story(lambda s: s["setting"].update(intro="x" * 2000))
+        self.assertFalse([e for e in report.errors if e["path"].endswith(".setting.intro")], report.errors)
+
     def test_code_points_not_utf16_units(self):
         report = self.broken_story(lambda s: s.update(title="🐉" * 40))
         self.assertFalse([e for e in report.errors if e["path"].endswith(".title")])

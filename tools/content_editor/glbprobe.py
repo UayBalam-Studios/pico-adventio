@@ -344,6 +344,7 @@ def probe_bytes(data):
         "triangles": 0,
         "meshes": 0,
         "materials": 0,
+        "materialNames": [],
         "textures": [],
         "maxTexture": 0,
         "extensionsUsed": [],
@@ -399,6 +400,8 @@ def _inspect(gltf, binary, result):
     meshes = _list(gltf, "meshes")
     result["meshes"] = len(meshes)
     result["materials"] = len(_list(gltf, "materials"))
+    # A display (2026-11-09) names the screens' material, which the app finds by name.
+    result["materialNames"] = sorted({m["name"] for m in _list(gltf, "materials") if isinstance(m, dict) and isinstance(m.get("name"), str) and m["name"]})
     if not meshes:
         errors.append("the file has no meshes")
     for mesh in meshes:

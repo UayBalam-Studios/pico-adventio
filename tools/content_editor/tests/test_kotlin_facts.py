@@ -10,6 +10,7 @@ class KotlinFactsTest(unittest.TestCase):
         facts = kotlin_facts.load(helpers.REPO)
         self.assertEqual(40, facts.story_limits["title"])
         self.assertEqual(300, facts.story_limits["scene.situation"])
+        self.assertNotIn("setting.intro", facts.story_limits)  # no limit since 2026-11-09
         self.assertEqual(24, facts.companion_limits["name"])
         # 2 or 3 options a scene, with stable ids (2026-10-20); up to 16 props a story, 6 around the window (2026-10-28).
         self.assertEqual((3, 2, 3), (facts.scenes_per_story, facts.min_options, facts.max_options))

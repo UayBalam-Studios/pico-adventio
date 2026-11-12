@@ -2171,3 +2171,295 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F58).
 - [ ] Decide whether to commit his sources (`rukul.blend`, 32.6 MB, and `rukul_tripo.glb`, 8.8 MB) in Git LFS, or keep them outside the repo.
 - [ ] Decide whether the editor should get a form for a story's creature.
+
+## The arcology tower (Arcology Nine, branch `sergio/story/archology9`, 2026-11-09)
+
+### Human request
+- "Connect with the blender MCP and help me improve the top side of my tower, once finished lets ensure its added to the project on the archology 9 story."
+- They supplied their Tripo model (`a9Tower.glb`) and their concept image.
+- They also sent a Room card screenshot with a red circle on the screen's center line, about 1.75 m behind it, read as where the tower stands.
+- Once the crown was textured: "That is looking much better, now do the rest of the strucutre". See "The body" below.
+- Then a correction, with their emulator screenshot of the modelled body (six of its big pane rows boxed in red) and a render of Tripo's body: "The large, dark rectangular surfaces distributed around the tower's exterior are giant electronic display screens, NOT windows." They're off, since Nine has been shut down. They asked for Tripo's placement, sizes and curvature, smooth near-black faces with a subtle reflection, metal borders, no divisions, and the rest of the tower unchanged. See "The screens" below.
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`, Blender 5.2 through the Blender MCP bridge):
+  - The source is the human's Tripo model, kept as `design/source/scifi-arcology-nine/a9_tower_tripo.glb`. The build first rebuilt only the crown, on Tripo's body. Since the human asked for the rest, it models the whole tower after Tripo's and uses none of its mesh (see "The body" below).
+  - The crown, from `CUT_Z` (0.75 of the height) up, after the concept:
+    - a collar over the body;
+    - a two-stage drum of dark glass between steel floors and pilasters, the upper one stepped in behind a balcony;
+    - a deck;
+    - four slender corner turrets, each with a corbel, a glass slit, a cap and three spires;
+    - four rim spires with glowing beacons;
+    - a tiered, finned central spire whose long needle tops everything.
+  - Amber light lines run under the floors and round the collar, the deck and the spire's tiers. They glow on their sides only, so they read as lines from below and above.
+  - The first crown used flat glTF materials (02, 04, 07). The human turned it down: "I didn't like the low poly style you added, can you improve the texture?" (their emulator screenshot showed a flat, dark crown). See "The crown's texture" below.
+  - The crown parts are single-sided, closed shells.
+  - The build scales the tower back to 1.0 unit tall. It writes `a9_tower.blend`, which keeps both parts' procedural materials (on the hidden `A9BodySource` and `A9CrownSource`), and `a9_tower.glb`.
+  - The GLB is one node with two primitives (the body, 11,952 triangles, and the crown, 11,490), 23,442 triangles in all, with no glTF extensions, at 4.2 MB. Tripo's was 17.1 MB; the version with Tripo's body had 82,098 triangles at 6.3 MB. The build takes 11 s. Renders are in docs/evidence/a9-tower/.
+- **The prop:** added through the content editor's own API, the same calls its Props tab makes.
+  - `a9_tower` is in the catalog at 1800 dp, the most the editor allows, so it stands 3.6 m tall in the room. It has `halfWidthFrac` 0.30 (0.29 with Tripo's body: the spines' feet reach a little further), and its model is `assets/props/a9_tower.glb`.
+  - The editor's probe found no errors or warnings: 1.0 tall, centred, textures within 2048.
+- **The story:** Arcology Nine has the tower as its first room-only prop (`ROOM_1`): `{"asset": "a9_tower", "room": {"x": 0, "z": -1.75, "yawDeg": 0}}`. It was saved through the editor, which validated it and wrote both copies.
+
+### The crown's texture (the human's feedback, same day)
+- **Shapes:** every edge sharper than 35° has a 0.0007 chamfer (2.5 mm in the room) under weighted normals, so it catches the light. The spires are 12-sided and smooth.
+- **Three procedural Cycles materials, baked:**
+  - steel plating in an aligned grid of two-tone panels with fine seams, a few smaller plates set in or raised, rare tiny amber lights like those on Tripo's body, grime, and streaks down the walls (not on decks);
+  - glass in a grid of framed windows, some showing a dim room, some lit amber or white;
+  - segmented amber light lines.
+- **Pattern coordinates:** every part carries pattern coordinates that run round its own axis, or across a block's faces, so panels stand upright and stay one size. Caps and decks carry rings.
+- **The bake** (Cycles, 2048² for colour, normal and emission, 1024² for roughness and occlusion):
+  - The crown gets its own atlas. Its horizontal faces get a third of their share (`CAP_UV_SCALE`), since they're mostly hidden between the stacked bands.
+  - The colour is darkened lightly by ambient occlusion. Roughness and metal are packed as glTF's metallicRoughness reads them.
+  - Every gap between the islands is filled from its neighbours (`fill_gaps`).
+  - The crown then has one textured material, `A9_Crown`, with colour, metallicRoughness, normal and emissive maps.
+- **Tuned on the emulator, not in Blender:** the steel is glossy (roughness 0.12–0.26, near Tripo's light frames) and light (its baked colour's median is 0.57 in sRGB, against Tripo's 0.42 overall and 0.56 on its frames). Blender's bright preview makes it look nearly white (11), but PICO renders it light steel grey beside the body (14). The same crown before these fixes rendered charcoal there (15).
+
+### The body (the human's request, same day)
+- **Shapes, after Tripo's body** (its measured profile, storeys and spines; docs/evidence/a9-tower/16_tripo_body_front.jpg against 17_modelled_front.jpg):
+  - a round podium in two steps;
+  - a ground-floor arcade: a pier every 15° on a sloping foot, before glazing lit from inside. The entrance at the front is a recess between two portal piers, its back wall lit, under a lintel and a canopy with a light line;
+  - a cornice in three steps, with a light line;
+  - a cone of seven storeys whose glazing tapers from a radius of 0.244 to 0.100 (Tripo's, frames included: 0.252 to 0.108). Each storey has a row of big panes (screens since the human's correction; see "The screens"), a sill and a steel band of small windows, under a ledge with a light line beneath it;
+  - eight pilasters, each a plate with a rib. Those 45° off the front and the back keep their bearing and carry the crown's turrets. Those beside the middle keep their distance from it instead, so they stand nearly upright from the front, as Tripo's do, and come down to the ground as the entrance's portal piers;
+  - down each side, a buttress spine like Tripo's: a plate between two rails that converge to a finial, a channel of dark panes down its middle with a rib at every ledge, on a foot in two steps (21).
+- **Only what shows:** the body's parts are open where nothing sees in (the glazing's inside, the podium's underside, ends buried in other parts), so its atlas holds only what shows. Hard edges get a 0.001 chamfer (3.4 mm in the room), like the crown's.
+- **Materials, baked into the body's own atlas** (the crown's sizes):
+  - the crown's steel;
+  - tinted panes in steel frames, a few lit: the storeys' curtain walls at first, now only the spines' channels;
+  - steel bands with small windows punched in them, about 14% lit (the crown's windows: about a quarter);
+  - the arcade's glazing, every pane aglow;
+  - the light lines.
+- **Windows:** each of the body's rows holds whole windows, so none is cut at a ledge or a sill, and their sides stand upright (F72). The body's glass has softer frames and a little less gloss than the crown's, since sharper ones glinted in Blender's sun.
+- **Triangles:** the body had 9,288 (Tripo's had 70,608), so the tower had 20,778 and Arcology Nine's props 21,178, under the 60k guideline (F67). The screens since add 2,664.
+- **Tuned on the emulator** (F71): a first body of dark glass rendered nearly black in PICO (25). Steel window bands, steel pane frames, lighter tinted glass and a bolder lattice (wider pilasters, deeper ledges) bring it to the crown's light grey (22, 23).
+- From the seat in the room, the window still hides most of the body; its base shows under the console when the window opens high (24, F68).
+
+### The screens (the human's correction, same day)
+- **Where Tripo put them:** the build cast rays at Tripo's facade all the way round and unrolled its colour into a map, bearing across and height down (26; the modelled tower's is 27).
+  - Its large dark rectangles stand in eight rows. Rows with a screen in every bay alternate with rows where only the centre bays, front and back, have one, with a narrow screen (about 12°) beside each. A stacked pair fills each centre bay under the crown.
+  - The screens are the facade's outermost faces, each with a bright rim, between recessed rows of small lit windows (F73).
+- **What the build does now** (`screen_row`, `Parts.screen`): each storey's row of big panes is a row of screens, after Tripo's rows (`ROW_SCREENS`, from the bottom: every bay, narrow, every bay, narrow, every bay, every bay, the centre pairs).
+  - Tripo's eight rows map onto the seven storeys; its thin row of centre screens only, the fifth from the bottom, is left out.
+  - Each screen is one smooth display, slightly curved with the storey's cone, set between the beams. A bright steel bezel 0.0035 wide stands 0.0035 off the wall (1.2 cm in the room), and the face sits inside it at 0.0015.
+  - The bezels reach into the pilasters and the spines' rails, sit on the ledge and stop under the sill, so their outer sides show only where a narrow screen meets small windows. Bays without a screen get small windows.
+  - The screens' row now takes 0.64 of a storey's wall (0.58 before): Tripo's screens fill about 0.6 of a storey, so the band of small windows above each row is a little narrower.
+- **What stays:** the silhouette and the framework (podium, arcade, cornice, ledges, sills, light lines, pilasters, spines) and the crown are as they were. The pilasters 45° off the front and the back carry the crown's turrets, so they split each of Tripo's wide side screens in two. The spines keep their channel of tinted panes, which aren't screens.
+- **The screens' material:** one near-black, blue-grey surface, glossy (roughness 0.22–0.34) with faint smudges and a faint sheen toward each screen's top. There's no emission, image or division, since the screens are off. In Tripo's own colour (its texels' median) they rendered as holes in PICO, so they're a little lighter (F74). The bezels are clean, bright steel.
+- **Triangles:** the body has 11,952 with its screens, so the tower has 23,442 and Arcology Nine's props 23,842, under the 60k guideline (F67). The GLB is 4.2 MB.
+- **On the emulator:** the screens read as smooth dark displays in light bezels, in Tripo's rhythm of rows (30, 31). From the seat, the bottom storeys' screens show under the console (32).
+
+### Findings
+- **F65. Tripo's crown was loose fragments, and only on the front.** Above the turret band the mesh was 263 disconnected pieces, none joined to the body. Its turrets stood only on the front half, since Tripo works from one image. That made cutting the crown off clean, and rebuilding it easier than straightening the spikes. The rebuilt crown is four-fold, so any yaw works.
+- **F66. From a seat in the room, the deck's rim hides the central spire's lower part.**
+  - With the tower 1.75 m behind the screen and the eyes about 1.3 m up, everything on the spire below about 0.89 of Tripo's height sits behind the deck's rim.
+  - A first crown with the needle ending at Tripo's top showed only its tip.
+  - The build lowers the deck to 0.835 and raises the needle to 1.07, then scales the tower back to 1.0. The spire's top fifth now shows, above the turrets' spires (docs/evidence/a9-tower/02_flat_crown_from_your_seat.jpg).
+- **F67. Tripo's mesh put Arcology Nine over the 60k triangle guideline; the modelled tower doesn't.** With Tripo's body (70.6k triangles) and the textured crown, its props had 82,498, and `--check` warned. The modelled body has 11,952 with its screens, so the tower has 23,442 and the story's props 23,842. `--check` no longer warns for Arcology Nine.
+- **F68. The window's height decides how much of the crown shows.**
+  - PICO opens the window at the user's eye height, and the screen's top edge is the window's top: 0.72 m above its center, 1.75 m away.
+  - At the tower's axis, 3.5 m away, everything below about 1.44 m above the window's center is hidden behind the screen. The crown starts 2.52 m up and the needle tops out at 3.6 m.
+  - With the window 1.2 m up (seated), the whole crown shows. At 1.59 m (the emulator's first launch), its top half shows. At 2.07 m (its second launch, with the emulator's head moved), only the needle's tip shows above the screen, and the tower's base shows under the console (docs/evidence/a9-tower/08_emulator_room_window_high.jpg).
+  - Moving the tower nearer the screen lowers that line. Its axis can come no nearer than about 1.05 m behind the screen, its footprint's radius.
+- **F69. PICO renders a model's flat-lit colour much darker than Blender does, and Tripo's textures hide it.**
+  - Tripo's colour maps have their lighting and highlights baked in, so its body looks light in PICO.
+  - A crown with the same median colour rendered charcoal beside it. That held for the flat crown (base 0.43 sRGB) and for the first textured one, whose steel was set lighter.
+  - Three causes, found one at a time:
+    - The ambient-occlusion bake reached too far (0.02 model units, more than most gaps between the crown's parts). It called nearly every wall occluded and halved the colour (median 0.41 instead of 0.68); 0.006 and a floor of 0.8 fixed it.
+    - A satin finish got little light: PICO's surfaces take much of their brightness from reflections.
+    - The atlas had black gaps between its UV islands, which PICO's smaller mip levels blend in.
+  - Judge colours on the emulator: Blender's preview is far brighter.
+- **F70. Cycles' Bevel shader node breaks the normal bake on parts that touch.** The crown's bands stack with their caps touching, so the node rounded their normals against the neighbouring parts. A sixth of the normal map came out invalid (blue under 0.5). The modelled chamfers replace the node, and the normal map is now all valid.
+- **F71. A large area of dark glass renders nearly black in PICO.**
+  - The first modelled body used the crown's glass (linear 0.01–0.04) for its small windows, and similar panes.
+  - On the crown's two small drums, that glass reads as dark windows among light steel. On the body, about two-thirds glass, it read as a black cone with grey lines (docs/evidence/a9-tower/25_emulator_first_body_dark_glass.jpg).
+  - Tripo's body, in the same light, is mostly light lattice with black panels between.
+  - Rows of steel with punched windows, steel pane frames and lighter tinted glass fixed it.
+- **F72. On a tapering part, pattern coordinates measured at each vertex's radius make panels lean.**
+  - The crown's `cylinder_uv` measures arc length at each vertex's own radius. Up a cone that radius shrinks, so a window's side, at a constant arc length, drifts round the axis as it rises.
+  - On the body's front, the mullions leaned by about a pane per row.
+  - The body's rows measure arc length at one radius each, so their windows' sides follow the bearing and stand upright.
+- **F73. Tripo's screens are the outermost faces of its facade, with its rows of small lit windows set deep between them.**
+  - Rays cast at Tripo's facade at every bearing and height map its colour and depth.
+  - Each screen's face follows the tower's taper. Its rim is level with it, its ledges stand about 0.004 proud, and the rows of lit windows between the screens are set back 0.02–0.035.
+  - The face is a dark blue-grey (sRGB 0.115, 0.148, 0.169), satin (roughness 0.55) and not metal.
+  - Tripo's screens fill about 0.6 of a storey's height. Its centre bays keep a constant bearing (±15°), so they narrow toward the top.
+  - The modelled screens stand proud too, but only as far as the sill above them: the framework stays as it was.
+- **F74. In Tripo's colour, a screen renders as a hole in PICO.**
+  - The emulator drew screens in Tripo's colour (luminance about 0.018 linear) at sRGB 0.065, black, as it drew Tripo's own (docs/evidence/a9-tower/13_emulator_textured_beside_screen.jpg and 33_emulator_screens_in_tripos_colour.jpg).
+  - PICO draws flat colour at about 0.3 of it, the steel as well (F69).
+  - It adds almost no reflection to dark glass: the first body's curtain walls, at roughness 0.08, showed none.
+  - The screens are lifted to linear 0.034–0.050, which shows at about 0.08, still near-black. They're also glossier, with a faint sheen toward their tops for the reflection.
+  - Lift `SCREEN_DARK` further if the headset still shows holes.
+
+### Checks
+- **Tests and build:** `:core:test` (258) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`), including `PropFilesTest` (every catalog entry has its model). The content editor's tests (222) pass, and the debug APK builds with the modelled tower and the story in it. All of this was rerun with the screens.
+- **The modelled tower:** applied through the editor's Props API (`/api/props/apply`), as each version before it. The editor's probe passes it with no errors or warnings: 23,442 triangles with the screens, eight textures, none over 2048, and `halfWidthFrac` 0.30. Each replaced model goes to the editor's trash.
+- **The screens, on the emulator:**
+  - In the room: `room_open_result result=allowed`; `prop_bounds asset=a9_tower slot=ROOM_1 min=-1.050,0.000,-4.495 max=1.050,3.600,-2.503 space=room`; `props_placed ... count=7 ... blocked=0` (32).
+  - Up close through the two switches: `prop_bounds asset=a9_tower slot=LEFT_FLANK min=-1.061,-0.108,0.005 max=-0.619,0.649,0.424` (30, 31).
+  - Measured on the screenshots, the darkest 3% of the tower's pixels are sRGB 0.061 in Tripo's colour and 0.078 lifted (F74).
+  - There was no FATAL or ANR, and nothing in the crash buffer. The app was relaunched afterwards, so the switches are off.
+- **Content check:** `--check` reports only the earlier `lantern_post` error (the untracked model) and no longer warns about Arcology Nine's triangles (F67). Four other stories warn about theirs, as before.
+- **Emulator, beginning Arcology Nine opens the room** (`room_open_result result=allowed`):
+  - `prop_loaded asset=a9_tower ... size=0.583,1.000,0.553`.
+  - `prop_bounds asset=a9_tower slot=ROOM_1 min=-1.050,0.000,-4.496 max=1.050,3.600,-2.504 space=room`: 3.6 m tall, its axis 1.75 m behind the window (which stood at the fallback 1.75 m).
+  - `props_placed set=story space=room count=7 ... blocked=0`.
+  - A later launch measured the window 3.4 m away and turned 24°. The tower stood behind it again; `blocked=1` was the cargo crate, between the user and that far window.
+  - The emulator's head looked down on the room from above. The first launch opened the window out of view, and a relaunch brought it into view, with the tower's base under the console (24).
+  - **Up close in PICO:** two debug switches stand the tower beside the screen in the flank slots, shrunk to fit: `room_props off` and `prop_swap light_post:a9_tower`. Neither is saved. The modelled tower renders light steel grey, its dark pane rows and light window bands in turn, light lines under every ledge, and the arcade aglow (22, 23).
+  - There was no FATAL or ANR. The app was relaunched afterwards, so the switches are off.
+- **Earlier, with Tripo's body:** the crown rendered with its materials and light lines from the side (07; the emulator's head stood about 2.5 m to the right of the seat). A relaunch faced the window (08, F68). Up close, the textured crown rendered light steel beside Tripo's body (13, 14). One run paused itself with `reason=USER` right after the room opened, from input on the emulator, not from a DBG command.
+
+### Human checklist
+- [ ] On the headset, look from your usual seat: does the crown rise above the screen? If the window opens high and hides it (F68), move the tower nearer the screen in the Room card (its axis no nearer than about 1.05 m behind it), or beside the screen.
+- [ ] Decide whether 3.6 m (1800 dp, the editor's most) is the height you want.
+- [ ] Decide whether the modelled tower suits the story, crown and body, beside Tripo's original (docs/evidence/a9-tower/16_tripo_body_front.jpg and 28_screens_front.jpg), or what to change. Its shapes, colours, panel sizes and roughness are constants and part functions in `tools/blender/build_a9_tower.py`, rebuilt through the Blender MCP and re-applied in the Props tab. Judge colours on the emulator or headset (F69, F71).
+- [ ] Check the screens are what you meant. Their rows follow Tripo's (26 against 27), but the pilasters at 45° split Tripo's wide side screens in two. On the headset, check they read as dark screens, not holes or grey panels (`SCREEN_DARK`, F74). Since "Nine's eye on the tower" below, this is how they look after a won story's epilogue.
+
+## Nine's eye on the tower (Arcology Nine, branch `sergio/story/archology9`, 2026-11-09)
+
+### Human request
+- With their eye image (a blue digital eye, 1774 × 887): "I want the screens to show this eye."
+- "It they should also be animated so the image slowly zooms in and out."
+- "I would also like the screens to be slightly emissive with a glowing blue light."
+- "Use the Blender MCP to achieve this if possible."
+- "The screens should also just down in the case the player beats the 3 scenarios and reaches the outro."
+- Asked how (PICO can't animate a texture inside a GLB: its PBR materials have no UV transform, blend shapes move only positions, and glTF clips play only on skinned meshes), they chose a Spatial Editor shader graph for the zoom over an all-Blender trick (recessed screens with growing eye panels behind them). For the shutdown they chose "flicker, then off".
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`, through the Blender MCP):
+  - The human's eye is kept as `design/source/scifi-arcology-nine/a9_eye.png`. The build loads it at 1024 × 512 (`EYE_SIZE`).
+  - Every screen face gets its own crop of the eye (the `Display` UV layer, `Parts.screen`): the eye fills the screen, its middle on the screen's middle, cut at the sides or top and bottom as the screen's shape needs. Wide screens show the whole eye, narrow ones the iris, each half of a stacked pair a band through the pupil.
+  - At the join the screens move from the body's atlas to their own material, `a9_display`, and their crops become their UVs. Their islands in the atlas shrink to specks first (`SCREEN_UV_SCALE`), so the atlas loses nothing.
+  - `a9_display` in the GLB is a still picture: a dark base (`DISPLAY_OFF`, the lifted `SCREEN_DARK`) with the eye in its emission at 0.85. The content editor's preview shows it, and the app falls back to it.
+  - The GLB now has three primitives, `A9_Body`, `a9_display` and `A9_Crown`: 23,442 triangles as before, 4.5 MB (the eye adds 0.25 MB). Evidence 34 and 35.
+- **The shader graph** (Spatial Editor 6.1.7 on this Mac, through its MCP):
+  - Scene `a9_display` (`editor-asset/src/main/res3d/SpatialPackContent/Sources/Scenes/a9_display.usda`) holds a hidden plane whose material is the shader graph. Its eye is `Sources/Textures/a9_eye.jpg` (1024 × 512), and a copy of the material is in `Sources/Materials/a9_display.usda`.
+  - The graph: texture coordinates scaled about (0.5, 0.5) by `uv_scale` (multiply and add nodes; Place 2D is uncatalogued for runtime), the eye (clamped), times a blue tint (0.8, 0.9, 1.0), times `glow`, times `power`, into the emission; the dark base, roughness 0.28, no metal. Its inputs `uv_scale`, `glow` and `power` are the runtime parameters.
+  - Authored as USDA, validated, previewed (36 at `uv_scale` 1, 37 at 0.6), committed, then packed with the window closed: `pico-cli editor pack ... --scene-files Sources/Scenes/a9_display.usda --output-path app/src/main/assets/a9_display.bundle --bundle-name a9_display` (1.9 MB, Git LFS). The material's path in the bundle is `a9_display/Root/a9_display/DefaultMaterial`.
+- **Core:**
+  - `PropAsset.display` (the catalog's `"display"`): the model's material of that name takes the bundle's shader graph of the same name. `ContentValidator` checks the name only, with the effect's rule.
+  - `DisplayMoments.on(phase)`: off for `Epilogue` and `Won` only, so a loss, a new run and the lobby are on. `DisplayState`, `DisplayControl.commands` (power curves and zoom pause/resume), `power()` and `zoom()`, with the timing in `DisplayConfigCore`: the zoom 1.0 to 1.3 over 8 s each way; a 400 ms fade on; the shutdown's two dips 350 ms apart, then a fade, about 1 s (PRD SP-09: no flashing faster than 3 Hz); under Reduce Motion an 800 ms fade instead (D-23).
+  - Tests: `DisplayTest` (11: the phase rule, a win, a new run, a loss, pauses, Reduce Motion, the curves, SP-09, the zoom), and the catalog's codec, validator and file tests (every display has its bundle and names a material of its model).
+- **App:**
+  - `PropDisplays` (`ecs/`, owned by `PropRenderer`): per placed copy it finds the model's material by name, loads the shader graph from the bundle (off the main thread), sets `glow`, `uv_scale` and `power`, and puts it in the material's slot. Its zoom is a looping tween of `uv_scale` (`bindMaterial`), paused and resumed with the run; its power steps every 16 ms along the curve. Without the bundle, the material or its parameters, the copy keeps the GLB's still picture, whose emission the power dims.
+  - `BundleShelf` (`ecs/`) now loads and closes the bundles of a renderer's effects and displays.
+  - `StoryDirector` sends the display's moment after every step and on `attach`; `TheaterSession` adds the run's pause and Reduce Motion and passes the state to the window's renderer and the room's.
+  - DBG `display <on|off|story>` and `display_fallback <on|off>`; `dump_state` adds `display` and `room_display`.
+- **Content editor:** the probe lists a model's `materialNames`; the Props tab has a Display picker (bundles named like one of the model's materials); `--check` flags a display without its bundle or its material. Tests: 4 new (226 in all).
+- **Fix, found on the way (F80):** Pause → Restart no longer leaves the new run paused.
+
+### Findings
+- **F75. PICO keeps a glTF material's name.** The loaded tower's entity `A9Tower` has a ModelComponent whose material 1 is named `a9_display`, so the app finds a display's screens by name (`prop_display ... entity=A9Tower index=1`).
+- **F76. A tween's `bindMaterial(index, "<name>")` drives a shader graph's own input.** The zoom's tween of `uv_scale` runs in PICO and reads back moving (0.966, 0.991, 0.840 a few seconds apart); its controller pauses and resumes it.
+- **F77. Spatial Editor's material validator rejects a graph whose visible colour comes only through the material's inputs** (`visual_effect_likely_invisible`, 30 of 100). With the tint and the dark base as constants on their nodes it passes (40 of 100, a warning). Only the material's inputs become runtime parameters (`uv_scale`, `glow`, `power`). Previewing needs the Editor's window (`show_editor_window`), and its screenshot camera only looked straight down (a `look_at` put it 720 m up), so the preview plane was laid flat to shoot it.
+- **F78. The first shader graph load from a bundle took about 2.9 s** in the room (`load_ms=2865`), so the tower stood that much later than the other props; the second copy, around the window, took 1 ms.
+- **F79. The emulator records the screen at one frame a second** (16 frames in 16 s), so the 1-second flicker can't be watched in a recording (42: on, mid-shutdown, off). Its log, `prop_display_power curve=flicker_off power=0.00 ms=1016`, and `DisplayTest` cover it; its look is for the headset.
+- **F80. Pause, then Restart, left the session paused** (from before this work): the new run's clip showed its thumbnail and never played, and swings, the creature and the displays stayed frozen. `StoryDirector.attach` now resumes the session when the new run isn't paused: `run_restarted`, then `video_resumed`, and the clip and the zoom run.
+
+### Checks
+- **Tests and build:** `:core:test` (273) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`); the content editor's tests (226) pass. The debug APK builds, and `pico-cli app bundle verify` finds its three bundles stored uncompressed.
+- **Content check:** `--check` reports only the earlier `lantern_post` error (the untracked model).
+- **Emulator** (Arcology Nine, Rook):
+  - In the room: `prop_display_bundle display=a9_display`, then `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader entity=A9Tower index=1 params=uv_scale|glow|power driver=tween load_ms=2865 space=room` (38).
+  - Up close, through `room_props off` and `prop_swap light_post:a9_tower`: both copies `surface=shader`; the screens show the eye, glowing (39).
+  - Zoom: `room_display=on,1.00,1,shader@playing@14.00:0.966`, then `@17.00:0.991`, then `@21.00:0.840`.
+  - Pause: `prop_display state=zoom_pause ... paused=true`, the zoom held at 0.840 over 3 s, then `zoom_resume`. Reduce Motion the same (`still`), and back.
+  - A win (`autoplay safe`): at `to=EPILOGUE`, `prop_display_moment phase=EPILOGUE on=false`, `prop_display state=zoom_pause+off:flicker_off`, `prop_display_power curve=flicker_off power=0.00 ms=1016`; nothing at `to=WON` (`display=off,0.00`). The screens go dark (40, 42).
+  - Play again: `run_restarted`, `prop_display state=on+zoom_resume`, `curve=fade_in power=1.00 ms=410`, with no second `props_placed`.
+  - Under Reduce Motion a win logs `off:fade_off ... ms=816` (no flicker), and Play again `on` without the zoom until Reduce Motion is off.
+  - A loss (`autoplay losing`): no `prop_display` event, `display=on` on the results, and none after Try again.
+  - Pause, then Restart: `video_resumed`, `clip_pos_ms` moving (6126, then 9467), the swing and the zoom running (F80).
+  - Fallback (`display_fallback on`, the story begun again): `prop_display_missing ... reason=forced`, `surface=pbr`, the GLB's still eye; `display off` flickers it dark too (41: the shader zoomed in, the still picture, both dark).
+  - No FATAL or ANR; the only errors are the emulator's video codec messages. The app was relaunched afterwards, so the switches are off.
+
+### Human checklist
+- [ ] On the headset, look at the screens: the eye's brightness and blue (`DisplayConfig.GLOW` 0.85, the shader's tint), the zoom's depth and speed (`DisplayConfigCore` `ZOOM_MAX` 1.3, `ZOOM_SWEEP_S` 8 s), and whether every screen showing its own eye is what you meant.
+- [ ] Win a run and watch the shutdown at the epilogue: two flickers, then dark (`FLICKER_OFF`). Do you want it longer, or the screens' "off" darker or lighter (`DISPLAY_OFF`)?
+- [ ] When the room opens, check the tower doesn't pop in at full glow while the other props fade in, and whether its later arrival (F78) bothers you.
+- [ ] Check the eye isn't upside down on the screens (the shader samples its own copy of the image).
+
+## Introductions without a length limit (2026-11-09)
+
+### Human request
+- "I want to make a quit update to Arcologyy 9 introduction but the character limit is not letting me save, remove that safeguard."
+
+### Done
+- The introduction's limit is gone (FR-21 said 320; it became 640 on 2026-10-29): `ContentLimits.INTRO` and its check in `ContentValidator` are removed, the content editor no longer reads it (`kotlin_facts.STORY_LIMITS`, `validate.py`), and its Introduction field shows no counter. The other text limits stay.
+- Tests: `ContentValidatorTest.storyIntro_hasNoLengthLimit`, and in the editor `test_an_introduction_has_no_length_limit` and a `test_kotlin_facts` check.
+
+### Checks
+- `:core:test` (274) and `testDebugUnitTest` (14) pass, and the app compiles; the content editor's tests (227) pass; `--check` reports only the earlier `lantern_post` error.
+
+### Human checklist
+- [ ] Restart the content editor to save the longer introduction (a running editor still has the old rule), and check how it reads in the console.
+- [ ] If Arcology Nine's introduction has a voice track, record it again for the new text.
+
+## The screens' glow (Arcology Nine, branch `sergio/story/archology9-followup`, 2026-11-10)
+
+### Human request
+- With a close-up of the tower's screens: "Now add the emission from the screens. I currently don't see any glow coming from them."
+
+### Done
+- **The model** (`tools/blender/build_a9_tower.py`; headless Blender 5.2.1, as the Blender MCP bridge didn't answer):
+  - Each screen gets a halo: a ring from 2 mm inside its face's edge to 2.4 cm outside it (8.6 cm in the room), 0.8 mm in front of its bezel, with rounded corners. A stacked pair shares one ring: a ring per face crossed onto the other face.
+  - Material `a9_display_glow`: its light is the emissive factor `GLOW_COLOR` (0.06, 0.30, 1.0), and its falloff the alpha of a 4 × 128 PNG (`glow_profile`): from 0 at the ring's inner edge up to 1 at the face's edge, then down to 0 as (1 − s)^1.6. Its base colour is the same blue, so Blender and the content editor's preview blend it as a soft blue glow (43).
+  - The halos are built after the bake, so they shade nothing. The GLB has four primitives: 25,802 triangles (2,360 of them the halos), 4.7 MB.
+- **App** (`PropDisplays`, `DisplayConfig`): `glowOf` finds `<display>_glow` in each placed copy and makes it additive, black and metallic (only its light shows), with back faces culled and no depth writes; in the room it also skips the depth test. Its light is `HALO` (1.0) times the GLB's, and the power moves its alpha (`setBaseColor(0, 0, 0, power)`), so the glow flickers off at a won epilogue and fades back on with the screens.
+- **Applied** through the content editor's prop apply, on a temporary editor (port 8767; the running one has `main`'s code): `assets/props/a9_tower.glb` is byte-identical to the build, and the catalog didn't change.
+
+### Findings
+- **F81. glTF decodes an emissive texture as sRGB, and PICO's ADD blend multiplies the colour by the alpha** (PICO's own ADD demo: the additive contribution shrinks as alpha drops). The first two halos put their falloff in both, so their light fell as about (1 − t)^4.5, gone by the bezel's edge: they only tinted the bezels (45, left). Now the falloff lives only in the alpha (linear), and the light is a constant.
+- **F82. The ledges (1 cm out) and pilasters (1.15 cm) stand in front of the halo**, while the bezels stand only 3.5 mm out, so they hid most of the ring even with the right falloff. In the room the halo skips the depth test (`setDepthTest(false)`, PICO 6.1) and lies over them like bloom; back-face culling keeps the far side's halos hidden, and the window still draws over the halos behind it (F45). Around the window the halo keeps the test, so it can't draw over the window's panels.
+- **F83. A pale blue (0.40, 0.65, 1.0) added up to white** on the light steel (45, middle). A nearly pure blue (0.06, 0.30, 1.0) reads as blue light (45, right; 44).
+
+### Checks
+- **Tests and build:** `:core:test` (274) and `testDebugUnitTest` (14) pass on a fresh run (`--rerun-tasks`), and the content editor's tests (227) pass. `--check` reports only the earlier `lantern_post` error (the untracked model). `pico-cli app bundle verify` finds the three bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... glow=true load_ms=76 space=room`. A blue glow surrounds every screen, over its bezel, the ledges and the pilasters (44).
+  - `display off`: `prop_display state=zoom_pause+off:flicker_off`, then `prop_display_power curve=flicker_off power=0.00 ms=1011`. The halos go out with the pictures (46). `display story`: `curve=fade_in power=1.00 ms=400`, and they're back.
+  - Around the window (the Sunlit Grove with `room_props off` and `prop_swap enchanted_pine_tree:a9_tower`): three copies, `surface=shader ... glow=true`. Their halos sit behind the ledges and pilasters (the depth test on) and nothing draws over the window's panels (47).
+  - No FATAL, ANR or exceptions in the app's error log. The overrides are off again.
+
+### Human checklist
+- [ ] On the headset, judge the glow's strength and reach (`DisplayConfig.HALO` 1.0; `GLOW_REACH`, `GLOW_FALLOFF` and `GLOW_COLOR` in the build), and whether it lying over the ledges and pilasters reads as light rather than a sticker.
+- [ ] Walk round the tower and check no halo shows through it at the sides.
+- [ ] Win a run and watch the glow go out with the screens.
+
+## The whole screen glows (Arcology Nine, branch `sergio/story/archology9-followup`, 2026-11-10)
+
+### Human request
+- With a close-up of a screen after the halos: "only around the screen we have this emissive material, but I think you misunderstood. The entire screen needs to be emissive. The eye needs to be emissive as well. Not just around it, but the entire thing."
+- "So commit what you currently have first, and then iterate again": the halos are commit `129b4b4`.
+
+### Done
+- **Why the eye looked printed:** the shader graph put the eye in the emission of a lit Preview Surface (a dark, glossy base reflecting the room) at 0.85, and PICO tone-mapped it. On the emulator the screens averaged luma 104 against the facade's 123: darker than the steel round them.
+- **The shader graph** (Spatial Editor 6.1.7 through its MCP; scene `a9_display`, packed to `app/src/main/assets/a9_display.bundle`):
+  - The screen is all emission now: a Preview Surface with a black base and metallic 1, so no light falls on it and nothing reflects in it.
+  - Its emission is the dark "off" (`DISPLAY_OFF`, a little brighter toward one edge), plus (the eye × tint × `glow` + a blue (0.02, 0.06, 0.16) × `lift`) × `power`. A new input, `lift`, makes the eye's dark parts glow a dim blue instead of black.
+  - The material asks for no tone mapping (`applyToneMapping = 0`), but PICO applies it anyway (F84).
+  - The material's path in the bundle is unchanged (`a9_display/Root/a9_display/DefaultMaterial`).
+- **App:** `DisplayConfig.LIFT` (1.5) and `PARAM_LIFT`, which `PropDisplays` sets with `glow`. `GLOW` went from 0.85 to 3.0 to rise through the tone curve. Nothing else changed: power, flicker, zoom, pause, Reduce Motion and the fallback keep their paths.
+
+### Findings
+- **F84. PICO tone-maps a shader graph's emission even with `applyToneMapping = 0`.**
+  - A switched-off screen, emitting (0.034, 0.040, 0.050) × about 1.05, rendered at (26, 29, 35) instead of its raw (53, 58, 65). The lit screen's pupils came out at (42, 67, 128) instead of a raw (66, 95, 149).
+  - The figures fit an ACES-like curve at about 0.6 exposure. The flag is documented for the built-in Unlit material only.
+  - So the screen's brightness comes from `glow`. At 3.0 the screens average luma 145 against the facade's 125, their brightest pixels near white (223, 233, 237) and their pupils mid-blue (54, 88, 164) (48, 49).
+- **F85. Spatial Editor's material validator refuses a graph on the Unlit Surface** (`ND__unlit_surfaceshader`): `visual_effect_likely_invisible`, 30 of 100. Its visibility check only follows a PBR surface's diffuse, emissive, normal and roughness inputs, so it never sees the unlit colour. An emission-only Preview Surface passes (40, a warning), as in F77.
+- Opening the project in the Editor rewrote `ModelView` (its last scene) and the `.spatialproject` version (6.1.9 to this Mac's 6.1.7); both were put back.
+
+### Checks
+- **Tests and build:** `:core:test` (274) and `testDebugUnitTest` (14) pass on a fresh run, and the content editor's tests pass. `--check` reports only the `lantern_post` error. `pico-cli app bundle verify` finds the three bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... params=uv_scale|glow|power|lift driver=tween glow=true load_ms=70 space=room`.
+  - The screens glow bright blue, brighter than the facade, their irises burning to white-cyan, the eye still readable (48; 49: before and after).
+  - The zoom moves (`0.964`, then `0.790` four seconds later). `pause` holds it at `0.776` over 3 s, and `resume` lets it run again.
+  - `display off`: `prop_display_power curve=flicker_off power=0.00 ms=1002`; the screens go dark and the halos out (50). `display story`: `curve=fade_in power=1.00 ms=402`.
+  - No FATAL, ANR or exceptions in the app's error log.
+  - This launch put the window against the emulator's curtain wall, so part of the tower stands in the virtual room's empty blue void behind it. That's the emulator's room, not the app.
+
+### Human checklist
+- [ ] On the headset, judge the screens' brightness: `DisplayConfig.GLOW` (3.0) for the picture, `LIFT` (1.5) for its dark parts. Both are set at runtime, so changing them needs no Spatial Editor work.
+- [ ] Look at the switched-off screens after a won epilogue. Without reflections they're flatter and darker than before (the tone curve crushes their dark grey). Lighter means changing the graph's "off" colour and packing again.

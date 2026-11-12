@@ -154,7 +154,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
         _text(report, f"{base}.{key}", s.get(key), limits[key])
     setting = _object(report, f"{base}.setting", s.get("setting"))
     for key in ("intro", "anchor", "video", "audio"):
-        _text(report, f"{base}.setting.{key}", setting.get(key), limits[f"setting.{key}"])
+        _text(report, f"{base}.setting.{key}", setting.get(key), limits.get(f"setting.{key}"))
 
     validate_props(report, base, s.get("props", []), catalog_ids, facts, facts.max_story_props)
     validate_room_spots(report, base, s.get("props", []), facts)

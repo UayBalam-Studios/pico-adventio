@@ -80,6 +80,12 @@ class ProbeTest(unittest.TestCase):
         fitted, _ = glbprobe.normalize(helpers.glb("pine_tree", scale=2.0, gltf_edit=add_parts))
         self.assertNotIn(glbprobe.WRAPPER_NAME, glbprobe.probe_bytes(fitted)["parts"])
 
+    def test_material_names_are_listed(self):
+        # What a display can name (2026-11-09): the model's named materials, sorted, each once.
+        self.assertEqual(["pine_tree_part0", "pine_tree_part1", "pine_tree_part2", "pine_tree_part3"], glbprobe.probe_bytes(helpers.glb("pine_tree"))["materialNames"])
+        fitted, _ = glbprobe.normalize(helpers.glb("pine_tree", scale=2.0))
+        self.assertIn("pine_tree_part0", glbprobe.probe_bytes(fitted)["materialNames"])
+
     def test_a_repeated_part_name_warns(self):
         def twins(gltf):
             root = gltf["scenes"][0]["nodes"][0]
