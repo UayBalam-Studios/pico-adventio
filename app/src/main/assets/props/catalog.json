@@ -120,6 +120,12 @@
       "halfWidthFrac": 0.3,
       "file": "a9_tower.glb",
       "display": "a9_display"
+    },
+    {
+      "id": "scifi_towe",
+      "heightDp": 1200,
+      "halfWidthFrac": 0.2,
+      "file": "scifi_towe.glb"
     }
   ]
 }
