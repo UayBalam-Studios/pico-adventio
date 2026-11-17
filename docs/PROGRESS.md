@@ -2540,3 +2540,29 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Watch a page turn: the curl's shape (`BookConfigCore.CURL_BEND`, `CURL_BEND_POWER`) and whether the snapshot on the leaf matches the page it replaces.
 - [ ] Begin a story and exit it: the lay-down, the slide away under the console, and the screen's fade.
 - [ ] Read the new first-time copy on the three chapter guides (`book_*_intro`, `book_*_items` in `strings.xml`).
+
+## App icon (branch `sergio/lobby/storybook`, 2026-11-16)
+
+### Human request
+- "Go ahead and add the app icon, it should also be in the claude artifact."
+
+### Done
+- **The design:** Claude Design's AppIcon (artifact "Adventio UI mockups design", `project/AppIcon.dc.html`), variant `ribbon`, framed: an open book with three ribbon bookmarks on a lighter navy disc, no outlines. The 3D intro artifact holds only the same mark, as the cover's emblem.
+- **PICO's layered icon** (6.1 knowledge base, "App icon and layered design"): a background and one or two foreground layers, each a 1024 × 1024 PNG inside the canvas's inscribed circle; the background opaque there, the foregrounds sharp-edged. The PICO template's files keep their names, so the manifest's `icon.3d.list` and `icon.sdf.list` and `values/drawables_3d.xml` are unchanged:
+  - `drawable/icon_3d_layer_0.png`: the background, a navy circle (#1e2a48) with the disc (#2a3a5e), reaching a hair past the inscribed circle so no pixel inside it is transparent;
+  - `drawable/icon_3d_layer_1.png`: the book and its ribbons;
+  - `drawable/icon_3d_sdf_0.png`, `icon_3d_sdf_1.png`: their SDFs;
+  - `mipmap-xxxhdpi/ic_spatial_launcher.png` (and the unused adaptive icon's `ic_launcher_foreground.png`): both layers together, round, 1424 px.
+- **The book sits inside the disc** (the human's request, same day: "center the book a bit more so it doesn't touches the outer ring"): it's scaled to 0.82 about the disc's centre (`BOOK_SCALE`), so its farthest corner stands 183 of the disc's 206 units out instead of 223.
+- **`tools/app_icon.py`** (standard library only) writes the SVG sources to `design/source/app-icon/`, renders them with macOS `sips`, checks PICO's layer rules, and writes the layers, the SDFs and the single-layer icon. `--self-test` checks the SDF and the PNG round trip.
+
+### Findings
+- **F96. The icon's SDF images aren't documented.** PICO's App Identity Configurator (an Android Studio plugin) makes them. The template's read: RGBA with all four channels equal; inside the layer's shape, 8 per pixel of distance from its edge, reaching 255 about 32 px in; 0 outside. The tool writes the same from an exact Euclidean distance transform.
+
+### Checks
+- **The files:** the background has no transparent pixel inside the inscribed circle and the foreground nothing outside it. The SDFs ramp 4, 12, 20… from the edge, like the template's. `aapt2 dump badging` names `ic_spatial_launcher.png` the application icon, and the APK packs the layers and SDFs.
+- **Emulator:** the PICO launcher shows Adventio with the new icon (`docs/evidence/storybook/14_app_icon_launcher`).
+
+### Human checklist
+- [ ] On the headset, hover the icon in the library: the book should lift off the disc, with PICO's highlight round its edge.
+- [ ] For the PICO Store, upload `design/source/app-icon/icon_bg.png` as the background layer and `icon_fg.png` as the second layer. Running them once through the App Identity Configurator would replace the tool's SDFs with PICO's own.
