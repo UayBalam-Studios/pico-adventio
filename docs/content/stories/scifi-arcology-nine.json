@@ -20,6 +20,14 @@
         "z": -1.3,
         "yawDeg": 21
       }
+    },
+    {
+      "asset": "scifi_towe",
+      "room": {
+        "x": 1.51,
+        "z": -1.51,
+        "yawDeg": 0
+      }
     }
   ],
   "music": "beneath_the_thousand_screens",
