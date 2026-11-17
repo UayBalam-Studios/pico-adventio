@@ -51,22 +51,3 @@ fun CompanionAvatar(
         )
     }
 }
-
-/** A non-interactive pill with a short label (personality, equipment, ability kind). */
-@Composable
-fun InfoChip(
-    text: String,
-    modifier: Modifier = Modifier,
-    style: TextStyle = PicoTheme.typography.labelLarge,
-) {
-    val shape = AdventioShapes.Pill
-    Box(
-        modifier =
-            modifier
-                .clip(shape)
-                .background(PicoTheme.colorScheme.fillSecondary)
-                .padding(horizontal = UiConfig.CHIP_PADDING_H_DP.dp, vertical = UiConfig.CHIP_PADDING_V_DP.dp),
-    ) {
-        Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = style, maxLines = 1)
-    }
-}

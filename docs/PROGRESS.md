@@ -2463,3 +2463,80 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 ### Human checklist
 - [ ] On the headset, judge the screens' brightness: `DisplayConfig.GLOW` (3.0) for the picture, `LIFT` (1.5) for its dark parts. Both are set at runtime, so changing them needs no Spatial Editor work.
 - [ ] Look at the switched-off screens after a won epilogue. Without reflections they're flatter and darker than before (the tone curve crushes their dark grey). Lighter means changing the graph's "off" colour and packing again.
+
+## Storybook lobby (branch `sergio/lobby/storybook`, 2026-11-16)
+
+### Human request
+- Two pieces of feedback: "Main menu / Intro panel should give a bit more context about what the app is. Assume the user has no idea what the app is when launching." and "Main menu panel / aesthetics don't match the aesthetic of the stories, perhaps it should be styled more to look like a storybook or a page."
+- Claude Design's answer, a clickable three.js prototype (claude.ai/artifact/GWzVdYsSwvnEohjVdnmmx4): a closed navy book with "Adventio" in gold foil, the emblem, "Your adventure begins here" and genre ribbons, with Play and Settings under it. Play opens it: the left page explains, the right page holds the choices (genre, story, companion; no difficulty). Continue and Back turn pages, and Back on the genre spread closes the book. Settings opens it at Sound and Comfort, then Language, Reset and About. Reduce motion swaps page turns for fades. Begin story turns to a blank spread, opens it flat and lays it down, and the screen fades in above it; Exit story stands it up and closes it.
+- "I want you to implement this flow in the app."
+- The human's choices: once flat, the book **slides below the window** as the screen fades in (Exit brings it back); **download** Fraunces and Literata; **include the page curl** now.
+
+### Done
+- **The book (`ecs/book/BookRenderer`):** a 3D hardcover in the window's SpatialView, built in code like the prototype.
+  - **Parts:** cloth boards (the front one with the painted cover on its outer face), page blocks, blank paper, a spine that wraps the hinge as it closes, and three genre ribbons that hang straight whatever the book's tilt.
+  - **Size and place:** a page is 525 × 722 dp (0.42 × 0.58 m), the most a 640 dp deep window allows for a cover swinging over the spine. The book stands centred on the screen region.
+  - **Pages:** the live pages are two Compose attachment panels (`BOOK_PAGE_LEFT`/`RIGHT`) on its halves, so cards, toggles and segments stay native and clickable.
+  - **Motion:** every move is stepped once a frame from `BookGeometry` (core), whose tests keep every pose and the curl inside the window's box at all three screen sizes.
+- **The curl:** the turning leaf is a 40-segment strip rebuilt every frame along `PageCurl` (a port of the prototype's `integrate`/`updateTurn`). It has two layers a hair apart, textured from one atlas: the outgoing page on its front and the incoming page on its back.
+  - The incoming page is composed on its side's panel without input (`LocalBookInput`), recorded into a `GraphicsLayer` but never drawn, and captured with the live page (`BookPageLayers`).
+  - Blank paper stands in when the curl is off or a capture fails (`book_fallback`).
+- **Textures (`BookArt`):** the cover (double foil frame, corner diamonds, the title in Fraunces Bold, a rule, the emblem from the prototype's paths, the subtitle) with metal and roughness maps, the cloth, and the blank paper. All painted off the main thread.
+  - The pages and the leaf use `UnlitMaterial` without tone mapping, so they match the unlit panels.
+- **Pages (`ui/windows/theater/book`):**
+  - Three chapter guides (drop-capital introduction, "How to play" or "Good to know"), written for someone who has never seen the app: a book of short filmed stories, one card in each scene ends the story, three scenes to win, the companion's ability in the console.
+  - The genres (art, tagline, won diamonds), the stories (intro still, WON stamp, logline), the companions (portrait medal, "ability · type", uses at the story's difficulty), and the two settings pages (About shows the emblem in ink). All copy is in `strings.xml`.
+- **The paper console (`BookConsole`):** cover (Play, Resume, Settings, "Look at a button, then pinch to choose it.", stories won), chapters (round Back, "Chapter n of III", the picks so far, diamonds, Continue or Begin story) and Settings (Done).
+  - Its buttons are PICO Buttons on a paper surface. It dims while the book moves, and the view model ignores the lobby's buttons and the pages' cards until the book stands still.
+  - The story console is unchanged.
+- **The flow (`TheaterSession`, `TheaterViewModel`):**
+  - The book follows the lobby route (`BookView.forRoute`). The screen region is empty in the lobby.
+  - **Begin story and Resume** wait for the book to turn to the blank spread and lie down (`book_lay_down`), then start the run. The video panel fades in over 900 ms (`VideoPanel.fade`, through its `OpacityControllerComponent`) and the screen's overlays with it, while the book slides below the window.
+  - **Exit story and a closed window** now end at the cover (`leaveStory(TITLE)`): the screen fades out over 500 ms, then the book slides back, stands up and closes. The results' routes stand it up at the story or companion spread.
+  - **Reduce motion:** motions take 0.45 of their time, and page turns crossfade (420 ms).
+- **Removed:** the old setup screens (`setup/*Screen.kt`, `DifficultyLabel`), `SelectableCard`, `InfoChip`, the spike, and seven strings they used.
+- **Fonts:** `res/font` has Fraunces and Literata, variable, roman and italic, from github.com/google/fonts (`ofl/fraunces`, `ofl/literata`), 2.6 MB. Licences are in `assets/licenses/fonts`. SHA-256 prefixes: fraunces 177ff6c0f14e, fraunces italic b24448c43702, literata b41138c93731, literata italic d483dfaeba9c.
+
+### Findings
+- **F86. An attachment panel parented to an entity follows its transform**, turning with it, and a model in front of it hides it. The spike turned a panel on a pivot to 35° and 130°, then stood a box 3 cm in front. The book's panels rest flat, so the turning leaf (6 dp up) hides the page panel (2.5 dp up) while it switches.
+- **F87. `OpacityControllerComponent` doesn't reach an attachment panel**: the panel stayed opaque at 0.3. Panels fade in Compose (the crossfade).
+- **F88. `OpacityControllerComponent` on the video panel fades the video.**
+- **F89. `GraphicsLayer.record` + `toImageBitmap()` captures a page in an attachment panel, even one composed but never drawn.** On the emulator it takes 13–53 ms at 1050 × 1444 (2 px per dp).
+- **F90. `TextureResource.create` throws "create texture from bitmap failed" on a HARDWARE bitmap**, which `toImageBitmap()` can return, so the capture copies it to ARGB_8888 first.
+  - Created off the main thread, the leaf's 1050 × 722 atlas takes 39–75 ms. Painting and uploading the book's textures takes 0.8–1.1 s before `book_built`.
+- **F91. Rebuilding a 164-vertex strip with `replaceWithMeshModel` every frame is cheap.** The curl runs at the emulator's frame rate: 23 frames in 0.96–0.99 s.
+- **F92. PICO's `EulerAngles` turn by the right-hand rule, like `BookGeometry`'s maths.** Reading the spike's photos, the first build had assumed the opposite. The closed book's fore-edge then swung 9 cm behind the window plane and was clipped (`BookConfig.YAW_SIGN` and the others are now +1).
+- **F93. A texture's v runs up from its bottom row.** The first curl showed the pages upside down; the leaf, paper and spine strips now put v = 0 at the bottom. The SDK's own box faces (the cover) were right.
+- **F94. A change to `OpacityControllerComponent` takes hold a frame late.** Enabled in the same frame as its opacity went to 0, the video panel flashed black for a frame. `fade` now sets the opacity, waits a frame, then shows the panel.
+- **F95. Starting a run blocks the main thread for a moment** (the director, the story's props, the clip). On the emulator the slide away freezes for about 0.3–0.5 s just after the book lies down, then catches up. Its time keeps running, so the book never ends late.
+- **Design-style check** (`verify-design-style.sh app/src --no-design-colors`): 10 errors, all in code this work didn't touch (12 on `main`; `SelectableCard`'s and the setup glass's borders went with them).
+  - The palette's literals carry `fixed-figma-color` annotations naming their place in the prototype.
+  - The pages' ink hairlines are drawn in the draw phase (`inkOutline`), like the genre themes' and the paper console's outlines.
+
+### Checks
+- **Tests and build:** `:core:test` (294, with `BookPlanTest`, `PageCurlTest` and `BookGeometryTest`) and `testDebugUnitTest` (14) pass on a fresh run. `:app:lintDebug` passes, and the content editor's tests (227) pass. `--check` reports only the `lantern_post` error (the untracked model).
+- **Emulator** (debug build; evidence in `docs/evidence/storybook/`):
+  - Launch: `book_built ms=832`, the closed cover with its ribbons, and the paper console (`01_cover`).
+  - Play opens the book (`book_motion kind=open ms=1607`) at the genre spread (`02_genre`, `02b_opening`).
+  - A genre pick turns the page with snapshots (`book_turn_ready capture_ms=47 texture_ms=75`, `book_curl frames=23 ms=965 snapshots=true`; `06_turn_curl`, `06b_turn_landing`). Back turns it back. The story and companion spreads: `03_story`, `04_companion`.
+  - Settings opens the settings spread (`05_settings`). `reduce_motion on`: `motions=crossfade` (420 ms) and a 566 ms close (`13_reduce_crossfade`).
+  - Small and Large screens: the book stands centred on the screen, the console below it (`07_small`, `08_large`).
+  - **Begin story** (the Sunlit Grove, Mara): `motions=turn_forward+lay_down+slide_away`, `book_lay_down ms=3402 laid=true`, then `run_phase IDLE→INTRO`, `video_fade dir=in ms=900`, and `theater_opened ms=105`. The book lies under the screen and slides away (`09_lying`), and the screen fades in from nothing (`10_screen_up`).
+  - An `autoplay safe` sent during the lay-down applied to the run that started (`autoplay run=… mode=safe`).
+  - **Exit story:** `video_fade dir=out ms=500`, `lobby_route RUN→TITLE`, `motions=slide_back+stand_up+close` (`11_exit_standing`, `12_back_to_cover`).
+  - A won run's **Choose another story**: `motions=slide_back+stand_up+turn_back`, ending open at the story spread with both WON stamps.
+  - `book_jump genre|settings` puts the book there at once. `dump_state` gives `book=cover,still,curl`.
+  - No FATAL, ANR or crash entries. TOTAL PSS on the Title: 224,926 KB (Phase 3: 227,997).
+- **Not checked here:** clicking the pages' cards and controls. The emulator can't be driven by clicks from here (computer use can't reach it), so every pick above went through DBG commands. On the headset this is the first thing to try.
+
+### PRD deviations
+- UI-01 to UI-07: the Title, Genre, Story, Companion and Settings screens are spreads of the book and its paper console, not glass screens; the story cards no longer show the difficulty.
+- FR-12 and SP-07: Exit story and a closed window return to the cover, not to Story.
+- The Begin story to first-frame time now includes the book's lay-down (3.4 s on the emulator). `theater_open_requested` is logged when the run starts, so `theater_opened` stays comparable.
+
+### Human checklist
+- [ ] On the headset, pick cards, flip the toggles and segments, and press Reset on the pages. They're attachment panels on 3D entities, unchecked by ray clicks here.
+- [ ] Judge the gold foil on the cover (metal and roughness maps; `BookConfig.FOIL_*`) and whether the pages read at a window's distance (`BookUiConfig`'s sizes; Text size grows the reading text).
+- [ ] Watch a page turn: the curl's shape (`BookConfigCore.CURL_BEND`, `CURL_BEND_POWER`) and whether the snapshot on the leaf matches the page it replaces.
+- [ ] Begin a story and exit it: the lay-down, the slide away under the console, and the screen's fade.
+- [ ] Read the new first-time copy on the three chapter guides (`book_*_intro`, `book_*_items` in `strings.xml`).

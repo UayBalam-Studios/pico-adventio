@@ -34,11 +34,15 @@ import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterConfigCore
 import com.uaybalam.adventio.core.config.TheaterLayout
+import com.uaybalam.adventio.ecs.book.BOOK_PAGE_LEFT
+import com.uaybalam.adventio.ecs.book.BOOK_PAGE_RIGHT
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AdventioApp
 import com.uaybalam.adventio.ui.common.LocalBitmapCache
 import com.uaybalam.adventio.ui.theme.AdventioGenreTheme
 import com.uaybalam.adventio.ui.theme.AdventioReading
+import com.uaybalam.adventio.ui.windows.theater.book.BookPanel
+import com.uaybalam.adventio.ui.windows.theater.book.PageSide
 import java.util.Locale
 
 /**
@@ -83,7 +87,9 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
     val height = theaterDp(TheaterConfigCore.WINDOW_HEIGHT_DP)
     val layout = TheaterLayout.of(state.settings.screenSize)
     Box(modifier = modifier.size(width, height)) {
-        TheaterSpatialView(session, Modifier.fillMaxSize())
+        TheaterSpatialView(session, Modifier.fillMaxSize()) { side ->
+            BookPanel(side, session.bookPanels, session.bookLayers, viewModel.state, container.bitmapCache, viewModel::onEvent)
+        }
         AdventioReading(textScale = state.settings.textScale, reduceMotion = state.settings.reduceMotion, bitmaps = container.bitmapCache) {
             AdventioGenreTheme(state.uiTheme()) {
                 ScreenArea(
@@ -111,21 +117,30 @@ fun AdventioWindow(modifier: Modifier = Modifier) {
 }
 
 /**
- * Hosts the video panel and the props; records METERS_PER_DP for the whole window (D-22). A SpatialView's
+ * Hosts the video panel, the props and the storybook; records METERS_PER_DP for the whole window (D-22). A SpatialView's
  * origin sits at the center of its depth box, half the window depth in front of the 2D content (6.1 knowledge
  * base, "Depth and layout"). Zero depth, aligned to the back, puts the origin on the window plane, where
- * SP-04 and SP-05 measure z from: the panel then lines up with the screen region and sits behind its overlays.
+ * SP-04 and SP-05 measure z from: the panel then lines up with the screen region and sits behind its overlays. The
+ * book's two pages are attachment panels ([page]), which BookRenderer hangs on its halves (2026-11-16).
  */
 @Composable
-private fun TheaterSpatialView(session: TheaterSession, modifier: Modifier) {
+private fun TheaterSpatialView(
+    session: TheaterSession,
+    modifier: Modifier,
+    page: @Composable (PageSide) -> Unit,
+) {
     val converter = LocalPhysicalLengthConverter.current
     val metersPerDp = remember(converter) { converter.dpToLength(METERS_PER_DP_PROBE.dp, LengthUnit.Meters) / METERS_PER_DP_PROBE }
     Box(modifier = modifier.alignDepth(DepthAlignment.DepthBack)) {
         SpatialView(
             modifier = Modifier.fillMaxSize().requiredDepth(0.dp),
-            initial = { content, _ ->
+            attachments = {
+                AttachmentPanel(BOOK_PAGE_LEFT) { page(PageSide.LEFT) }
+                AttachmentPanel(BOOK_PAGE_RIGHT) { page(PageSide.RIGHT) }
+            },
+            initial = { content, attachments ->
                 CyLog.evt("meters_per_dp", "value" to String.format(Locale.US, "%.6f", metersPerDp))
-                session.onSpatialViewReady(content, metersPerDp)
+                session.onSpatialViewReady(content, metersPerDp, attachments)
             },
         )
     }
