@@ -47,18 +47,25 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.BookUiConfig
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.ui.theme.Storybook
@@ -117,14 +124,16 @@ fun BookPageFrame(
             content = content,
         )
         if (folio != null) {
+            val shift = BookUiConfig.FOLIO_SHIFT_DP.dp
             Text(
                 text = folio.toString(),
                 style = StorybookType.Folio,
                 color = Storybook.Ink2,
                 modifier =
                     Modifier
-                        .align(if (gutterOnRight) Alignment.BottomEnd else Alignment.BottomStart)
-                        .padding(horizontal = BookUiConfig.PAGE_PAD_GUTTER_DP.dp, vertical = BookUiConfig.PAGE_PAD_BOTTOM_DP.dp / 2),
+                        .align(Alignment.BottomCenter)
+                        .offset(x = if (gutterOnRight) -shift else shift)
+                        .padding(bottom = BookUiConfig.PAGE_PAD_BOTTOM_DP.dp / 2),
             )
         }
     }
@@ -148,26 +157,97 @@ fun Modifier.inkOutline(
         }
     }
 
-/** A small capital line over a page's title ("CHAPTER I OF III", "THE GENRES"). */
+/** A small capital line over a page's title ("SECTION I OF III", "THE GENRES"). */
 @Composable
-fun Kicker(text: String) {
-    Text(text = text.uppercase(), style = StorybookType.Kicker, color = Storybook.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun Kicker(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text = text.uppercase(), style = StorybookType.Kicker, color = Storybook.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 
+/** "Section n of III": the kicker over a setup step, on its guide page and on the console. */
 @Composable
-fun PageTitle(text: String) {
-    Text(text = text, style = StorybookType.Title, color = Storybook.Ink, maxLines = 2)
-}
+fun sectionKicker(section: Int): String =
+    stringResource(
+        R.string.book_section_of,
+        stringResource(
+            when (section) {
+                1 -> R.string.book_numeral_1
+                2 -> R.string.book_numeral_2
+                else -> R.string.book_numeral_3
+            },
+        ),
+    )
 
-/** Two rules and an ink diamond under a title. */
+/**
+ * A page's title on one line: a title too wide for the page shrinks until it fits, like the prototype's fit().
+ * [modifier] goes on the text itself, so baseline modifiers see its lines.
+ */
 @Composable
-fun Ornament(modifier: Modifier = Modifier) {
-    Row(modifier = modifier.padding(vertical = UiConfig.CHIP_PADDING_V_DP.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(BookUiConfig.ORNAMENT_RULE_DP.dp).height(BookUiConfig.RULE_DP.dp).background(Storybook.InkFaint))
-        Diamond(BookUiConfig.ORNAMENT_DIAMOND_DP.dp, Storybook.Ink, Modifier.padding(horizontal = BookUiConfig.ORNAMENT_DIAMOND_DP.dp))
-        Box(Modifier.width(BookUiConfig.ORNAMENT_RULE_DP.dp).height(BookUiConfig.RULE_DP.dp).background(Storybook.InkFaint))
+fun PageTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val maxWidth = constraints.maxWidth
+        val style = remember(text, maxWidth, measurer) { fitOneLine(measurer, text, StorybookType.Title, maxWidth) }
+        Text(text = text, style = style, color = Storybook.Ink, maxLines = 1, modifier = modifier)
     }
 }
+
+private fun fitOneLine(
+    measurer: TextMeasurer,
+    text: String,
+    style: TextStyle,
+    maxWidth: Int,
+): TextStyle {
+    var size = style.fontSize.value
+    while (size > BookUiConfig.TITLE_MIN_SP && measurer.measure(text, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width > maxWidth) {
+        size -= BookUiConfig.TITLE_STEP_SP
+    }
+    return style.copy(fontSize = size.sp)
+}
+
+/** Two rules and an ink diamond under a guide's title (the prototype's ornament()). */
+@Composable
+fun Ornament(modifier: Modifier = Modifier) {
+    val rule = Modifier.width(BookUiConfig.ORNAMENT_RULE_DP.dp).height(BookUiConfig.ORNAMENT_RULE_H_DP.dp).background(Storybook.InkFaint)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(rule)
+        Diamond(BookUiConfig.ORNAMENT_DIAMOND_DP.dp, Storybook.Ink, Modifier.padding(horizontal = BookUiConfig.ORNAMENT_DIAMOND_PAD_DP.dp))
+        Box(rule)
+    }
+}
+
+/**
+ * Places its content so its first baseline sits [gap] under the top of its slot: the prototype set its guide pages
+ * from baseline to baseline (2026-11-17). Content without a baseline keeps its top.
+ */
+fun Modifier.firstBaselineAt(gap: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val baseline = placeable[FirstBaseline]
+        val top = if (baseline == AlignmentLine.Unspecified) 0 else gap.roundToPx() - baseline
+        layout(placeable.width, (placeable.height + top).coerceAtLeast(0)) { placeable.place(0, top) }
+    }
+
+/** Ends its content's slot at its last baseline, so the next gap counts from that line and not from under its descent. */
+fun Modifier.endAtLastBaseline(): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val baseline = placeable[LastBaseline]
+        layout(placeable.width, if (baseline == AlignmentLine.Unspecified) placeable.height else baseline) { placeable.place(0, 0) }
+    }
+
+/** Places its content so its middle sits [gap] under the top of its slot, and ends the slot there. */
+fun Modifier.middleAt(gap: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val middle = gap.roundToPx()
+        layout(placeable.width, middle) { placeable.place(0, middle - placeable.height / 2) }
+    }
 
 /** A square turned 45°, filled with [fill] or, with [outline], drawn as a ring. */
 @Composable
@@ -187,53 +267,40 @@ fun Diamond(
     )
 }
 
-/** A section's small-capital label over a hairline rule ("HOW TO PLAY", "SOUND"). */
+/** A section's small-capital label with a hairline rule under its baseline ("HOW TO PLAY", "SOUND"): the prototype's section(). */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(text = text.uppercase(), style = StorybookType.Section, color = Storybook.Ink2)
-        Spacer(Modifier.height(UiConfig.CHIP_PADDING_V_DP.dp))
-        Box(Modifier.fillMaxWidth().height(BookUiConfig.RULE_DP.dp).background(Storybook.InkLine))
+        Text(text = text.uppercase(), style = StorybookType.Section, color = Storybook.Ink2, modifier = Modifier.endAtLastBaseline())
+        Spacer(Modifier.height(BookUiConfig.SECTION_RULE_GAP_DP.dp))
+        Box(Modifier.fillMaxWidth().height(BookUiConfig.SECTION_RULE_H_DP.dp).background(Storybook.InkLine))
     }
 }
 
 /**
- * A paragraph opening with a navy drop capital three lines tall, the text flowing beside it and then under it
- * (the prototype's instruction pages). Measured with the Text size setting applied (UI-15).
+ * I, II, III items in [style] (the prototype's "How to play" list), each numeral on its item's first line: the first
+ * item's baseline [first] under the list's top, each next one [next] under the last line before it.
  */
 @Composable
-fun DropCapParagraph(text: String, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer()
-    val body = StorybookType.reading(StorybookType.Body)
-    val capStyle = StorybookType.DropCap.copy(color = Storybook.Navy)
-    val cap = text.take(1)
-    val rest = text.drop(1).trimStart()
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val gapPx = with(density) { UiConfig.CHIP_PADDING_V_DP.dp.roundToPx() }
-        val capWidthPx = measurer.measure(cap, capStyle).size.width + gapPx
-        val beside = measurer.measure(rest, body, constraints = Constraints(maxWidth = (constraints.maxWidth - capWidthPx).coerceAtLeast(1)))
-        val lines = minOf(DROP_CAP_LINES, beside.lineCount)
-        val split = beside.getLineEnd(lines - 1, visibleEnd = true).coerceIn(0, rest.length)
-        Column {
-            Row {
-                Text(text = cap, style = capStyle, modifier = Modifier.width(with(density) { capWidthPx.toDp() }))
-                Text(text = rest.substring(0, split), style = body, color = Storybook.Ink, modifier = Modifier.weight(1f))
-            }
-            val below = rest.substring(split).trimStart()
-            if (below.isNotEmpty()) Text(text = below, style = body, color = Storybook.Ink)
-        }
-    }
-}
-
-/** I, II, III items (the prototype's "How to play" list). */
-@Composable
-fun NumberedItems(items: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(UiConfig.CHIP_GAP_DP.dp)) {
+fun NumberedItems(
+    items: List<String>,
+    style: TextStyle,
+    first: Dp,
+    next: Dp,
+) {
+    Column {
         items.forEachIndexed { index, item ->
-            Row {
-                Text(text = ROMAN[index], style = StorybookType.Numeral, color = Storybook.Navy, modifier = Modifier.width(BookUiConfig.ITEM_NUMERAL_W_DP.dp))
-                Text(text = item, style = StorybookType.reading(StorybookType.Item), color = Storybook.Ink, modifier = Modifier.weight(1f))
+            Row(modifier = Modifier.firstBaselineAt(if (index == 0) first else next).endAtLastBaseline()) {
+                Text(
+                    text = ROMAN[index],
+                    style = StorybookType.Numeral,
+                    color = Storybook.Navy,
+                    modifier = Modifier.width(BookUiConfig.ITEM_NUMERAL_W_DP.dp).alignByBaseline(),
+                )
+                Text(text = item, style = style, color = Storybook.Ink, modifier = Modifier.weight(1f).alignByBaseline())
             }
         }
     }
@@ -488,5 +555,4 @@ private const val DIAMOND_TURN_DEG = 45f
 private const val STAMP_TILT_DEG = -5f
 private const val RIBBON_NOTCH = 0.45f
 private const val RESET_TINT = 0.09f
-private const val DROP_CAP_LINES = 3
 private val ROMAN = listOf("I", "II", "III", "IV", "V")

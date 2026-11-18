@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -68,36 +69,44 @@ fun BookPageContent(
     }
 }
 
-/** A left page: the chapter, its title, a drop-capital introduction and three notes. */
+/**
+ * A left page: the section, its title, the introduction and three notes, at the prototype's sizes and baseline to
+ * baseline as it set them (2026-11-17: no drop capital, "Section" for "Chapter"). The introduction and the notes grow
+ * with the Text size setting (UI-15), and so do the gaps after them.
+ */
 @Composable
 private fun GuidePage(
-    chapter: Int,
+    section: Int,
     title: Int,
     intro: Int,
-    section: Int,
+    heading: Int,
     items: Int,
     folio: Int,
     modifier: Modifier,
 ) {
-    val numeral =
-        stringResource(
-            when (chapter) {
-                1 -> R.string.book_chapter_1
-                2 -> R.string.book_chapter_2
-                else -> R.string.book_chapter_3
-            },
-        )
+    val body = StorybookType.reading(StorybookType.Body)
+    val item = StorybookType.reading(StorybookType.Item)
+    val density = LocalDensity.current
+    val bodyLine = with(density) { body.lineHeight.toDp() }
+    val itemLine = with(density) { item.lineHeight.toDp() }
     BookPageFrame(PageSide.LEFT, folio, modifier) {
-        Kicker(stringResource(R.string.book_chapter, numeral))
-        Spacer(Modifier.height(UiConfig.CHIP_PADDING_V_DP.dp))
-        PageTitle(stringResource(title))
-        Ornament()
-        Spacer(Modifier.height(UiConfig.CHIP_GAP_DP.dp))
-        DropCapParagraph(stringResource(intro))
-        Spacer(Modifier.height(UiConfig.CARD_GAP_DP.dp))
-        SectionLabel(stringResource(section))
-        Spacer(Modifier.height(UiConfig.CHIP_GAP_DP.dp))
-        NumberedItems(stringArrayResource(items).toList())
+        Kicker(sectionKicker(section), Modifier.endAtLastBaseline())
+        PageTitle(stringResource(title), Modifier.firstBaselineAt(BookUiConfig.GUIDE_TITLE_BASELINE_DP.dp).endAtLastBaseline())
+        Ornament(Modifier.middleAt(BookUiConfig.GUIDE_ORNAMENT_MIDDLE_DP.dp))
+        Text(
+            text = stringResource(intro),
+            style = body,
+            color = Storybook.Ink,
+            modifier = Modifier.firstBaselineAt(BookUiConfig.GUIDE_INTRO_BASELINE_DP.dp).endAtLastBaseline(),
+        )
+        SectionLabel(stringResource(heading), Modifier.firstBaselineAt(bodyLine + BookUiConfig.GUIDE_SECTION_AFTER_DP.dp))
+        NumberedItems(
+            items = stringArrayResource(items).toList(),
+            style = item,
+            // The first note's baseline counts from the section's baseline, and the label's slot ends under its rule.
+            first = (BookUiConfig.GUIDE_ITEMS_BASELINE_DP - BookUiConfig.SECTION_RULE_GAP_DP - BookUiConfig.SECTION_RULE_H_DP).dp,
+            next = itemLine + BookUiConfig.GUIDE_ITEM_AFTER_DP.dp,
+        )
     }
 }
 
