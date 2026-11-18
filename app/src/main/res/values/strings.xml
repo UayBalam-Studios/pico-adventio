@@ -85,10 +85,11 @@
     <!-- The storybook lobby (2026-11-16, Claude Design's prototype): the book's cover, its pages and the paper console.
          The left pages explain the app to someone opening it for the first time. -->
     <string name="book_cover_subtitle">Your adventure begins here</string>
-    <string name="book_chapter">Chapter %1$s of III</string>
-    <string name="book_chapter_1" translatable="false">I</string>
-    <string name="book_chapter_2" translatable="false">II</string>
-    <string name="book_chapter_3" translatable="false">III</string>
+    <!-- The setup's three steps are sections of the book (the prototype said chapters until 2026-11-17). -->
+    <string name="book_section_of">Section %1$s of III</string>
+    <string name="book_numeral_1" translatable="false">I</string>
+    <string name="book_numeral_2" translatable="false">II</string>
+    <string name="book_numeral_3" translatable="false">III</string>
     <string name="book_how_to_play">How to play</string>
     <string name="book_good_to_know">Good to know</string>
     <string name="book_genre_intro">Adventio is a book of short filmed stories. Each one plays out in front of you, and at every turn you decide what happens next.</string>

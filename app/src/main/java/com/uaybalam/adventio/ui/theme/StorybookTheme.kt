@@ -132,33 +132,73 @@ object StorybookFonts {
             variable(R.font.literata_italic_variable, FontWeight.SemiBold, FontStyle.Italic),
         )
 
+    /**
+     * One page style's face (2026-11-17): Fraunces ([display]) or Literata at the optical size the prototype's browser
+     * drew it at. CSS sets a variable font's `opsz` axis to the type's size in px (font-optical-sizing: auto), and the
+     * prototype drew its pages 1200 px wide, so a page style of s sp was drawn at s / PROTO_DP px. Left at their
+     * defaults (opsz 9 and 12, the small-text cuts), both faces set wider and heavier than the design; the font clamps a
+     * size past its axis (Fraunces 9–144, Literata 7–72). The cover's painted type sets its own (BookArt).
+     */
+    fun page(
+        display: Boolean,
+        weight: FontWeight,
+        italic: Boolean,
+        sizeSp: Float,
+    ): FontFamily {
+        val res =
+            when {
+                display && italic -> R.font.fraunces_italic_variable
+                display -> R.font.fraunces_variable
+                italic -> R.font.literata_italic_variable
+                else -> R.font.literata_variable
+            }
+        return FontFamily(variable(res, weight, if (italic) FontStyle.Italic else FontStyle.Normal, sizeSp / BookUiConfig.PROTO_DP))
+    }
+
     @OptIn(ExperimentalTextApi::class)
     private fun variable(
         resId: Int,
         weight: FontWeight,
         style: FontStyle = FontStyle.Normal,
-    ): Font = Font(resId, weight, style, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        opticalSize: Float? = null,
+    ): Font {
+        val axes = listOfNotNull(FontVariation.weight(weight.weight), opticalSize?.let { FontVariation.Setting(OPSZ, it) })
+        return Font(resId, weight, style, variationSettings = FontVariation.Settings(*axes.toTypedArray()))
+    }
+
+    private const val OPSZ = "opsz"
 }
 
-/** The book's text styles. Reading text goes through [reading] so the Text size setting grows it (UI-15). */
+/**
+ * The book's text styles. The pages' faces sit at the prototype's optical sizes ([StorybookFonts.page]); the console
+ * keeps the shared families. Reading text goes through [reading] so the Text size setting grows it (UI-15).
+ */
 object StorybookType {
-    private fun display(size: Float, weight: FontWeight = FontWeight.Bold, italic: Boolean = false) =
-        TextStyle(fontFamily = StorybookFonts.Fraunces, fontWeight = weight, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, fontSize = size.sp)
+    private fun display(
+        size: Float,
+        weight: FontWeight = FontWeight.Bold,
+        italic: Boolean = false,
+        family: FontFamily = StorybookFonts.page(display = true, weight, italic, size),
+    ) = TextStyle(fontFamily = family, fontWeight = weight, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal, fontSize = size.sp)
 
-    private fun body(size: Float, weight: FontWeight = FontWeight.Normal, italic: Boolean = false, line: Float? = null) =
-        TextStyle(
-            fontFamily = StorybookFonts.Literata,
-            fontWeight = weight,
-            fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
-            fontSize = size.sp,
-            lineHeight = line?.sp ?: (size * LINE_RATIO).sp,
-        )
+    private fun body(
+        size: Float,
+        weight: FontWeight = FontWeight.Normal,
+        italic: Boolean = false,
+        line: Float? = null,
+        family: FontFamily = StorybookFonts.page(display = false, weight, italic, size),
+    ) = TextStyle(
+        fontFamily = family,
+        fontWeight = weight,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+        fontSize = size.sp,
+        lineHeight = line?.sp ?: (size * LINE_RATIO).sp,
+    )
 
-    val Kicker = body(BookUiConfig.KICKER_SP, FontWeight.Bold).copy(letterSpacing = BookUiConfig.KICKER_TRACKING_EM.em)
+    val Kicker = body(BookUiConfig.KICKER_SP, FontWeight.Bold).copy(letterSpacing = BookUiConfig.PAGE_KICKER_TRACKING_EM.em)
     val Title = display(BookUiConfig.TITLE_SP)
-    val DropCap = display(BookUiConfig.DROP_CAP_SP)
     val Body = body(BookUiConfig.BODY_SP, line = BookUiConfig.BODY_LINE_SP)
-    val Section = body(BookUiConfig.SECTION_SP, FontWeight.Bold).copy(letterSpacing = BookUiConfig.KICKER_TRACKING_EM.em)
+    val Section = body(BookUiConfig.SECTION_SP, FontWeight.Bold).copy(letterSpacing = BookUiConfig.SECTION_TRACKING_EM.em)
     val Item = body(BookUiConfig.ITEM_SP, FontWeight.Medium, line = BookUiConfig.ITEM_LINE_SP)
     val Numeral = display(BookUiConfig.ITEM_NUMERAL_SP)
     val Folio = display(BookUiConfig.FOLIO_SP, FontWeight.SemiBold)
@@ -182,12 +222,13 @@ object StorybookType {
     val AboutTagline = display(BookUiConfig.ABOUT_TAGLINE_SP, FontWeight.SemiBold, italic = true)
 
     /** The console (AdventioType.ConsoleSp sizes): its kicker, head and sub, the hint, the buttons. */
-    val ConsoleKicker = body(AdventioType.ConsoleSp.LABEL_MEDIUM, FontWeight.Bold).copy(letterSpacing = BookUiConfig.KICKER_TRACKING_EM.em)
-    val ConsoleHead = display(AdventioType.ConsoleSp.DISPLAY_MEDIUM)
-    val ConsoleSub = body(AdventioType.ConsoleSp.BODY_MEDIUM, FontWeight.Medium, italic = true)
-    val ConsoleHint = body(AdventioType.ConsoleSp.BODY_MEDIUM, FontWeight.Medium)
-    val ConsoleButton = body(AdventioType.ConsoleSp.TITLE_LARGE, FontWeight.Bold)
-    val ConsoleButtonSub = body(AdventioType.ConsoleSp.LABEL_MEDIUM, FontWeight.Medium, italic = true)
+    val ConsoleKicker =
+        body(AdventioType.ConsoleSp.LABEL_MEDIUM, FontWeight.Bold, family = StorybookFonts.Literata).copy(letterSpacing = BookUiConfig.KICKER_TRACKING_EM.em)
+    val ConsoleHead = display(AdventioType.ConsoleSp.DISPLAY_MEDIUM, family = StorybookFonts.Fraunces)
+    val ConsoleSub = body(AdventioType.ConsoleSp.BODY_MEDIUM, FontWeight.Medium, italic = true, family = StorybookFonts.Literata)
+    val ConsoleHint = body(AdventioType.ConsoleSp.BODY_MEDIUM, FontWeight.Medium, family = StorybookFonts.Literata)
+    val ConsoleButton = body(AdventioType.ConsoleSp.TITLE_LARGE, FontWeight.Bold, family = StorybookFonts.Literata)
+    val ConsoleButtonSub = body(AdventioType.ConsoleSp.LABEL_MEDIUM, FontWeight.Medium, italic = true, family = StorybookFonts.Literata)
 
     /** UI-15: a page's reading text at the Text size setting. */
     @Composable

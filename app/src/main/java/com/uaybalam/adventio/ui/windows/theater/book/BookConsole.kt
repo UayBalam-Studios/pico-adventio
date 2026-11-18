@@ -52,8 +52,8 @@ import com.uaybalam.adventio.ui.windows.theater.TheaterUiState
 
 /**
  * The console under the book (2026-11-16, Claude Design's prototype): paper with an inner ring instead of glass. On the
- * cover it offers Play, Resume and Settings with a line on how to choose; on the chapters, Back (closing the book from
- * the first), the chapter, its title and the picks so far, three diamonds and Continue or Begin story; on the settings
+ * cover it offers Play, Resume and Settings with a line on how to choose; on the sections, Back (closing the book from
+ * the first), the section, its title and the picks so far, three diamonds and Continue or Begin story; on the settings
  * spread, Done. While the book moves it dims ([busy]); the view model ignores its buttons until the book stands still.
  */
 @Composable
@@ -79,7 +79,7 @@ fun BookConsole(
     ) {
         when (state.nav.current) {
             LobbyRoute.TITLE -> CoverConsole(state, onEvent)
-            LobbyRoute.GENRE, LobbyRoute.STORY, LobbyRoute.COMPANION -> ChapterConsole(state, onEvent)
+            LobbyRoute.GENRE, LobbyRoute.STORY, LobbyRoute.COMPANION -> SectionConsole(state, onEvent)
             else -> SettingsConsole(onEvent)
         }
     }
@@ -167,9 +167,9 @@ private fun LookIcon() {
     }
 }
 
-/** A chapter of the setup: Back, "Chapter n of III", its title and the picks so far, the diamonds, and the step's action. */
+/** A section of the setup: Back, "Section n of III", its title and the picks so far, the diamonds, and the step's action. */
 @Composable
-private fun ChapterConsole(
+private fun SectionConsole(
     state: TheaterUiState,
     onEvent: (TheaterEvent) -> Unit,
 ) {
@@ -179,11 +179,11 @@ private fun ChapterConsole(
     val story = catalog.story(selection.storyId)?.story
     val companion = catalog.companion(selection.companionId)
     val route = state.nav.current
-    val chapter =
+    val section =
         when (route) {
             LobbyRoute.GENRE -> 1
             LobbyRoute.STORY -> 2
-            else -> CHAPTERS
+            else -> SECTIONS
         }
     val title =
         stringResource(
@@ -212,21 +212,13 @@ private fun ChapterConsole(
             LobbyRoute.STORY -> selection.storyId != null
             else -> state.contentStatus == ContentStatus.READY && selection.beginEnabled()
         }
-    val numeral =
-        stringResource(
-            when (chapter) {
-                1 -> R.string.book_chapter_1
-                2 -> R.string.book_chapter_2
-                else -> R.string.book_chapter_3
-            },
-        )
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.STEP_ROW_GAP_DP.dp)) {
         BookRoundButton(
             onClick = { onEvent(TheaterEvent.Back) },
             description = stringResource(if (route == LobbyRoute.GENRE) R.string.close_book else R.string.previous_page),
         )
-        ConsoleTitle(kicker = stringResource(R.string.book_chapter, numeral), head = title, sub = subtitle, modifier = Modifier.weight(1f))
-        ChapterDiamonds(chapter)
+        ConsoleTitle(kicker = sectionKicker(section), head = title, sub = subtitle, modifier = Modifier.weight(1f))
+        SectionDiamonds(section)
         BookActionButton(
             text = stringResource(if (route == LobbyRoute.COMPANION) R.string.begin_story else R.string.continue_action),
             onClick = { onEvent(TheaterEvent.PrimaryAction) },
@@ -281,15 +273,15 @@ private fun ConsoleTitle(
     }
 }
 
-/** One diamond per chapter, the ones reached filled navy (the prototype's dots). */
+/** One diamond per section, the ones reached filled navy (the prototype's dots). */
 @Composable
-private fun ChapterDiamonds(current: Int) {
+private fun SectionDiamonds(current: Int) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(BookUiConfig.STEP_DIAMOND_GAP_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(horizontal = UiConfig.CHIP_GAP_DP.dp),
     ) {
-        repeat(CHAPTERS) { index ->
+        repeat(SECTIONS) { index ->
             val on = index < current
             Diamond(BookUiConfig.STEP_DIAMOND_DP.dp, if (on) Storybook.Navy else null, outline = if (on) null else Storybook.InkFaint)
         }
@@ -418,7 +410,7 @@ private fun Modifier.secondarySurface(
         drawOutline(outline, Storybook.InkBorder, alpha = alpha, style = Stroke(width = BookUiConfig.CARD_BORDER_DP.dp.toPx()))
     }
 
-private const val CHAPTERS = 3
+private const val SECTIONS = 3
 private const val LOOK_RING = 0.8f
 private const val LOOK_STROKE = 0.17f
 private const val LOOK_DOT = 0.28f

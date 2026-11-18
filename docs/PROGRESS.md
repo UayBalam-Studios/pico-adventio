@@ -2566,3 +2566,41 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 ### Human checklist
 - [ ] On the headset, hover the icon in the library: the book should lift off the disc, with PICO's highlight round its edge.
 - [ ] For the PICO Store, upload `design/source/app-icon/icon_bg.png` as the background layer and `icon_fg.png` as the second layer. Running them once through the App Identity Configurator would replace the tool's SDFs with PICO's own.
+
+## Guide pages to the updated prototype (branch `sergio/enh/book`, 2026-11-17)
+
+### Human request
+- "I want to improve the book instruction text layout of the current implementation. The mocks are updated and changed the following: 1. The first letter is not taking 3 spaces. 2. Rename chapter to section. I also noticed the current app text is way to big and takes the entire right page", with a capture of the updated prototype's genre guide page.
+
+### Done
+- **The three guide pages (`GuidePage`)** now use the prototype's `paintInstructions` exactly, at `BookUiConfig.PROTO_DP` (0.4375 dp per pixel of its 1200 px page canvas):
+  - "SECTION I OF III" (13.1 sp, tracked 6 px), the title (45.5 sp, shrunk to fit one line like the prototype's `fit()`: "Choose a companion"), the ornament (66 dp rules, a 7 dp diamond), and the introduction as a plain paragraph (19.25 sp on 28.9 sp lines) with **no drop capital**.
+  - "HOW TO PLAY" or "GOOD TO KNOW" (12.25 sp) over its rule, then the notes (17.5 sp on 24.5 sp lines, numerals 19.25 sp).
+  - Set **baseline to baseline** as the prototype drew them (`firstBaselineAt`, `endAtLastBaseline`, `middleAt` in `BookParts`).
+  - The page's text now ends about two-thirds of the way down; the earlier sizes (body 22 sp, notes 20 sp, a 78 sp drop capital) ran to the folio.
+- **"Section" for "Chapter"** on the guide pages and the console (`book_section_of`, `sectionKicker`; `SectionConsole`, `SectionDiamonds`).
+- **Every page's type at the prototype's optical sizes** (F97): `StorybookFonts.page` sets each page style's `opsz` to its size in prototype pixels. The console keeps the shared families.
+- **The page frame** takes the prototype's text boxes, 52.5 dp from a page's outer edge and 70 dp from the gutter (44 and 60 before), so the guides break their lines where the prototype does. The cards on the right pages are 18.5 dp narrower, as in the prototype.
+- **The folio** sits under the page's middle, 6 dp toward its outer edge, as in the prototype (it stood at the gutter corner), at its old height above the cards' foot.
+- Removed: `DropCapParagraph`, `StorybookType.DropCap`, `BookUiConfig.DROP_CAP_SP`.
+
+### Findings
+- **F97. Android leaves a variable font's axes at the font's defaults, and browsers don't.** Fraunces's default `opsz` is 9 and Literata's 12, their small-text cuts: wide, with a large x-height. CSS sets `opsz` from the type size (`font-optical-sizing: auto`), so the prototype drew its pages at opsz 30–104. Measured in the browser, Google's Literata at 44 px sets "Adventio is a book of short filmed stories." in 850 px of the prototype's 920 px column; the pages now get the same cut (opsz = size ÷ `PROTO_DP`). The cover's painted type already set its own (`BookArt`).
+- **F98. The emulator can run at about a frame a second** while its window isn't in front. This session it did: the book's open took 4.2 s of a planned 1.4 s and its close 2.6 s of 1.2 s, with the load average near 0.
+  - A page turn then falls back to blank paper. The turn waits up to 800 ms for 6 frames after staging the next page (`book_fallback reason=stage_timeout`).
+  - The app wasn't at fault: the staged page had drawn (`staged=GUIDE_STORY`). Check `book_motion`'s `ms` against `planned_ms` before reading a turn's result.
+- **Design-style check:** the same 10 errors as before, none in this work's files.
+
+### Checks
+- **Tests and build:** `:core:test` and `testDebugUnitTest` pass, and so does `:app:lintDebug`.
+- **Emulator** (debug build):
+  - The emulator had Text size at 125% saved, so the first captures set the introduction and notes 25% larger (4 lines). At 100%, the genre guide breaks its lines as the prototype does (`15_guides_genre`).
+  - The story, companion and settings spreads: `16_guides_story`, `17_guides_companion`, `18_settings_type`. "Choose a companion" and "Captain Mara Quill" fit on one line.
+  - At 125% the genre guide still fits above the folio. At 150% it scrolls (`19_guide_text150`). The setting is back at 125%.
+  - A page turn fell back to blank paper (F98). The curl itself wasn't seen this session.
+  - No FATAL or ANR.
+
+### Human checklist
+- [ ] On the headset, read the guide pages at a window's distance, now at the prototype's sizes (19.25 sp body). Text size 125% and 150% grow the introduction and notes.
+- [ ] Watch a page turn with the emulator's window in front, or on the headset: the curl should run (`book_curl … snapshots=true`) and its leaf should show the new guide page.
+- [ ] The second note on the genre guide keeps the app's own copy ("Every scene ends with a choice of cards. One of them ends your story."), since scenes have two or three cards. The prototype says "three cards. One of them is a trap."
