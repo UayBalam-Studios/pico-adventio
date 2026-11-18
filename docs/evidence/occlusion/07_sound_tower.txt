@@ -1,0 +1,11 @@
+11-18 13:38:37.224 17987 17987 I Adventio: EVT object_sound_duck on=true emitters=0
+11-18 13:38:39.075 17987 17987 I Adventio: EVT object_sound_loaded name=a9_hum file=PH_a9_hum.wav ms=1
+11-18 13:38:39.090 17987 17987 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=play ok=true
+11-18 13:39:14.091 17987 17987 I Adventio: EVT prop_display state=zoom_pause+off:flicker_off count=1 paused=false reduce_motion=false space=room
+11-18 13:39:14.092 17987 17987 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=stop ok=-
+11-18 13:39:14.092 17987 17987 I Adventio: EVT object_sound_loaded name=a9_power_down file=PH_a9_power_down.wav ms=1
+11-18 13:39:14.102 17987 17987 I Adventio: EVT object_sound name=a9_power_down emitter=a9_tower/ROOM_1 state=once ok=true
+11-18 13:39:19.445 17987 17987 I Adventio: EVT prop_display state=on+zoom_resume count=1 paused=false reduce_motion=false space=room
+11-18 13:39:19.447 17987 17987 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=play ok=true
+11-18 13:39:25.518 17987 17987 I Adventio: EVT object_sound_duck on=false emitters=1
+11-18 13:39:28.910 17987 17987 I Adventio: EVT state ... sounds=on,-,2,a9_hum@a9_tower/ROOM_1:playing

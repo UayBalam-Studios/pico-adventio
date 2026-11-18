@@ -947,7 +947,8 @@ function roomNote() {
     class: "muted",
     text:
       `In Full Space the story's props stand on your floor at ${room.scale}× their size, where the Room card puts them (x to the right of the screen, ` +
-      "z from it toward you), and nothing cuts them. The window draws over any prop between you and the screen or the console in the app; " +
+      "z from it toward you). Walls and the ceiling never cut them, but on the headset your real furniture and people hide the parts behind them. " +
+      "The window draws over any prop between you and the screen or the console in the app; " +
       "here they're drawn by depth. The window stands where PICO opens it, 1.75 m ahead of you.",
   });
 }

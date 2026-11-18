@@ -1,0 +1,52 @@
+package com.uaybalam.adventio.core.config
+
+/**
+ * Positional sound (2026-11-18): the story's creature and props sound from where they are, through PICO's object audio.
+ * Each sound is a file `assets/sfx/<name>.<mp3|ogg|wav>`; until the final one arrives, `sfx/PH_<name>.wav`
+ * (tools/gen_placeholder_sfx.py) stands in. Sounds are keyed to what already moves, so content needs no new fields: a
+ * creature's `<model>_<kind>`, a swinging part's bell, an effect's or a display's own sound.
+ */
+object SoundConfigCore {
+    const val FOLDER = "sfx"
+    const val PLACEHOLDER_PREFIX = "PH_"
+    const val PLACEHOLDER_EXTENSION = ".wav"
+
+    /** A final sound's extensions, in the order the app looks for them. */
+    val EXTENSIONS = listOf(".mp3", ".ogg", ".wav")
+
+    /** A creature's sounds are `<model>_<kind>`: its wings while it flies, its roar, its fire, its landing. */
+    const val WINGS = "wings"
+    const val ROAR = "roar"
+    const val FIRE = "fire"
+    const val THUD = "thud"
+    val CREATURE_KINDS = listOf(WINGS, ROAR, FIRE, THUD)
+
+    /** The clips a creature flies in (the fire breath too: he hovers while he breathes), so its wings sound through them. */
+    val FLYING_CLIPS = setOf("roam", "glide", "hover", "breath")
+
+    /** Every swinging part rings this while it swings. */
+    const val SWING_BELL = "swing_bell"
+
+    /** An effect's sound, by the effect's name, while it emits. */
+    val EFFECT_SOUNDS = mapOf("fireflies" to "fireflies")
+
+    /** A display's hum while it's on, and the sound of its shutdown, by the display's name. */
+    val DISPLAY_SOUNDS = mapOf("a9_display" to "a9_hum")
+    val DISPLAY_OFF_SOUNDS = mapOf("a9_display" to "a9_power_down")
+
+    fun creatureSound(
+        model: String,
+        kind: String,
+    ): String = "${model}_$kind"
+
+    /** Every sound the app plays for [creatureModels] and the props. */
+    fun names(creatureModels: Collection<String>): Set<String> =
+        creatureModels.flatMap { model -> CREATURE_KINDS.map { creatureSound(model, it) } }.toSet() +
+            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values
+
+    /** A sound's file among [files] (the folder's names): the final one first, then its placeholder; null for none. */
+    fun fileFor(
+        name: String,
+        files: Set<String>,
+    ): String? = EXTENSIONS.map { name + it }.firstOrNull { it in files } ?: (PLACEHOLDER_PREFIX + name + PLACEHOLDER_EXTENSION).takeIf { it in files }
+}

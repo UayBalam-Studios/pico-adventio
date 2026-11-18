@@ -175,7 +175,7 @@ class TheaterSession(
             if (theme != UiTheme.LOBBY) applyTheme()
         }
         props =
-            PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also {
+            PropRenderer(PropHost.Window(content), context.assets, scope, container.clock, container.objectSounds).also {
                 it.setSwing(swing)
                 it.setDisplay(display)
                 it.forceDisplayFallback = displayFallback

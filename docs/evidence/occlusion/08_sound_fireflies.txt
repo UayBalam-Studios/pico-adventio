@@ -1,0 +1,34 @@
+11-18 13:39:39.593 17987 17987 I Adventio: EVT prop_swap from=pine_tree to=enchanted_pine_tree
+11-18 13:39:53.664 17987 17987 I Adventio: EVT object_sound_duck on=true emitters=0
+11-18 13:39:55.477 17987 17987 I Adventio: EVT prop_effect asset=enchanted_pine_tree slot=LEFT_FLANK effect=fireflies particles=1 emitting=true space=room
+11-18 13:39:55.479 17987 17987 I Adventio: EVT object_sound_loaded name=fireflies file=PH_fireflies.wav ms=0
+11-18 13:39:55.486 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/LEFT_FLANK state=play ok=true
+11-18 13:39:55.493 17987 17987 I Adventio: EVT prop_effect asset=enchanted_pine_tree slot=RIGHT_FLANK effect=fireflies particles=1 emitting=true space=room
+11-18 13:39:55.500 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_FLANK state=play ok=true
+11-18 13:39:55.824 17987 17987 I Adventio: EVT prop_effect asset=enchanted_pine_tree slot=RIGHT_OUTER effect=fireflies particles=1 emitting=true space=room
+11-18 13:39:55.832 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_OUTER state=play ok=true
+11-18 13:39:55.834 17987 17987 I Adventio: EVT prop_effect asset=enchanted_pine_tree slot=ROOM_1 effect=fireflies particles=1 emitting=true space=room
+11-18 13:39:55.843 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_1 state=play ok=true
+11-18 13:39:55.845 17987 17987 I Adventio: EVT prop_effect asset=enchanted_pine_tree slot=ROOM_3 effect=fireflies particles=1 emitting=true space=room
+11-18 13:39:55.858 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_3 state=play ok=true
+11-18 13:40:11.139 17987 17987 I Adventio: EVT object_sound_duck on=false emitters=5
+11-18 13:40:30.825 17987 17987 I Adventio: EVT run_paused run=9942725c-694b-49de-bc2d-9b5457c92f0a reason=USER
+11-18 13:40:30.825 17987 17987 I Adventio: EVT prop_effect state=off count=5 reduce_motion=false paused=true space=room
+11-18 13:40:30.826 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/LEFT_FLANK state=pause ok=-
+11-18 13:40:30.838 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/LEFT_FLANK state=stop ok=-
+11-18 13:40:30.838 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_FLANK state=pause ok=-
+11-18 13:40:30.861 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_FLANK state=stop ok=-
+11-18 13:40:30.861 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_OUTER state=pause ok=-
+11-18 13:40:30.883 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_OUTER state=stop ok=-
+11-18 13:40:30.883 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_1 state=pause ok=-
+11-18 13:40:30.904 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_1 state=stop ok=-
+11-18 13:40:30.905 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_3 state=pause ok=-
+11-18 13:40:30.928 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_3 state=stop ok=-
+11-18 13:40:34.318 17987 17987 I Adventio: EVT run_resumed run=9942725c-694b-49de-bc2d-9b5457c92f0a reason=USER
+11-18 13:40:34.318 17987 17987 I Adventio: EVT prop_effect state=on count=5 reduce_motion=false paused=false space=room
+11-18 13:40:34.319 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/LEFT_FLANK state=play ok=true
+11-18 13:40:34.321 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_FLANK state=play ok=true
+11-18 13:40:34.322 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/RIGHT_OUTER state=play ok=true
+11-18 13:40:34.325 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_1 state=play ok=true
+11-18 13:40:34.328 17987 17987 I Adventio: EVT object_sound name=fireflies emitter=enchanted_pine_tree/ROOM_3 state=play ok=true
+11-18 13:40:38.771 17987 17987 I Adventio: EVT state ... sounds=on,-,5,fireflies@enchanted_pine_tree/LEFT_FLANK:playing|fireflies@enchanted_pine_tree/RIGHT_FLANK:playing|fireflies@enchanted_pine_tree/RIGHT_OUTER:playing|fireflies@enchanted_pine_tree/ROOM_1:playing|fireflies@enchanted_pine_tree/ROOM_3:playing

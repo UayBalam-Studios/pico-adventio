@@ -1,0 +1,150 @@
+{
+  "activeScenePath": "Sources/Scenes/room_occluder.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/room_occluder.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:room-occluder:Root/room_occluder",
+          "name": "room_occluder",
+          "parentPath": "Root",
+          "path": "Root/room_occluder",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:room-occluder:Root/room_occluder/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/room_occluder",
+          "path": "Root/room_occluder/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 2,
+      "guid": "e07ffac9-2942-48aa-89a9-11bf225eabf4",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "entityId": "scene:room-occluder:Root/room_occluder/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/room_occluder/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:room-occluder:Root/room_occluder",
+          "name": "room_occluder",
+          "path": "Root/room_occluder",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:room-occluder",
+      "name": "room_occluder",
+      "rootCount": 1,
+      "sourcePath": "Sources/Scenes/room_occluder.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}

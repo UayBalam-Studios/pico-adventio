@@ -1,0 +1,72 @@
+#usda 1.0
+(
+    customLayerData = {
+        string Copyright = "Copyright 2022 - 2024 PICO. All rights reserved."
+        string RuntimeVersion = "Runtime V6.1.0.0.rls.25"
+        string Version = "Spatial Editor V6.1.7"
+    }
+    defaultPrim = "Root"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Root"
+{
+    def Plane "room_occluder" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Y"
+        custom double cornerRadius = 0
+        float3[] extent = [(-0.05, 0, -0.05), (0.05, 0, 0.05)]
+        double length = 0.10000000149011612
+        rel material:binding = </Root/room_occluder/DefaultMaterial> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        double width = 0.10000000149011612
+        quatf xformOp:orient = (1, 0, 0, 0) (
+            customData = {
+                float3 euler = (0, 0, 0)
+            }
+        )
+        float3 xformOp:scale = (4, 1, 2)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def Material "DefaultMaterial" (
+            customData = {
+                bool applyToneMapping = 1
+                string cullingMode = "NONE"
+                string materialType = "SHADER_GRAPH"
+                float opacityThreshold = 0
+                string shaderGraphGuid = "3b76eaa4-e837-4841-b2f8-086bb1f7fd87"
+            }
+        )
+        {
+            token outputs:mtlx:surface.connect = </Root/room_occluder/DefaultMaterial/OcclusionSurface.outputs:out>
+            token outputs:spatial:vertex
+            token outputs:surface.connect = </Root/room_occluder/DefaultMaterial/DefaultSurfaceShader.outputs:surface>
+            float2 ui:nodegraph:node:pos = (420.64175, 346.83035)
+            int ui:nodegraph:node:stackingOrder = 0
+            float2 ui:nodegraph:subgraphOutputs:pos = (420.64175, 346.83035)
+            int ui:nodegraph:subgraphOutputs:stackingOrder = 0
+
+            def Shader "DefaultSurfaceShader" (
+                active = false
+            )
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                token outputs:surface
+            }
+
+            def Shader "OcclusionSurface"
+            {
+                uniform token info:id = "ND__occlusion_surfaceshader"
+                token outputs:out
+                float2 ui:nodegraph:node:pos = (125.9044, 383.936)
+                int ui:nodegraph:node:stackingOrder = 0
+            }
+        }
+    }
+}
+

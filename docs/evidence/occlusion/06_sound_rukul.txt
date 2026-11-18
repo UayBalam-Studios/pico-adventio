@@ -1,0 +1,34 @@
+11-18 13:37:12.387 17987 17987 I Adventio: EVT run_paused run=730f1843-5c24-4d61-ab50-daff000c55be reason=USER
+11-18 13:37:12.392 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=pause ok=-
+11-18 13:37:12.393 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=pause ok=-
+11-18 13:37:12.393 17987 17987 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=pause ok=-
+11-18 13:37:15.832 17987 17987 I Adventio: EVT run_resumed run=730f1843-5c24-4d61-ab50-daff000c55be reason=USER
+11-18 13:37:15.838 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=resume ok=true
+11-18 13:37:15.839 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=resume ok=true
+11-18 13:37:15.840 17987 17987 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=resume ok=true
+11-18 13:37:19.276 17987 17987 I Adventio: EVT settings_changed key=sfx value=false
+11-18 13:37:19.276 17987 17987 I Adventio: EVT object_sound_enabled on=false emitters=4
+11-18 13:37:19.278 17987 17987 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=pause ok=-
+11-18 13:37:19.280 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=pause ok=-
+11-18 13:37:19.280 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=pause ok=-
+11-18 13:37:22.688 17987 17987 I Adventio: EVT settings_changed key=sfx value=true
+11-18 13:37:22.688 17987 17987 I Adventio: EVT object_sound_enabled on=true emitters=4
+11-18 13:37:22.690 17987 17987 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=resume ok=true
+11-18 13:37:22.691 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=resume ok=true
+11-18 13:37:22.692 17987 17987 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=resume ok=true
+11-18 13:37:26.103 17987 17987 I Adventio: EVT creature_clip clip=glide once=false fade_s=0.00 frozen=false
+11-18 13:37:26.106 17987 17987 I Adventio: EVT object_sound_loaded name=rukul_roar file=PH_rukul_roar.wav ms=4
+11-18 13:37:26.117 17987 17987 I Adventio: EVT object_sound name=rukul_roar emitter=rukul state=once ok=true
+11-18 13:37:27.513 17987 17987 I Adventio: EVT creature_clip clip=breath once=true fade_s=0.25 frozen=false
+11-18 13:37:28.568 17987 17987 I Adventio: EVT creature_fire state=on particles=3
+11-18 13:37:28.568 17987 17987 I Adventio: EVT object_sound_loaded name=rukul_fire file=PH_rukul_fire.wav ms=0
+11-18 13:37:28.577 17987 17987 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=play ok=true
+11-18 13:37:30.082 17987 17987 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=stop ok=-
+11-18 13:37:30.082 17987 17987 I Adventio: EVT creature_fire state=off particles=3
+11-18 13:37:31.026 17987 17987 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.40 frozen=false
+11-18 13:37:48.586 17987 17987 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=stop ok=-
+11-18 13:37:48.586 17987 17987 I Adventio: EVT creature_clip clip=fall once=true fade_s=0.00 frozen=false
+11-18 13:37:50.792 17987 17987 I Adventio: EVT object_sound_loaded name=rukul_thud file=PH_rukul_thud.wav ms=1
+11-18 13:37:50.800 17987 17987 I Adventio: EVT object_sound name=rukul_thud emitter=rukul state=once ok=true
+11-18 13:37:51.669 17987 17987 I Adventio: EVT creature_clip clip=down once=false fade_s=0.20 frozen=false
+11-18 13:38:03.050 17987 17987 I Adventio: EVT state ... sounds=on,-,6,swing_bell@bell_tower/LEFT_FLANK:playing|swing_bell@bell_tower/RIGHT_FLANK:playing

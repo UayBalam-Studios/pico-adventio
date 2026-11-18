@@ -18,9 +18,12 @@ import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.ecs.CreatureRenderer
+import com.uaybalam.adventio.ecs.ObjectSounds
 import com.uaybalam.adventio.ecs.PropHost
 import com.uaybalam.adventio.ecs.PropLayout
 import com.uaybalam.adventio.ecs.PropRenderer
+import com.uaybalam.adventio.ecs.RoomMeshSettings
+import com.uaybalam.adventio.ecs.RoomOccluder
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,12 +42,14 @@ data class RoomPropsSettings(val scale: Float)
  * meters from the floor under the headset when the Stage opened, the user facing −Z; `null` in PICO's conversions means
  * that space. Each placement first measures where the theater window stands (it opens at a different height each time),
  * once the Stage has lined up with the user, and the props follow the window if it moves while they stand. The story's
- * creature (2026-10-29) flies here too, from where the window stood when the props last stood.
+ * creature (2026-10-29) flies here too, from where the window stood when the props last stood. The room's world mesh
+ * (2026-11-18, RoomOccluder) lets real furniture and people hide them.
  */
 class RoomSession(
     private val assets: AssetManager,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
+    private val sounds: ObjectSounds,
 ) {
     private var root: Entity? = null
     private var props: PropRenderer? = null
@@ -56,6 +61,10 @@ class RoomSession(
     private var creatureState = CreatureState()
     private var placeJob: Job? = null
     private var readyAtMs = 0L
+    private var occluder: RoomOccluder? = null
+
+    /** The world mesh's settings, once the view model has given them (TheaterViewModel.onRoomReady). */
+    private var mesh: RoomMeshSettings? = null
 
     /** The set waiting for the window's pose to settle. */
     private var settlingKey: String? = null
@@ -70,6 +79,7 @@ class RoomSession(
     val displaySummary: String? get() = props?.displaySummary
     val swingControllers: String? get() = props?.swingControllers
     val creatureSummary: String? get() = creature?.summary
+    val meshSummary: String? get() = occluder?.summary
 
     /** `dump_state`'s room_pose: where the window stood, from where, how far away and which way it faced. */
     val poseSummary: String?
@@ -87,16 +97,17 @@ class RoomSession(
         content.addEntity(root)
         this.root = root
         props =
-            PropRenderer(PropHost.Room(root), assets, scope, clock).also {
+            PropRenderer(PropHost.Room(root), assets, scope, clock, sounds).also {
                 it.setSwing(swing)
                 it.setDisplay(display)
                 it.forceDisplayFallback = displayFallback
             }
         creature =
-            CreatureRenderer(root, assets, scope, clock).also {
+            CreatureRenderer(root, assets, scope, clock, sounds).also {
                 it.show(creatureModel)
                 it.setState(creatureState)
             }
+        occluder = RoomOccluder(root, assets, scope, clock).also { o -> mesh?.let(o::set) }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))
@@ -151,6 +162,7 @@ class RoomSession(
     ) {
         lastPose = pose
         creature?.setPose(pose)
+        occluder?.reanchor()
         val mpd = if (metersPerDp > 0f) metersPerDp else RoomConfig.FALLBACK_METERS_PER_DP
         val placements = RoomPlanner.plan(refs, catalog, pose, mpd * TheaterConfig.SCALE * settings.scale)
         val panelHalfWidthM = layout.screenWidthDp / 2 * mpd * TheaterConfig.SCALE
@@ -200,6 +212,19 @@ class RoomSession(
         props?.forceDisplayFallback = on
     }
 
+    /** What the room's world mesh does (DBG `room_mesh`, `room_mesh_labels`). */
+    @MainThread
+    fun setMesh(next: RoomMeshSettings) {
+        mesh = next
+        occluder?.set(next)
+    }
+
+    /** DBG `room_mesh_probe`: a test cube at [at] (Stage meters), or none. */
+    @MainThread
+    fun setMeshProbe(at: Vector3?) {
+        occluder?.setProbe(at)
+    }
+
     /** The story's creature [model] (null for none) and what it does ([state]). */
     @MainThread
     fun setCreature(
@@ -226,6 +251,8 @@ class RoomSession(
         props = null
         creature?.dispose()
         creature = null
+        occluder?.dispose()
+        occluder = null
         root = null
     }
 

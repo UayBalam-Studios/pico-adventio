@@ -29,6 +29,8 @@ import com.uaybalam.adventio.core.props.PropPlanner
 import com.uaybalam.adventio.core.props.SwingCommand
 import com.uaybalam.adventio.core.props.SwingControl
 import com.uaybalam.adventio.core.props.SwingState
+import com.uaybalam.adventio.core.audio.ObjectSoundPlan
+import com.uaybalam.adventio.core.audio.PropSounds
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +62,7 @@ class PropRenderer(
     private val assets: AssetManager,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
+    private val sounds: ObjectSounds,
 ) {
     private val templates = LinkedHashMap<String, Entity>(TheaterConfig.PROP_CACHE_MAX, 0.75f, true)
     private val placed = mutableListOf<Entity>()
@@ -68,6 +71,12 @@ class PropRenderer(
     private val effects = mutableListOf<PropEffect>()
     private val shelf = BundleShelf(assets)
     private val displays = PropDisplays(host, scope, clock, shelf)
+    private var display = DisplayState()
+
+    /** The placed copies that make a sound (2026-11-18): an emitter on the copy's holder, and what it plays. */
+    private class PropVoice(val emitter: SoundEmitter, val plan: PropSounds)
+
+    private val voices = mutableListOf<PropVoice>()
     private var files: Set<String>? = null
     private var job: Job? = null
     private var placedKey: String? = null
@@ -196,6 +205,9 @@ class PropRenderer(
                     }
                     asset.effect?.let { attachEffect(asset, placement, entity, it) }?.let { effects += it }
                     asset.display?.let { displays.attach(asset, placement, model, it) }
+                    ObjectSoundPlan.of(asset).takeIf { it.any }?.let { plan ->
+                        voices += PropVoice(sounds.emitter(entity, "${asset.id}/${placement.label}"), plan).also(::sound)
+                    }
                     if (layout.appearEach) {
                         // This prop appears now, its swing in the current state, while the rest still load.
                         rig?.let { join(listOf(it)) }
@@ -241,6 +253,15 @@ class PropRenderer(
         swing = next
         run(commands, rigs.filter { it.ready })
         if (effectsOn(next) != emitting) emit(effectsOn(next))
+        voices.forEach(::sound)
+    }
+
+    /** A copy's sounds as things stand: its bell while it swings, its effect's sound while it emits, its display's hum while on. */
+    private fun sound(voice: PropVoice) {
+        voice.emitter.pause(swing.paused)
+        voice.emitter.loop(voice.plan.swing, ObjectSoundPlan.bell(swing))
+        voice.emitter.loop(voice.plan.effect, ObjectSoundPlan.effect(swing))
+        voice.emitter.loop(voice.plan.display, ObjectSoundPlan.hum(display))
     }
 
     /**
@@ -248,7 +269,15 @@ class PropRenderer(
      * by Reduce Motion. Every placed display follows; a set still loading joins the state as it's placed.
      */
     @MainThread
-    fun setDisplay(next: DisplayState) = displays.set(next)
+    fun setDisplay(next: DisplayState) {
+        val shutdown = ObjectSoundPlan.shutdown(display, next)
+        display = next
+        displays.set(next)
+        voices.forEach { voice ->
+            if (shutdown) voice.emitter.once(voice.plan.displayOff)
+            sound(voice)
+        }
+    }
 
     /** A prop effect plays unless the run is paused or Reduce Motion is on (D-23); story moments don't matter. */
     private fun effectsOn(state: SwingState): Boolean = !state.paused && !state.reduceMotion
@@ -264,6 +293,8 @@ class PropRenderer(
         job?.cancel()
         job = null
         placedKey = null
+        voices.forEach { it.emitter.release() }
+        voices.clear()
         placed.forEach { entity ->
             host.remove(entity)
             entity.destroy()
