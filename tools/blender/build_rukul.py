@@ -27,11 +27,13 @@ Rukul faces -Y in his rest pose (toward the user, as a prop at yaw 0 does); his 
 Clips. `roam` carries its own path: the `path` bone flies Rukul on a two-lap tour round the room's props (window frame,
 absolute; ROAM_WAYPOINTS), swooping low and climbing, gliding and beating, hovering once to face you. The others are
 local: `path` stays at the origin, so the app stands the entity where he is (from rukul.path.json) and
-faces it where he should look. Every clip keys every bone, so no clip inherits another's pose. His legs hold a
-dragon's stances (LEG_STANCES: flight, swept back along the tail; ready; clench; strike; lying), and legs_alive keeps
-them flexing and clawing, so they never hang stiff while the wings beat. The breath's fire is a particle simulation
-(fire_sim, FIRE_KINDS) baked onto bones of its own, one puff each, since glTF can't carry particles; the app can add
-Spatial Editor particles at his mouth (assets/creatures/rukul_fire.bundle).
+faces it where he should look. Every clip keys every bone, so no clip inherits another's pose. Flying, he holds the
+streamlined shape of the human's flight pose reference (2026-11-11): wings spread flat (wing_spread), back level, a
+long rising neck, the tail carried on in a long line (FLIGHT_SHAPE), front legs tucked to the chest and hind legs
+swept back with the talons trailing. His legs hold a dragon's stances (LEG_STANCES: flight; ready; clench; strike;
+lying), and legs_alive keeps them flexing and clawing, so they never hang stiff while the wings beat. The breath's
+fire is a particle simulation (fire_sim, FIRE_KINDS) baked onto bones of its own, one puff each, since glTF can't
+carry particles; the app can add Spatial Editor particles at his mouth (assets/creatures/rukul_fire.bundle).
 """
 
 import json
@@ -41,6 +43,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 REPO = Path(globals().get("REPO") or Path(__file__).resolve().parents[2])
@@ -1200,10 +1203,14 @@ def env(t, keys):
 
 
 class Pose(dict):
-    """bone -> [Quaternion (body frame), Vector offset (body frame), scale]. `ground` is 1 while he lies on the floor
-    (0 in flight, between while he lands), for a rig that needs its own adjustment there."""
+    """bone -> [Quaternion (body frame), Vector offset (body frame), scale]. Three hints for a rig that needs its own
+    adjustment (tripo_retarget): `ground` is 1 while he lies on the floor (0 in flight, between while he lands); `fold`
+    is how far his wings are folded (wings() sets it); `flight` is how fully he holds his streamlined flying shape (1
+    cruising or gliding, 0 hovering, rearing, falling or lying)."""
 
     ground = 0.0
+    fold = 0.0
+    flight = 0.0
 
     def bone(self, name):
         if name not in self:
@@ -1286,6 +1293,7 @@ FINGER_SPREAD = {"f1": (-4, 25), "f2": (0, 45), "f3": (4, 65), "f4": (8, 85)}
 
 def wings(pose, phase, amp, offset, fold=0.0, sweep=4.0, droop=0.0):
     """Flap: phase 90 deg is the top of the stroke. fold 1 tucks the wings along the back."""
+    pose.fold = fold
     for side, s in (("L", 1), ("R", -1)):
         up = offset + amp * math.sin(phase) - droop
         pose.turn("wing_upper." + side, rot(FWD, s * (up + 28 * fold)))
@@ -1320,9 +1328,11 @@ def tail(pose, t, amp=6.0, sway_hz=0.45, bob_hz=0.3, curl=0.0, lift=0.0, beat_ph
 # turns a hind foot or a front claw forward; splay turns the thighs and upper arms out). Flying he sweeps his hind legs
 # back along the tail. They're drawn for the Tripo rig; the procedural dragon takes them as they are.
 LEG_STANCES = {
-    # Flying: the hind legs swept back along the tail, knees and ankles still bent, feet toward the tail's base; the
-    # front legs held a little forward of the tuck, so they have room to claw at the air.
-    "flight": {"thigh": -120, "shin": 160, "foot": -115, "toes": 20, "arm": 20, "forearm": -20},
+    # Flying, as in the human's flight pose reference (2026-11-11): the hind legs folded and swept back along the
+    # tail, knees and ankles bent, talons trailing behind; the front legs tucked up and in against the chest, elbows
+    # bent back, claws relaxed and curled. The splay draws all four in toward the body.
+    "flight": {"thigh": -120, "shin": 160, "foot": -115, "toes": 20, "scapula": -10, "arm": -15, "forearm": 15,
+               "hand": -25, "toes_front": -15, "splay": -8},
     # Lowered and reaching forward, talons open: hovering, ready to grab.
     "ready": {"thigh": -20, "shin": 45, "foot": -15, "toes": 50, "scapula": 10, "arm": 70, "forearm": -70, "hand": 50,
               "toes_front": 50, "splay": 4},
@@ -1440,6 +1450,10 @@ def legs_alive(pose, t, loop_s, beat_phase=None, beat=0.0, drift=1.0, grasp=0.0,
 
 HOVER_S = 2.5  # 60 frames, three wingbeats
 GLIDE_S = 1.5
+# How far his wings rise above level as he glides (degrees, on top of the rig's own rest): a V, as in the human's
+# flight pose reference (2026-11-11). Spread flat, a wing seen from the side or from below beside him (where you see him
+# from) shows only its edge; raised in a V it shows its fingers fanned. Beating, the stroke centres lower (roam_clip).
+WING_V = 18.0
 
 
 def hover_pose(t, period=HOVER_S / 3, amp=52.0):
@@ -1496,13 +1510,13 @@ ROAM_WAYPOINTS = [
     (2.60, 1.55, 0.80, 0.0),
     (3.10, 1.70, 0.25, 0.9),
     (2.90, 1.95, -0.10, 0.8),
-    (2.40, 2.12, -0.08, 0.6),
-    (1.60, 2.12, -0.25, 0.5),
+    (2.40, 2.12, 0.10, 0.6),
+    (1.60, 2.12, -0.08, 0.5),
     (0.80, 2.05, -0.70, 0.55),
     (0.00, 2.00, -0.90, 0.6),
     (-0.80, 2.05, -0.70, 0.6),
-    (-1.60, 2.12, -0.28, 0.5),
-    (-2.45, 2.14, -0.03, 0.4),
+    (-1.60, 2.12, -0.10, 0.5),
+    (-2.45, 2.14, 0.13, 0.4),
     (-3.05, 2.00, 0.35, 0.3),
     (-2.55, 1.95, 0.90, 0.5),
     (-1.40, 2.20, 0.55, 0.5),  # the hover, about 49 degrees to your left and 2 m away
@@ -1512,11 +1526,11 @@ ROAM_WAYPOINTS = [
     (2.00, 1.90, 0.75, 0.2),
     (2.75, 2.10, 0.45, 1.0),
     (2.95, 2.25, 0.05, 0.8),
-    (2.45, 2.15, -0.08, 0.3),
-    (1.60, 2.12, -0.25, 0.4),
+    (2.45, 2.15, 0.10, 0.3),
+    (1.60, 2.12, -0.08, 0.4),
     (0.00, 1.95, -0.85, 0.4),
-    (-1.60, 2.05, -0.30, 0.4),
-    (-2.40, 2.05, -0.05, 0.2),
+    (-1.60, 2.05, -0.12, 0.4),
+    (-2.40, 2.05, 0.12, 0.2),
     (-3.00, 1.80, 0.55, 0.0),
     (-2.60, 1.55, 1.00, 0.0),
     (-1.75, 1.85, 1.05, 0.9),
@@ -1532,9 +1546,13 @@ HOVER_EASE_M = 0.6  # and rears up into the hover over this much
 GLIDE_PERIOD, POWER_PERIOD = 0.95, 0.66  # a wingbeat's length (s) at effort 0 and at 1
 BURST_EVERY_S = 3.2  # where he'd glide on the level, he flap-glides: a burst of beats this often, then wings held
 LOOK_SHARE = 0.8  # how far his head turns toward you as he passes (1 meets your eyes; hovering, he does)
-# Ceilings (F56): his wings' roots ride about SHOULDER above his pivot and their tips reach about TIP_REACH from there,
+# Ceilings (F60): his wings' roots ride about SHOULDER above his pivot and their tips reach about TIP_REACH from there,
 # so high up his upstroke and bank are trimmed to keep the tips under TIP_MAX, about where the earlier loop's reached.
-TIP_MAX, TIP_REACH, SHOULDER = 3.65, 1.6, 0.12
+# Measured on the flat-spread wing (2026-11-11): on a full upstroke its tip rises about 2 m above the shoulder, the
+# forearm's follow-through included (the half-raised wing before rose about 1.6 m), and the shoulder sits 0.18 m up.
+# Kept at 3.65 m, that longer reach would halve his strokes up high (an average flap of 14 degrees each way instead of
+# 26), so the ceiling rose to 4.0 m with it: his strokes stay about as big as before (24 degrees on average).
+TIP_MAX, TIP_REACH, SHOULDER = 4.0, 2.0, 0.18
 
 
 def catmull_rom(points, t):
@@ -1682,12 +1700,14 @@ def roam_clip(keyer):
         hov, effort, pitch, bank = r["hover"], r["effort"], r["pitch"], r["bank"]
         flying = 1.0 - hov
         climb = max(0.0, min(1.0, r["slope"] * 3))
-        offset = flying * (12 - 4 * effort) + hov * 8
+        # Flying, his wings ride in a V (WING_V), raised highest as he glides, as in the reference's side view.
+        offset = flying * (WING_V - 6 * effort) + hov * 8
         amp = (6 + 40 * effort) * (1 + 0.3 * climb)
         amp = flying * min(amp, max(12.0, r["lift"] - offset - abs(bank))) + hov * 52.0
         # Diving, he half-folds his wings back like a stooping bird, and spreads them again to pull out.
         stoop = 0.3 * smooth(-r["slope"] / 0.25) * (1.0 - effort) * flying
         pose = base_pose()
+        pose.flight = flying
         pose.turn("path", rot(UP, r["yaw"]) @ roll_right(bank) @ pitch_up(pitch))
         pose.move("path", r["p"] + Vector((0, 0, -0.045 * hov * math.sin(phase - 0.5))))
         pose.move("body", Vector((0, 0, -0.02 * flying * math.sin(phase - 0.4) * (amp / 40))))
@@ -1725,9 +1745,10 @@ def roam_clip(keyer):
 def glide_pose(t):
     phase = 2 * math.pi * t / GLIDE_S + math.pi / 2
     pose = base_pose()
+    pose.flight = 1.0
     pose.move("path", Vector((0, 0, 0.012 * math.sin(phase))))
     pose.turn("path", roll_right(3 * math.sin(phase)))
-    wings(pose, phase, 7, 12)
+    wings(pose, phase, 7, WING_V)
     pose.turn("jaw", pitch_up(-10))
     tail(pose, t, amp=5, sway_hz=cycles(GLIDE_S, 0.45), bob_hz=cycles(GLIDE_S, 0.3), beat_phase=phase, beat=0.3)
     leg_stance(pose, flight=1.0)
@@ -1892,6 +1913,8 @@ def blend_pose(a, b, w):
         s = sa + (sb - sa) * w if isinstance(sa, float) and isinstance(sb, float) else sb
         out[name] = [qa.slerp(qb, w), oa.lerp(ob, w), s]
     out.ground = a.ground + (b.ground - a.ground) * w
+    out.fold = a.fold + (b.fold - a.fold) * w
+    out.flight = a.flight + (b.flight - a.flight) * w
     return out
 
 
@@ -1955,16 +1978,19 @@ def use_clip(arm, name, frame):
 PROCEDURAL_TIPS = ["wing_{}.{}".format(f, s) for f in FINGERS for s in "LR"] + ["tail.06", "head", "body"]
 
 
-def roam_report(arm, frames, tips=PROCEDURAL_TIPS):
-    """How close the roam loop flies to the room's props (checked at `tips`: bones whose ends reach furthest out), and
-    in how many frames the window would draw over his head or body as seen from the user's eyes (F45: the window draws
-    over room content even when it's nearer)."""
+def roam_report(arm, frames, tips=PROCEDURAL_TIPS, mesh_obj=None):
+    """How close the roam loop flies to the room's props, and in how many frames the window would draw over his head
+    or body as seen from the user's eyes (F45: the window draws over room content even when it's nearer).
+    Clearance is measured on every vertex of his skinned mesh when `mesh_obj` is given (closestPropGapM; 2026-11-11),
+    and at `tips`, bones whose ends reach furthest out, as before (closestTipGapM): on Tripo's left wing the membrane
+    reaches about 0.4 m past its last bone, so the tips alone read the left wing as shorter than it is."""
     props = [(o.name[4:], Vector((o.location.x, o.location.y)), o["radius"], o["height"])
              for o in bpy.data.objects if o.name.startswith("Ref_") and o.type == "EMPTY" and "radius" in o]
     eye = room(0.0, EYE_H, USER_DISTANCE)
     half_w = 1600 * METERS_PER_DP / 2 + 0.1
     low, high = WINDOW_CENTER_H - (76 + 760) * METERS_PER_DP - 0.1, WINDOW_CENTER_H + 0.325 + 0.36 + 0.1
     closest = (1e9, None, None, None)
+    nearest = (1e9, None, None, None)
     blocked = 0
     for f in range(frames):
         use_clip(arm, "roam", f)
@@ -1977,6 +2003,15 @@ def roam_report(arm, frames, tips=PROCEDURAL_TIPS):
                         gap = (Vector((p.x, p.y)) - c).length - r
                         if gap < closest[0]:
                             closest = (gap, prop, name, f)
+        if mesh_obj is not None:
+            co = evaluated_coords(mesh_obj)
+            for prop, c, r, h in props:
+                below = np.nonzero(co[:, 2] < h + 0.05)[0]
+                if len(below):
+                    gaps = np.hypot(co[below, 0] - c.x, co[below, 1] - c.y) - r
+                    i = int(np.argmin(gaps))
+                    if gaps[i] < nearest[0]:
+                        nearest = (float(gaps[i]), prop, int(below[i]), f)
         hit = False
         for name in ("head", "body"):
             p = mw @ arm.pose.bones[name].head
@@ -1984,8 +2019,27 @@ def roam_report(arm, frames, tips=PROCEDURAL_TIPS):
                 q = eye + (p - eye) * (eye.y / (eye.y - p.y))
                 hit = hit or (abs(q.x) < half_w and low < q.z < high)
         blocked += hit
-    return {"closestPropGapM": round(closest[0], 3), "closestProp": closest[1], "closestBone": closest[2],
-            "closestFrame": closest[3], "framesWindowOverHim": blocked, "frames": frames}
+    report = {"closestTipGapM": round(closest[0], 3), "closestTipProp": closest[1], "closestTipBone": closest[2],
+              "closestTipFrame": closest[3], "framesWindowOverHim": blocked, "frames": frames}
+    if mesh_obj is not None:
+        groups = {g.index: g.name for g in mesh_obj.vertex_groups}
+        v = mesh_obj.data.vertices[nearest[2]]
+        part = groups[max(v.groups, key=lambda e: e.weight).group] if v.groups else None
+        report = {"closestPropGapM": round(nearest[0], 3), "closestProp": nearest[1], "closestPart": part,
+                  "closestFrame": nearest[3], **report}
+    return report
+
+
+def evaluated_coords(mesh_obj):
+    """The skinned mesh's vertices where the current frame puts them (world frame), as an n x 3 array."""
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = mesh_obj.evaluated_get(deps)
+    me = ev.to_mesh()
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    ev.to_mesh_clear()
+    mw = np.array(mesh_obj.matrix_world)
+    return co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
 
 
 def lowest_point(mesh_obj):
@@ -2167,16 +2221,99 @@ def add_tripo_bones(arm, mouth, direction):
         pb.rotation_mode = "QUATERNION"
 
 
-def tripo_flight_base():
-    """The pose Tripo's standing model takes before any clip: wings spread level (as the code-built rig's rest), legs
-    tucked, tail straight back, head lifted to look ahead."""
+# His shape in flight, as in the human's flight pose reference (2026-11-11: "fix Rukul's animation to implement an
+# organic shape like in the image", a side, top and bottom view of a red dragon gliding).
+#
+# The wings. Tripo modelled them half raised, each membrane standing on edge beside him (its face toward his flank, its
+# span running out and back, the wrist on top). The first flight base only rolled the bones about his long axis, so
+# in flight the membranes still faced forward like kites: thin lines seen from above or below, full faces seen from
+# ahead. Now the whole wing turns at the shoulder so the membrane lies flat (wing_spread): its span straight out to the
+# side, swept back WING_SWEEP and raised WING_DIHEDRAL, its leading edge (the wrist and thumb claw) forward, so from
+# above and below he shows the broad bat wings of the reference. The membrane's axes are measured on the rest mesh
+# (tripo_wing_frames). The clips' wing turns (written for a wing spread flat at rest, as the code-built rig's is) act
+# in that spread frame (tripo_retarget). Folding (Pose.fold: the stoop, the fall, lying down), the wing turns back
+# toward Tripo's own half-raised wing, swung back along his flank by WING_FOLD_YAW, and the clips' turns fade out.
+WING_SWEEP = 14.0  # degrees behind straight out: the span stays near what the tour was fitted to (3.3 m; F59)
+WING_DIHEDRAL = 4.0  # degrees up, before the clips' flap and offset
+WING_FOLD_YAW = 35.0  # degrees the folded wing swings back from Tripo's rest, to lie along his flank
+# His neck. Tripo's is short and thick, so his head sat on his shoulders; the reference's is long. The head and the
+# neck's root slide forward along the neck (metres), stretching it about half again, in every clip.
+NECK_STRETCH = {"neck.01": 0.04, "head": 0.08}
+# His body in flight (Pose.flight), on top of the base: the back flattened from hips to shoulders (Tripo stands with
+# his chest high), the neck raised into a rising curve with the head level ahead, and the tail carried
+# on from the back in a long line that falls gently toward its tip instead of hanging from the hips into a hook.
+# Degrees of pitch_up (on a tail bone, a positive turn lowers it).
+FLIGHT_SHAPE = {"spine.01": -5, "spine.02": -6, "chest": -8, "neck.01": 12, "head": 3,
+                **{"tail.{:02d}".format(i + 1): d for i, d in enumerate([-3.5, -2.5, -0.5, 1.5, 3.5, 4.5, 6.5, 8.5,
+                                                                         14.5, 18.5])}}
+WING_PARENT = {"wing_fore": "wing_upper", "wing_a1": "wing_fore", "wing_b1": "wing_fore", "wing_a2": "wing_a1",
+               "wing_a3": "wing_a2", "wing_b2": "wing_b1", "wing_b3": "wing_b2"}
+TRIPO_REST = {}  # measured on the rest model by tripo_wing_frames: "wing.L"/"wing.R" (span, lead) and "neck" (axis)
+
+
+def tripo_wing_frames(arm, mesh_obj):
+    """The rest wings' membranes (body frame): per side, its span (the main axis, pointing out) and the axis toward its
+    leading edge (up at rest, square to the span), from the vertices each wing's bones carry most; and the neck's
+    axis."""
+    names = {g.index: g.name for g in mesh_obj.vertex_groups}
+    for side, s in (("L", 1), ("R", -1)):
+        bones = {"{}.{}".format(b, side) for b in ("wing_upper", *WING_PARENT)}
+        pts = []
+        for v in mesh_obj.data.vertices:
+            if v.groups:
+                g = max(v.groups, key=lambda e: e.weight)
+                if g.weight > 0.4 and names[g.group] in bones:
+                    pts.append(mesh_obj.matrix_world @ v.co)
+        pts = np.array(pts)
+        _, _, axes = np.linalg.svd(pts - pts.mean(0))
+        span, lead = Vector(axes[0]), Vector(axes[1])
+        if span.x * s < 0:
+            span.negate()
+        if lead.z < 0:
+            lead.negate()
+        span.normalize()
+        TRIPO_REST["wing." + side] = (span, (lead - span * lead.dot(span)).normalized())
+    b = arm.data.bones["neck.01"]
+    TRIPO_REST["neck"] = (b.tail_local - b.head_local).normalized()
+
+
+def wing_spread(side):
+    """The turn at the shoulder that lays the rest wing's membrane flat for flight (see WING_SWEEP)."""
+    s = 1 if side == "L" else -1
+    span, lead = TRIPO_REST["wing." + side]
+    sw, dh = math.radians(WING_SWEEP), math.radians(WING_DIHEDRAL)
+    to_span = Vector((s * math.cos(sw) * math.cos(dh), math.sin(sw) * math.cos(dh), math.sin(dh)))
+    to_lead = Vector((s * math.sin(sw), -math.cos(sw), 0.0))
+    to_lead = (to_lead - to_span * to_lead.dot(to_span)).normalized()
+    rest = Matrix((span, lead, span.cross(lead))).transposed()
+    target = Matrix((to_span, to_lead, to_span.cross(to_lead))).transposed()
+    return (target @ rest.transposed()).to_quaternion()
+
+
+def wing_folded(side):
+    """Tripo's half-raised rest wing, swung back along his flank."""
+    return yaw_left((1 if side == "L" else -1) * WING_FOLD_YAW)
+
+
+def wing_base_above(base, bone, side):
+    """The base turns (bone -> Quaternion) of a wing bone's parents, root first, composed: the frame its clip turns
+    act in."""
+    chain = []
+    while bone in WING_PARENT:
+        bone = WING_PARENT[bone]
+        chain.append(bone)
+    q = Quaternion()
+    for b in reversed(chain):
+        q = q @ base.get("{}.{}".format(b, side), Quaternion())
+    return q
+
+
+def tripo_flight_base(fold=0.0):
+    """The pose Tripo's standing model takes before any clip: wings spread flat (as the code-built rig's rest), or
+    folded by `fold`; legs tucked; tail straight back; head lifted to look ahead; neck stretched."""
     pose = Pose()
     for side, s in (("L", 1), ("R", -1)):
-        pose.turn("wing_upper." + side, rot(FWD, s * -5))
-        pose.turn("wing_fore." + side, rot(FWD, s * -62))
-        pose.turn("wing_a1." + side, rot(FWD, s * 55))
-        pose.turn("wing_a1." + side, pitch_up(10))
-        pose.turn("wing_b1." + side, rot(FWD, s * 60))
+        pose.turn("wing_upper." + side, wing_spread(side).slerp(wing_folded(side), fold))
         # Legs folded for flight (LEG_STANCES): knees drawn up under the belly, shins folded back, talons curled, and
         # the front legs folded under the chest. Tripo's rest stands on them straight.
         pose.turn("thigh." + side, rot(FWD, s * 6) @ pitch_up(40))
@@ -2194,16 +2331,30 @@ def tripo_flight_base():
         pose.turn("tail.{:02d}".format(i), pitch_up(-2.5))
     pose.turn("neck.01", pitch_up(10))
     pose.turn("head", pitch_up(15))
+    for bone, metres in NECK_STRETCH.items():
+        pose.move(bone, TRIPO_REST["neck"] * metres)
     return pose
 
 
 def tripo_retarget(p):
     """A pose written for the code-built rig, on Tripo's: its three neck bones onto Tripo's one, its six tail bones
-    spread over Tripo's ten, its outer and back fingers onto Tripo's two, and no jaw (the mouth is sculpted open)."""
-    out = tripo_flight_base()
+    spread over Tripo's ten, its outer and back fingers onto Tripo's two, and no jaw (the mouth is sculpted open).
+    Wing turns act in the spread wing's frame, and fade as the wings fold; FLIGHT_SHAPE follows p.flight."""
+    out = tripo_flight_base(p.fold)
+    base = {name: b[0].copy() for name, b in out.items()}
+
+    def wing_turn(name, q):
+        bone, side = name.rsplit(".", 1)
+        frame = wing_base_above(base, bone, side)
+        q = frame.inverted() @ q @ frame
+        out.turn(name, Quaternion().slerp(q, 1.0 - p.fold))
+
     for name, (q, offset, s) in p.items():
         if name in TRIPO_DIRECT:
-            out.turn(name, q)
+            if name.startswith("wing_"):
+                wing_turn(name, q)
+            else:
+                out.turn(name, q)
             out.move(name, offset)
             if s != 1.0:
                 out.scale(name, s)
@@ -2222,11 +2373,12 @@ def tripo_retarget(p):
         for tripo, mine in (("wing_a1", "wing_f1"), ("wing_b1", "wing_f3")):
             src = p.get("{}.{}".format(mine, side))
             if src:
-                out.turn("{}.{}".format(tripo, side), src[0])
-        # Lying down, Tripo's hanging wingtips would sink through the floor: the wings fold up over his back instead.
+                wing_turn("{}.{}".format(tripo, side), src[0])
+        # Lying down, the folded wings tip a little further up over his back.
         out.turn("wing_upper." + side, rot(FWD, sgn * 15 * p.ground))
-        out.turn("wing_a1." + side, rot(FWD, sgn * 30 * p.ground))
-        out.turn("wing_b1." + side, rot(FWD, sgn * 30 * p.ground))
+    if p.flight:
+        for bone, deg in FLIGHT_SHAPE.items():
+            out.turn(bone, pitch_up(deg * p.flight))
     return out
 
 
@@ -2241,6 +2393,7 @@ def build_tripo(coll):
         weight_part(part, arm)
     mesh_obj = join(parts + fire, "Rukul")
     mesh_obj.parent = arm
+    tripo_wing_frames(arm, mesh_obj)
     return arm, mesh_obj
 
 
@@ -2273,7 +2426,7 @@ def build(stages=("reference", "model", "bake", "rig", "clips", "export"), sourc
     if "clips" in stages:
         track, lengths = build_clips(arm, adapt)
         result["clips"] = lengths
-        report = roam_report(arm, lengths["roam"], tips)
+        report = roam_report(arm, lengths["roam"], tips, mesh_obj)
         result["roam"] = report
         if "export" in stages:
             info = write_outputs(arm, mesh_obj, track, lengths, report)
