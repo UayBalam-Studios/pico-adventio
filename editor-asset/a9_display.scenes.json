@@ -76,9 +76,67 @@
             ]
           },
           "type": "Entity"
+        },
+        {
+          "active": false,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:a9-display:Root/a9_display_glow",
+          "name": "a9_display_glow",
+          "parentPath": "Root",
+          "path": "Root/a9_display_glow",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": false,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:a9-display:Root/a9_display_glow/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/a9_display_glow",
+          "path": "Root/a9_display_glow/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
         }
       ],
-      "entityCount": 2,
+      "entityCount": 4,
       "guid": "7d2f87f3-00c2-41a4-8a62-161f740d7b6f",
       "hierarchy": [
         {
@@ -133,11 +191,64 @@
             ]
           },
           "type": "Entity"
+        },
+        {
+          "active": false,
+          "children": [
+            {
+              "active": false,
+              "children": [],
+              "entityId": "scene:a9-display:Root/a9_display_glow/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/a9_display_glow/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:a9-display:Root/a9_display_glow",
+          "name": "a9_display_glow",
+          "path": "Root/a9_display_glow",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
         }
       ],
       "id": "scene:a9-display",
       "name": "a9_display",
-      "rootCount": 1,
+      "rootCount": 2,
       "sourcePath": "Sources/Scenes/a9_display.usda",
       "warnings": []
     }

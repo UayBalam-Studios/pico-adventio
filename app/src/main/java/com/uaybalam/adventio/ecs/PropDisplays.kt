@@ -16,7 +16,9 @@ import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.pico.spatial.core.math.Color3
 import com.pico.spatial.core.math.Color4
+import com.pico.spatial.core.math.Vector4
 import com.uaybalam.adventio.config.DisplayConfig
 import com.uaybalam.adventio.core.config.DisplayConfigCore
 import com.uaybalam.adventio.core.content.PropAsset
@@ -43,6 +45,7 @@ import kotlinx.coroutines.withContext
  * zooms in a looping PICO tween of uv_scale ([DisplayConfig.ZOOM_TWEEN]; else a ticker), and its power follows
  * [set]'s [DisplayState]: DisplayControl's flicker, fades, and the zoom's pause and resume. Without the bundle, the
  * material or its parameters, a copy keeps the model's own material (a still picture), whose emission the power dims.
+ * The screens' halo, when the model has one, takes the bundle's second shader graph the same way ([glowOf]).
  */
 internal class PropDisplays(
     private val host: PropHost,
@@ -53,7 +56,7 @@ internal class PropDisplays(
     /**
      * One placed copy's screens: the [entity] whose ModelComponent holds them at [index], with the [shader] put there,
      * or the model's own [pbr] material and its [emissive] colour when the shader graph didn't come. Its [glow] is the
-     * screens' halo material, when the model has one (glowOf).
+     * screens' halo, when the model has one (glowOf).
      */
     private class Copy(
         val entity: Entity,
@@ -64,7 +67,28 @@ internal class PropDisplays(
         val zoom: AnimationResource?,
     ) {
         var controller: AnimationPlaybackController? = null
-        var glow: PhysicallyBasedMaterial? = null
+        var glow: Glow? = null
+    }
+
+    /** One copy's halo: its [shader] graph, or the model's own [pbr] material when the shader graph didn't come. */
+    private class Glow(
+        val shader: ShaderGraphMaterial?,
+        val pbr: PhysicallyBasedMaterial?,
+    ) {
+        val surface: String get() = if (shader != null) "shader" else "pbr"
+    }
+
+    /** The display bundle's two shader graphs: the screens' and their halo's, each with its path, inputs and log prefix. */
+    private enum class Graph(
+        val reasonPrefix: String,
+    ) {
+        SCREENS(""),
+        HALO("glow_"),
+        ;
+
+        fun path(display: String): String = if (this == SCREENS) DisplayConfig.materialPath(display) else DisplayConfig.glowMaterialPath(display)
+
+        val params: List<String> get() = if (this == SCREENS) DisplayConfig.PARAMS else DisplayConfig.GLOW_PARAMS
     }
 
     private val copies = mutableListOf<Copy>()
@@ -85,7 +109,7 @@ internal class PropDisplays(
             val each = copies.map { copy ->
                 val shader = copy.shader
                 val surface = if (shader == null) "pbr" else "shader@${describe(copy.controller)}:${"%.3f".format(runCatching { shader.getParameter(DisplayConfig.PARAM_UV_SCALE, Float::class.javaObjectType) }.getOrNull() ?: Float.NaN)}"
-                if (copy.glow != null) "$surface+glow" else surface
+                copy.glow?.let { "$surface+glow:${it.surface}" } ?: surface
             }
             return (head + each).joinToString(",")
         }
@@ -107,7 +131,7 @@ internal class PropDisplays(
             return
         }
         val (entity, index, original) = slot
-        val shader = if (forceFallback) null.also { missing(asset, placement, name, "forced") } else loadShader(asset, placement, name)
+        val shader = if (forceFallback) null.also { missing(asset, placement, name, "forced") } else loadShader(asset, placement, name, Graph.SCREENS)
         if (!currentCoroutineContext().isActive) {
             shader?.close()
             return
@@ -124,7 +148,8 @@ internal class PropDisplays(
                 }
                 Copy(entity, index, null, pbr, runCatching { pbr.getEmissiveColor() }.getOrNull(), null)
             }
-        copy.glow = glowOf(model, name)
+        copy.glow = glowOf(asset, placement, model, name)
+        if (!currentCoroutineContext().isActive) return
         CyLog.evt(
             "prop_display",
             "asset" to asset.id,
@@ -135,7 +160,7 @@ internal class PropDisplays(
             "index" to index,
             "params" to copy.shader?.let { runCatching { it.getParameterNames().joinToString("|") }.getOrNull() },
             "driver" to if (ticker) "ticker" else "tween",
-            "glow" to (copy.glow != null),
+            "glow" to (copy.glow?.surface ?: "none"),
             "load_ms" to clock() - startedAt,
             *host.logFields,
         )
@@ -214,11 +239,15 @@ internal class PropDisplays(
             else -> ""
         }
 
-    /** The display's shader graph from its bundle, with every parameter the app sets; null (logged) when it won't come. */
+    /**
+     * One of the display's shader graphs ([graph]: the screens' or their halo's) from its bundle, with every parameter
+     * the app sets; null (logged, the halo's reasons prefixed `glow_`) when it won't come.
+     */
     private suspend fun loadShader(
         asset: PropAsset,
         placement: PropPlacement,
         name: String,
+        graph: Graph,
     ): ShaderGraphMaterial? {
         val bundle =
             shelf.get(
@@ -227,16 +256,16 @@ internal class PropDisplays(
                 failed = { CyLog.evt("prop_display_bundle_failed", "display" to name, "reason" to it.javaClass.simpleName) },
             )
         if (bundle == null) {
-            missing(asset, placement, name, "no_bundle")
+            missing(asset, placement, name, graph.reasonPrefix + "no_bundle")
             return null
         }
         val shader =
-            shelf.loading { withContext(Dispatchers.IO) { runCatching { ShaderGraphMaterial.loadFromAssetBundle(bundle, DisplayConfig.materialPath(name)) } } }
-                .onFailure { missing(asset, placement, name, "load_failed", it.javaClass.simpleName) }
+            shelf.loading { withContext(Dispatchers.IO) { runCatching { ShaderGraphMaterial.loadFromAssetBundle(bundle, graph.path(name)) } } }
+                .onFailure { missing(asset, placement, name, graph.reasonPrefix + "load_failed", it.javaClass.simpleName) }
                 .getOrNull() ?: return null
         val params = runCatching { shader.getParameterNames().toSet() }.getOrDefault(emptySet())
-        if (!params.containsAll(DisplayConfig.PARAMS)) {
-            missing(asset, placement, name, "params", params.joinToString("|"))
+        if (!params.containsAll(graph.params)) {
+            missing(asset, placement, name, graph.reasonPrefix + "params", params.joinToString("|"))
             shader.close()
             return null
         }
@@ -334,24 +363,83 @@ internal class PropDisplays(
                 copy.emissive?.let { e -> copy.pbr?.setEmissiveColor(e.scaled(power)) }
             }
         }
-        runCatching { copy.glow?.setBaseColor(Color4(0f, 0f, 0f, power)) }
+        runCatching {
+            val glow = copy.glow ?: return@runCatching
+            val shader = glow.shader
+            if (shader != null) {
+                shader.setParameter(DisplayConfig.PARAM_POWER, power)
+            } else {
+                glow.pbr?.setBaseColor(Color4(0f, 0f, 0f, power))
+            }
+        }
     }
 
     /**
-     * The screens' halo (2026-11-10): the model's material `<display>_glow`, its light a constant colour (the GLB's
-     * emissive) and its falloff in its alpha. Made additive, PICO adds its light times its alpha to what's behind it,
-     * like a glow; black and metallic, it shows only that light, the same in any room's lighting; its light is set to
-     * HALO times the GLB's, and the power ([apply]) moves its alpha. It stays out of the depth buffer, and in the room
-     * out of the depth test too: the ledges and pilasters round each screen stand out in front of it and hid most of it,
-     * so it lies over them like bloom (back faces culled, so the halos on the tower's far side stay hidden). Around the
-     * window it keeps the test, so it never draws over the window's own panels. Null when the model has none.
+     * The screens' halo (2026-11-10; its shader graph 2026-11-18): the model's material `<display>_glow`, its light a
+     * constant colour (the GLB's emissive) and its falloff in its alpha. Blended additively, PICO adds its light times its
+     * alpha to what's behind it, like a glow; its light is HALO times the GLB's, and the power ([apply]) moves its alpha.
+     * The halo's shader graph from the display's bundle takes the material's place: nudged toward the eye, it keeps the
+     * depth test, so it lies over the ledges and pilasters round each screen like bloom while furniture in front of the
+     * tower hides it (DisplayConfig.HALO_BIAS). Without the shader graph the model's own material stays ([glowPbr]).
+     * Null when the model has no halo.
      */
-    private fun glowOf(
+    private suspend fun glowOf(
+        asset: PropAsset,
+        placement: PropPlacement,
         model: Entity,
         name: String,
-    ): PhysicallyBasedMaterial? {
-        val material = findSlot(model, name + DisplayConfig.GLOW_SUFFIX)?.third as? PhysicallyBasedMaterial ?: return null
-        return runCatching {
+    ): Glow? {
+        val (entity, index, original) = findSlot(model, name + DisplayConfig.GLOW_SUFFIX) ?: return null
+        val pbr = original as? PhysicallyBasedMaterial
+        val light = pbr?.let { runCatching { it.getEmissiveColor().scaled(DisplayConfig.HALO) }.getOrNull() }
+        val shader = if (forceFallback) null else loadShader(asset, placement, name, Graph.HALO)
+        if (!currentCoroutineContext().isActive) {
+            shader?.close()
+            return null
+        }
+        if (shader != null && swapInGlow(entity, index, shader, light)) return Glow(shader, null)
+        shader?.close()
+        return pbr?.let { glowPbr(name, it) }?.let { Glow(null, it) }
+    }
+
+    /**
+     * Puts the halo's [shader], lit with [light] at the current power, in the copy's halo slot. The GLB's light is linear
+     * (as glTF's emissive factor is, and getEmissiveColor hands it back unchanged), while PICO's Color3 is a gamma colour
+     * that setParameter decodes to linear, so the light goes in sRGB-encoded (F108). Encoding clamps to 0..1, so a
+     * HALO above 1 would need the light scaled another way.
+     */
+    private fun swapInGlow(
+        entity: Entity,
+        index: Int,
+        shader: ShaderGraphMaterial,
+        light: Color4?,
+    ): Boolean =
+        runCatching {
+            light?.let {
+                val gamma = Color4.fromLinearColor(Vector4(it.red, it.green, it.blue, 1f))
+                shader.setParameter(DisplayConfig.GLOW_PARAM_COLOR, Color3(gamma.red, gamma.green, gamma.blue))
+            }
+            shader.setParameter(DisplayConfig.GLOW_PARAM_BIAS, DisplayConfig.HALO_BIAS)
+            shader.setParameter(DisplayConfig.PARAM_POWER, level)
+            shader.setBlendingMode(BlendingMode.ADD)
+            shader.setCullingMode(MaterialCullingMode.BACK)
+            shader.setDepthWrite(false)
+            shader.setDepthTest(true)
+            val materials = requireNotNull(entity.components.get<ModelComponent>()).materials
+            materials[index] = shader
+        }.onFailure { CyLog.evt("prop_display_missing", "display" to shader.getName(), "reason" to "glow_swap_failed", "error" to it.javaClass.simpleName) }.isSuccess
+
+    /**
+     * Without the halo's shader graph: the model's own halo material, made additive, black and metallic (it shows only
+     * its light, the same in any room's lighting), back faces culled, out of the depth buffer, and in the room out of the
+     * depth test too, as on 2026-11-10: it lies over the ledges and pilasters (F82), but over furniture as well. Around
+     * the window it keeps the test, so it never draws over the window's own panels.
+     */
+    private fun glowPbr(
+        name: String,
+        material: PhysicallyBasedMaterial,
+    ): PhysicallyBasedMaterial? =
+        runCatching {
             material.setBlendingMode(BlendingMode.ADD)
             material.setCullingMode(MaterialCullingMode.BACK)
             material.setDepthWrite(false)
@@ -360,7 +448,6 @@ internal class PropDisplays(
             material.setEmissiveColor(material.getEmissiveColor().scaled(DisplayConfig.HALO))
             material
         }.onFailure { CyLog.evt("prop_display_missing", "display" to name, "reason" to "glow_failed", "error" to it.javaClass.simpleName) }.getOrNull()
-    }
 
     private fun Color4.scaled(f: Float): Color4 = Color4(red * f, green * f, blue * f, alpha)
 

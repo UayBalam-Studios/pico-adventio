@@ -2659,7 +2659,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - **F105. The emulator builds the mesh at about two anchors a second** (F98's throttling), so after a mode switch the occluders appear over about 25 s.
   - **Memory:** the mesh adds about 14.6 MB PSS in Rukul's Wrath's room (299,637 KB occluding against 285,047 KB off), within F47's 321–361 MB.
   - **Existing errors:** `E SpatialPack: Entity ConvertPositionTo` every 2 s in the room comes from the window-pose watch that predates this work.
-- **The tower's halo** still skips the depth test in the room (F82), so furniture in front of the tower won't hide its glow.
+- **The tower's halo** still skipped the depth test in the room (F82), so furniture in front of the tower didn't hide its glow. Fixed the same day (F106, "The tower's glow behind furniture").
 
 ### Checks
 - **Tests and build:**
@@ -2695,4 +2695,56 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] **Placeholders:** the `PH_` sounds are only markers. Supply the final sounds as `app/src/main/assets/sfx/<name>.mp3|ogg|wav`:
   - `rukul_wings`, `rukul_roar`, `rukul_fire`, `rukul_thud`
   - `swing_bell`, `fireflies`, `a9_hum`, `a9_power_down`
-- [ ] **The tower's halo:** check how it looks when furniture stands in front of the tower (F82).
+- [ ] **The tower's halo:** see "The tower's glow behind furniture" below.
+
+## The tower's glow behind furniture (branch `sergio/feature/object-occlusion`, 2026-11-18)
+
+### Human request
+- With an emulator capture of Arcology Nine's tower behind the bed, whose lower screens the bed hid while their blue rings lay over the bedspread: "Can you also include the glow is occluded from arcology 9?"
+
+### Done
+- **Why it showed:** the halo skipped the depth test in the room (F82), so nothing could hide it, the room's occluder included.
+- **Options weighed:**
+  - Moving the ring out past the ledges, pilasters and the ribs on them (1.5 cm out, 4–5 cm in the room) would let it keep the test, but from an angle it would slide off its screen by as much.
+  - PICO's materials have no depth offset, and nothing documents when the Occlusion Surface draws. A `DrawOrderGroupComponent` sorts only semi-transparent entities, and the halo shares one entity with the opaque tower.
+  - Spatial Editor's shader graph has a vertex stage (Geometry Modifier) and the camera's position, so the halo can be nudged toward the eye instead.
+- **The halo's shader graph** (Spatial Editor, through the MCP's material tools; scene `a9_display`, a second hidden plane `a9_display_glow`; a copy in `Sources/Materials/a9_display_glow.usda`):
+  - **Surface:** an additive Preview Surface, black and metallic. Its emission is the `color` input. Its opacity is the ring's falloff along v times `power`, repeating the GLB's alpha texture (`glow_profile`): a rise of 13 v and a fall of (1.083 (1 − v))^1.6.
+  - **Vertex stage:** a Geometry Modifier moves each vertex `bias` toward the camera in object space (Camera Position and Position in `object` space, subtracted, normalized, scaled). Each eye still sees every point of the ring where it was, only nearer, so the halo can keep the depth test.
+  - **Bundle:** `a9_display.bundle` packed again (1.90 → 2.00 MB); `ModelView` and the project's version put back.
+- **App** (`PropDisplays`, `DisplayConfig`):
+  - `glowOf` loads the halo's graph from the display's bundle (`glowMaterialPath`, `GLOW_PARAMS`) and sets its inputs:
+    - `color`: the GLB's halo light times `HALO`, sRGB-encoded (F108).
+    - `bias`: `HALO_BIAS`, 0.03 model units (10.8 cm on the room's tower, 4.3 cm around the window).
+    - `power`: the power, which keeps moving it.
+  - It makes the graph additive, culls back faces, writes no depth and keeps the depth test, then puts it in the halo's slot.
+  - Without the bundle, the graph or its inputs, the copy keeps the GLB's own halo as before (in the room, out of the depth test). `display_fallback on` forces that.
+  - `prop_display` logs `glow=shader|pbr|none`, `prop_display_missing` adds the `glow_*` reasons, and `dump_state` shows `+glow:shader|pbr`.
+- **Build script:** the `GLOW_*` comment says the app's graph repeats the falloff, so the two change together.
+
+### Findings
+- **F106. A vertex offset toward the eye works as a depth bias.**
+  - The halo's Geometry Modifier moves each vertex 0.03 model units toward the camera. Its depth test then passes over the ledges, pilasters and ribs in front of it (all within 1.5 cm, so nearer than 0.03 along any ray but grazing ones) and fails behind furniture. The halo doesn't move on screen.
+  - On the emulator the bed cuts the lowest screens' glow at its edge (10), where the halo without the depth test lay over the bedspread (09).
+  - Higher up, the rings still lie over the ledges and pilasters, and they go out with the screens at a shutdown (11).
+- **F107. The material validator refuses an emission whose value it can't see.** With `emissiveColor` connected straight to a material input, it scored the halo 30/100 ("likely invisible") and refused it. Through a multiply by constant white (a no-op) it found "a strong bright constant", scored 40 and let it through with a warning.
+- **F108. PICO's `Color3` and `Color4` are gamma colours** (their API reference), and `ShaderGraphMaterial.setParameter(Color3)` decodes them to linear.
+  - `getEmissiveColor()` hands back the GLB's linear emissive factor unchanged. Passed straight in, the halo's (0.06, 0.30, 1.0) arrived as about (0.005, 0.07, 1.0).
+  - The blue matched the old halo pixel for pixel, but green and red fell short and the glow turned violet.
+  - `Color4.fromLinearColor` encodes the light first; the rings now match the old halo pixel for pixel (12).
+- **Editor rewrites:** saving the scene, the Editor set the screens' material's `applyToneMapping` from 0 to 1 (no effect, F84) and wrote its eye's path relative to the scene (the same file).
+
+### Checks
+- **Tests and build:**
+  - `testDebugUnitTest` and `:core:test` (327) pass on a fresh run (`--rerun-tasks`).
+  - Lint: 0 errors, the same 38 warnings, none in the changed files.
+  - `pico-cli app bundle verify` finds the four bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - **The halo's graph:** `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... glow=shader space=room`. The tower stands left of the window behind the bed's platform, which hides its lower storeys and now their glow too (10).
+  - **Fallback:** with `display_fallback on` and `room_replace`, the log shows `glow=pbr` and the hidden screens' rings lie over the bed again (09). Switched off again, it shows `glow=shader`.
+  - **Shutdown:** `display off` gives `prop_display_power curve=flicker_off power=0.00 ms=1017`, and the screens and their glow go dark (11). `display story` gives `curve=fade_in power=1.00 ms=403`.
+  - **Errors:** no FATAL or ANR. The app's remaining errors are the video player's buffer messages and system messages, as before.
+
+### Human checklist
+- [ ] On the headset, put the tower behind real furniture: its glow should stop at the furniture's edge.
+- [ ] Walk round the tower: the rings should still lie over the ledges and pilasters from the sides. Raise `DisplayConfig.HALO_BIAS` if a ledge cuts a ring at a steep angle, or lower it if the glow shows through something standing just in front of the tower.

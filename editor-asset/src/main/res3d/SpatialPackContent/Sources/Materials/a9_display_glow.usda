@@ -1,0 +1,185 @@
+#usda 1.0
+(
+    defaultPrim = "Root"
+    metersPerUnit = 1
+)
+
+def Xform "Root"
+{
+    def "a9_display_glow"
+    {
+        def Material "DefaultMaterial" (
+            customData = {
+                bool applyToneMapping = 1
+                string blendingMode = "ADD"
+                string cullingMode = "BACK"
+                bool depthTest = 1
+                bool depthWrite = 0
+                string materialType = "SHADER_GRAPH"
+                float opacityThreshold = 0
+                string shaderGraphGuid = "3fff6169-dcff-4f2a-92a6-defb84e4d10b"
+            }
+        )
+        {
+            float inputs:bias = 0.03
+            color3f inputs:color = (0.06, 0.3, 1) (
+                colorSpace = "lin_srgb"
+            )
+            float inputs:power = 1
+            token outputs:mtlx:surface.connect = </Root/a9_display_glow/DefaultMaterial/PreviewSurface.outputs:out>
+            token outputs:spatial:vertex.connect = </Root/a9_display_glow/DefaultMaterial/GeometryModifier.outputs:out>
+            float2 ui:nodegraph:subgraphOutputs:pos = (377.25, 102.75)
+
+            def Shader "Camera"
+            {
+                uniform token info:id = "ND__cameraposition_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "Position"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "ToCamera"
+            {
+                uniform token info:id = "ND_subtract_vector3"
+                float3 inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/Camera.outputs:out>
+                float3 inputs:in2.connect = </Root/a9_display_glow/DefaultMaterial/Position.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Toward"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/a9_display_glow/DefaultMaterial/ToCamera.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Offset"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/Toward.outputs:out>
+                float inputs:in2.connect = </Root/a9_display_glow/DefaultMaterial.inputs:bias>
+                float3 outputs:out
+            }
+
+            def Shader "GeometryModifier"
+            {
+                uniform token info:id = "ND_geometrymodifier_vertexshader"
+                float3 inputs:modelPositionOffset.connect = </Root/a9_display_glow/DefaultMaterial/Offset.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "UV"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+
+            def Shader "UVParts"
+            {
+                uniform token info:id = "ND_separate2_vector2"
+                float2 inputs:in.connect = </Root/a9_display_glow/DefaultMaterial/UV.outputs:out>
+                float outputs:outx
+                float outputs:outy
+            }
+
+            def Shader "RiseRamp"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/UVParts.outputs:outy>
+                float inputs:in2 = 13
+                float outputs:out
+            }
+
+            def Shader "Rise"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 1
+                float inputs:in.connect = </Root/a9_display_glow/DefaultMaterial/RiseRamp.outputs:out>
+                float inputs:low = 0
+                float outputs:out
+            }
+
+            def Shader "Outward"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1 = 1
+                float inputs:in2.connect = </Root/a9_display_glow/DefaultMaterial/UVParts.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "FallRamp"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/Outward.outputs:out>
+                float inputs:in2 = 1.0833334
+                float outputs:out
+            }
+
+            def Shader "FallClamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 1
+                float inputs:in.connect = </Root/a9_display_glow/DefaultMaterial/FallRamp.outputs:out>
+                float inputs:low = 0
+                float outputs:out
+            }
+
+            def Shader "Fall"
+            {
+                uniform token info:id = "ND_power_float"
+                float inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/FallClamp.outputs:out>
+                float inputs:in2 = 1.6
+                float outputs:out
+            }
+
+            def Shader "Falloff"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/Rise.outputs:out>
+                float inputs:in2.connect = </Root/a9_display_glow/DefaultMaterial/Fall.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Alpha"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial/Falloff.outputs:out>
+                float inputs:in2.connect = </Root/a9_display_glow/DefaultMaterial.inputs:power>
+                float outputs:out
+            }
+
+            def Shader "Light"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </Root/a9_display_glow/DefaultMaterial.inputs:color>
+                color3f inputs:in2 = (1, 1, 1) (
+                    colorSpace = "lin_srgb"
+                )
+                color3f outputs:out
+            }
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "ND_UsdPreviewSurface_surfaceshader"
+                color3f inputs:diffuseColor = (0, 0, 0) (
+                    colorSpace = "lin_srgb"
+                )
+                color3f inputs:emissiveColor.connect = </Root/a9_display_glow/DefaultMaterial/Light.outputs:out>
+                float inputs:metallic = 1
+                float inputs:opacity.connect = </Root/a9_display_glow/DefaultMaterial/Alpha.outputs:out>
+                float inputs:opacityThreshold = 0
+                float inputs:roughness = 1
+                token outputs:out
+                float2 ui:nodegraph:node:pos = (93.5, 102.75)
+                int ui:nodegraph:node:stackingOrder = 15
+            }
+        }
+    }
+}
+
