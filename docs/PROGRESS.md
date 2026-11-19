@@ -2171,3 +2171,78 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Decide whether his 85 MB of textures is fine, or whether to shrink them to 1024² (F58).
 - [ ] Decide whether to commit his sources (`rukul.blend`, 32.6 MB, and `rukul_tripo.glb`, 8.8 MB) in Git LFS, or keep them outside the repo.
 - [ ] Decide whether the editor should get a form for a story's creature.
+
+## Rukul's flight shape (branch `feature/technomancer/rukul-flight-pose`, 2026-11-11)
+
+### Human request and decisions (2026-11-11)
+- **Request:** "Can you fix Rukul's animation to implement an organic shape like in the image?" The image is a flight pose reference: a red dragon gliding, from the side, above and below, with notes. The front legs are tucked up and in against the chest, elbows bent, claws relaxed and a little curled. The rear legs are folded and swept back, hips and knees bent, ankles extended, talons trailing. It asks for a natural, aerodynamic flight posture.
+- **Decided in this session, for you to confirm** (Human checklist):
+  - his neck is stretched to about half again its length;
+  - his wingtips may now reach about 4.1 m, so his strokes stay as big as before;
+  - eight waypoints at the tour's back corners moved 17–18 cm toward you, so his wider wings clear the bell towers.
+
+### Done
+- **What was wrong** (the old glide against the reference, 01):
+  - **The wings stood on edge (F99).** From above and below they were thin blades swept 45° back, and from ahead they were full kites.
+  - **He was hunched.** His chest stood high above his hips, and the short neck put his head on his shoulders.
+  - **A front claw hung below his chest.**
+  - **His tail drooped.** It sloped down from his hips into its hook.
+- **The wings (`wing_spread`, `tripo_wing_frames`):**
+  - The build measures each rest wing's membrane on the mesh: its main axis and its leading edge (principal axes of the vertices its eight bones carry most).
+  - In every clip the whole wing turns at the shoulder so the membrane lies flat: its span straight out, swept back `WING_SWEEP` (14°), raised `WING_DIHEDRAL` (4°), the wrist and thumb claw forward. That's the reference's bat wing from above and below.
+  - The glide spans 3.3 m (3.15 m before). Tripo's own wing shape is unchanged, only turned.
+  - The clips' wing turns were written for the code-built rig, whose rest wing is spread flat. `tripo_retarget` now applies each in that spread frame: it conjugates the turn by the base turns above it. So the flap, the forearm's follow-through and the fingers' fan act as they were written. Before, they acted in Tripo's rest frame.
+- **The V (`WING_V`, 18°):** flying, his wings rise in a V, as in the reference's side view. Seen from the side, or from below and beside him where you see him from, a flat wing shows only its edge. Raised in a V, it shows its fingers fanned (02). Beating, the stroke centres lower (`WING_V` − 6° × effort).
+- **Folding (`Pose.fold`, `wing_folded`):** `wings()` records its `fold`: up to 0.3 in a stoop, 1 in the fall, 0.8 lying down. `tripo_retarget` then blends the wing from the spread toward Tripo's half-raised rest wing, swung back `WING_FOLD_YAW` (35°) along his flank, and fades the clips' own wing turns. Falling, his wings tuck back along his body; lying down, they fold up over his back (05). The clips' fold turns, written for a flat rest wing, didn't fold Tripo's wing before or after the change (05, top row).
+- **His body in flight (`FLIGHT_SHAPE`, `Pose.flight`):** `flight` is `flying` in `roam` and 1 in `glide`. The turns are:
+  - the back flattened: `spine.01` −5°, `spine.02` −6°, `chest` −8°;
+  - the neck raised 12° and the head 3°, so the neck rises in a curve with the head level ahead;
+  - the tail's ten bones turned from −3.5° to +18.5°, so it carries on from his back and falls gently toward its tip instead of hanging from his hips.
+
+  Hovering, rearing for the fire, falling and lying keep their shape (04).
+- **His neck (`NECK_STRETCH`):** in every clip the neck's root slides 4 cm and his head 8 cm forward along the neck, so it's about half again as long. His mouth at full fire moved 11 cm forward (`mouthAtFireM` z 0.826 → 0.937 m), which `CreatureStaging.breath` reads, so his flame still reaches your eyes.
+- **His legs (`LEG_STANCES` `flight`):**
+  - **Front legs,** tucked up and in against the chest: the stance changed from arm +20°, forearm −20° to scapula −10°, arm −15°, forearm +15°, hand −25° and `toes_front` −15°. The new `splay` −8° draws all four legs in toward the body.
+  - **Hind legs:** unchanged, swept back along the tail with the talons trailing.
+  - `legs_alive` is unchanged, so they move as much as you tuned them (Checks).
+- **The tour (`ROAM_WAYPOINTS`):**
+  - **What moved:** waypoints 6, 7, 11, 12, 22, 23, 25 and 26, the corners behind the screen, came 17–18 cm toward you. The flat wing reaches about 1.7 m out and dips in his banked turns there; the first build had it 6.4 cm inside the right bell tower.
+  - **Still the same:** the corners stay beside the screen or behind it, and the laps are unchanged otherwise.
+  - **Its length:** the loop is 26.1 s (627 frames; 25.96 s before).
+- **The ceiling (`TIP_MAX`, `TIP_REACH`, `SHOULDER`):** now 4.0 m, 2.0 m and 0.18 m (3.65, 1.6 and 0.12 before), measured on the flat wing (F101). On a full upstroke its tip rises about 2 m above the shoulder, the forearm's follow-through included.
+- **The clearance check (`roam_report`):** `closestPropGapM` is now measured on every vertex of his skinned mesh in every roam frame (`evaluated_coords`), with `closestPart` the bone that carries the nearest vertex. `closestTipGapM` keeps the old bone-tip figure, which misjudges his reach (F100).
+- **Outputs:** `rukul.blend`, `rukul.glb` (10.10 MB) and `rukul.path.json`, copied to `assets/creatures/rukul.glb` and `rukul.json`. The clips and their timing are unchanged except the roam's length.
+- **Docs:** a "His flight shape" bullet under CLAUDE.md's "Story creatures". It also says what replaced two figures above it (`TIP_MAX` 3.6 m, and `closestPropGapM` at the bone tips).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| The look (Blender 5.2 Workbench, the old and the new rig keyed with the same clip times and rendered from the same cameras) | **Glide:** from above and below the wings now spread broad like the reference's, where before they were thin swept-back blades. From the side his back is level, his neck longer and rising, and no claw hangs. Mid-stroke, from ahead they make a V, where before they were a kite; from the side and from below beside him they fan out. **Hover and fire:** the wings rise in a tall V at the top of the stroke and spread wide from above. **Fall and lying:** the wings tuck back along him falling and fold up over his back lying down. Before, they stood spread at odd angles in both | 01_glide_before_after.jpg, 02_glide_midstroke_before_after.jpg, 04_hover_and_fire_before_after.jpg, 05_fall_and_lying_before_after.jpg |
+| The tour from your seat (twelve frames, each seen from your eyes at 1.3 m, the old build above the new) | The wings read broad when raised or lowered and thin when you see them edge-on mid-stroke (F102). The old wings looked big from everywhere because their membranes faced forward | 03_tour_from_your_seat_before_after.jpg |
+| The build (`blender --background`, `build()`) | 100 s. 127 joints. Clips: `roam` 627 frames, `hover` 60, `glide` 36, `breath` 82, `fall` 72, `down` 72 | — |
+| Clearance (`roam.check`, on the mesh) | Closest 8.8 cm (the right bell tower, `wing_b3.R`, frame 81). The window covers him in 0 of 627 frames. The old build measured the same way: 10.2 cm. The flat wing before the waypoints moved: −6.4 cm (the right tower, frame 459) and −2.9 cm (the left tower, frame 157). Bone tips alone: 0.7 cm now, 14.7 cm old (F100) | — |
+| The ceiling (the mesh's highest point over the roam) | 4.14 m (frame 609, a hard climb); the hover's upstroke 3.97 m. The old build: 3.58 m. Flapping (flying frames): an average stroke of 24° each way, trimmed in 36% of frames, the top of the stroke at 58° (95th percentile). The old build: 26°, 22%, 61°. Trimmed to 3.65 m, the new wing would average 14° (F101) | — |
+| His legs (bone ends in his body's frame; flying is the tour without the hover) | Flying: the hind feet travel 26 cm, the toes 38 cm, the front claws 24–31 cm (old: 26–27, 39–40, 25–34 cm). Over the whole tour: 57, 78–79 and 31–49 cm (old: 58, 78–79, 31–44 cm) | — |
+| His fixed spots (`CreatureStaging`'s breath, perch and down spots at the window's fallbacks, every frame of the clip, mesh without the fire) | The fire breath clears the nearest prop by 0.47 m (the left bell tower; old 0.56 m, the left pine). The Reduce Motion perch clears it by 1.10 m (old 1.10 m), and lying down by 1.08 m (old 0.56 m: the wings no longer spread beside him). Lying, his belly is still his lowest point: `restingHeightM` 0.328 m, unchanged | — |
+| Gradle (`:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`) | Pass: 258 `:core` tests (`CreatureFilesTest` reads the new GLB's clips), 14 `:app` tests, lint 0 errors and 37 warnings (as before). The APK stores `assets/creatures/rukul.glb` (10.10 MB) uncompressed; `pico-cli app bundle verify`: "Verified 2 uncompressed AssetBundle entries" | — |
+| Content editor | Its 222 tests pass. `serve.py --check` passes, with the earlier triangle warnings for three stories' props. `tools/clips.py check --all` passes: 0 errors, 38 warnings (the earlier video size and missing voices) | — |
+| The emulator | Not run: the shared emulator wasn't running, and it isn't started unasked. **Not run on a headset yet** | — |
+
+### Findings
+- **F99. The first flight base left Rukul's wing membranes on edge.** Tripo modelled the wings half raised, each membrane standing beside him with its face toward his flank. `tripo_flight_base` only rolled the wing bones about his long axis, which spread the span but kept the membrane's face fore and aft. Spreading a wing properly takes a turn about another axis at the shoulder, measured from the membrane (`wing_spread`).
+- **F100. Bone tips misjudge his reach.**
+  - On the left, the membrane reaches about 0.4 m past the wing's last bone, because Tripo's left second finger is short.
+  - On the right, the last bone (`wing_b3.R`) reaches about 6 cm past the membrane.
+  - So the old clearance read 14.7 cm at the tips where the mesh had 10.2 cm. `closestPropGapM` is measured on the mesh now.
+- **F101. The flat wing reaches higher.** Its tip rises about 2 m above the shoulder on a full upstroke, against about 1.6 m for the half-raised wing. Over the tour his wingtips reach 4.14 m and the hover's 3.97 m (3.58 m before). That supersedes F60's figures; passthrough still has no ceiling check. Holding 3.65 m would cut his strokes up high to about half.
+- **F102. Seen from your seat, a wing is sometimes edge-on.** You see him from below and beside: about 20° up when he's 2.5 m away. Whenever the near wing rises at about that angle, you see only its edge, as with a real wing. The V makes this rarer from the side than a flat wing would, but it can't remove it.
+
+### Deviations
+- **CLAUDE.md:** two figures in its Rukul tools bullet are superseded: `TIP_MAX` near 3.6 m, and `closestPropGapM` at the bone tips. I left that line as written; a new bullet under "Story creatures" says what changed.
+- **Neck:** `NECK_STRETCH` stretches Tripo's neck by moving its bones, so the neck's scales stretch with it. No tearing showed in the renders.
+
+### Human checklist
+- [ ] Watch his new flight on the emulator or the headset (DBG `creature roam`, then `glide`, `hover`, `breath`, `fall` and `down`). Check that the wings read well from your seat, the neck, and the tucked legs.
+- [ ] Decide whether wingtips up to about 4.1 m are fine, or whether to hold 3.65 m with about half the stroke up high (F101).
+- [ ] Decide whether the longer neck still reads as Rukul. `NECK_STRETCH` at 0 keeps Tripo's proportions.
+- [ ] Say whether his wings' V (`WING_V`, 18°) should be steeper, as in the reference's side view, or flatter.
