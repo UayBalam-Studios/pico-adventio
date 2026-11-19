@@ -2,6 +2,7 @@ package com.uaybalam.adventio.ecs
 
 import androidx.annotation.MainThread
 import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.SortAsUIElementComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.VideoPlayerComponent
@@ -16,6 +17,9 @@ import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.PanelGeometry
 import com.uaybalam.adventio.log.CyLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * The one video panel entity of the theater (SP-04). It takes no input and lives as long as the window. Its corner
@@ -30,10 +34,42 @@ class VideoPanel(
         private set
 
     private var cornerM = geometry.cornerRadiusM
+    private var fadeJob: Job? = null
 
     @MainThread
     fun show(visible: Boolean) {
+        fadeJob?.cancel()
+        entity.components.get<OpacityControllerComponent>()?.opacity = 1f
         entity.enabled = visible
+    }
+
+    /**
+     * Fades the panel in or out over [ms] (the storybook, 2026-11-16: in as the book slides away, out before it comes
+     * back), through its OpacityControllerComponent, which reaches the video (F88). Faded out, it hides.
+     */
+    @MainThread
+    fun fade(
+        scope: CoroutineScope,
+        visible: Boolean,
+        ms: Long,
+    ) {
+        fadeJob?.cancel()
+        val hidden = !entity.enabled
+        val opacity = entity.components.get<OpacityControllerComponent>() ?: OpacityControllerComponent(if (hidden) 0f else 1f).also { entity.components.set(it) }
+        CyLog.evt("video_fade", "dir" to if (visible) "in" else "out", "ms" to ms)
+        fadeJob =
+            scope.launch {
+                if (visible && hidden) {
+                    // The opacity takes hold a frame after it's set: shown at once, the panel flashed black (F94).
+                    opacity.opacity = 0f
+                    awaitFrameNanos()
+                    entity.enabled = true
+                }
+                val from = opacity.opacity
+                val to = if (visible) 1f else 0f
+                animateFrames(ms) { t -> opacity.opacity = from + (to - from) * t }
+                if (!visible) entity.enabled = false
+            }
     }
 
     /**

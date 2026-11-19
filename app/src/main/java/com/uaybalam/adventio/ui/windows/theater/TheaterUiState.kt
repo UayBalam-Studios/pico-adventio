@@ -104,6 +104,8 @@ data class TheaterUiState(
     val resume: ResumeUi? = null,
     val themeOverride: UiTheme? = null,
     val hoverCard: Int? = null,
+    /** The storybook is moving (2026-11-16): the paper console dims and the lobby's buttons wait. */
+    val bookMoving: Boolean = false,
 )
 
 /**

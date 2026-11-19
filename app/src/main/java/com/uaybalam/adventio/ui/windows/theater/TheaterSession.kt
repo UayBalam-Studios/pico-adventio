@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
+import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.TheaterConfig
+import com.uaybalam.adventio.core.book.BookPlan
+import com.uaybalam.adventio.core.book.BookView
 import com.uaybalam.adventio.core.config.TheaterGeometry
 import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
@@ -14,6 +17,7 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.creature.CreatureAct
 import com.uaybalam.adventio.core.creature.CreatureState
 import com.uaybalam.adventio.core.director.ClipCue
+import com.uaybalam.adventio.core.props.DisplayState
 import com.uaybalam.adventio.core.props.SwingState
 import com.uaybalam.adventio.core.room.StoryPropsSpace
 import com.uaybalam.adventio.core.theme.UiTheme
@@ -30,12 +34,18 @@ import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.VideoPanel
 import com.uaybalam.adventio.ecs.VideoPanelAssembler
 import com.uaybalam.adventio.ecs.VideoProbe
+import com.uaybalam.adventio.ecs.book.BookPageLayers
+import com.uaybalam.adventio.ecs.book.BookPanels
+import com.uaybalam.adventio.ecs.book.BookRenderer
+import com.pico.spatial.ui.foundation.content.SpatialViewAttachments
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import com.uaybalam.adventio.ui.stages.room.RoomPropsSettings
 import com.uaybalam.adventio.ui.stages.room.RoomSession
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -47,7 +57,8 @@ import kotlinx.coroutines.launch
  * swing (2026-10-22): wanted by the story's moment ([swing]), frozen by the run's pause, still with Reduce Motion;
  * and the story's creature (2026-10-29): its act from the StoryDirector ([creature]), frozen and kept still the same
  * way, shown only while the story's props stand in the room. The panel and the props follow the Screen size setting
- * (2026-11-07).
+ * (2026-11-07). The props' displays (2026-11-09: Nine's eye) are on by the run's moment ([display]), their zoom frozen
+ * by the run's pause and held by Reduce Motion.
  */
 class TheaterSession(
     private val container: AppContainer,
@@ -63,6 +74,8 @@ class TheaterSession(
     private var lobby: PropSet? = null
     private var storySet: PropSet? = null
     private var swing = SwingState()
+    private var display = DisplayState()
+    private var displayFallback = false
     private var theme = UiTheme.LOBBY
     private var layout = TheaterLayout.of(container.settingsRepository.settings.value.screenSize)
 
@@ -70,6 +83,20 @@ class TheaterSession(
     private var creatureModel: String? = null
     private var creature = CreatureState()
     private var creatureSkipped: String? = null
+
+    /**
+     * The storybook (2026-11-16): the 3D book in the window's SpatialView, its pages on two attachment panels whose
+     * state ([bookPanels]) and layers ([bookLayers]) live here, so the panels can compose before the book is built.
+     */
+    private var book: BookRenderer? = null
+    private var bookView = BookView.COVER
+    private var bookCurl = true
+    private var reduceMotion = container.settingsRepository.settings.value.reduceMotion
+    private val bookPanelState = MutableStateFlow(BookPanels())
+    private val bookMovingState = MutableStateFlow(false)
+    val bookLayers = BookPageLayers()
+    val bookPanels: StateFlow<BookPanels> = bookPanelState.asStateFlow()
+    val bookMoving: StateFlow<Boolean> = bookMovingState.asStateFlow()
 
     /** The room Stage (branch room-stage-props, 2026-10-26): the view model routes the story's props there or here. */
     private var room: RoomSession? = null
@@ -79,7 +106,10 @@ class TheaterSession(
     init {
         scope.launch {
             container.settingsRepository.settings.map { it.reduceMotion }.distinctUntilChanged().collect { reduce ->
+                reduceMotion = reduce
+                book?.reduceMotion = reduce
                 updateSwing(swing.copy(reduceMotion = reduce))
+                updateDisplay(display.copy(reduceMotion = reduce))
                 updateCreature(creature.copy(reduceMotion = reduce))
             }
         }
@@ -115,11 +145,21 @@ class TheaterSession(
 
     /** `dump_state`'s prop effects (2026-10-26): emitting or not, and how many placed copies have one. */
     val effectSummary: String? get() = props?.effectSummary
+
+    /** `dump_state`'s displays around the window (2026-11-09); the room's are RoomSession's. */
+    val displaySummary: String? get() = props?.displaySummary
     val clipState: String get() = clipController.phaseName
     val clipPositionMs: Long get() = backend.positionMs()
 
+    /** `dump_state`'s book: its view, moving or still, and curl or plain turns. */
+    val bookSummary: String get() = book?.summary ?: "${bookView.name.lowercase()},unbuilt"
+
     @MainThread
-    fun onSpatialViewReady(content: SpatialViewContent, metersPerDp: Float) {
+    fun onSpatialViewReady(
+        content: SpatialViewContent,
+        metersPerDp: Float,
+        attachments: SpatialViewAttachments?,
+    ) {
         this.metersPerDp = metersPerDp
         anchor = Entity().also {
             it.setName(ANCHOR_NAME)
@@ -134,9 +174,56 @@ class TheaterSession(
                 }
             if (theme != UiTheme.LOBBY) applyTheme()
         }
-        props = PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also { it.setSwing(swing) }
+        props =
+            PropRenderer(PropHost.Window(content), context.assets, scope, container.clock).also {
+                it.setSwing(swing)
+                it.setDisplay(display)
+                it.forceDisplayFallback = displayFallback
+            }
         pendingProps?.let { placeProps(it) }
         pendingProps = null
+        book =
+            BookRenderer(
+                content = content,
+                attachments = attachments,
+                resources = context.resources,
+                scope = scope,
+                metersPerDp = metersPerDp,
+                layout = layout,
+                title = context.getString(R.string.app_name),
+                subtitle = context.getString(R.string.book_cover_subtitle),
+                layers = bookLayers,
+                panelState = bookPanelState,
+                movingState = bookMovingState,
+            ).also {
+                it.reduceMotion = reduceMotion
+                it.curl = bookCurl
+                it.jump(bookView)
+                it.build()
+            }
+    }
+
+    /** Where the book should be (the view model follows the lobby route): moved there, or put there at once ([jump]). */
+    @MainThread
+    fun showBook(
+        view: BookView,
+        jump: Boolean,
+    ) {
+        bookView = view
+        val renderer = book ?: return
+        if (jump) renderer.jump(view) else renderer.go(view)
+    }
+
+    /** Begin story: suspends until the book lies down (true), or its time ran out or there's no book (false). */
+    @MainThread
+    suspend fun layDownBook(): Boolean = book?.layDown() ?: false
+
+    /** DBG `book_curl on|off`: page turns with the pages' snapshots, or as blank paper. */
+    @MainThread
+    fun setBookCurl(on: Boolean) {
+        bookCurl = on
+        book?.curl = on
+        CyLog.evt("book_curl_set", "on" to on)
     }
 
     /** The lobby's props (`content/lobby.json`): they stand around the screen whenever no story runs. */
@@ -150,8 +237,9 @@ class TheaterSession(
     /** Story mode (one-window design): the panel shows and the story's props replace the lobby's, here or in the room. */
     @MainThread
     fun enterStory(story: Story, catalog: PropCatalog, runId: String?) {
+        // From the lobby the screen fades in while the book slides away; a restart keeps it up.
+        if (!storyMode) panel?.fade(scope, visible = true, ms = BookPlan.screenFadeMs(fadeIn = true, reduceMotion = reduceMotion))
         storyMode = true
-        panel?.show(true)
         val set = PropSet("$STORY_SET:${story.id}", STORY_SET, story.props, catalog, runId)
         storySet = set
         creatureModel = story.creature?.model
@@ -168,8 +256,10 @@ class TheaterSession(
         pendingProps = null
         clipController.detach()
         backend.pause()
-        panel?.show(false)
+        // The screen fades out before the book comes back up under it (BookRenderer's slide back waits as long).
+        panel?.fade(scope, visible = false, ms = BookPlan.screenFadeMs(fadeIn = false, reduceMotion = reduceMotion))
         updateSwing(SwingState(reduceMotion = swing.reduceMotion))
+        updateDisplay(DisplayState(reduceMotion = display.reduceMotion))
         creatureModel = null
         creature = CreatureState(reduceMotion = creature.reduceMotion)
         applyCreature()
@@ -193,6 +283,8 @@ class TheaterSession(
             this.room?.clearProps()
             this.room?.setCreature(null, creature)
             room?.setSwing(swing)
+            room?.setDisplay(display)
+            room?.setDisplayFallback(displayFallback)
             this.room = room
         } else if (space == storySpace) {
             return
@@ -255,6 +347,7 @@ class TheaterSession(
     private fun setLayout(next: TheaterLayout) {
         if (next == layout) return
         layout = next
+        book?.setLayout(next)
         val panel = panel
         val resized = panel?.setGeometry(TheaterGeometry.videoPanel(next, metersPerDp, TheaterConfig.SCALE, TheaterConfig.videoZ(), theme.screenCornerDp))
         CyLog.evt(
@@ -289,15 +382,29 @@ class TheaterSession(
     @MainThread
     fun creature(act: CreatureAct) = updateCreature(creature.copy(act = act))
 
+    /** Whether the run's moment has the props' displays on (StoryDirector, 2026-11-09): off from a won run's epilogue. */
+    @MainThread
+    fun display(on: Boolean) = updateDisplay(display.copy(on = on))
+
+    /** DBG `display_fallback`: copies placed from now on keep their model's own screens, as without the bundle. */
+    @MainThread
+    fun setDisplayFallback(on: Boolean) {
+        displayFallback = on
+        props?.forceDisplayFallback = on
+        room?.setDisplayFallback(on)
+    }
+
     fun pause(reason: String) {
         clipController.pause(reason)
         updateSwing(swing.copy(paused = true))
+        updateDisplay(display.copy(paused = true))
         updateCreature(creature.copy(paused = true))
     }
 
     fun resume(reason: String) {
         clipController.resume(reason)
         updateSwing(swing.copy(paused = false))
+        updateDisplay(display.copy(paused = false))
         updateCreature(creature.copy(paused = false))
     }
 
@@ -310,6 +417,8 @@ class TheaterSession(
     fun dispose() {
         clipController.stop()
         props?.dispose()
+        book?.dispose()
+        book = null
         // The room's renderer belongs to the room: a window that comes back finds the story's props still standing.
         room = null
     }
@@ -318,6 +427,12 @@ class TheaterSession(
         swing = next
         props?.setSwing(next)
         room?.setSwing(next)
+    }
+
+    private fun updateDisplay(next: DisplayState) {
+        display = next
+        props?.setDisplay(next)
+        room?.setDisplay(next)
     }
 
     private fun updateCreature(next: CreatureState) {

@@ -20,7 +20,10 @@ object ContentValidator {
     private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
 
-    /** A prop effect's name: its bundle's and scene's name, lower case as asset file names are (2026-10-26). */
+    /**
+     * A prop effect's name: its bundle's and scene's name, lower case as asset file names are (2026-10-26). A prop
+     * display's name follows the same rule (2026-11-09).
+     */
     private val EFFECT_NAME = Regex("^[a-z][a-z0-9_]*$")
 
     /** A story's score (2026-10-28): the name of `music/<name>.mp3`, lower case as asset file names are. */
@@ -42,6 +45,11 @@ object ContentValidator {
             catalog.props.forEach { asset -> asset.swing?.let { addAll(swing(asset.id, it)) } }
             catalog.props.filter { it.effect != null && !EFFECT_NAME.matches(it.effect) }.forEach {
                 add(ValidationError(it.id, "effect", "${it.effect}: expected a lower-case name of letters, digits and underscores"))
+            }
+            // Only the name: an invalid catalog fails all content, so the bundle and the material are the tests' and
+            // the content editor's to check, and the app keeps the model's own material when either is missing.
+            catalog.props.filter { it.display != null && !EFFECT_NAME.matches(it.display) }.forEach {
+                add(ValidationError(it.id, "display", "${it.display}: expected a lower-case name of letters, digits and underscores"))
             }
         }
 
@@ -145,7 +153,6 @@ object ContentValidator {
             story.creature?.let { addAll(creature(story, it)) }
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
-            length(id, "setting.intro", story.setting.intro, ContentLimits.INTRO)
             length(id, "setting.anchor", story.setting.anchor, ContentLimits.ANCHOR)
             length(id, "setting.video", story.setting.video, ContentLimits.SETTING_VIDEO)
             length(id, "setting.audio", story.setting.audio, ContentLimits.SETTING_AUDIO)

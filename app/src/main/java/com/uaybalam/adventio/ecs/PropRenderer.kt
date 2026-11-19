@@ -15,7 +15,6 @@ import com.pico.spatial.core.ecs.animation.RepeatMode
 import com.pico.spatial.core.ecs.animation.SpatialAnimation
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
-import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.TheaterConfig
@@ -23,6 +22,7 @@ import com.uaybalam.adventio.core.content.PropAsset
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
 import com.uaybalam.adventio.core.content.PropSwing
+import com.uaybalam.adventio.core.props.DisplayState
 import com.uaybalam.adventio.core.props.PropConstraints
 import com.uaybalam.adventio.core.props.PropPlacement
 import com.uaybalam.adventio.core.props.PropPlanner
@@ -34,7 +34,6 @@ import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -53,6 +52,8 @@ import kotlin.math.sqrt
  * particles emit unless the run is paused or Reduce Motion is on (a running PICO particle effect can't be frozen).
  * Its [PropHost] is the theater window or, for a story's props, the room Stage (branch room-stage-props, 2026-10-26),
  * and a [PropLayout] plans each set for it. In the room a set appears one prop at a time as each loads (2026-10-28).
+ * A prop with a display (2026-11-09: Nine's eye) gets its screens' shader graph in every copy ([PropDisplays]), its
+ * power and zoom following [setDisplay]'s state.
  */
 class PropRenderer(
     private val host: PropHost,
@@ -65,11 +66,9 @@ class PropRenderer(
     private val rigs = mutableListOf<SwingRig>()
     private var swing = SwingState()
     private val effects = mutableListOf<PropEffect>()
-    private val bundles = mutableMapOf<String, AssetBundle>()
-    private var effectLoads = 0
-    private var disposed = false
+    private val shelf = BundleShelf(assets)
+    private val displays = PropDisplays(host, scope, clock, shelf)
     private var files: Set<String>? = null
-    private var rootFiles: Set<String>? = null
     private var job: Job? = null
     private var placedKey: String? = null
 
@@ -96,6 +95,16 @@ class PropRenderer(
 
     /** `dump_state`'s effects: emitting or not, and how many placed copies have one. */
     val effectSummary: String get() = "${if (effectsOn(swing)) "on" else "off"},${effects.size}"
+
+    /** `dump_state`'s displays (2026-11-09): on or off, paused or still, the power, and each copy's surface and zoom. */
+    val displaySummary: String get() = displays.summary
+
+    /** DBG `display_fallback`: copies placed from now on keep their model's own screens, as without the bundle. */
+    var forceDisplayFallback: Boolean
+        get() = displays.forceFallback
+        set(value) {
+            displays.forceFallback = value
+        }
 
     /**
      * `dump_state`'s view of each swing: the hinge's pitch as its TransformComponent reads, then the current controller
@@ -186,6 +195,7 @@ class PropRenderer(
                         rigs += it
                     }
                     asset.effect?.let { attachEffect(asset, placement, entity, it) }?.let { effects += it }
+                    asset.display?.let { displays.attach(asset, placement, model, it) }
                     if (layout.appearEach) {
                         // This prop appears now, its swing in the current state, while the rest still load.
                         rig?.let { join(listOf(it)) }
@@ -233,6 +243,13 @@ class PropRenderer(
         if (effectsOn(next) != emitting) emit(effectsOn(next))
     }
 
+    /**
+     * The props' displays (TheaterSession, 2026-11-09): on by the run's moment, the zoom frozen by its pause and held
+     * by Reduce Motion. Every placed display follows; a set still loading joins the state as it's placed.
+     */
+    @MainThread
+    fun setDisplay(next: DisplayState) = displays.set(next)
+
     /** A prop effect plays unless the run is paused or Reduce Motion is on (D-23); story moments don't matter. */
     private fun effectsOn(state: SwingState): Boolean = !state.paused && !state.reduceMotion
 
@@ -252,8 +269,9 @@ class PropRenderer(
             entity.destroy()
         }
         placed.clear()
-        // The effects' scenes went with their holders.
+        // The effects' scenes went with their holders, and the displays' materials with their models.
         effects.clear()
+        displays.clear()
         // Destroying the hinges closed their controllers; the tweens are released by hand.
         rigs.forEach { rig ->
             listOfNotNull(rig.controller, rig.stale).filter { it.valid }.forEach { it.close() }
@@ -266,16 +284,11 @@ class PropRenderer(
     @MainThread
     fun dispose() {
         clear()
+        displays.dispose()
         templates.values.forEach { it.destroy() }
         templates.clear()
-        disposed = true
         // A bundle closes only once no scene is loading from it (the SDK's rule); a load in flight closes it when done.
-        if (effectLoads == 0) closeBundles()
-    }
-
-    private fun closeBundles() {
-        bundles.values.forEach { it.close() }
-        bundles.clear()
+        shelf.dispose()
     }
 
     /**
@@ -283,7 +296,7 @@ class PropRenderer(
      * 1.0-unit-tall prop standing at the origin, goes under the [holder], which carries the copy's place, turn and
      * scale. Its particles start emitting or not with the current state. The bundle loads once (off the main thread)
      * and stays open while the renderer lives; each copy loads its own scene, which runs to the end even when the set
-     * is cleared meanwhile, so the bundle is never closed under a load.
+     * is cleared meanwhile, so the bundle is never closed under a load (BundleShelf).
      */
     private suspend fun attachEffect(
         asset: PropAsset,
@@ -291,19 +304,17 @@ class PropRenderer(
         holder: Entity,
         name: String,
     ): PropEffect? {
-        val bundle = bundleFor(name)
+        val bundle =
+            shelf.get(
+                name,
+                loaded = { file -> CyLog.evt("prop_effect_bundle", "effect" to name, "file" to file) },
+                failed = { CyLog.evt("prop_effect_bundle_failed", "effect" to name, "reason" to it.javaClass.simpleName) },
+            )
         if (bundle == null) {
             CyLog.evt("prop_effect_missing", "asset" to asset.id, "slot" to placement.label, "effect" to name)
             return null
         }
-        effectLoads++
-        val loaded =
-            try {
-                withContext(NonCancellable) { runCatching { Entity.loadSuspend(name, bundle) } }
-            } finally {
-                effectLoads--
-                if (disposed && effectLoads == 0) closeBundles()
-            }
+        val loaded = shelf.loading { runCatching { Entity.loadSuspend(name, bundle) } }
         val scene =
             loaded
                 .onFailure { CyLog.evt("prop_effect_missing", "asset" to asset.id, "effect" to name, "reason" to it.javaClass.simpleName) }
@@ -317,21 +328,6 @@ class PropRenderer(
         particles.forEach { it.isEmitting = on }
         CyLog.evt("prop_effect", "asset" to asset.id, "slot" to placement.label, "effect" to name, "particles" to particles.size, "emitting" to on, *host.logFields)
         return PropEffect(scene, particles)
-    }
-
-    private suspend fun bundleFor(name: String): AssetBundle? {
-        // Bundles leave the map as they close, so a cached one is open.
-        bundles[name]?.let { return it }
-        val file = name + BUNDLE
-        val available = rootFiles ?: withContext(Dispatchers.IO) { assets.list("").orEmpty().toSet() }.also { rootFiles = it }
-        if (file !in available) return null
-        return runCatching { withContext(Dispatchers.IO) { AssetBundle.load("asset://$file") } }
-            .onFailure { CyLog.evt("prop_effect_bundle_failed", "effect" to name, "reason" to it.javaClass.simpleName) }
-            .getOrNull()
-            ?.also {
-                bundles[name] = it
-                CyLog.evt("prop_effect_bundle", "effect" to name, "file" to file)
-            }
     }
 
     private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
@@ -567,7 +563,6 @@ class PropRenderer(
     private companion object {
         const val FOLDER = "props"
         const val GLB = ".glb"
-        const val BUNDLE = ".bundle"
         const val FADE_FRAME_MS = 16L
         const val HINGE_NAME = "swing_hinge"
         const val SWING_ANIMATION = "swing"

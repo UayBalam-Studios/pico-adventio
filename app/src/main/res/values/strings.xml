@@ -3,7 +3,6 @@
      (see docs/PROGRESS.md, Phase 1). `continue` is a Java keyword, so its key is `continue_action`. -->
 <resources>
     <string name="app_name">Adventio</string>
-    <string name="logo_letter" translatable="false">A</string>
 
     <!-- UI-01 Title -->
     <string name="tagline">Pick the next scene!</string>
@@ -14,24 +13,18 @@
     <string name="resume_subtitle">%1$s · Scene %2$d</string>
 
     <!-- Console (UI-09) and shared actions -->
-    <string name="back">Back</string>
     <string name="continue_action">Continue</string>
     <string name="done">Done</string>
-    <string name="step_dots">Step %1$d of %2$d</string>
 
-    <!-- Difficulty names: each story sets its own (2026-10-20), shown on its card and in the story console.
-         The UI-02 Difficulty screen is gone. -->
+    <!-- Difficulty names: each story sets its own (2026-10-20), shown in the story console's scene label.
+         The UI-02 Difficulty screen is gone, and the storybook's story cards (2026-11-16) leave it out. -->
     <string name="easy">Easy</string>
     <string name="normal">Normal</string>
     <string name="hard">Hard</string>
 
     <!-- UI-03 Companion -->
     <string name="companion_title">Choose a companion</string>
-    <!-- The chosen story and its difficulty: "The Sunlit Grove · Normal". -->
-    <string name="companion_subtitle">%1$s · %2$s</string>
     <string name="companion_ability">%1$s · %2$s</string>
-    <string name="carries">Carries %1$s</string>
-    <string name="personality_line">%1$s — %2$s</string>
     <string name="ability_kind_reveal">Reveal</string>
     <string name="ability_kind_guard">Guard</string>
     <string name="ability_kind_gamble">Gamble</string>
@@ -72,7 +65,7 @@
     <string name="set_music_caption">Each story plays its own score</string>
     <string name="set_text_size">Text size</string>
     <string name="set_reduce_motion">Reduce motion</string>
-    <string name="set_reduce_motion_caption">Fades instead of card flips</string>
+    <string name="set_reduce_motion_caption">Fades instead of page turns and card flips</string>
     <string name="set_screen_size">Screen size</string>
     <string name="set_screen_size_caption">How big the video screen stands in the window.</string>
     <string name="screen_small">Small</string>
@@ -88,6 +81,48 @@
     <string name="reset">Reset</string>
     <string name="tap_again_reset">Tap again to reset</string>
     <string name="about">About Adventio</string>
+
+    <!-- The storybook lobby (2026-11-16, Claude Design's prototype): the book's cover, its pages and the paper console.
+         The left pages explain the app to someone opening it for the first time. -->
+    <string name="book_cover_subtitle">Your adventure begins here</string>
+    <!-- The setup's three steps are sections of the book (the prototype said chapters until 2026-11-17). -->
+    <string name="book_section_of">Section %1$s of III</string>
+    <string name="book_numeral_1" translatable="false">I</string>
+    <string name="book_numeral_2" translatable="false">II</string>
+    <string name="book_numeral_3" translatable="false">III</string>
+    <string name="book_how_to_play">How to play</string>
+    <string name="book_good_to_know">Good to know</string>
+    <string name="book_genre_intro">Adventio is a book of short filmed stories. Each one plays out in front of you, and at every turn you decide what happens next.</string>
+    <string-array name="book_genre_items">
+        <item>Look at a choice, then pinch to pick it.</item>
+        <item>Every scene ends with a choice of cards. One of them ends your story.</item>
+        <item>Make it through all three scenes to win the story.</item>
+    </string-array>
+    <string name="book_story_intro">Each genre holds its own stories. A story opens with an introduction, then plays out over three scenes.</string>
+    <string-array name="book_story_items">
+        <item>Stories you have won carry a stamp.</item>
+        <item>If a choice ends your story, try again or pick another.</item>
+        <item>Your place is saved, so you can resume a story later.</item>
+    </string-array>
+    <string name="book_companion_intro">A companion travels with you through the whole story and brings one special ability.</string>
+    <string-array name="book_companion_items">
+        <item>Each ability has a type: Reveal, Guard or Gamble.</item>
+        <item>All three companions are with you from the start.</item>
+        <item>Use the ability from the console under the screen when you need it.</item>
+    </string-array>
+    <string name="book_genres">The genres</string>
+    <string name="book_stories">The stories · %1$s</string>
+    <string name="book_companions">The companions</string>
+    <string name="book_section_progress">Progress</string>
+    <string name="console_hint_look">Look</string>
+    <string name="console_hint_pinch">pinch</string>
+    <!-- The cover console's hint: "Look at a button, then pinch to choose it." with the two verbs in bold. -->
+    <string name="console_hint">%1$s at a button, then %2$s to choose it.</string>
+    <string name="console_genre_sub">%1$s selected · %2$d of %3$d won</string>
+    <string name="console_pair">%1$s · %2$s</string>
+    <string name="console_settings_head">Sound, comfort and language</string>
+    <string name="close_book">Close the book</string>
+    <string name="previous_page">Previous page</string>
 
     <!-- Story mode (UI-08 to UI-12) -->
     <string name="introduction">Introduction</string>

@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.ui.windows.theater
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,7 +36,7 @@ import com.pico.spatial.ui.foundation.material.backgroundMaterial
 import com.pico.spatial.ui.platform.Material
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
-import com.uaybalam.adventio.core.nav.LobbyRoute
+import com.uaybalam.adventio.core.book.BookPlan
 import com.uaybalam.adventio.domain.ScreenOverlayState
 import com.uaybalam.adventio.ui.common.AssetImage
 import com.uaybalam.adventio.ui.theme.AdventioArt
@@ -44,18 +45,13 @@ import com.uaybalam.adventio.ui.theme.GenreFixed
 import com.uaybalam.adventio.ui.theme.LocalGenreTheme
 import com.uaybalam.adventio.ui.theme.LocalReduceMotion
 import com.uaybalam.adventio.ui.theme.StoryType
-import com.uaybalam.adventio.ui.windows.theater.setup.CompanionScreen
-import com.uaybalam.adventio.ui.windows.theater.setup.GenreScreen
-import com.uaybalam.adventio.ui.windows.theater.setup.SettingsScreen
-import com.uaybalam.adventio.ui.windows.theater.setup.StoryScreen
-import com.uaybalam.adventio.ui.windows.theater.setup.TitleScreen
 import kotlinx.coroutines.delay
 
 /**
- * The screen region (SP-03; 1600×900, 1840×1035 or 2080×1170 dp by the Screen size setting, 2026-11-07). During setup it is system glass (`Material.Regular`, so PicoTheme's
- * adaptive labels stay readable in light and dark surroundings) hosting the current setup screen; in story
- * mode it is transparent over the video panel and draws the UI-08 overlays. In a genre theme (2026-10-23) the story's
- * overlays take the theme's screen corner, which the video panel follows, and draw its border over the clip.
+ * The screen region (SP-03; 1600×900, 1840×1035 or 2080×1170 dp by the Screen size setting, 2026-11-07). In the lobby it
+ * is empty: the storybook stands there (2026-11-16). In story mode it is transparent over the video panel and draws the
+ * UI-08 overlays, fading in with the panel when a story begins. In a genre theme (2026-10-23) the story's overlays take
+ * the theme's screen corner, which the video panel follows, and draw its border over the clip.
  */
 @Composable
 fun ScreenArea(
@@ -65,45 +61,19 @@ fun ScreenArea(
     onEvent: (TheaterEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(UiConfig.SCREEN_CORNER_DP.dp)
+    // The screen fades in with the video panel as a story begins from the lobby, while the book slides away under it.
     val story = state.story
-    if (story != null) {
-        val look = LocalGenreTheme.current
-        StoryOverlays(story, overlay, debug, if (look != null) RoundedCornerShape(look.id.screenCornerDp.dp) else shape, modifier)
-        return
+    val inStory = story != null
+    val reduceMotion = LocalReduceMotion.current
+    val appear = remember { Animatable(if (inStory) 1f else 0f) }
+    LaunchedEffect(inStory) {
+        if (inStory) appear.animateTo(1f, tween(BookPlan.screenFadeMs(fadeIn = true, reduceMotion = reduceMotion).toInt())) else appear.snapTo(0f)
     }
-    Box(
-        modifier =
-            modifier
-                .clip(shape)
-                .backgroundMaterial(enable = true, style = Material.Regular)
-                .border(1.dp, PicoTheme.colorScheme.dividerLine, shape),
-    ) {
-        val selection = state.selection
-        val catalog = state.catalog
-        when (state.nav.current) {
-            LobbyRoute.TITLE -> TitleScreen()
-            LobbyRoute.COMPANION ->
-                CompanionScreen(
-                    companions = catalog.companions,
-                    selectedId = selection.companionId,
-                    difficulty = catalog.story(selection.storyId)?.story?.level,
-                    onSelect = { onEvent(TheaterEvent.SelectCompanion(it)) },
-                    art = catalog.companionArt,
-                )
-            LobbyRoute.GENRE ->
-                GenreScreen(genres = catalog.genres, selectedId = selection.genreId, onSelect = { onEvent(TheaterEvent.SelectGenre(it)) })
-            LobbyRoute.STORY ->
-                StoryScreen(
-                    stories = catalog.storiesFor(selection.genreId),
-                    accent = catalog.genre(selection.genreId)?.accent,
-                    selectedId = selection.storyId,
-                    onSelect = { onEvent(TheaterEvent.SelectStory(it)) },
-                )
-            LobbyRoute.SETTINGS -> SettingsScreen(settings = state.settings, resetArmed = state.resetArmed, onEvent = onEvent)
-            LobbyRoute.RUN, LobbyRoute.LICENSE_BLOCKED -> Unit
-        }
-    }
+    // The storybook lobby (2026-11-16): the book stands where the screen will be, so the screen region shows nothing.
+    if (story == null) return
+    val look = LocalGenreTheme.current
+    val shape = RoundedCornerShape(look?.id?.screenCornerDp?.dp ?: UiConfig.SCREEN_CORNER_DP.dp)
+    StoryOverlays(story, overlay, debug, shape, modifier.alpha(appear.value))
 }
 
 @Composable

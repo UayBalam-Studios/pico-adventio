@@ -6,6 +6,7 @@ import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.config.VideoConfig
+import com.uaybalam.adventio.core.book.BookView
 import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Companion
@@ -105,6 +106,16 @@ class TheaterViewModel(private val container: AppContainer) {
     /** DBG `prop_swap`: one catalog asset placed in another's stead in the prop sets placed from now on (2026-10-26). */
     private var propSwap: Pair<String, String>? = null
     private var runNumber = 0
+
+    /** Begin story or Resume is laying the book down (2026-11-16); the run starts once it lies. */
+    private var beginning = false
+
+    /** DBG `autoplay` sent while the book lies down: it applies to the run that starts then. */
+    private var pendingAutoplay: String? = null
+
+    /** DBG `book_jump`: the next route change puts the book there at once instead of moving it. */
+    private var jumpBook = false
+    private var bookJob: Job? = null
     private var openRequestedAtMs: Long? = null
     private var windowShownLogged = false
     private var clipsReported = false
@@ -151,6 +162,14 @@ class TheaterViewModel(private val container: AppContainer) {
                 session?.setTheme(choice.theme)
             }
         }
+        // The storybook (2026-11-16): the book follows the lobby route, and a run sends it away below the window.
+        scope.launch {
+            _state.map { BookView.forRoute(it.nav.current) }.distinctUntilChanged().collect { view ->
+                val jump = jumpBook
+                jumpBook = false
+                session?.showBook(view, jump)
+            }
+        }
     }
 
     private data class ThemeChoice(val theme: UiTheme, val genreId: String?, val override: UiTheme?)
@@ -158,6 +177,9 @@ class TheaterViewModel(private val container: AppContainer) {
     fun attach(session: TheaterSession) {
         this.session = session
         session.setTheme(_state.value.uiTheme())
+        session.showBook(BookView.forRoute(_state.value.nav.current), jump = true)
+        bookJob?.cancel()
+        bookJob = scope.launch { session.bookMoving.collect { moving -> _state.update { it.copy(bookMoving = moving) } } }
         bundle()?.let { session.setLobby(swapped(it.lobby.props), it.catalog) }
         routeProps()
         val run = director ?: return
@@ -169,6 +191,9 @@ class TheaterViewModel(private val container: AppContainer) {
         if (this.session !== session) return
         director?.detach(session)
         this.session = null
+        bookJob?.cancel()
+        bookJob = null
+        _state.update { it.copy(bookMoving = false) }
     }
 
     /**
@@ -265,6 +290,7 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     fun onEvent(event: TheaterEvent) {
+        if (lobbyBusy() && event.movesTheBook()) return
         when (event) {
             TheaterEvent.Play -> navigate { push(LobbyRoute.GENRE) }
             TheaterEvent.RestoreRun -> restoreRun()
@@ -304,6 +330,16 @@ class TheaterViewModel(private val container: AppContainer) {
             TheaterEvent.ResetProgress -> resetProgress()
         }
     }
+
+    /** While the book moves or lies down for a story, the lobby's buttons and the pages' cards wait (2026-11-16). */
+    private fun lobbyBusy(): Boolean = _state.value.story == null && (beginning || _state.value.bookMoving)
+
+    private fun TheaterEvent.movesTheBook(): Boolean =
+        when (this) {
+            TheaterEvent.Play, TheaterEvent.RestoreRun, TheaterEvent.OpenSettings, TheaterEvent.Back, TheaterEvent.PrimaryAction, TheaterEvent.BeginStory -> true
+            is TheaterEvent.SelectCompanion, is TheaterEvent.SelectGenre, is TheaterEvent.SelectStory -> true
+            else -> false
+        }
 
     private fun bundle(): ContentBundle? = (content.state.value as? ContentState.Ready)?.bundle
 
@@ -438,18 +474,37 @@ class TheaterViewModel(private val container: AppContainer) {
 
     private fun beginStory() {
         val s = _state.value
-        if (s.story != null || s.contentStatus != ContentStatus.READY || !s.selection.beginEnabled()) return
+        if (beginning || s.story != null || s.contentStatus != ContentStatus.READY || !s.selection.beginEnabled()) return
         val bundle = bundle() ?: return
         val story = bundle.story(s.selection.storyId) ?: return
         val companion = bundle.companion(s.selection.companionId) ?: return
         // The story's own difficulty (2026-10-20); a loaded story has passed FR-21, so it's a known one. A debug
         // override (DBG `run_difficulty`) takes its place.
         val difficulty = difficultyOverride ?: story.level ?: return
-        CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to difficulty.name)
-        openRequestedAtMs = clock()
-        navigate { runStarted() }
-        // The run's rules (RunScript) follow its story's difficulty, so an override plays a copy set to it.
-        startRun(difficultyOverride?.let { story.copy(difficulty = it.name) } ?: story, companion, difficulty, previousRunId = null)
+        afterBookLaysDown {
+            CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to difficulty.name)
+            openRequestedAtMs = clock()
+            navigate { runStarted() }
+            // The run's rules (RunScript) follow its story's difficulty, so an override plays a copy set to it.
+            startRun(difficultyOverride?.let { story.copy(difficulty = it.name) } ?: story, companion, difficulty, previousRunId = null)
+        }
+    }
+
+    /**
+     * Begin story and Resume (2026-11-16): the book turns to its blank spread and lies down first; the run starts once
+     * it lies, and the screen fades in as the book slides away. Without a window, or if the book doesn't lie down in
+     * time, the run starts anyway.
+     */
+    private fun afterBookLaysDown(start: () -> Unit) {
+        beginning = true
+        scope.launch {
+            val started = clock()
+            val window = session
+            val laid = window?.layDownBook() ?: false
+            CyLog.evt("book_lay_down", "ms" to clock() - started, "laid" to laid, "window" to (window != null))
+            beginning = false
+            if (_state.value.story == null) start()
+        }
     }
 
     /**
@@ -467,14 +522,17 @@ class TheaterViewModel(private val container: AppContainer) {
         }
         val story = bundle.story(snapshot.storyId) ?: return
         val companion = bundle.companion(snapshot.companionId) ?: return
-        snapshots.clear(REASON_RESUMED)
-        runNumber = maxOf(runNumber, snapshot.runNumber)
-        // The run's picks become the selection, so Results can route back to Companion or Story (FR-11).
-        select { LobbySelection(companion.id, story.genre, story.id) }
-        CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to snapshot.difficulty.name, "restore" to true)
-        openRequestedAtMs = clock()
-        navigate { runStarted() }
-        startRun(story, companion, snapshot.difficulty, previousRunId = null, restore = snapshot)
+        if (beginning) return
+        afterBookLaysDown {
+            snapshots.clear(REASON_RESUMED)
+            runNumber = maxOf(runNumber, snapshot.runNumber)
+            // The run's picks become the selection, so Results can route back to Companion or Story (FR-11).
+            select { LobbySelection(companion.id, story.genre, story.id) }
+            CyLog.evt("theater_open_requested", "story" to story.id, "companion" to companion.id, "difficulty" to snapshot.difficulty.name, "restore" to true)
+            openRequestedAtMs = clock()
+            navigate { runStarted() }
+            startRun(story, companion, snapshot.difficulty, previousRunId = null, restore = snapshot)
+        }
     }
 
     /**
@@ -543,6 +601,8 @@ class TheaterViewModel(private val container: AppContainer) {
             run.attach(window)
         }
         if (restore != null) run.restore(restore.sceneStart) else run.start()
+        pendingAutoplay?.let(::autoplay)
+        pendingAutoplay = null
     }
 
     private fun restart() {
@@ -561,11 +621,14 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
-    /** Exit story or a closed window: `run_abandoned`, then setup at Story (FR-12, SP-07). */
+    /**
+     * Exit story or a closed window: `run_abandoned` (FR-12, SP-07), then the lobby's cover: the book comes back up,
+     * stands and closes (the storybook, 2026-11-16; setup used to reopen at Story).
+     */
     private fun abandon(reason: String) {
         val run = director ?: return
         if (!run.finished) run.exit(reason)
-        leaveStory(LobbyRoute.STORY, reason)
+        leaveStory(LobbyRoute.TITLE, reason)
     }
 
     private fun leaveStory(target: LobbyRoute, reason: String) {
@@ -668,6 +731,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "autoplay" -> autoplay(arg)
             "swing_during" -> swingDuring(arg)
             "creature" -> creature(arg)
+            "display" -> display(arg)
+            "display_fallback" -> displayFallback(arg)
+            "book_jump" -> bookJump(arg)
+            "book_curl" -> onOff(arg)?.let { on -> session?.setBookCurl(on) }
             "prop_swap" -> propSwap(arg)
             "room_props" -> onOff(arg)?.let(::roomProps)
             "room_scale" -> arg.toFloatOrNull()?.let(::roomScale)
@@ -705,6 +772,27 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     /** Same as navigating there from the Title screen; ignored while a story plays. */
+    /** DBG `book_jump cover|genre|story|companion|settings` (2026-11-16): that route, with the book there at once. */
+    private fun bookJump(arg: String) {
+        val view = BookView.parse(arg)?.takeIf { it != BookView.BLANK && it != BookView.AWAY } ?: return
+        if (_state.value.story != null) return
+        val route =
+            when (view) {
+                BookView.GENRE -> LobbyRoute.GENRE
+                BookView.STORY -> LobbyRoute.STORY
+                BookView.COMPANION -> LobbyRoute.COMPANION
+                BookView.SETTINGS -> LobbyRoute.SETTINGS
+                else -> LobbyRoute.TITLE
+            }
+        CyLog.evt("book_jump", "view" to view.name)
+        if (route == _state.value.nav.current) {
+            session?.showBook(view, jump = true)
+        } else {
+            jumpBook = true
+            goTo(route)
+        }
+    }
+
     private fun goTo(route: LobbyRoute) {
         if (_state.value.story != null) return
         when (route) {
@@ -717,7 +805,11 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /** DBG `autoplay safe|losing|off` (Phase 4): the current run plays itself; the next run starts without it. */
     private fun autoplay(arg: String) {
-        val run = director ?: return
+        val run = director
+        if (run == null) {
+            if (beginning) pendingAutoplay = arg
+            return
+        }
         if (arg.equals(AUTOPLAY_OFF, ignoreCase = true)) run.autoplay(null) else AutoplayMode.parse(arg)?.let(run::autoplay)
     }
 
@@ -746,6 +838,33 @@ class TheaterViewModel(private val container: AppContainer) {
             CreatureAct.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let(run::creature)
                 ?: CyLog.evt("creature_rejected", "arg" to arg)
         }
+    }
+
+    /**
+     * DBG `display on|off|story` (2026-11-09): the props' displays on or off instead of the current run's moment
+     * (`story` goes back to it), so the shutdown can be seen without playing to the epilogue.
+     */
+    private fun display(arg: String) {
+        val run = director ?: return
+        if (arg.equals(DISPLAY_STORY, ignoreCase = true)) {
+            run.display(null)
+        } else {
+            onOff(arg)?.let(run::display) ?: CyLog.evt("display_rejected", "arg" to arg)
+        }
+    }
+
+    /**
+     * DBG `display_fallback on|off` (2026-11-09): copies placed from now on keep their model's own screens, as when the
+     * bundle is missing (`room_replace` stands the room's props again).
+     */
+    private fun displayFallback(arg: String) {
+        val on = onOff(arg)
+        if (on == null) {
+            CyLog.evt("display_rejected", "arg" to arg)
+            return
+        }
+        session?.setDisplayFallback(on)
+        CyLog.evt("display_fallback", "on" to on)
     }
 
     /**
@@ -873,6 +992,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "props" to session?.propsPlaced,
             "swing" to session?.swingSummary,
             "effects" to session?.effectSummary,
+            "display" to session?.displaySummary,
             "prop_swap" to propSwap?.let { "${it.first}:${it.second}" },
             "swing_tweens" to session?.swingControllers,
             "charges" to run?.charges,
@@ -898,8 +1018,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_props" to room?.placedCount,
             "room_swing" to room?.swingCount,
             "room_effects" to room?.effectSummary,
+            "room_display" to room?.displaySummary,
             "room_pose" to room?.poseSummary,
             "creature" to session?.creatureSummary,
+            "book" to session?.bookSummary,
             "room_enabled" to roomEnabled,
             "room_scale" to roomSettings.scale,
         )
@@ -954,6 +1076,9 @@ private const val SWING_NONE = "none"
 
 /** DBG `creature story`. */
 private const val CREATURE_STORY = "story"
+
+/** DBG `display story`. */
+private const val DISPLAY_STORY = "story"
 
 /** DBG `prop_swap none`. */
 private const val SWAP_NONE = "none"

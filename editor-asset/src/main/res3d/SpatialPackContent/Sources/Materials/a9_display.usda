@@ -1,0 +1,199 @@
+#usda 1.0
+(
+    defaultPrim = "Root"
+    metersPerUnit = 1
+)
+
+def Xform "Root"
+{
+    def "a9_display"
+    {
+        def Material "DefaultMaterial" (
+            customData = {
+                bool applyToneMapping = 0
+                string blendingMode = "OPAQUE"
+                string cullingMode = "BACK"
+                bool depthTest = 1
+                bool depthWrite = 1
+                string materialType = "SHADER_GRAPH"
+                float opacityThreshold = 0
+                string shaderGraphGuid = "8c81935f-3174-4238-a4fd-d74f33b930dd"
+            }
+        )
+        {
+            float inputs:glow = 1.3
+            float inputs:lift = 1
+            float inputs:power = 1
+            float inputs:uv_scale = 1
+            token outputs:mtlx:surface.connect = </Root/a9_display/DefaultMaterial/PreviewSurface.outputs:out>
+            token outputs:spatial:vertex
+            float2 ui:nodegraph:subgraphOutputs:pos = (377.25, 102.75)
+
+            def Shader "UV"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+
+            def Shader "Scaled"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </Root/a9_display/DefaultMaterial/UV.outputs:out>
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial.inputs:uv_scale>
+                float2 outputs:out
+            }
+
+            def Shader "HalfScale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial.inputs:uv_scale>
+                float inputs:in2 = -0.5
+                float outputs:out
+            }
+
+            def Shader "Shift"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial/HalfScale.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "ZoomUV"
+            {
+                uniform token info:id = "ND_add_vector2FA"
+                float2 inputs:in1.connect = </Root/a9_display/DefaultMaterial/Scaled.outputs:out>
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial/Shift.outputs:out>
+                float2 outputs:out
+            }
+
+            def Shader "Eye"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../Sources/Textures/a9_eye.jpg@ (
+                    colorSpace = "srgb_texture"
+                )
+                string inputs:filtertype = "linear"
+                float2 inputs:texcoord.connect = </Root/a9_display/DefaultMaterial/ZoomUV.outputs:out>
+                string inputs:uaddressmode = "clamp"
+                string inputs:vaddressmode = "clamp"
+                color3f outputs:out
+            }
+
+            def Shader "Tinted"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </Root/a9_display/DefaultMaterial/Eye.outputs:out>
+                color3f inputs:in2 = (0.8, 0.9, 1) (
+                    colorSpace = "lin_srgb"
+                )
+                color3f outputs:out
+            }
+
+            def Shader "Strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial.inputs:glow>
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial.inputs:power>
+                float outputs:out
+            }
+
+            def Shader "Picture"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/a9_display/DefaultMaterial/Tinted.outputs:out>
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial/Strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "LiftStrength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial.inputs:lift>
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial.inputs:power>
+                float outputs:out
+            }
+
+            def Shader "Lift"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (0.02, 0.06, 0.16) (
+                    colorSpace = "lin_srgb"
+                )
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial/LiftStrength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "Glowing"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </Root/a9_display/DefaultMaterial/Picture.outputs:out>
+                color3f inputs:in2.connect = </Root/a9_display/DefaultMaterial/Lift.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "UVParts"
+            {
+                uniform token info:id = "ND_separate2_vector2"
+                float2 inputs:in.connect = </Root/a9_display/DefaultMaterial/UV.outputs:out>
+                float outputs:outx
+                float outputs:outy
+            }
+
+            def Shader "SheenSlope"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial/UVParts.outputs:outy>
+                float inputs:in2 = 0.34
+                float outputs:out
+            }
+
+            def Shader "Sheen"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/a9_display/DefaultMaterial/SheenSlope.outputs:out>
+                float inputs:in2 = 0.88
+                float outputs:out
+            }
+
+            def Shader "Off"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (0.034, 0.04, 0.05) (
+                    colorSpace = "lin_srgb"
+                )
+                float inputs:in2.connect = </Root/a9_display/DefaultMaterial/Sheen.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "Screen"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </Root/a9_display/DefaultMaterial/Off.outputs:out>
+                color3f inputs:in2.connect = </Root/a9_display/DefaultMaterial/Glowing.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "ND_UsdPreviewSurface_surfaceshader"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.01
+                color3f inputs:diffuseColor = (0, 0, 0) (
+                    colorSpace = "lin_srgb"
+                )
+                color3f inputs:emissiveColor.connect = </Root/a9_display/DefaultMaterial/Screen.outputs:out>
+                float inputs:ior = 1.5
+                float inputs:metallic = 1
+                float3 inputs:normal = (0, 0, 1)
+                float inputs:occlusion = 1
+                float inputs:opacity = 1
+                float inputs:roughness = 1
+                token outputs:out
+                float2 ui:nodegraph:node:pos = (93.5, 102.75)
+                int ui:nodegraph:node:stackingOrder = 15
+            }
+        }
+    }
+}
+

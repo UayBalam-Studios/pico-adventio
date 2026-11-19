@@ -957,6 +957,29 @@ class Editor:
             self._write_catalog(catalog)
             return self._prop_result(prop_id)
 
+    def set_prop_display(self, prop_id, display):
+        """The prop's screens (2026-11-09): the model's material of this name takes the shader graph of the same name
+        from a bundle `pico-cli editor pack` wrote to the app's assets; null or empty removes it. The material must be
+        in the model the app loads (the final one, else the placeholder)."""
+        with self.writing():
+            catalog = self._catalog()
+            item = self._entry(catalog, prop_id)
+            if display is None or display == "":
+                item.pop("display", None)
+            else:
+                folder = props.props_dir(self.root)
+                used = next((folder / n for n in (item.get("file"), item.get("ph")) if n and (folder / n).is_file()), None)
+                probe = self.models.probe(used) if used else None
+                materials = props.material_names(probe)
+                if materials is None:
+                    raise ApiError(400, "no_model", f"{prop_id} has no model the app can load, so it has no screens")
+                problems = props.display_problems(display, materials, props.effects(self.root), self.facts().effect_pattern)
+                if problems:
+                    raise ApiError(400, "bad_display", problems[0])
+                item["display"] = display
+            self._write_catalog(catalog)
+            return self._prop_result(prop_id)
+
     def remove_prop_file(self, prop_id):
         """Back to the placeholder: the final model goes to the trash, and the width to the placeholder's."""
         with self.writing():

@@ -72,7 +72,7 @@ import com.uaybalam.adventio.ui.windows.theater.ResultAction
 import com.uaybalam.adventio.ui.windows.theater.StoryHeader
 import com.uaybalam.adventio.ui.windows.theater.StoryUi
 import com.uaybalam.adventio.ui.windows.theater.TheaterEvent
-import com.uaybalam.adventio.ui.windows.theater.setup.difficultyName
+import com.uaybalam.adventio.ui.common.difficultyName
 
 /**
  * The story console (UI-09, docs/ui/mockups/Theater.dc.html story states): the header row, then either the

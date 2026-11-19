@@ -3,7 +3,8 @@
 The app (PropRenderer) loads `props/<file>` when it's there and `props/<ph>` otherwise; `ph` is optional, so a prop
 added here may have no placeholder. Props may share a model file (2026-10-26: enchanted_pine_tree is pine_tree's model
 with an effect), so a model another prop uses stays when one of them changes. A prop's `effect` names a Spatial Editor
-bundle in the app's assets. Each placement's fit follows FR-24 (PropPlanner) with the shipped probe answers, which
+bundle in the app's assets, and so does its `display` (2026-11-09), which also names the model's screens' material.
+Each placement's fit follows FR-24 (PropPlanner) with the shipped probe answers, which
 kotlin_facts reads from the Kotlin sources. The catalog is written exactly like `tools/gen_placeholder_props.py
 --catalog` (indent 2, LF).
 """
@@ -114,6 +115,27 @@ def effect_problems(effect, available, pattern):
     return []
 
 
+# ---------- a display (2026-11-09) ----------
+
+def display_problems(display, materials, available, pattern):
+    """What's wrong with a catalog entry's display, as the app's ContentValidator and PropFilesTest see it: [materials]
+    are the used model's material names (None when it can't be read), [available] the bundles in the app's assets,
+    [pattern] ContentValidator's EFFECT_NAME, which a display's name follows too."""
+    if not isinstance(display, str) or not re.match(pattern, display):
+        return [f"the display {display!r} isn't a lower-case name of letters, digits and underscores"]
+    problems = []
+    if display not in available:
+        problems.append(f"the display {display} has no assets/{display}{BUNDLE}, so the app keeps the model's own screens, a still picture; pack it from Spatial Editor")
+    if materials is not None and display not in materials:
+        problems.append(f"the model has no material named {display}, so the app can't find its screens; name the screens' material {display} in Blender")
+    return problems
+
+
+def material_names(probe):
+    """The material names of a probed model, or None when it couldn't be read."""
+    return probe.get("materialNames", []) if probe is not None and not probe.get("error") else None
+
+
 # ---------- shared model files (2026-10-26) ----------
 
 def model_names(item):
@@ -203,6 +225,7 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
             "ph": ph_name,
             "swing": item.get("swing"),
             "effect": item.get("effect"),
+            "display": item.get("display"),
             "sharedWith": users_of(catalog, final_name, item) if final_name else [],
             "final": final,
             "placeholder": placeholder,
@@ -217,6 +240,8 @@ def listing(root, catalog, stories, facts, probes, lobby=None):
         _notes(out, probe, item, facts)
         if "effect" in item:
             out["errors"] += effect_problems(item["effect"], available, facts.effect_pattern)
+        if "display" in item:
+            out["errors"] += display_problems(item["display"], material_names(probe), available, facts.effect_pattern)
         props_out.append(out)
         by_id[prop_id] = out
     def place_set(set_id, title, prop_list, lobby):

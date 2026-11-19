@@ -1,0 +1,150 @@
+{
+  "activeScenePath": "Sources/Scenes/a9_display.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/a9_display.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": false,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:a9-display:Root/a9_display",
+          "name": "a9_display",
+          "parentPath": "Root",
+          "path": "Root/a9_display",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": false,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:a9-display:Root/a9_display/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/a9_display",
+          "path": "Root/a9_display/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 2,
+      "guid": "7d2f87f3-00c2-41a4-8a62-161f740d7b6f",
+      "hierarchy": [
+        {
+          "active": false,
+          "children": [
+            {
+              "active": false,
+              "children": [],
+              "entityId": "scene:a9-display:Root/a9_display/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/a9_display/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:a9-display:Root/a9_display",
+          "name": "a9_display",
+          "path": "Root/a9_display",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              4,
+              1,
+              2
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:a9-display",
+      "name": "a9_display",
+      "rootCount": 1,
+      "sourcePath": "Sources/Scenes/a9_display.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}
