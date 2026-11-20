@@ -51,7 +51,7 @@ data class RoomMeshSettings(
  * one entity per mesh anchor under the room's root, so that real furniture and people hide the props and the creature
  * behind them. Each anchor keeps only its triangles labeled as something that hides content (RoomMeshFilter), and wears
  * the occluder: Spatial Editor's Occlusion Surface, from `room_occluder.bundle` (PICO 6.1 has no occlusion material in
- * code, and a zero-opacity material that writes depth hides nothing: it draws after the opaque props, F100). DBG
+ * code, and a zero-opacity material that writes depth hides nothing: it draws after the opaque props, F106). DBG
  * `room_mesh wire` draws the triangles as lines instead (the rest in another colour), to check the mesh against the
  * room. Updates are handled on the main thread (PICO calls back there on the emulator; the hop makes sure); an anchor
  * is rebuilt at most every UPDATE_MIN_MS, from its newest data, its triangles sorted off the main thread.
@@ -73,7 +73,7 @@ class RoomOccluder(
 
     /**
      * The occluder's bundle, open while the room lives, once its material has loaded; each mesh part loads its own copy
-     * from it (an entity's materials go with it when it's destroyed, F103), the first part taking the one that loaded.
+     * from it (an entity's materials go with it when it's destroyed, F109), the first part taking the one that loaded.
      */
     private var occluderBundle: AssetBundle? = null
     private var spare: ShaderGraphMaterial? = null

@@ -266,7 +266,7 @@ class SoundEmitter internal constructor(
         when {
             !want -> {
                 if (voice.running) {
-                    // A loop is never stopped: played again after stop(), PICO plays it once (F104). It fades out,
+                    // A loop is never stopped: played again after stop(), PICO plays it once (F110). It fades out,
                     // then waits paused at its start for the next time it's wanted.
                     voice.running = false
                     runCatching { c.fade(0f, SoundConfig.STOP_FADE_MS, AudioInterpolatorType.LINEAR) }

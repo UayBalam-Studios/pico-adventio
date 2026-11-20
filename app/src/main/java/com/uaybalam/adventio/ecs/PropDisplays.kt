@@ -405,7 +405,7 @@ internal class PropDisplays(
     /**
      * Puts the halo's [shader], lit with [light] at the current power, in the copy's halo slot. The GLB's light is linear
      * (as glTF's emissive factor is, and getEmissiveColor hands it back unchanged), while PICO's Color3 is a gamma colour
-     * that setParameter decodes to linear, so the light goes in sRGB-encoded (F108). Encoding clamps to 0..1, so a
+     * that setParameter decodes to linear, so the light goes in sRGB-encoded (F114). Encoding clamps to 0..1, so a
      * HALO above 1 would need the light scaled another way.
      */
     private fun swapInGlow(

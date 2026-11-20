@@ -2613,7 +2613,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - **What hides content:** furniture and people only. Walls, the ceiling, doors, windows and the floor never do, so the stories' room sets keep their size. They were built as if the room had no walls: spots reach 4 m out, the Arcology tower is 3.6 m tall 1.75 m behind the screen, and Rukul flies up to about 3.6 m.
   - **The extra feature:** left to Claude, so it is positional sound. The human was asked twice and had no preference.
   - **Hands:** the user's real hands and arms draw in front of the room's content.
-  - **The manual step:** the human built the occluder's two-node graph in Spatial Editor's window when its AI material tools refused it (F101).
+  - **The manual step:** the human built the occluder's two-node graph in Spatial Editor's window when its AI material tools refused it (F107).
 
 ### Done
 - **Spike** (emulator, temporary debug code folded into the feature):
@@ -2624,7 +2624,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - **`:core`:** `RoomMesh.kt` has `RoomMeshMode`, `RoomMeshLabels` (FURNITURE, NO_FLOOR, ALL), `RoomMeshFilter.split`, `bounds`, `labelCounts` and `RoomMeshBudget`. `RoomMeshConfigCore` holds the furniture labels, the 2-of-3 vote, a 150k-triangle budget and a 500 ms rebuild limit.
   - **`RoomOccluder`** (`ecs`, owned by `RoomSession`):
     - It loads the occluder from `room_occluder.bundle` and subscribes to `MeshTrackingManager`, which starts with the room and stops with it (shared app-wide by `MeshTracking`).
-    - It splits each anchor's triangles off the main thread, builds one entity per anchor under `room_root` (its own copy of the material, F103) and places it where PICO says.
+    - It splits each anchor's triangles off the main thread, builds one entity per anchor under `room_root` (its own copy of the material, F109) and places it where PICO says.
     - It places every anchor again when the props stand (F43).
   - **`room_occluder.bundle`** (32 KB, Git LFS), from Spatial Editor scene `room_occluder`.
   - **Hands:** `RoomConfig.UPPER_LIMB = Visible`, passed to `openStage` through `RoomStageDoor.hands`.
@@ -2640,26 +2640,26 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - **Tests:** `RoomMeshTest` (10), `ObjectSoundPlanTest` (6) and `SfxFilesTest` (3, over the real assets).
 
 ### Findings
-- **F99. PICO's spatial mesh works on the emulator, with no permission.**
+- **F105. PICO's spatial mesh works on the emulator, with no permission.**
   - `MeshTrackingManager.start()` reports `paused`, then `running` about 1 s later.
   - The apartment gives 48 anchors with 96,358 triangles. 35,306 of them are furniture: bed, cabinets, chairs, plants, lamps.
   - Each anchor carries one `SemanticLabelType` per vertex (all 48 are single-label here). Its vertices are centred on it, and PICO calls back on the main thread.
   - The wireframe sits on the apartment's bed, lamps, plants, shelf vases and curtains (01).
-- **F100. Code has no way to occlude.** An `UnlitMaterial` set to TRANSPARENT at opacity 0 with depth write on still lets an opaque probe draw over the bed (04): it draws after the opaque props. PICO 6.1 has no occlusion material, colour mask or render queue. The occluder has to be Spatial Editor's Occlusion Surface.
-- **F101. Spatial Editor's MCP material tools refuse the Occlusion Surface.** Both `validate_material_usda` and `preview_material_usda` report `visual_effect_likely_invisible` (30 of 100): an occluder is invisible by design. The human made the graph in the Editor's window.
-- **F102. The Occlusion Surface hides content over passthrough.**
+- **F106. Code has no way to occlude.** An `UnlitMaterial` set to TRANSPARENT at opacity 0 with depth write on still lets an opaque probe draw over the bed (04): it draws after the opaque props. PICO 6.1 has no occlusion material, colour mask or render queue. The occluder has to be Spatial Editor's Occlusion Surface.
+- **F107. Spatial Editor's MCP material tools refuse the Occlusion Surface.** Both `validate_material_usda` and `preview_material_usda` report `visual_effect_likely_invisible` (30 of 100): an occluder is invisible by design. The human made the graph in the Editor's window.
+- **F108. The Occlusion Surface hides content over passthrough.**
   - A probe cube inside the bed is cut at the bed's top, and the real bed shows where the cube goes into it (03; 02 with the mesh off).
   - The bell towers' bases behind the bedside furniture disappear too.
   - With `room_mesh_labels all`, all 96,358 triangles occlude.
-- **F103. Destroying an entity releases its materials.** While the mesh parts shared one `ShaderGraphMaterial`, every build after `room_mesh off` then `occlude` failed with `IllegalArgumentException`: destroying the old parts had released the material. Each part now loads its own copy from the open bundle, which takes about 1 ms after the first (F78).
-- **F104. An `AudioPlayerController` played again after `stop()` plays its loop once.**
+- **F109. Destroying an entity releases its materials.** While the mesh parts shared one `ShaderGraphMaterial`, every build after `room_mesh off` then `occlude` failed with `IllegalArgumentException`: destroying the old parts had released the material. Each part now loads its own copy from the open bundle, which takes about 1 ms after the first (F78).
+- **F110. An `AudioPlayerController` played again after `stop()` plays its loop once.**
   - The tower's hum played after its shutdown, but a few seconds later it wasn't playing. Setting the loop again before `play()` didn't help.
   - Loops now fade, pause and rewind instead of stopping. The hum then keeps going after each shutdown.
   - One-shots replay after `stop()` (the power-down twice in a row).
-- **F105. The emulator builds the mesh at about two anchors a second** (F98's throttling), so after a mode switch the occluders appear over about 25 s.
+- **F111. The emulator builds the mesh at about two anchors a second** (F98's throttling), so after a mode switch the occluders appear over about 25 s.
   - **Memory:** the mesh adds about 14.6 MB PSS in Rukul's Wrath's room (299,637 KB occluding against 285,047 KB off), within F47's 321–361 MB.
   - **Existing errors:** `E SpatialPack: Entity ConvertPositionTo` every 2 s in the room comes from the window-pose watch that predates this work.
-- **The tower's halo** still skipped the depth test in the room (F82), so furniture in front of the tower didn't hide its glow. Fixed the same day (F106, "The tower's glow behind furniture").
+- **The tower's halo** still skipped the depth test in the room (F82), so furniture in front of the tower didn't hide its glow. Fixed the same day (F112, "The tower's glow behind furniture").
 
 ### Checks
 - **Tests and build:**
@@ -2714,7 +2714,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - **Bundle:** `a9_display.bundle` packed again (1.90 → 2.00 MB); `ModelView` and the project's version put back.
 - **App** (`PropDisplays`, `DisplayConfig`):
   - `glowOf` loads the halo's graph from the display's bundle (`glowMaterialPath`, `GLOW_PARAMS`) and sets its inputs:
-    - `color`: the GLB's halo light times `HALO`, sRGB-encoded (F108).
+    - `color`: the GLB's halo light times `HALO`, sRGB-encoded (F114).
     - `bias`: `HALO_BIAS`, 0.03 model units (10.8 cm on the room's tower, 4.3 cm around the window).
     - `power`: the power, which keeps moving it.
   - It makes the graph additive, culls back faces, writes no depth and keeps the depth test, then puts it in the halo's slot.
@@ -2723,12 +2723,12 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - **Build script:** the `GLOW_*` comment says the app's graph repeats the falloff, so the two change together.
 
 ### Findings
-- **F106. A vertex offset toward the eye works as a depth bias.**
+- **F112. A vertex offset toward the eye works as a depth bias.**
   - The halo's Geometry Modifier moves each vertex 0.03 model units toward the camera. Its depth test then passes over the ledges, pilasters and ribs in front of it (all within 1.5 cm, so nearer than 0.03 along any ray but grazing ones) and fails behind furniture. The halo doesn't move on screen.
   - On the emulator the bed cuts the lowest screens' glow at its edge (10), where the halo without the depth test lay over the bedspread (09).
   - Higher up, the rings still lie over the ledges and pilasters, and they go out with the screens at a shutdown (11).
-- **F107. The material validator refuses an emission whose value it can't see.** With `emissiveColor` connected straight to a material input, it scored the halo 30/100 ("likely invisible") and refused it. Through a multiply by constant white (a no-op) it found "a strong bright constant", scored 40 and let it through with a warning.
-- **F108. PICO's `Color3` and `Color4` are gamma colours** (their API reference), and `ShaderGraphMaterial.setParameter(Color3)` decodes them to linear.
+- **F113. The material validator refuses an emission whose value it can't see.** With `emissiveColor` connected straight to a material input, it scored the halo 30/100 ("likely invisible") and refused it. Through a multiply by constant white (a no-op) it found "a strong bright constant", scored 40 and let it through with a warning.
+- **F114. PICO's `Color3` and `Color4` are gamma colours** (their API reference), and `ShaderGraphMaterial.setParameter(Color3)` decodes them to linear.
   - `getEmissiveColor()` hands back the GLB's linear emissive factor unchanged. Passed straight in, the halo's (0.06, 0.30, 1.0) arrived as about (0.005, 0.07, 1.0).
   - The blue matched the old halo pixel for pixel, but green and red fell short and the glow turned violet.
   - `Color4.fromLinearColor` encodes the light first; the rings now match the old halo pixel for pixel (12).

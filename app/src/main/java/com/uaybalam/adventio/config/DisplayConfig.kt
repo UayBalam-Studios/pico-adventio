@@ -49,7 +49,7 @@ object DisplayConfig {
      * [HALO_BIAS] toward the eye in the model's space (the camera's position less the vertex's, normalized), so each eye
      * still sees every point where it was, only nearer. That lets the halo keep the depth test: it passes over the
      * ledges, pilasters and ribs that stand 1-1.5 cm out in front of it round each screen (F82), nearer than [HALO_BIAS]
-     * along every ray but grazing ones, while furniture, people and anything else further in front hide it (F106). Its
+     * along every ray but grazing ones, while furniture, people and anything else further in front hide it (F112). Its
      * light is the [GLOW_PARAM_COLOR] input, its falloff runs along the ring's v as the GLB's alpha texture does
      * (glow_profile in the build), and [PARAM_POWER] is its alpha.
      */
