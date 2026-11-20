@@ -30,10 +30,11 @@ local: `path` stays at the origin, so the app stands the entity where he is (fro
 faces it where he should look. Every clip keys every bone, so no clip inherits another's pose. Flying, he holds the
 streamlined shape of the human's flight pose reference (2026-11-11): wings spread flat (wing_spread), back level, a
 long rising neck, the tail carried on in a long line (FLIGHT_SHAPE), front legs tucked to the chest and hind legs
-swept back with the talons trailing. His legs hold a dragon's stances (LEG_STANCES: flight; ready; clench; strike;
-lying), and legs_alive keeps them flexing and clawing, so they never hang stiff while the wings beat. The breath's
-fire is a particle simulation (fire_sim, FIRE_KINDS) baked onto bones of its own, one puff each, since glTF can't
-carry particles; the app can add Spatial Editor particles at his mouth (assets/creatures/rukul_fire.bundle).
+folded under the hips with the paws trailing (2026-11-19). His legs hold a dragon's stances (LEG_STANCES: flight;
+ready; clench; strike; lying), and legs_alive keeps them flexing and clawing, so they never hang stiff while the wings
+beat. The breath's fire is a particle simulation (fire_sim, FIRE_KINDS) baked onto bones of its own, one puff each,
+since glTF can't carry particles; the app can add Spatial Editor particles at his mouth
+(assets/creatures/rukul_fire.bundle).
 """
 
 import json
@@ -1328,10 +1329,15 @@ def tail(pose, t, amp=6.0, sway_hz=0.45, bob_hz=0.3, curl=0.0, lift=0.0, beat_ph
 # turns a hind foot or a front claw forward; splay turns the thighs and upper arms out). Flying he sweeps his hind legs
 # back along the tail. They're drawn for the Tripo rig; the procedural dragon takes them as they are.
 LEG_STANCES = {
-    # Flying, as in the human's flight pose reference (2026-11-11): the hind legs folded and swept back along the
-    # tail, knees and ankles bent, talons trailing behind; the front legs tucked up and in against the chest, elbows
-    # bent back, claws relaxed and curled. The splay draws all four in toward the body.
-    "flight": {"thigh": -120, "shin": 160, "foot": -115, "toes": 20, "scapula": -10, "arm": -15, "forearm": 15,
+    # Flying, as in the human's flight pose references (2026-11-11 and 2026-11-19): the hind legs folded, the thigh
+    # down under the hip, the knee bent hard, the shin and the extended foot swept back in one line under the tail and
+    # the paw trailing behind, its talons a little below that line (from his side, measured from straight down toward
+    # the tail: thigh about 15 degrees, shin 85, foot 80, paw 70). Tripo's toes bone points down past the paw, which
+    # lies along the ground about 53 degrees ahead of it, so the bone aims about 123 to trail the paw. The front legs
+    # are tucked up and in against the chest, elbows bent back, claws relaxed and curled. The splay draws all four in
+    # toward the body. Until 2026-11-19 the hind legs stretched straight back along the tail (thigh 63, shin 100) with
+    # their paws flicking up above it like fins.
+    "flight": {"thigh": -69, "shin": 122, "foot": -127, "toes": -3, "scapula": -10, "arm": -15, "forearm": 15,
                "hand": -25, "toes_front": -15, "splay": -8},
     # Lowered and reaching forward, talons open: hovering, ready to grab.
     "ready": {"thigh": -20, "shin": 45, "foot": -15, "toes": 50, "scapula": 10, "arm": 70, "forearm": -70, "hand": 50,
@@ -1368,8 +1374,8 @@ def legs_alive(pose, t, loop_s, beat_phase=None, beat=0.0, drift=1.0, grasp=0.0,
     """His legs move on top of their stance (2026-10-29), so they never hang still:
     - beat: each downstroke (at beat_phase) pumps his knees up and folds his shins, his elbows pull back, and the
       ripple reaches the feet and claws a little later, so they follow through;
-    - flex: with each wingbeat his swept-back hind legs pull forward, bending at the knee and ankle, then stretch back
-      toward the tail, the toes curling and spreading after them, the right leg a little behind the left;
+    - flex: with each wingbeat his folded hind legs pump, the thigh swinging forward and back while the knee folds and
+      opens, the foot and paw following a little so they keep trailing, the right leg a little behind the left;
     - swim: his front legs ease forward and back in turn, slowly, the elbow and wrist bending a little (a bigger,
       faster stroke read as frantic);
     - drift: each leg shifts on its own slow cycles, the two sides offset, so they never mirror;
@@ -1401,11 +1407,13 @@ def legs_alive(pose, t, loop_s, beat_phase=None, beat=0.0, drift=1.0, grasp=0.0,
             forearm += beat * 7.0 * math.sin(beat_phase - 1.4)
             hand += beat * 10.0 * math.sin(beat_phase - 2.0)
         if flex:
+            # The knee pumps; the foot and paw follow only a little, so the folded leg keeps its line and the paw
+            # trails instead of flicking (their 13 and 26 degrees summed to a 33 degree swing of the paw, 2026-11-19).
             stroke = (beat_phase if beat_phase is not None else 2 * math.pi * slow * t) - 0.18 * lag
             thigh += flex * 17.0 * math.sin(stroke - 1.0)
             shin -= flex * 15.0 * math.sin(stroke - 1.4)
-            foot += flex * 13.0 * math.sin(stroke - 1.9)
-            toes += flex * 26.0 * math.sin(stroke - 2.5)
+            foot += flex * 8.0 * math.sin(stroke - 1.9)
+            toes += flex * 8.0 * math.sin(stroke - 2.5)
         if swim:
             reach = 2 * math.pi * swim_f * t + (0.0 if side == "L" else math.pi)
             arm += swim * 9.0 * math.sin(reach)
@@ -1731,8 +1739,10 @@ def roam_clip(keyer):
         tail(pose, t, amp=6 + 2 * hov, sway_hz=cycles(loop_s, 0.45), bob_hz=cycles(loop_s, 0.3), curl=curl,
              lift=0.1 * pitch * flying - 7 * hov, beat_phase=phase, beat=beat)
         leg_stance(pose, flight=flying, ready=hov)
+        # Flying, the paws trail with no claws of their own to close, so a full clench swung them up past the tail
+        # (2026-11-19); hovering, the talons reach forward and clench as before.
         legs_alive(pose, t, loop_s, beat_phase=phase, beat=flying * 0.4 * beat + hov * 0.6, drift=0.6 - 0.1 * hov,
-                   grasp=1.0 - 0.4 * hov, flex=flying * (0.7 + 0.3 * min(1.0, beat)), swim=flying, paddle=hov,
+                   grasp=0.3 + 0.3 * hov, flex=flying * (0.7 + 0.3 * min(1.0, beat)), swim=flying, paddle=hov,
                    lean=-0.3 * bank)
         keyer.key(f, pose)
         phase += 2 * math.pi * rate / (r["period"] * FPS)

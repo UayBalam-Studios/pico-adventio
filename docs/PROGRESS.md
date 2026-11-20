@@ -2636,7 +2636,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - **His neck (`NECK_STRETCH`):** in every clip the neck's root slides 4 cm and his head 8 cm forward along the neck, so it's about half again as long. His mouth at full fire moved 11 cm forward (`mouthAtFireM` z 0.826 → 0.937 m), which `CreatureStaging.breath` reads, so his flame still reaches your eyes.
 - **His legs (`LEG_STANCES` `flight`):**
   - **Front legs,** tucked up and in against the chest: the stance changed from arm +20°, forearm −20° to scapula −10°, arm −15°, forearm +15°, hand −25° and `toes_front` −15°. The new `splay` −8° draws all four legs in toward the body.
-  - **Hind legs:** unchanged, swept back along the tail with the talons trailing.
+  - **Hind legs:** unchanged, swept back along the tail with the talons trailing. Folded like the reference on 2026-11-19 ("Rukul's hind legs folded" below).
   - `legs_alive` is unchanged, so they move as much as you tuned them (Checks).
 - **The tour (`ROAM_WAYPOINTS`):**
   - **What moved:** waypoints 6, 7, 11, 12, 22, 23, 25 and 26, the corners behind the screen, came 17–18 cm toward you. The flat wing reaches about 1.7 m out and dips in his banked turns there; the first build had it 6.4 cm inside the right bell tower.
@@ -2679,3 +2679,51 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] Decide whether wingtips up to about 4.1 m are fine, or whether to hold 3.65 m with about half the stroke up high (F101).
 - [ ] Decide whether the longer neck still reads as Rukul. `NECK_STRETCH` at 0 keeps Tripo's proportions.
 - [ ] Say whether his wings' V (`WING_V`, 18°) should be steeper, as in the reference's side view, or flatter.
+
+## Rukul's hind legs folded (branch `feature/technomancer/rukul-flight-pose`, 2026-11-19)
+
+### Human request
+- On the PR: "The animation from this PR is still not good, the hind leg positioning is terrible."
+  - **Reference:** a flight pose reference (mid-flight glide): rear legs folded and swept back, hips and knees bent, ankles extended, talons trailing behind.
+  - **Capture:** the PR's Rukul, with a hind leg hanging under the base of his tail.
+  - **Method:** "You can use blender MCP to validate the animation."
+
+### Done
+- **What was wrong.** Measured in Blender through the MCP on the PR's build, seen from his side, from straight down (0°) toward the tail (90°):
+  - **The legs:** they stretched almost straight out behind him. In the glide the thigh averaged 63°, the shin 100° and the foot 78°. The knee was bent only 28° at its straightest, and 13° in the roam's flying frames.
+  - **The paws:** in the roam they swung from hanging straight down (0°) to flicking up past the tail (112°), like fins (06, 07).
+- **The flight stance** (`LEG_STANCES["flight"]`):
+  - **Values:** thigh −69, shin 122, foot −127, toes −3 (before: −120, 160, −115, 20).
+  - **Resulting pose,** on top of `tripo_flight_base`'s tuck: the thigh hangs at about 15°, the shin and foot run back in one line (about 87° and 78°), and the paw trails at about 65° under the tail, its talons a little below that line.
+  - **Unchanged:** the front legs, the other stances and the other clips.
+- **The motion:**
+  - **Flex** (`legs_alive`): the foot and toes swing 8° each instead of 13° and 26°. The knee still pumps (thigh ±17°, shin ±15°).
+  - **Clench:** the roam's `grasp` is 0.3 + 0.3 × hover instead of 1.0 − 0.4 × hover, so flying it's 0.3 and hovering it stays 0.6.
+- **Rebuilt** with `blender --background` (18 s on the Mac):
+  - `rukul.blend` and `rukul.glb` (10.10 MB) are new; the GLB is copied to `assets/creatures/rukul.glb`.
+  - `rukul.path.json`, and so `rukul.json`, came out byte-identical.
+- **Docs:** CLAUDE.md's legs bullet, and the `LEG_STANCES` and `legs_alive` comments.
+
+### Findings
+- **F103. Tripo's toes bone points down past the paw.**
+  - The paw lies forward along the ground, about 53° ahead of the bone, and 393 of its 416 vertices follow it.
+  - Aiming the bone where the paw should go left the paw hanging straight down (the first try). The stance now aims the bone at about 123°, so the paw trails at about 70°.
+  - Judge the paw on the posed mesh (its talon tip against its toe joint), not on the bone.
+- **F104. Flying, a clench flicks the paw.**
+  - Trailing paws have no claw bones of their own, so `grasp`'s −30° on the toes swings the whole paw up.
+  - All 16 frames where the paw rose past 95° were clench frames: the squeeze averaged 0.82 there, against 0.18 overall.
+  - Flex added to it: the foot's 13° and the toes' 26° summed to a 33° swing of the paw.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| The pose (Blender MCP: bone directions in his body frame, and the paw on the posed mesh, over every glide frame and the roam's 166 flying frames) | **Glide:** thigh 1–26° (mean 14°), shin 83–91° (87°), foot 68–88° (78°), paw 48–80° (64°); the knee always bent at least 65°.<br>**Roam:** thigh −8–35° (14°), shin 74–99° (87°), foot 63–95° (79°), paw 39–96° (66°; the right paw 36–94°); the knee always bent at least 51°.<br>**Before:** the paw 19–70° in the glide and 0–112° in the roam; the knee at least 28° and 13° | — |
+| The look (Workbench, orthographic; the PR's build above, the new one below) | **Glide:** from the side, the thigh comes down from the hip, the knee bends, the shin and foot run back under the tail and the talons trail (06). From above and below, the paws tuck in beside the base of the tail instead of splaying out.<br>**Roam:** the legs keep the fold where the PR's paws stuck up above the tail (07).<br>**Extremes:** at frame 141 the paw droops a little, at frame 492 it lies level with the tail, and the hip and knee skin holds (08) | 06, 07, 08 |
+| Motion (flying in the roam) | The hind feet travel 21 cm (26 cm before), the toes bone's end 24 cm (38 cm). In the glide: 12 cm and 14 cm | — |
+| Clearance (`roam.check`) | Unchanged: 8.8 cm (the right bell tower, `wing_b3.R`, frame 81). The window covers him in 0 of 627 frames | — |
+| Gradle (`:core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, `--rerun-tasks`) | Pass: 308 tests, among them `CreatureFilesTest` (3), `CreatureTest` (15) and `CreatureContentTest` (4). Lint: 0 errors, 38 warnings. The APK stores `rukul.glb` (10.10 MB) uncompressed, and `pico-cli app bundle verify` finds three bundles uncompressed | — |
+| The emulator (Rukul's Wrath, Aldric, in the room) | `creature_loaded model=rukul meshes=1 clips=roam,hover,glide,breath,fall,down`, and the roam plays. He swoops past the window (09). No FATAL. DBG `creature glide` is rejected (`creature_rejected arg=glide`): glide is a clip, not an act | 09 |
+
+### Human checklist
+- [ ] Watch his hind legs on the emulator or the headset: folded under the hips, paws trailing under the tail, the knee pumping with the wingbeats.
+- [ ] Say whether the paws should trail higher (level with the tail) or lower. The stance's toes value moves them (the paw sits about 53° below the bone).
