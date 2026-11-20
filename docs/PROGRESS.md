@@ -2763,6 +2763,7 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - **Tests:** `RoomMeshTest` (10), `ObjectSoundPlanTest` (6) and `SfxFilesTest` (3, over the real assets).
 
 ### Findings
+- **Numbering:** on the branch these findings and the glow's were F99–F108. Main had taken F99–F104 for Rukul's flight shape and hind legs, so merging it (2026-11-19) moved them up six, to F105–F114. The branch's commits of 2026-11-18 still cite the old numbers.
 - **F105. PICO's spatial mesh works on the emulator, with no permission.**
   - `MeshTrackingManager.start()` reports `paused`, then `running` about 1 s later.
   - The apartment gives 48 anchors with 96,358 triangles. 35,306 of them are furniture: bed, cabinets, chairs, plants, lamps.
@@ -2802,6 +2803,20 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - **The Sunlit Grove** with `prop_swap pine_tree:enchanted_pine_tree` (08): five fireflies loops follow their particles through a pause.
   - The narration ducks them (`object_sound_duck`).
   - The emulator's Audio and Spatial Mesh overlays (its Settings panel) weren't captured: the logs and the wireframe stand in.
+- **After merging main** (2026-11-19, with Rukul's flight shape and hind legs; the log is in 16):
+  - **Tests and build:** `:core:test` (313) and `testDebugUnitTest` (14) pass on a fresh run. Lint reports 0 errors and the same 38 warnings, `pico-cli app bundle verify` finds the 4 bundles, and the content editor's 227 tests and `--check` pass.
+  - **Occlusion** (Rukul's Wrath, Rook):
+    - The room opens with `hands=visible`, the occluder loads (`surface=shader`), and the mesh reaches `occlude,furniture,running,48,35306/96358`.
+    - After an emulator restart the window stood lower, and its console covered the probe in the bed, so the apartment's arc lamp stood in for it. With the mesh off, the left bell tower draws over the lamp (13). With it on, the lamp stands in front of the tower and the bed's platform cuts the tower's base (14).
+    - Switched off and on again, the mesh rebuilt all 48 anchors within 13 s.
+  - **Sound with main's new Rukul:**
+    - `creature_loaded` lists his six clips (roam 26.1 s).
+    - The wings and both bells play from their emitters, and the breath gives the roar, then the fire's loop with the flame.
+    - A fall from his roam stops the wings and plays the thud 2.25 s in (the impact is at 2.2 s).
+  - **A fall a second into the breath** (only DBG can send one then) missed the thud:
+    - Its clip reported its end 2.0 s in, before the impact, on an emulator running far behind: page turns took 6.2–6.8 s against 0.95 s planned (F98).
+    - Nothing the merge brought touches this code or the fall's timing (`rukul.json`'s `fall` is unchanged), and in a story the fall never comes during a breath.
+  - **Errors:** no FATAL or ANR. Besides the errors from before, ActivityThread logged two activity timeouts at Exit story (`pauseTimeout`, `topResumeLossTimeout`), with the main thread in PICO's `createVideoPanel`, giving the video panel the lobby theme's corner.
 - **Not checked here:**
   - Rukul flew in front of the apartment's furniture in every capture, so seeing him and his fire hidden is left to the headset.
   - The hands mode shows only on the headset.
@@ -2867,6 +2882,10 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - **Fallback:** with `display_fallback on` and `room_replace`, the log shows `glow=pbr` and the hidden screens' rings lie over the bed again (09). Switched off again, it shows `glow=shader`.
   - **Shutdown:** `display off` gives `prop_display_power curve=flicker_off power=0.00 ms=1017`, and the screens and their glow go dark (11). `display story` gives `curve=fade_in power=1.00 ms=403`.
   - **Errors:** no FATAL or ANR. The app's remaining errors are the video player's buffer messages and system messages, as before.
+- **After merging main** (2026-11-19; Arcology Nine, Rook, in the room; the log is in 16):
+  - The tower loads the halo's graph: `prop_display … glow=shader space=room`.
+  - The bed's platform cuts the lowest screens and their glow at its edge (15), as in 10.
+  - `display off` flickers the screens and the halo out (`ms=1013`), stops the hum and plays the power-down. `display story` fades them back in (`ms=416`), and the hum plays again.
 
 ### Human checklist
 - [ ] On the headset, put the tower behind real furniture: its glow should stop at the furniture's edge.
