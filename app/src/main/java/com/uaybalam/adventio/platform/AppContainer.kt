@@ -25,11 +25,13 @@ import com.uaybalam.adventio.debug.DebugHooksImpl
 import com.uaybalam.adventio.domain.ProgressRepository
 import com.uaybalam.adventio.domain.SettingsRepository
 import com.uaybalam.adventio.domain.SnapshotRepository
+import com.uaybalam.adventio.ecs.ObjectSounds
 import com.uaybalam.adventio.ui.windows.theater.TheaterViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
 import java.security.SecureRandom
 
 /** App-wide dependencies, created in [AdventioApp.onCreate] (§5.3). */
@@ -60,6 +62,12 @@ class AppContainer(val app: Application) {
     /** The stories' scores (2026-10-28), indexed on IO at start, and the one player that loops them under the voice. */
     val musicLibrary = MusicLibrary(app.assets, appScope)
     val musicPlayer: MusicPlayer = MediaPlayerMusicPlayer(app.assets, musicLibrary, appScope, narrationPlayer.speaking, clock)
+
+    /**
+     * The creature's and the props' positional sounds (2026-11-18): one bank of PICO object audio, switched by the Sound
+     * effects setting and dipped while the narration speaks.
+     */
+    val objectSounds = ObjectSounds(app.assets, appScope, clock, narrationPlayer.speaking, settingsRepository.settings.map { it.soundEffects })
 
     /** Optional bundled art (§6.10), indexed on IO at start, and the decoded images the screens share. */
     val artSource: ArtSource = BundledArtSource(app.assets, appScope, logMissing = debugHooks.enabled)

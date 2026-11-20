@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Placeholder sounds for the room's positional audio (2026-11-18).
+
+Writes `PH_<name>.wav` (mono, 22.05 kHz, 16-bit) into app/src/main/assets/sfx for every sound the app plays
+(SoundConfigCore.names: the creature's `<model>_<kind>`, the swinging bell, the fireflies, the tower's hum and its
+shutdown) that has neither a final file (`<name>.mp3|ogg|wav`) nor a placeholder yet. They mark where a sound comes
+from and when; they are not the final sounds, which replace them under their own names.
+
+Stdlib only. Run from the repo root:
+    python3.11 -I -B tools/gen_placeholder_sfx.py            # missing placeholders only
+    python3.11 -I -B tools/gen_placeholder_sfx.py --force    # rewrite every placeholder
+    python3.11 -I -B tools/gen_placeholder_sfx.py --self-test
+"""
+
+import argparse
+import math
+import random
+import struct
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+RATE = 22050
+PEAK = 0.8
+FINAL_EXTENSIONS = (".mp3", ".ogg", ".wav")
+DEFAULT_OUT = Path("app/src/main/assets/sfx")
+
+# Mirrors SoundConfigCore.names(listOf("rukul")) in :core; SfxFilesTest fails if they drift apart.
+CREATURES = ["rukul"]
+CREATURE_KINDS = ["wings", "roar", "fire", "thud"]
+PROP_SOUNDS = ["swing_bell", "fireflies", "a9_hum", "a9_power_down"]
+
+# Loops start and end near silence, or repeat whole cycles, so they repeat without a click.
+LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum"}
+
+
+def names():
+    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS
+
+
+def seconds(n):
+    return int(n * RATE)
+
+
+def lowpass(samples, cutoff_hz):
+    """A one-pole low-pass, enough to turn white noise into a rush."""
+    a = math.exp(-2 * math.pi * cutoff_hz / RATE)
+    out, y = [], 0.0
+    for x in samples:
+        y = (1 - a) * x + a * y
+        out.append(y)
+    return out
+
+
+def noise(rng, n):
+    return [rng.uniform(-1, 1) for _ in range(n)]
+
+
+def raised_cosine(i, n):
+    return 0.5 - 0.5 * math.cos(2 * math.pi * i / n)
+
+
+def wings(rng):
+    """Two wingbeats a loop: a low rush on each downstroke, with a soft thump."""
+    n = seconds(1.6)
+    out = [0.0] * n
+    beat = n // 2
+    rush = lowpass(noise(rng, n), 650)
+    for b in range(2):
+        start = b * beat
+        for i in range(beat):
+            env = raised_cosine(i, beat) ** 1.5
+            thump = math.sin(2 * math.pi * 70 * i / RATE) * math.exp(-i / (0.06 * RATE)) * 0.6
+            out[start + i] += rush[start + i] * 2.2 * env + thump * env
+    return out
+
+
+def roar(rng):
+    """A growl falling from 110 to 70 Hz, with a 6 Hz waver and breath."""
+    n = seconds(1.8)
+    out = []
+    phase = 0.0
+    breath = lowpass(noise(rng, n), 900)
+    for i in range(n):
+        t = i / RATE
+        f = 110 - 40 * (t / 1.8) + 6 * math.sin(2 * math.pi * 6 * t)
+        phase += f / RATE
+        saw = 2 * (phase % 1.0) - 1
+        env = min(1.0, t / 0.15) * min(1.0, (1.8 - t) / 0.6)
+        out.append(math.tanh(1.8 * (0.7 * saw + 1.6 * breath[i])) * env)
+    return out
+
+
+def fire(rng):
+    """A roaring rush with crackles; its ends crossfade so it loops."""
+    n, fade = seconds(2.0), seconds(0.3)
+    total = n + fade
+    rush = lowpass(noise(rng, total), 2500)
+    out = []
+    for i in range(total):
+        t = i / RATE
+        flutter = 0.75 + 0.25 * math.sin(2 * math.pi * 7.3 * t) * math.sin(2 * math.pi * 1.1 * t)
+        crackle = rng.uniform(-1, 1) * 3.0 if rng.random() < 0.002 else 0.0
+        out.append(rush[i] * 2.5 * flutter + crackle)
+    for i in range(fade):
+        k = i / fade
+        out[i] = out[i] * k + out[n + i] * (1 - k)
+    return out[:n]
+
+
+def thud(rng):
+    """A low drop from 55 to 40 Hz with a short knock."""
+    n = seconds(0.7)
+    out = []
+    phase = 0.0
+    knock = lowpass(noise(rng, n), 400)
+    for i in range(n):
+        t = i / RATE
+        f = 55 - 15 * min(1.0, t / 0.3)
+        phase += f / RATE
+        body = math.sin(2 * math.pi * phase) * math.exp(-t / 0.25)
+        hit = knock[i] * 3.0 * math.exp(-t / 0.03)
+        out.append(body + hit)
+    return out
+
+
+def bell(rng):
+    """One strike a loop: a bell's inharmonic partials, each fading at its own rate."""
+    n = seconds(2.0)
+    f0 = 523.0
+    partials = [(0.5, 0.35, 1.6), (1.0, 1.0, 1.2), (1.183, 0.5, 0.9), (1.506, 0.45, 0.7), (2.0, 0.4, 0.6), (2.514, 0.25, 0.4), (2.662, 0.2, 0.35), (3.011, 0.15, 0.3)]
+    out = []
+    for i in range(n):
+        t = i / RATE
+        s = sum(a * math.sin(2 * math.pi * f0 * r * t) * math.exp(-t / d) for r, a, d in partials)
+        out.append(s * min(1.0, t / 0.003) * min(1.0, (2.0 - t) / 0.05))
+    return out
+
+
+def fireflies(rng):
+    """Sparse, soft high chirps over a faint airy bed; none crosses the loop's ends."""
+    n = seconds(3.0)
+    air = lowpass(noise(rng, n), 4000)
+    out = [a * 0.05 * raised_cosine(i, n) for i, a in enumerate(air)]
+    for _ in range(14):
+        length = seconds(rng.uniform(0.04, 0.08))
+        start = rng.randrange(0, n - length)
+        f = rng.uniform(2500, 4500)
+        for i in range(length):
+            out[start + i] += 0.35 * math.sin(2 * math.pi * f * i / RATE) * raised_cosine(i, length)
+    return out
+
+
+def hum(rng):
+    """Mains hum: 60 Hz and its harmonics, swelling twice a loop (whole cycles, so it loops)."""
+    n = seconds(4.0)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        swell = 0.85 + 0.15 * math.sin(2 * math.pi * 0.5 * t)
+        s = math.sin(2 * math.pi * 60 * t) + 0.5 * math.sin(2 * math.pi * 120 * t) + 0.25 * math.sin(2 * math.pi * 180 * t) + 0.12 * math.sin(2 * math.pi * 240 * t)
+        out.append(s * swell)
+    return out
+
+
+def power_down(rng):
+    """A falling sweep from 300 to 30 Hz that dies away, and a click as it stops."""
+    n = seconds(1.4)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / RATE
+        f = 30 + 270 * (1 - t / 1.4) ** 2
+        phase += f / RATE
+        s = math.sin(2 * math.pi * phase) + 0.3 * math.sin(4 * math.pi * phase)
+        out.append(s * (1 - t / 1.4) ** 1.5)
+    for i in range(seconds(0.01)):
+        out[n - seconds(0.05) + i] += 0.5 * (1 - i / seconds(0.01))
+    return out
+
+
+MAKERS = {
+    "wings": wings,
+    "roar": roar,
+    "fire": fire,
+    "thud": thud,
+    "swing_bell": bell,
+    "fireflies": fireflies,
+    "a9_hum": hum,
+    "a9_power_down": power_down,
+}
+
+
+def kind_of(name):
+    for model in CREATURES:
+        if name.startswith(model + "_"):
+            return name[len(model) + 1:]
+    return name
+
+
+def render(name):
+    rng = random.Random(name)
+    samples = MAKERS[kind_of(name)](rng)
+    peak = max(abs(s) for s in samples) or 1.0
+    return [s * PEAK / peak for s in samples]
+
+
+def write(path, samples):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1.0, min(1.0, s)) * 32767)) for s in samples))
+
+
+def has_final(out, name):
+    return any((out / (name + ext)).exists() for ext in FINAL_EXTENSIONS)
+
+
+def generate(out, force):
+    out.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name in names():
+        target = out / f"PH_{name}.wav"
+        if has_final(out, name) or (target.exists() and not force):
+            continue
+        write(target, render(name))
+        written.append(target.name)
+    return written
+
+
+def self_test():
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        written = generate(out, force=True)
+        if sorted(written) != sorted(f"PH_{n}.wav" for n in names()):
+            problems.append(f"wrote {written}")
+        for name in names():
+            with wave.open(str(out / f"PH_{name}.wav"), "rb") as w:
+                if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, RATE):
+                    problems.append(f"{name}: format {w.getnchannels()}ch {w.getsampwidth() * 8}bit {w.getframerate()}Hz")
+                frames = w.readframes(w.getnframes())
+            samples = [v / 32767 for (v,) in struct.iter_unpack("<h", frames)]
+            if not 0.3 <= len(samples) / RATE <= 5.0:
+                problems.append(f"{name}: {len(samples) / RATE:.2f} s")
+            if max(abs(s) for s in samples) > PEAK + 0.01:
+                problems.append(f"{name}: clips")
+            edge = max(abs(samples[0]), abs(samples[-1]))
+            if kind_of(name) in LOOPS and edge > 0.05 and kind_of(name) not in {"fire", "a9_hum"}:
+                problems.append(f"{name}: loop ends at {edge:.2f}")
+            if kind_of(name) == "a9_hum" and abs(samples[0] - samples[-1]) > 0.1:
+                problems.append(f"{name}: loop seam {abs(samples[0] - samples[-1]):.2f}")
+        # A final file keeps its placeholder from being written.
+        (out / "rukul_roar.mp3").write_bytes(b"")
+        (out / "PH_rukul_roar.wav").unlink()
+        if "PH_rukul_roar.wav" in generate(out, force=True):
+            problems.append("a final file did not stop its placeholder")
+        # The same name always makes the same sound.
+        if render("swing_bell") != render("swing_bell"):
+            problems.append("not deterministic")
+    for p in problems:
+        print("FAIL", p)
+    print("self-test", "ok" if not problems else f"failed ({len(problems)})")
+    return 0 if not problems else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--force", action="store_true", help="rewrite placeholders that are already there")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    written = generate(args.out, args.force)
+    print(f"wrote {len(written)}: {', '.join(written) if written else '-'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

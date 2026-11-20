@@ -29,7 +29,7 @@ fun AdventioRoom() {
     val container = remember(context) { (context.applicationContext as AdventioApp).container }
     val viewModel = container.theaterViewModel
     val scope = rememberCoroutineScope()
-    val room = remember { RoomSession(context.assets, scope, container.clock) }
+    val room = remember { RoomSession(context.assets, scope, container.clock, container.objectSounds) }
     DisposableEffect(room) {
         onDispose {
             viewModel.onRoomGone(room, recreating = context.findActivity()?.isChangingConfigurations == true)

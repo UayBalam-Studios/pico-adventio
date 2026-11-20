@@ -2,6 +2,7 @@ package com.uaybalam.adventio.platform
 
 import android.content.Context
 import com.pico.spatial.core.container.getSelfSpaceState
+import com.pico.spatial.ui.platform.ability.UpperLimbRenderMode
 import com.pico.spatial.ui.platform.containers.OpenStageResult
 import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import com.pico.spatial.ui.platform.containers.StageStyle
@@ -24,6 +25,12 @@ class RoomStageDoor(
 ) {
     private var navigator: SpatialNavigator? = null
 
+    /**
+     * How the room draws the user's real hands and arms (2026-11-18): Visible puts them in front of the room's content,
+     * as real things in front of it are (RoomConfig.UPPER_LIMB; DBG `room_hands` for the next opening).
+     */
+    var hands: UpperLimbRenderMode = RoomConfig.UPPER_LIMB
+
     fun attach(navigator: SpatialNavigator) {
         this.navigator = navigator
     }
@@ -33,14 +40,15 @@ class RoomStageDoor(
     }
 
     /**
-     * Opens the room in the Mixed style and hands PICO's answer to [onResult]. A [forced] answer (DBG `room_fail`) comes
-     * back instead, without opening anything.
+     * Opens the room in the Mixed style, with the user's hands drawn as [hands] says, and hands PICO's answer to
+     * [onResult]. A [forced] answer (DBG `room_fail`) comes back instead, without opening anything.
      */
     fun open(
         forced: RoomOpenResult?,
         onResult: (RoomOpenResult) -> Unit,
     ) {
         val navigator = navigator
+        val hands = hands
         val start = clock()
         scope.launch {
             val result =
@@ -48,10 +56,17 @@ class RoomStageDoor(
                     forced != null -> forced
                     navigator == null -> RoomOpenResult.Error(RoomConfig.ERROR_NO_WINDOW, NO_WINDOW)
                     else ->
-                        runCatching { answer(navigator.openStage(RoomConfig.STAGE_ID, StageStyle.Mixed)) }
+                        runCatching { answer(navigator.openStage(RoomConfig.STAGE_ID, StageStyle.Mixed, upperLimbRenderMode = hands)) }
                             .getOrElse { RoomOpenResult.Error(RoomConfig.ERROR_EXCEPTION, it.javaClass.simpleName) }
                 }
-            CyLog.evt("room_open_result", "result" to describe(result), "forced" to (forced != null), "ms" to clock() - start, "space" to spaceState())
+            CyLog.evt(
+                "room_open_result",
+                "result" to describe(result),
+                "forced" to (forced != null),
+                "ms" to clock() - start,
+                "space" to spaceState(),
+                "hands" to hands.name.lowercase(),
+            )
             onResult(result)
         }
     }

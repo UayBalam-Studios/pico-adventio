@@ -18,6 +18,9 @@ import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.CreatureConfig
+import com.uaybalam.adventio.config.SoundConfig
+import com.uaybalam.adventio.core.audio.ObjectSoundPlan
+import com.uaybalam.adventio.core.config.SoundConfigCore
 import com.uaybalam.adventio.core.config.CreatureConfigCore
 import com.uaybalam.adventio.core.creature.CreatureAct
 import com.uaybalam.adventio.core.creature.CreatureBreath
@@ -51,13 +54,16 @@ import kotlinx.coroutines.withContext
  * holds every clip and move. Each time he appears in the room he fades in, as the room's props do (the holder's
  * OpacityControllerComponent covers the model). His fire breath is particles baked into the model; when his folder also
  * has `<model>_fire.bundle` (Spatial Editor particles, 2026-10-30), its scene stands at his mouth turned along the flame,
- * and emits while the breath clip is in its fire and not paused. Main thread only.
+ * and emits while the breath clip is in its fire and not paused. He sounds from where he is (2026-11-18, ObjectSounds):
+ * his wings while he flies, a roar as he glides in to breathe, his fire at his mouth, a thud as he lands from the fall;
+ * on his loop the clip carries him, so his voice follows the roam path's sample at the clip's time. Main thread only.
  */
 class CreatureRenderer(
     private val root: Entity,
     private val assets: AssetManager,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
+    private val sounds: ObjectSounds,
 ) {
     /** The loaded model: its skinned meshes and each clip's resource per mesh, by name. */
     private class Loaded(val model: String, val entity: Entity, val meshes: List<Entity>, val clips: Map<String, List<AnimationResource>>, val info: CreatureInfo)
@@ -89,6 +95,13 @@ class CreatureRenderer(
     private var move: AnimationPlaybackController? = null
     private var moveResources = listOf<AnimationResource>()
     private var disposed = false
+
+    /** His voice (2026-11-18): an entity under the root that follows him, and one at his mouth for the fire. */
+    private val voiceEntity = Entity().also { it.setName(VOICE_NAME) }
+    private var voice: SoundEmitter? = null
+    private var fireVoice: SoundEmitter? = null
+    private var fireEntity: Entity? = null
+    private var follow: Job? = null
 
     /** The fire's particle effect: its bundle (open while its scene lives), its scene at his mouth, and its particles. */
     private class Fire(val bundle: AssetBundle, val scene: Entity, val particles: List<ParticleComponent>)
@@ -154,7 +167,9 @@ class CreatureRenderer(
         loaded?.entity?.destroy()
         loaded = null
         dropFire()
+        releaseVoices()
         holder.destroy()
+        voiceEntity.destroy()
     }
 
     /** Once the model, the window's pose and an act are in, he shows the act from nothing. */
@@ -171,6 +186,7 @@ class CreatureRenderer(
         loaded?.entity?.destroy()
         loaded = null
         dropFire()
+        releaseVoices()
         loadJob =
             scope.launch {
                 val started = clock()
@@ -202,6 +218,7 @@ class CreatureRenderer(
                 }
                 holder.addChild(entity)
                 loaded = Loaded(model, entity, meshes, CreatureConfigCore.CLIPS.associateWith { name -> byName.map { it.getValue(name) } }, info)
+                makeVoices(model, info)
                 CyLog.evt(
                     "creature_loaded",
                     "model" to model,
@@ -268,6 +285,7 @@ class CreatureRenderer(
 
     /** Turns the fire's particles on or off (a running PICO effect can't be frozen, so a pause stops it emitting). */
     private fun setFire(on: Boolean) {
+        loaded?.let { fireVoice?.loop(sound(it, SoundConfigCore.FIRE), on) }
         val f = fire ?: return
         if (on == fireOn) return
         fireOn = on
@@ -286,6 +304,82 @@ class CreatureRenderer(
     }
 
     private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
+
+    /** His sound of [kind] (`<model>_<kind>`, SoundConfigCore). */
+    private fun sound(
+        l: Loaded,
+        kind: String,
+    ): String = SoundConfigCore.creatureSound(l.model, kind)
+
+    /** His emitters: the voice that follows him, and one at his mouth (where the fire stands at full fire). */
+    private fun makeVoices(
+        model: String,
+        info: CreatureInfo,
+    ) {
+        voice = sounds.emitter(voiceEntity, model)
+        val mouth = info.breath.mouthAtFireM
+        val atMouth = Entity().also { it.setName(VOICE_FIRE_NAME) }
+        transformOf(atMouth).position = Vector3(mouth[0], mouth[1], mouth[2])
+        holder.addChild(atMouth)
+        fireEntity = atMouth
+        fireVoice = sounds.emitter(atMouth, "$model/${SoundConfigCore.FIRE}")
+        if (state.frozen) {
+            voice?.pause(true)
+            fireVoice?.pause(true)
+        }
+    }
+
+    private fun releaseVoices() {
+        voice?.release()
+        voice = null
+        fireVoice?.release()
+        fireVoice = null
+        fireEntity?.let {
+            holder.removeChild(it)
+            it.destroy()
+        }
+        fireEntity = null
+    }
+
+    /** While he's in the room, his voice follows him: along his loop's path at the clip's time, or with his holder. */
+    private fun startFollow() {
+        if (follow?.isActive == true) return
+        follow =
+            scope.launch {
+                while (true) {
+                    followNow()
+                    delay(SoundConfig.FOLLOW_MS)
+                }
+            }
+    }
+
+    private fun followNow() {
+        val l = loaded ?: return
+        val pose = pose ?: return
+        val at =
+            if (onPath) {
+                val t = clips.firstOrNull()?.takeIf { it.valid && clip == ROAM }?.getTime() ?: return
+                rootPosition(CreatureStaging.onPath(pose, l.info.roam.at(t)).position)
+            } else {
+                transformOf(holder).position
+            }
+        transformOf(voiceEntity).position = at
+    }
+
+    /** The thud as he lands: once the fall clip reaches its impact. */
+    private suspend fun thudAt(
+        l: Loaded,
+        impactS: Float,
+    ) {
+        while (true) {
+            val t = clips.firstOrNull()?.takeIf { it.valid && clip == FALL }?.getTime() ?: return
+            if (t >= impactS) {
+                voice?.once(sound(l, SoundConfigCore.THUD))
+                return
+            }
+            delay(SoundConfig.IMPACT_POLL_MS)
+        }
+    }
 
     /**
      * Shows [act]: his loop, the fire breath, a hover, the fall or lying down. A fall or a fire breath still under way
@@ -370,6 +464,7 @@ class CreatureRenderer(
         pose: TheaterPose,
     ) = steps {
         val spot = CreatureStaging.breath(pose, l.info.breath)
+        voice?.once(sound(l, SoundConfigCore.ROAR))
         if (inRoom) {
             leavePath(l, pose)
             play(l, GLIDE, once = false, fadeS = 0f)
@@ -399,7 +494,12 @@ class CreatureRenderer(
         val timing = l.info.fall
         play(l, FALL, once = true, fadeS = 0f)
         moveTo(CreatureStaging.landing(from, timing), timing.impactS - timing.dropStartS, EaseType.EASE_IN, delayS = timing.dropStartS)
-        awaitClip(l)
+        val thud = scope.launch { thudAt(l, timing.impactS) }
+        try {
+            awaitClip(l)
+        } finally {
+            thud.cancel()
+        }
         logPlace("fall")
         play(l, DOWN, once = false, fadeS = CreatureConfig.DOWN_FADE_S)
     }
@@ -443,6 +543,7 @@ class CreatureRenderer(
             }
         onceCopies = copies
         clip = name
+        voice?.loop(sound(l, SoundConfigCore.WINGS), ObjectSoundPlan.wings(name))
         if (state.frozen) clips.forEach { it.pause() }
         CyLog.evt("creature_clip", "clip" to name, "once" to once, "fade_s" to fadeS, "frozen" to state.frozen)
     }
@@ -524,6 +625,8 @@ class CreatureRenderer(
     private fun freeze(on: Boolean) {
         val all = clips + listOfNotNull(move)
         all.filter { it.valid }.forEach { if (on) it.pause() else it.resume() }
+        voice?.pause(on)
+        fireVoice?.pause(on)
         CyLog.evt("creature_frozen", "on" to on, "act" to shown.name.lowercase(), "clip" to clip)
     }
 
@@ -535,8 +638,10 @@ class CreatureRenderer(
         if (!inRoom) {
             setOpacity(0f)
             root.addChild(holder)
+            root.addChild(voiceEntity)
             inRoom = true
             fadeIn()
+            startFollow()
         }
     }
 
@@ -576,7 +681,13 @@ class CreatureRenderer(
         onceCopies = emptyList()
         staleOnceCopies = emptyList()
         clip = null
-        if (inRoom) root.removeChild(holder)
+        loaded?.let { voice?.loop(sound(it, SoundConfigCore.WINGS), false) }
+        follow?.cancel()
+        follow = null
+        if (inRoom) {
+            root.removeChild(holder)
+            root.removeChild(voiceEntity)
+        }
         inRoom = false
         onPath = false
         shown = CreatureAct.NONE
@@ -604,6 +715,8 @@ class CreatureRenderer(
 
     private companion object {
         const val HOLDER_NAME = "creature_holder"
+        const val VOICE_NAME = "creature_voice"
+        const val VOICE_FIRE_NAME = "creature_voice_fire"
         const val MOVE_ANIMATION = "creature_move"
         const val TURN_ANIMATION = "creature_turn"
         const val ROAM = "roam"

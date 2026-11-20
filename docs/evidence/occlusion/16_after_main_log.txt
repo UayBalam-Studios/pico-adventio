@@ -1,0 +1,56 @@
+# Room occlusion, sounds and the tower's glow after merging main (2026-11-19, emulator, merge ebded7b, debug build)
+
+## Rukul's Wrath, Rook, in the room: the room opens with the hands, the mesh tracks, the occluder loads, Rukul has main's clips
+11-19 21:20:04.876 31073 31073 I Adventio: EVT room_open_result result=allowed forced=false ms=462 space=full_space hands=visible
+11-19 21:20:05.853 31073 31073 I Adventio: EVT room_mesh state=running tracking=true start=started after_ms=2 anchors=0 kept=0
+11-19 21:20:05.853 31073 31073 I Adventio: EVT room_ready space=full_space
+11-19 21:20:05.860 31073 31073 I Adventio: EVT room_mesh_bundle file=room_occluder.bundle
+11-19 21:20:06.804 31073 31073 I Adventio: EVT room_mesh_material surface=shader name=DefaultMaterial load_ms=954
+11-19 21:20:07.811 31073 31073 I Adventio: EVT creature_loaded model=rukul meshes=1 clips=roam,hover,glide,breath,fall,down roam_s=26.13 ms=1958
+11-19 21:20:07.972 31073 31073 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=play ok=true
+11-19 21:20:19.876 31073 31073 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=play ok=true
+11-19 21:20:19.883 31073 31073 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=play ok=true
+dump_state 21:22:48: room_mesh=occlude,furniture,running,48,35306/96358 room_hands=visible sounds=on,-,3,rukul_wings@rukul:playing|swing_bell@bell_tower/LEFT_FLANK:playing|swing_bell@bell_tower/RIGHT_FLANK:playing creature=roam,roam,moving,path,0.00,0.00,-1.75
+
+## Mesh off, then on again (13 with it off, 14 with it on: the apartment's arc lamp in front of the left bell tower)
+11-19 21:28:28.767 31073 31073 I Adventio: EVT room_mesh_mode mode=off labels=furniture
+dump_state 21:28:29: room_mesh=off,furniture,stopped,0,0/0
+11-19 21:28:41.234 31073 31073 I Adventio: EVT room_mesh_mode mode=occlude labels=furniture
+dump_state 21:28:54: room_mesh=occlude,furniture,running,48,35306/96358  (rebuilt within 13 s of the switch)
+
+## The breath; a fall sent a second into it (its clip ended after 2.0 s, before the 2.2 s impact: no thud); a fall from his roam (the thud 2.25 s in)
+11-19 21:24:22.793 31073 31073 I Adventio: EVT creature_act model=rukul from=roam to=breath still=false running=false
+11-19 21:24:22.794 31073 31073 I Adventio: EVT creature_clip clip=glide once=false fade_s=0.00 frozen=false
+11-19 21:24:22.804 31073 31073 I Adventio: EVT object_sound name=rukul_roar emitter=rukul state=once ok=true
+11-19 21:24:24.602 31073 31073 I Adventio: EVT creature_clip clip=breath once=true fade_s=0.25 frozen=false
+11-19 21:24:26.613 31073 31073 I Adventio: EVT creature_fire state=on particles=3
+11-19 21:24:26.619 31073 31073 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=play ok=true
+11-19 21:24:27.543 31073 31073 I Adventio: EVT creature_act model=rukul from=breath to=fall still=false running=true
+11-19 21:24:27.547 31073 31073 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=stop ok=-
+11-19 21:24:27.547 31073 31073 I Adventio: EVT creature_fire state=off particles=3
+11-19 21:24:27.548 31073 31073 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=stop ok=-
+11-19 21:24:27.548 31073 31073 I Adventio: EVT creature_clip clip=fall once=true fade_s=0.00 frozen=false
+11-19 21:24:29.584 31073 31073 I Adventio: EVT creature_clip clip=down once=false fade_s=0.20 frozen=false
+11-19 21:27:24.340 31073 31073 I Adventio: EVT creature_act model=rukul from=roam to=fall still=false running=false
+11-19 21:27:24.341 31073 31073 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=stop ok=-
+11-19 21:27:24.341 31073 31073 I Adventio: EVT creature_clip clip=fall once=true fade_s=0.00 frozen=false
+11-19 21:27:26.589 31073 31073 I Adventio: EVT object_sound name=rukul_thud emitter=rukul state=once ok=true
+
+## Arcology Nine, Rook, in the room: the halo's shader graph, the hum, the shutdown and back (15: the bed's platform cuts the screens and their glow)
+11-19 21:30:26.624 31073 31073 I Adventio: EVT prop_display_bundle display=a9_display file=a9_display.bundle
+11-19 21:30:28.592 31073 31073 I Adventio: EVT prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader entity=A9Tower index=1 params=uv_scale|glow|power|lift driver=tween glow=shader load_ms=1993 space=room
+11-19 21:30:28.607 31073 31073 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=play ok=true
+dump_state 21:30:29: room_mesh=occlude,furniture,running,48,35306/96358 room_display=on,1.00,1,shader@playing@0.00:1.000+glow:shader sounds=on,ducked,1,a9_hum@a9_tower/ROOM_1:playing
+11-19 21:30:43.195 31073 31073 I Adventio: EVT display_override run=e00fc210-224a-44ad-b7a4-35c12b7b0136 on=off
+11-19 21:30:43.197 31073 31073 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=stop ok=-
+11-19 21:30:43.207 31073 31073 I Adventio: EVT object_sound name=a9_power_down emitter=a9_tower/ROOM_1 state=once ok=true
+11-19 21:30:44.209 31073 31073 I Adventio: EVT prop_display_power curve=flicker_off power=0.00 ms=1013 count=1 space=room
+11-19 21:30:54.090 31073 31073 I Adventio: EVT display_override run=e00fc210-224a-44ad-b7a4-35c12b7b0136 on=story
+11-19 21:30:54.092 31073 31073 I Adventio: EVT object_sound name=a9_hum emitter=a9_tower/ROOM_1 state=play ok=true
+11-19 21:30:54.506 31073 31073 I Adventio: EVT prop_display_power curve=fade_in power=1.00 ms=416 count=1 space=room
+dump_state 21:30:55: room_display=on,1.00,1,shader@playing@15.00:0.991+glow:shader sounds=on,ducked,2,a9_hum@a9_tower/ROOM_1:playing
+
+## Errors (the device's E log, streamed through the whole run)
+FATAL or ANR for the app: 0
+The app's E lines: 1449, among them 1146 SpatialPack 'Entity ConvertPositionTo' (the window-pose watch, as before) and 141 video player buffer messages (as before)
+Activity timeouts logged by ActivityThread at exit_story, no ANR: pauseTimeout and topResumeLossTimeout, with the main thread in MeshResource.createVideoPanel from VideoPanel.setCorner (the lobby theme's corner)

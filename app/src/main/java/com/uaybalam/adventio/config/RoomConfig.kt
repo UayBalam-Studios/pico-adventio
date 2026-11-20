@@ -1,5 +1,7 @@
 package com.uaybalam.adventio.config
 
+import com.pico.spatial.ui.platform.ability.UpperLimbRenderMode
+
 /**
  * The room props experiment (branch room-stage-props, 2026-10-26): while a story runs, its props stand around the
  * user's room in a PICO Stage opened in Full Space with the Mixed (passthrough) style.
@@ -7,6 +9,12 @@ package com.uaybalam.adventio.config
 object RoomConfig {
     /** The Stage's id in `mainApp`; a Stage other than the default one needs no manifest entry. */
     const val STAGE_ID = "room"
+
+    /**
+     * The user's real hands and arms in the room (2026-11-18): Visible draws them in front of the room's content, as the
+     * world mesh lets real furniture hide it (PICO 6.1 `UpperLimbRenderMode`; Default follows the system setting).
+     */
+    val UPPER_LIMB = UpperLimbRenderMode.Visible
 
     /** Whether a story opens the room (DBG `room_props` turns it off and on for the next stories). */
     const val ENABLED = true

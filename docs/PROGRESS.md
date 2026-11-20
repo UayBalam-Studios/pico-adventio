@@ -2727,3 +2727,166 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 ### Human checklist
 - [ ] Watch his hind legs on the emulator or the headset: folded under the hips, paws trailing under the tail, the knee pumping with the wingbeats.
 - [ ] Say whether the paws should trail higher (level with the tail) or lower. The stance's toes value moves them (the paw sits about 53° below the bone).
+
+## Room occlusion and positional sound (branch `sergio/feature/object-occlusion`, 2026-11-18)
+
+### Human request
+- "Part of the feedback I got was to use world mesh to occlude objects. We must use the capabilities of pico to introduce more spatial content into the app".
+- **Decisions:**
+  - **What hides content:** furniture and people only. Walls, the ceiling, doors, windows and the floor never do, so the stories' room sets keep their size. They were built as if the room had no walls: spots reach 4 m out, the Arcology tower is 3.6 m tall 1.75 m behind the screen, and Rukul flies up to about 3.6 m.
+  - **The extra feature:** left to Claude, so it is positional sound. The human was asked twice and had no preference.
+  - **Hands:** the user's real hands and arms draw in front of the room's content.
+  - **The manual step:** the human built the occluder's two-node graph in Spatial Editor's window when its AI material tools refused it (F107).
+
+### Done
+- **Spike** (emulator, temporary debug code folded into the feature):
+  - PICO's spatial mesh reaches RUNNING with no permission. Its wireframe lines up with the emulator's apartment (01).
+  - The Occlusion Surface hides content over passthrough (02, 03); a zero-opacity material that writes depth does not (04).
+  - The room opens with the hands mode.
+- **Room occlusion:**
+  - **`:core`:** `RoomMesh.kt` has `RoomMeshMode`, `RoomMeshLabels` (FURNITURE, NO_FLOOR, ALL), `RoomMeshFilter.split`, `bounds`, `labelCounts` and `RoomMeshBudget`. `RoomMeshConfigCore` holds the furniture labels, the 2-of-3 vote, a 150k-triangle budget and a 500 ms rebuild limit.
+  - **`RoomOccluder`** (`ecs`, owned by `RoomSession`):
+    - It loads the occluder from `room_occluder.bundle` and subscribes to `MeshTrackingManager`, which starts with the room and stops with it (shared app-wide by `MeshTracking`).
+    - It splits each anchor's triangles off the main thread, builds one entity per anchor under `room_root` (its own copy of the material, F109) and places it where PICO says.
+    - It places every anchor again when the props stand (F43).
+  - **`room_occluder.bundle`** (32 KB, Git LFS), from Spatial Editor scene `room_occluder`.
+  - **Hands:** `RoomConfig.UPPER_LIMB = Visible`, passed to `openStage` through `RoomStageDoor.hands`.
+  - **DBG:** `room_mesh`, `room_mesh_labels`, `room_mesh_probe` and `room_hands`. `dump_state` adds `room_mesh` and `room_hands`.
+  - **Content editor:** the 3D preview's room note now says real furniture and people hide the parts of props behind them on the headset. No rule changed.
+- **Positional sound:**
+  - **`:core`:** `SoundConfigCore` holds the names and files; `ObjectSoundPlan` decides which sounds a prop makes and when loops play.
+  - **`ObjectSounds`** (`ecs`, one bank for the app in `AppContainer`) hands out `SoundEmitter`s.
+    - **Props:** an emitter on each copy that rings, hums or flickers: the bell while it swings, the fireflies while they emit, the tower's hum while on and its power-down at the shutdown.
+    - **Rukul:** a voice that follows him along his roam path or with his holder: wings in his flying clips, a roar as he glides in, a fire at his mouth while it burns, a thud at the fall's impact.
+    - **Switches:** the Sound effects setting switches them, a pause holds them, and the narration ducks them.
+  - **Placeholders:** `tools/gen_placeholder_sfx.py` (stdlib, with a self-test) wrote eight `PH_*.wav` placeholders (732 KB, Git LFS), and `noCompress` now covers `ogg` and `wav`.
+- **Tests:** `RoomMeshTest` (10), `ObjectSoundPlanTest` (6) and `SfxFilesTest` (3, over the real assets).
+
+### Findings
+- **Numbering:** on the branch these findings and the glow's were F99–F108. Main had taken F99–F104 for Rukul's flight shape and hind legs, so merging it (2026-11-19) moved them up six, to F105–F114. The branch's commits of 2026-11-18 still cite the old numbers.
+- **F105. PICO's spatial mesh works on the emulator, with no permission.**
+  - `MeshTrackingManager.start()` reports `paused`, then `running` about 1 s later.
+  - The apartment gives 48 anchors with 96,358 triangles. 35,306 of them are furniture: bed, cabinets, chairs, plants, lamps.
+  - Each anchor carries one `SemanticLabelType` per vertex (all 48 are single-label here). Its vertices are centred on it, and PICO calls back on the main thread.
+  - The wireframe sits on the apartment's bed, lamps, plants, shelf vases and curtains (01).
+- **F106. Code has no way to occlude.** An `UnlitMaterial` set to TRANSPARENT at opacity 0 with depth write on still lets an opaque probe draw over the bed (04): it draws after the opaque props. PICO 6.1 has no occlusion material, colour mask or render queue. The occluder has to be Spatial Editor's Occlusion Surface.
+- **F107. Spatial Editor's MCP material tools refuse the Occlusion Surface.** Both `validate_material_usda` and `preview_material_usda` report `visual_effect_likely_invisible` (30 of 100): an occluder is invisible by design. The human made the graph in the Editor's window.
+- **F108. The Occlusion Surface hides content over passthrough.**
+  - A probe cube inside the bed is cut at the bed's top, and the real bed shows where the cube goes into it (03; 02 with the mesh off).
+  - The bell towers' bases behind the bedside furniture disappear too.
+  - With `room_mesh_labels all`, all 96,358 triangles occlude.
+- **F109. Destroying an entity releases its materials.** While the mesh parts shared one `ShaderGraphMaterial`, every build after `room_mesh off` then `occlude` failed with `IllegalArgumentException`: destroying the old parts had released the material. Each part now loads its own copy from the open bundle, which takes about 1 ms after the first (F78).
+- **F110. An `AudioPlayerController` played again after `stop()` plays its loop once.**
+  - The tower's hum played after its shutdown, but a few seconds later it wasn't playing. Setting the loop again before `play()` didn't help.
+  - Loops now fade, pause and rewind instead of stopping. The hum then keeps going after each shutdown.
+  - One-shots replay after `stop()` (the power-down twice in a row).
+- **F111. The emulator builds the mesh at about two anchors a second** (F98's throttling), so after a mode switch the occluders appear over about 25 s.
+  - **Memory:** the mesh adds about 14.6 MB PSS in Rukul's Wrath's room (299,637 KB occluding against 285,047 KB off), within F47's 321–361 MB.
+  - **Existing errors:** `E SpatialPack: Entity ConvertPositionTo` every 2 s in the room comes from the window-pose watch that predates this work.
+- **The tower's halo** still skipped the depth test in the room (F82), so furniture in front of the tower didn't hide its glow. Fixed the same day (F112, "The tower's glow behind furniture").
+
+### Checks
+- **Tests and build:**
+  - `:core:test` and `testDebugUnitTest` pass (327, with `--rerun-tasks`). `:app:lintDebug` reports 0 errors, and none of its 38 warnings is in this work's files.
+  - The debug APK builds, and `pico-cli app bundle verify` finds its 4 bundles uncompressed.
+  - The content editor's tests pass and `--check` passes. The design-style check shows its 10 errors from before, none in this work's files.
+- **Emulator, occlusion** (Rukul's Wrath, Rook):
+  - The room opens with `hands=visible`.
+  - `room_mesh state=running` comes about 1 s after the room is ready, and `room_mesh_material surface=shader load_ms=1653` the first time (125 later).
+  - `room_mesh=occlude,furniture,running,48,35306/96358`.
+  - Wire mode (01), the probe in the bed (02, 03) and the zero-opacity check (04).
+  - Off, occlude, wire and all labels in turn all rebuild with no errors (311 builds).
+  - The mesh log is in 05.
+- **Emulator, sound:**
+  - **Rukul's Wrath** (06): the wings and both bells play from their emitters. Pause and resume hold and continue them, and `sfx off` and `on` do the same. The breath gives a roar, then the fire's loop with the flame. The fall stops the wings and plays the thud at the impact.
+  - **Arcology Nine** (07): the hum plays, the shutdown stops it and plays the power-down, and turning the display back on brings the hum back (still playing 9 s later).
+  - **The Sunlit Grove** with `prop_swap pine_tree:enchanted_pine_tree` (08): five fireflies loops follow their particles through a pause.
+  - The narration ducks them (`object_sound_duck`).
+  - The emulator's Audio and Spatial Mesh overlays (its Settings panel) weren't captured: the logs and the wireframe stand in.
+- **After merging main** (2026-11-19, with Rukul's flight shape and hind legs; the log is in 16):
+  - **Tests and build:** `:core:test` (313) and `testDebugUnitTest` (14) pass on a fresh run. Lint reports 0 errors and the same 38 warnings, `pico-cli app bundle verify` finds the 4 bundles, and the content editor's 227 tests and `--check` pass.
+  - **Occlusion** (Rukul's Wrath, Rook):
+    - The room opens with `hands=visible`, the occluder loads (`surface=shader`), and the mesh reaches `occlude,furniture,running,48,35306/96358`.
+    - After an emulator restart the window stood lower, and its console covered the probe in the bed, so the apartment's arc lamp stood in for it. With the mesh off, the left bell tower draws over the lamp (13). With it on, the lamp stands in front of the tower and the bed's platform cuts the tower's base (14).
+    - Switched off and on again, the mesh rebuilt all 48 anchors within 13 s.
+  - **Sound with main's new Rukul:**
+    - `creature_loaded` lists his six clips (roam 26.1 s).
+    - The wings and both bells play from their emitters, and the breath gives the roar, then the fire's loop with the flame.
+    - A fall from his roam stops the wings and plays the thud 2.25 s in (the impact is at 2.2 s).
+  - **A fall a second into the breath** (only DBG can send one then) missed the thud:
+    - Its clip reported its end 2.0 s in, before the impact, on an emulator running far behind: page turns took 6.2–6.8 s against 0.95 s planned (F98).
+    - Nothing the merge brought touches this code or the fall's timing (`rukul.json`'s `fall` is unchanged), and in a story the fall never comes during a breath.
+  - **Errors:** no FATAL or ANR. Besides the errors from before, ActivityThread logged two activity timeouts at Exit story (`pauseTimeout`, `topResumeLossTimeout`), with the main thread in PICO's `createVideoPanel`, giving the video panel the lobby theme's corner.
+- **Not checked here:**
+  - Rukul flew in front of the apartment's furniture in every capture, so seeing him and his fire hidden is left to the headset.
+  - The hands mode shows only on the headset.
+
+### PRD deviations
+- **§1 Product summary** ("no MR features: no planes, anchors or scene mesh"): the room uses PICO's scene mesh.
+- **D-02, D-27 and AUD-01–03:** these exclude any audio besides the clips and the sound effects, and want those non-positional. The room's sounds are positional.
+
+### Human checklist
+- [ ] **Occlusion:** in a furnished room on the headset, a sofa, table or chair hides the props and Rukul behind it, and a person standing in the room does too. Note any lag as the mesh fills in while you look around, and any ghost mesh left where someone stood.
+- [ ] **Probe:** `room_mesh_probe x,y,z` puts a magenta cube inside or behind your own furniture. `room_mesh wire` shows the mesh against the room. `room_mesh_labels nofloor` or `all` lets walls hide content too, if you'd rather have that.
+- [ ] **Hands:** your hands and arms draw in front of Rukul and the props.
+- [ ] **Sound placement:** Rukul's wings seem to come from where he flies, including behind you, the bells from their towers, and the tower's hum from the tower.
+- [ ] **Placeholders:** the `PH_` sounds are only markers. Supply the final sounds as `app/src/main/assets/sfx/<name>.mp3|ogg|wav`:
+  - `rukul_wings`, `rukul_roar`, `rukul_fire`, `rukul_thud`
+  - `swing_bell`, `fireflies`, `a9_hum`, `a9_power_down`
+- [ ] **The tower's halo:** see "The tower's glow behind furniture" below.
+
+## The tower's glow behind furniture (branch `sergio/feature/object-occlusion`, 2026-11-18)
+
+### Human request
+- With an emulator capture of Arcology Nine's tower behind the bed, whose lower screens the bed hid while their blue rings lay over the bedspread: "Can you also include the glow is occluded from arcology 9?"
+
+### Done
+- **Why it showed:** the halo skipped the depth test in the room (F82), so nothing could hide it, the room's occluder included.
+- **Options weighed:**
+  - Moving the ring out past the ledges, pilasters and the ribs on them (1.5 cm out, 4–5 cm in the room) would let it keep the test, but from an angle it would slide off its screen by as much.
+  - PICO's materials have no depth offset, and nothing documents when the Occlusion Surface draws. A `DrawOrderGroupComponent` sorts only semi-transparent entities, and the halo shares one entity with the opaque tower.
+  - Spatial Editor's shader graph has a vertex stage (Geometry Modifier) and the camera's position, so the halo can be nudged toward the eye instead.
+- **The halo's shader graph** (Spatial Editor, through the MCP's material tools; scene `a9_display`, a second hidden plane `a9_display_glow`; a copy in `Sources/Materials/a9_display_glow.usda`):
+  - **Surface:** an additive Preview Surface, black and metallic. Its emission is the `color` input. Its opacity is the ring's falloff along v times `power`, repeating the GLB's alpha texture (`glow_profile`): a rise of 13 v and a fall of (1.083 (1 − v))^1.6.
+  - **Vertex stage:** a Geometry Modifier moves each vertex `bias` toward the camera in object space (Camera Position and Position in `object` space, subtracted, normalized, scaled). Each eye still sees every point of the ring where it was, only nearer, so the halo can keep the depth test.
+  - **Bundle:** `a9_display.bundle` packed again (1.90 → 2.00 MB); `ModelView` and the project's version put back.
+- **App** (`PropDisplays`, `DisplayConfig`):
+  - `glowOf` loads the halo's graph from the display's bundle (`glowMaterialPath`, `GLOW_PARAMS`) and sets its inputs:
+    - `color`: the GLB's halo light times `HALO`, sRGB-encoded (F114).
+    - `bias`: `HALO_BIAS`, 0.03 model units (10.8 cm on the room's tower, 4.3 cm around the window).
+    - `power`: the power, which keeps moving it.
+  - It makes the graph additive, culls back faces, writes no depth and keeps the depth test, then puts it in the halo's slot.
+  - Without the bundle, the graph or its inputs, the copy keeps the GLB's own halo as before (in the room, out of the depth test). `display_fallback on` forces that.
+  - `prop_display` logs `glow=shader|pbr|none`, `prop_display_missing` adds the `glow_*` reasons, and `dump_state` shows `+glow:shader|pbr`.
+- **Build script:** the `GLOW_*` comment says the app's graph repeats the falloff, so the two change together.
+
+### Findings
+- **F112. A vertex offset toward the eye works as a depth bias.**
+  - The halo's Geometry Modifier moves each vertex 0.03 model units toward the camera. Its depth test then passes over the ledges, pilasters and ribs in front of it (all within 1.5 cm, so nearer than 0.03 along any ray but grazing ones) and fails behind furniture. The halo doesn't move on screen.
+  - On the emulator the bed cuts the lowest screens' glow at its edge (10), where the halo without the depth test lay over the bedspread (09).
+  - Higher up, the rings still lie over the ledges and pilasters, and they go out with the screens at a shutdown (11).
+- **F113. The material validator refuses an emission whose value it can't see.** With `emissiveColor` connected straight to a material input, it scored the halo 30/100 ("likely invisible") and refused it. Through a multiply by constant white (a no-op) it found "a strong bright constant", scored 40 and let it through with a warning.
+- **F114. PICO's `Color3` and `Color4` are gamma colours** (their API reference), and `ShaderGraphMaterial.setParameter(Color3)` decodes them to linear.
+  - `getEmissiveColor()` hands back the GLB's linear emissive factor unchanged. Passed straight in, the halo's (0.06, 0.30, 1.0) arrived as about (0.005, 0.07, 1.0).
+  - The blue matched the old halo pixel for pixel, but green and red fell short and the glow turned violet.
+  - `Color4.fromLinearColor` encodes the light first; the rings now match the old halo pixel for pixel (12).
+- **Editor rewrites:** saving the scene, the Editor set the screens' material's `applyToneMapping` from 0 to 1 (no effect, F84) and wrote its eye's path relative to the scene (the same file).
+
+### Checks
+- **Tests and build:**
+  - `testDebugUnitTest` and `:core:test` (327) pass on a fresh run (`--rerun-tasks`).
+  - Lint: 0 errors, the same 38 warnings, none in the changed files.
+  - `pico-cli app bundle verify` finds the four bundles stored uncompressed.
+- **Emulator** (Arcology Nine, Rook, in the room):
+  - **The halo's graph:** `prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader ... glow=shader space=room`. The tower stands left of the window behind the bed's platform, which hides its lower storeys and now their glow too (10).
+  - **Fallback:** with `display_fallback on` and `room_replace`, the log shows `glow=pbr` and the hidden screens' rings lie over the bed again (09). Switched off again, it shows `glow=shader`.
+  - **Shutdown:** `display off` gives `prop_display_power curve=flicker_off power=0.00 ms=1017`, and the screens and their glow go dark (11). `display story` gives `curve=fade_in power=1.00 ms=403`.
+  - **Errors:** no FATAL or ANR. The app's remaining errors are the video player's buffer messages and system messages, as before.
+- **After merging main** (2026-11-19; Arcology Nine, Rook, in the room; the log is in 16):
+  - The tower loads the halo's graph: `prop_display … glow=shader space=room`.
+  - The bed's platform cuts the lowest screens and their glow at its edge (15), as in 10.
+  - `display off` flickers the screens and the halo out (`ms=1013`), stops the hum and plays the power-down. `display story` fades them back in (`ms=416`), and the hum plays again.
+
+### Human checklist
+- [ ] On the headset, put the tower behind real furniture: its glow should stop at the furniture's edge.
+- [ ] Walk round the tower: the rings should still lie over the ledges and pilasters from the sides. Raise `DisplayConfig.HALO_BIAS` if a ledge cuts a ring at a steep angle, or lower it if the glow shows through something standing just in front of the tower.

@@ -22,11 +22,11 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Content, prop, clip, voice and music tests read the real app assets (FR-21, ClipCompletenessTest, VoiceFilesTest,
-// MusicFilesTest).
+// Content, prop, clip, voice, music and sound tests read the real app assets (FR-21, ClipCompletenessTest, VoiceFilesTest,
+// MusicFilesTest, SfxFilesTest).
 tasks.test {
     val assets = rootProject.file("app/src/main/assets")
-    mapOf("contentDir" to "content", "propsDir" to "props", "videoDir" to "video", "voiceDir" to "voice", "musicDir" to "music").forEach { (property, folder) ->
+    mapOf("contentDir" to "content", "propsDir" to "props", "videoDir" to "video", "voiceDir" to "voice", "musicDir" to "music", "sfxDir" to "sfx").forEach { (property, folder) ->
         val dir = assets.resolve(folder)
         systemProperty(property, dir.absolutePath)
         inputs.dir(dir).withPropertyName(property).withPathSensitivity(PathSensitivity.RELATIVE)

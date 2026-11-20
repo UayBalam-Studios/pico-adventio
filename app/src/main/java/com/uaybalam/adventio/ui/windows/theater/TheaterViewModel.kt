@@ -2,6 +2,8 @@ package com.uaybalam.adventio.ui.windows.theater
 
 import android.os.Process
 import android.os.SystemClock
+import com.pico.spatial.core.math.Vector3
+import com.pico.spatial.ui.platform.ability.UpperLimbRenderMode
 import com.pico.spatial.ui.platform.containers.SpatialNavigator
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.UiConfig
@@ -22,6 +24,8 @@ import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.progress.SnapshotPolicy
 import com.uaybalam.adventio.core.room.RoomEffect
 import com.uaybalam.adventio.core.room.RoomInput
+import com.uaybalam.adventio.core.room.RoomMeshLabels
+import com.uaybalam.adventio.core.room.RoomMeshMode
 import com.uaybalam.adventio.core.room.RoomOpenResult
 import com.uaybalam.adventio.core.room.RoomStage
 import com.uaybalam.adventio.core.room.RoomStageMachine
@@ -36,6 +40,7 @@ import com.uaybalam.adventio.core.theme.UiTheme
 import com.uaybalam.adventio.data.content.ContentState
 import com.uaybalam.adventio.domain.SnapshotState
 import com.uaybalam.adventio.domain.StoryDirector
+import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
 import com.uaybalam.adventio.platform.DebugCommand
@@ -93,6 +98,9 @@ class TheaterViewModel(private val container: AppContainer) {
     private var roomEnabled = RoomConfig.ENABLED
     private var roomSettings = RoomPropsSettings(RoomConfig.SCALE)
     private var roomFail: RoomOpenResult? = null
+
+    /** The room's world mesh (2026-11-18; DBG `room_mesh`, `room_mesh_labels`; not saved). */
+    private var roomMesh = RoomMeshSettings()
     private var director: StoryDirector? = null
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -212,6 +220,7 @@ class TheaterViewModel(private val container: AppContainer) {
     /** The room Stage's view is ready (it opened, or came back). */
     fun onRoomReady(room: RoomSession) {
         this.room = room
+        room.setMesh(roomMesh)
         CyLog.evt("room_ready", "space" to door.spaceState())
         reduceRoom(RoomInput.Ready)
     }
@@ -740,6 +749,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_scale" -> arg.toFloatOrNull()?.let(::roomScale)
             "room_replace" -> replaceRoomProps("replace")
             "room_fail" -> roomFail(arg)
+            "room_mesh" -> roomMeshMode(arg)
+            "room_mesh_labels" -> roomMeshLabels(arg)
+            "room_mesh_probe" -> roomMeshProbe(arg)
+            "room_hands" -> roomHands(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -923,6 +936,52 @@ class TheaterViewModel(private val container: AppContainer) {
         CyLog.evt("room_fail", "answer" to arg.lowercase())
     }
 
+    /** DBG `room_mesh occlude|wire|off` (2026-11-18): what the room's world mesh does, now and in the rooms to come. */
+    private fun roomMeshMode(arg: String) {
+        val mode = RoomMeshMode.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
+        if (mode == null) {
+            CyLog.evt("room_mesh_rejected", "arg" to arg)
+            return
+        }
+        setRoomMesh(roomMesh.copy(mode = mode))
+    }
+
+    /** DBG `room_mesh_labels furniture|nofloor|all`: which real surfaces hide the room's content (the human's pick is furniture). */
+    private fun roomMeshLabels(arg: String) {
+        val labels = RoomMeshLabels.entries.firstOrNull { it.name.replace("_", "").equals(arg.replace("_", ""), ignoreCase = true) }
+        if (labels == null) {
+            CyLog.evt("room_mesh_rejected", "arg" to arg)
+            return
+        }
+        setRoomMesh(roomMesh.copy(labels = labels))
+    }
+
+    /** DBG `room_mesh_probe x,y,z|off`: a bright test cube at that point in the room's Stage meters, to see what hides it. */
+    private fun roomMeshProbe(arg: String) {
+        val at = arg.split(',').mapNotNull { it.trim().toFloatOrNull() }.takeIf { it.size == 3 }
+        if (at == null && !arg.equals(PROBE_OFF, ignoreCase = true)) {
+            CyLog.evt("room_mesh_rejected", "arg" to arg)
+            return
+        }
+        room?.setMeshProbe(at?.let { Vector3(it[0], it[1], it[2]) })
+    }
+
+    private fun setRoomMesh(next: RoomMeshSettings) {
+        roomMesh = next
+        room?.setMesh(next)
+    }
+
+    /** DBG `room_hands visible|default|hidden` (2026-11-18): how the next room opening draws the user's hands and arms. */
+    private fun roomHands(arg: String) {
+        val hands = UpperLimbRenderMode.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
+        if (hands == null) {
+            CyLog.evt("room_mesh_rejected", "arg" to arg)
+            return
+        }
+        door.hands = hands
+        CyLog.evt("room_hands", "hands" to hands.name.lowercase())
+    }
+
     /** DBG `ui_theme lobby|fantasy|scifi|action|auto` (2026-10-23): the story UI in that theme; `auto` follows the genre. */
     private fun uiTheme(arg: String) {
         val override = if (arg.equals(THEME_AUTO, ignoreCase = true)) null else UiTheme.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) } ?: return
@@ -1020,6 +1079,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_effects" to room?.effectSummary,
             "room_display" to room?.displaySummary,
             "room_pose" to room?.poseSummary,
+            "room_mesh" to (room?.meshSummary ?: "${roomMesh.mode.name.lowercase()},no_room"),
+            "room_hands" to door.hands.name.lowercase(),
+            "sounds" to container.objectSounds.summary,
             "creature" to session?.creatureSummary,
             "book" to session?.bookSummary,
             "room_enabled" to roomEnabled,
@@ -1079,6 +1141,9 @@ private const val CREATURE_STORY = "story"
 
 /** DBG `display story`. */
 private const val DISPLAY_STORY = "story"
+
+/** DBG `room_mesh_probe off`. */
+private const val PROBE_OFF = "off"
 
 /** DBG `prop_swap none`. */
 private const val SWAP_NONE = "none"

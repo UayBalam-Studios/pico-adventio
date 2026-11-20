@@ -211,8 +211,11 @@ DISPLAY_ROUGH = 0.28
 # GLOW_LIFT in front of its bezel, its corners quarter circles of GLOW_CORNER segments. Its light is GLOW_COLOR (linear),
 # constant, and its alpha (the base colour texture's, linear) the falloff: rising from 0 at the inner edge to 1 at the
 # face's edge, so the ring's inner edge never shows over the picture, then falling to 0 at the outer as
-# (1 - s) ** GLOW_FALLOFF. The app scales it (DisplayConfig.HALO) and, in the room, draws it over the ledges and
-# pilasters round the screen like bloom (they stand out in front of it and hid most of it). The first two rings put the
+# (1 - s) ** GLOW_FALLOFF. The app scales it (DisplayConfig.HALO) and puts its shader graph a9_display_glow (Spatial
+# Editor) in its place, which nudges the ring toward the eye so that it lies over the ledges and pilasters round the
+# screen like bloom (they stand out in front of it and hid most of it) while furniture in front still hides it. That
+# graph repeats this falloff along the ring's v, a rise of v * (GLOW_INSET + GLOW_REACH) / GLOW_INSET and a fall of
+# ((1 - v) * (GLOW_INSET + GLOW_REACH) / GLOW_REACH) ** GLOW_FALLOFF: change both together. The first two rings put the
 # falloff in an emissive texture as well, which glTF decodes as sRGB and PICO's additive blend multiplies by the alpha:
 # their light fell as (1 - t) ** 4.5 and only tinted the bezels on the emulator.
 GLOW_NAME = DISPLAY_NAME + "_glow"  # the app finds it by name, beside the display's material
