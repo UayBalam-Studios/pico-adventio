@@ -2945,7 +2945,11 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
   - 200 LFS object IDs, all 64 hex digits, and no pointer left.
   - Branch slugs: `sergio/ci_cd` → `sergio-ci-cd`, `feature/technomancer/Rukul-Flight` → `feature-technomancer-rukul-flight`.
   - The signer check: the local APK's signer equals the Mac's debug key (SHA-256 `bba72daa…`), once F115's pattern was fixed.
-- **Not checked yet:** nothing has run on GitHub. The first pull request's run will show the LFS pull, the build and the checks there.
+- **First run on GitHub** (PR #15): the tests, the build and the packaging check passed.
+  - Its summary named `adventio-sergio-ci-cd-4e50262.apk` with versionName `sergio-ci-cd-4e50262`. A pull request builds GitHub's merge commit, hence `4e50262` rather than the branch's `c715c1a`.
+  - It gave the size as 551: `du -m` counts MiB. The summary now prints MB (577.6, as here).
+  - The run couldn't see a `DEBUG_KEYSTORE_BASE64` secret, so it warned and signed with a throwaway key (`4da89816…`). The key had gone into an environment of that name, and an environment's secrets reach only jobs that name it. It's now a repository secret.
+- **Not checked yet:** signing with the secret, a second run restoring LFS from the cache, and publishing (Run workflow after the merge, then a tag).
 
 ### Human checklist
 - [ ] Add the `DEBUG_KEYSTORE_BASE64` secret: run `base64 -i ~/.android/debug.keystore | pbcopy`, then in the repo open Settings → Secrets and variables → Actions → New repository secret, and paste.

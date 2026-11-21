@@ -187,7 +187,7 @@ jobs:
             echo "| | |"
             echo "| --- | --- |"
             echo "| File | \`$APK\` |"
-            echo "| Size | $(du -m "$APK_PATH" | cut -f1) MB |"
+            echo "| Size | $(stat -c %s "$APK_PATH" | awk '{ printf "%.1f MB", $1 / 1e6 }') |"
             echo "| versionName | \`$VERSION\` |"
             echo "| Signer SHA-256 | \`$SIGNER\` |"
           } >> "$GITHUB_STEP_SUMMARY"

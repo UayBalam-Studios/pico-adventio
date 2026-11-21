@@ -87,7 +87,7 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
   - A pushed tag `vX.Y.Z` (`git tag v0.0.5`, then `git push origin v0.0.5`) publishes a Release with `adventio-vX.Y.Z.apk`.
   - Run workflow (the Actions tab; the workflow must be on `main`) on any branch replaces that branch's pre-release `ci-<branch>`, holding `adventio-<branch>-<sha>.apk`.
 - **Signing:** the `DEBUG_KEYSTORE_BASE64` secret holds the Mac's `~/.android/debug.keystore`.
-  - To set it: `base64 -i ~/.android/debug.keystore | pbcopy`, then the repo's Settings → Secrets and variables → Actions.
+  - To set it: `base64 -i ~/.android/debug.keystore | pbcopy`, then the repo's Settings → Secrets and variables → Actions → New repository secret. It must be a repository secret: an environment's secrets reach only jobs that name the environment.
   - CI checks that the APK's signer is that key, so CI APKs install over local debug builds (`pico-cli app install <apk> --replace`, no uninstall).
   - Without the secret, PR and `main` runs warn and sign with a throwaway key, and publishing runs fail.
 - **versionName:** CI passes `-Padventio.versionName` (the tag without its `v`, or `<branch>-<sha>`); local builds stay `1.0`, and `versionCode` stays 1.
