@@ -12,8 +12,10 @@ android {
         applicationId = "com.uaybalam.adventio"
         minSdk = 35
         targetSdk = 35
+        // CI builds pass -Padventio.versionName (the tag's version, or branch-sha), so the headset's app info shows which
+        // build is installed. versionCode stays 1, so any build installs over any other.
         versionCode = 1
-        versionName = "1.0"
+        versionName = providers.gradleProperty("adventio.versionName").getOrElse("1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
