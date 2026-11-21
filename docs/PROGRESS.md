@@ -2890,3 +2890,70 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 ### Human checklist
 - [ ] On the headset, put the tower behind real furniture: its glow should stop at the furniture's edge.
 - [ ] Walk round the tower: the rings should still lie over the ledges and pilasters from the sides. Raise `DisplayConfig.HALO_BIAS` if a ledge cuts a ring at a steep angle, or lower it if the glow shows through something standing just in front of the tower.
+
+## CI builds (branch `sergio/ci_cd`, 2026-11-21)
+
+### Human request
+- "I want to create a CI/CD for pico projects so I can build and download the APK from github actions."
+- The human's choices:
+  - Adventio first, written so the other PICO Spatial projects can copy it.
+  - A debug APK signed with the Mac's debug key.
+  - Downloads from GitHub Releases.
+  - Unit tests and an APK packaging check on every push and pull request (no lint, no content editor checks).
+
+### Done
+- **What the build needs (measured):**
+  - The PICO SDK resolves from ByteDance's public Volcengine Maven repo without credentials.
+  - **Git LFS:** the APK and the unit tests read 200 LFS files (545 MB) under `app/src/main/assets`. The other ~110 MB, in `design/` and `editor-asset/`, aren't needed.
+  - **APK and gradlew:** the debug APK is 578 MB, and `gradlew` isn't executable in git (mode 100644).
+- **Why Releases** (GitHub's docs):
+  - Workflow artifacts and Packages share a 500 MB pool on GitHub Free, which one APK overflows.
+  - Release files have no storage or bandwidth quota, as long as each is under 2 GiB.
+  - Git LFS bandwidth is 10 GiB a month on Free, shared with the team's own pulls, so CI caches its LFS objects.
+- **Workflow** (`.github/workflows/apk.yml`, "APK"): one job on `ubuntu-24.04`.
+  - **Triggers:** pull requests, pushes to `main`, `v*` tags and Run workflow. Changes only to `**/*.md`, `docs/evidence/**` or `design/**` start no run.
+  - **LFS:**
+    - It lists the object IDs under `LFS_INCLUDE` and restores `.git/lfs/objects` from the cache keyed on them, falling back to the newest cache.
+    - It pulls only what's missing and saves the cache at once, so a failing build keeps it.
+    - It fails if a file is still a pointer.
+  - **Gradle:** Temurin 21 with `actions/setup-java`'s Gradle cache, then one Gradle run of `:core:test testDebugUnitTest :app:assembleDebug` with `-Padventio.versionName`.
+  - **Signing:**
+    - The `DEBUG_KEYSTORE_BASE64` secret becomes `$ANDROID_USER_HOME/debug.keystore`.
+    - After the build, `apksigner`'s SHA-256 must equal the key's (`keytool`). Without the secret, PR and `main` runs warn and publishing runs fail.
+  - **Publishing** with `gh` and the job's token (`contents: write`):
+    - A tag gets a Release with GitHub's generated notes; a re-run replaces its APK.
+    - A manual run deletes and recreates the branch's pre-release `ci-<branch>` at the run's commit.
+  - **Reporting:** a job summary (file, size, versionName, signer, release link), and the test reports uploaded on failure (7 days).
+  - **Settings:** the app name, `LFS_INCLUDE`, the Gradle tasks, the APK path and the build file the check reads sit in one `env` block, for porting.
+  - **Action versions:** `actions/checkout@v7`, `actions/cache/restore` and `save@v6`, `actions/setup-java@v6`, `actions/upload-artifact@v7`. These are the current majors, all on Node 24.
+- **`tools/ci/check_apk.py`** (stdlib only):
+  - Every `assets/` entry whose extension `noCompress` names (read from `app/build.gradle.kts` with `--stored-from`; `bundle` always) must be stored, and no asset may be an LFS pointer.
+  - Inside GitHub Actions each problem becomes an error annotation. `--self-test` builds a small zip in memory.
+- **`app/build.gradle.kts`:** `versionName` reads the Gradle property `adventio.versionName` (default `1.0`), so the headset's app info shows which CI build is installed. `versionCode` stays 1, so any build installs over any other.
+- **`CLAUDE.md`:** a CI block under Commands.
+
+### Findings
+- **F115. `apksigner` 37 prints `V2 Signer: certificate SHA-256 digest:`,** where older build-tools print `Signer #1 certificate SHA-256 digest:`. The workflow reads the first line with `certificate SHA-256 digest:` in it, so either works.
+- **F116. `gradle/actions/setup-gradle` v6 moved its Gradle User Home caching into a closed-source component under Gradle's Terms of Use,** a free preview for private repositories (its docs and blog). Its `cache-provider: basic` and `actions/setup-java`'s `cache: gradle` stay on `actions/cache` (MIT). The workflow uses the latter and doesn't need `setup-gradle` at all.
+
+### Checks
+- **Packaging check:** `--self-test` passes.
+  - On the APK built before this change: 221 assets, 194 checked (4 bundles, 21 GLBs, 75 JPEGs, 50 MP3s, 36 MP4s, 8 WAVs), none compressed, no pointers.
+  - On the APK built with `-Padventio.versionName=local-test`: the same.
+- **Build:** `aapt2 dump badging` shows `versionCode='1' versionName='local-test'`. The unit tests pass on a fresh run (`--rerun`): `:core:test` 313, `testDebugUnitTest` 14.
+- **The workflow:** Ruby's YAML parser reads it, with the triggers, the `env` block and the 15 steps as written. Its shell steps ran against this repo:
+  - 200 LFS object IDs, all 64 hex digits, and no pointer left.
+  - Branch slugs: `sergio/ci_cd` → `sergio-ci-cd`, `feature/technomancer/Rukul-Flight` → `feature-technomancer-rukul-flight`.
+  - The signer check: the local APK's signer equals the Mac's debug key (SHA-256 `bba72daa…`), once F115's pattern was fixed.
+- **First run on GitHub** (PR #15): the tests, the build and the packaging check passed.
+  - Its summary named `adventio-sergio-ci-cd-4e50262.apk` with versionName `sergio-ci-cd-4e50262`. A pull request builds GitHub's merge commit, hence `4e50262` rather than the branch's `c715c1a`.
+  - It gave the size as 551: `du -m` counts MiB. The summary now prints MB (577.6, as here).
+  - The run couldn't see a `DEBUG_KEYSTORE_BASE64` secret, so it warned and signed with a throwaway key (`4da89816…`). The key had gone into an environment of that name, and an environment's secrets reach only jobs that name it. It's now a repository secret.
+- **Not checked yet:** signing with the secret, a second run restoring LFS from the cache, and publishing (Run workflow after the merge, then a tag).
+
+### Human checklist
+- [ ] Add the `DEBUG_KEYSTORE_BASE64` secret: run `base64 -i ~/.android/debug.keystore | pbcopy`, then in the repo open Settings → Secrets and variables → Actions → New repository secret, and paste.
+- [ ] Open the pull request: its APK run should pass, and its summary's signer should start with `bba72daa`. A second run should restore LFS from the cache instead of downloading 545 MB again.
+- [ ] After merging, start Run workflow on `main`. Download `adventio-main-<sha>.apk` from the `ci-main` pre-release and install it over a local build without uninstalling.
+- [ ] For a first real release, push a tag: `git tag v0.0.5`, then `git push origin v0.0.5`.
+- [ ] If publishing fails with a 403, check the repo's Settings → Actions → General → Workflow permissions: they must let the workflow's `contents: write` through.

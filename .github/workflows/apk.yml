@@ -1,0 +1,234 @@
+# Builds Adventio's debug APK on GitHub Actions (2026-11-21; docs/PROGRESS.md, "CI builds").
+#
+# - Pull requests and pushes to main: the unit tests, the APK and its packaging check. Nothing is uploaded.
+# - A pushed tag vX.Y.Z: the same, then a GitHub Release for that tag with <app>-vX.Y.Z.apk.
+# - Run workflow (Actions tab): the same, then the branch's rolling pre-release ci-<branch> with
+#   <app>-<branch>-<sha>.apk. Each manual run on a branch replaces its pre-release.
+#
+# The APK (578 MB) is bigger than GitHub Free's 500 MB pool for workflow artifacts, so it goes to Releases, which have
+# no storage quota as long as each file is under 2 GiB. It is signed with the debug key in the DEBUG_KEYSTORE_BASE64
+# secret, so it installs over local debug builds made with the same key. LFS objects are cached between runs, since
+# every download counts against the repo owner's LFS bandwidth.
+#
+# For another PICO Spatial project: copy this file and tools/ci/, then edit the env block (an empty LFS_INCLUDE skips
+# Git LFS).
+name: APK
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/evidence/**'
+      - 'design/**'
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/evidence/**'
+      - 'design/**'
+  workflow_dispatch:
+
+concurrency:
+  # Manual runs get their own group, so a push to the same branch never cancels one waiting to start.
+  group: apk-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # bash -eo pipefail, so a command failing inside a pipe fails its step.
+    shell: bash
+
+env:
+  APP_NAME: adventio
+  APP_TITLE: Adventio
+  # Git LFS files the build and the unit tests read; design/ and editor-asset/ aren't needed.
+  LFS_INCLUDE: 'app/src/main/assets/**'
+  GRADLE_TASKS: ':core:test testDebugUnitTest :app:assembleDebug'
+  APK_PATH: app/build/outputs/apk/debug/app-debug.apk
+  # The Gradle property app/build.gradle.kts reads its versionName from.
+  VERSION_PROPERTY: adventio.versionName
+  # The build file whose noCompress list the packaging check reads.
+  STORED_FROM: app/build.gradle.kts
+
+jobs:
+  apk:
+    name: Test, build and check the APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      # Only the publishing steps need write access. Pull requests come from the team's own branches; a fork's
+      # pull request gets a read-only token anyway.
+      contents: write
+    steps:
+      - name: Check out
+        # Without LFS: its objects come from the cache below.
+        uses: actions/checkout@v7
+
+      - name: List the LFS objects the build needs
+        if: env.LFS_INCLUDE != ''
+        run: git lfs ls-files --long --include="$LFS_INCLUDE" | cut -d' ' -f1 | sort > .lfs-ids
+
+      - name: Restore LFS objects
+        id: lfs-cache
+        if: env.LFS_INCLUDE != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          # Otherwise the newest cache, so only the objects added since are downloaded.
+          restore-keys: lfs-
+
+      - name: Pull LFS objects
+        if: env.LFS_INCLUDE != ''
+        run: |
+          git lfs pull --include="$LFS_INCLUDE"
+          left=$(git lfs ls-files --include="$LFS_INCLUDE" | awk '$2 == "-"' | wc -l)
+          if [ "$left" -ne 0 ]; then
+            echo "::error title=Git LFS::$left files under $LFS_INCLUDE are still pointer files. Is the LFS bandwidth quota used up?"
+            exit 1
+          fi
+
+      - name: Save LFS objects
+        # Saved now rather than at the end, so a failing build still keeps them.
+        if: env.LFS_INCLUDE != '' && steps.lfs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          # Gradle's caches through actions/cache (MIT), not gradle/actions' proprietary caching (v6).
+          cache: gradle
+
+      - name: Install the debug key
+        id: key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          PUBLISHING: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+        run: |
+          # AGP signs debug builds with $ANDROID_USER_HOME/debug.keystore.
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+            echo "Debug key installed from the DEBUG_KEYSTORE_BASE64 secret."
+          elif [ "$PUBLISHING" = true ]; then
+            echo "::error title=Debug key::The DEBUG_KEYSTORE_BASE64 secret is missing. A published APK must be signed with it (CLAUDE.md, CI)."
+            exit 1
+          else
+            echo "::warning title=Debug key::No DEBUG_KEYSTORE_BASE64 secret, so this APK is signed with a throwaway key and won't install over your local builds."
+          fi
+
+      - name: Name this build
+        id: build
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            apk="$APP_NAME-$GITHUB_REF_NAME.apk"
+          else
+            branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            slug=$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9.' '-' | sed -E 's/-+/-/g; s/^-//; s/-$//')
+            version="$slug-$sha"
+            apk="$APP_NAME-$version.apk"
+            echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "versionName $version, file $apk"
+
+      - name: Test and build
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew $GRADLE_TASKS "-P$VERSION_PROPERTY=$VERSION" --no-daemon --stacktrace
+
+      - name: Check the APK's packing
+        run: python3 -I -B tools/ci/check_apk.py "$APK_PATH" --stored-from "$STORED_FROM"
+
+      - name: Check the signing key
+        id: signer
+        env:
+          KEY_INSTALLED: ${{ steps.key.outputs.installed }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          # "Signer #1 certificate SHA-256 digest: …" in older build-tools, "V2 Signer: certificate …" in 37.
+          # awk reads to the end, so apksigner is never cut off mid-write (pipefail).
+          signer=$("$tools/apksigner" verify --print-certs "$APK_PATH" \
+            | awk -F'certificate SHA-256 digest: ' 'NF > 1 && !seen { print $2; seen = 1 }')
+          echo "sha256=$signer" >> "$GITHUB_OUTPUT"
+          echo "APK signer SHA-256: $signer"
+          if [ "$KEY_INSTALLED" = true ]; then
+            # AGP's debug keystore always has this alias and password.
+            expected=$(keytool -list -v -keystore "$ANDROID_USER_HOME/debug.keystore" -storepass android -alias androiddebugkey \
+              | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+            if [ "$signer" != "$expected" ]; then
+              echo "::error title=Signing::The APK isn't signed with the DEBUG_KEYSTORE_BASE64 key (APK $signer, key $expected)."
+              exit 1
+            fi
+            echo "Signed with the DEBUG_KEYSTORE_BASE64 key."
+          fi
+
+      - name: Summary
+        env:
+          APK: ${{ steps.build.outputs.apk }}
+          VERSION: ${{ steps.build.outputs.version }}
+          SIGNER: ${{ steps.signer.outputs.sha256 }}
+        run: |
+          {
+            echo "### $APP_TITLE APK"
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| File | \`$APK\` |"
+            echo "| Size | $(stat -c %s "$APK_PATH" | awk '{ printf "%.1f MB", $1 / 1e6 }') |"
+            echo "| versionName | \`$VERSION\` |"
+            echo "| Signer SHA-256 | \`$SIGNER\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the tag's release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ steps.build.outputs.apk }}
+        run: |
+          mkdir -p dist
+          cp "$APK_PATH" "dist/$APK"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "dist/$APK" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/$APK" --verify-tag --title "$APP_TITLE $GITHUB_REF_NAME" --generate-notes
+          fi
+          echo "| Release | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the branch's pre-release
+        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ steps.build.outputs.apk }}
+          TAG: ci-${{ steps.build.outputs.slug }}
+        run: |
+          mkdir -p dist
+          cp "$APK_PATH" "dist/$APK"
+          gh release delete "$TAG" --cleanup-tag --yes > /dev/null 2>&1 || true
+          gh release create "$TAG" "dist/$APK" --target "$GITHUB_SHA" --prerelease \
+            --title "$APP_TITLE CI build: $GITHUB_REF_NAME" \
+            --notes "Built from \`$GITHUB_REF_NAME\` at $GITHUB_SHA by run [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). The next manual run on this branch replaces it."
+          echo "| Release | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+          retention-days: 7
+          if-no-files-found: ignore

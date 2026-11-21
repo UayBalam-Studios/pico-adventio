@@ -81,6 +81,24 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Unit tests: `.\gradlew.bat testDebugUnitTest :core:test`
 - Lint: `.\gradlew.bat :app:lintDebug`
 
+**CI** (GitHub Actions, 2026-11-21; docs/PROGRESS.md, "CI builds"). `.github/workflows/apk.yml` runs on `ubuntu-24.04`:
+- **Every pull request and push to `main`:** `:core:test testDebugUnitTest :app:assembleDebug`, then the packaging check below. Nothing is uploaded: the debug APK (578 MB) is bigger than GitHub Free's 500 MB pool for workflow artifacts.
+- **Publishing,** to GitHub Releases, which have no storage quota (each file under 2 GiB):
+  - A pushed tag `vX.Y.Z` (`git tag v0.0.5`, then `git push origin v0.0.5`) publishes a Release with `adventio-vX.Y.Z.apk`.
+  - Run workflow (the Actions tab; the workflow must be on `main`) on any branch replaces that branch's pre-release `ci-<branch>`, holding `adventio-<branch>-<sha>.apk`.
+- **Signing:** the `DEBUG_KEYSTORE_BASE64` secret holds the Mac's `~/.android/debug.keystore`.
+  - To set it: `base64 -i ~/.android/debug.keystore | pbcopy`, then the repo's Settings → Secrets and variables → Actions → New repository secret. It must be a repository secret: an environment's secrets reach only jobs that name the environment.
+  - CI checks that the APK's signer is that key, so CI APKs install over local debug builds (`pico-cli app install <apk> --replace`, no uninstall).
+  - Without the secret, PR and `main` runs warn and sign with a throwaway key, and publishing runs fail.
+- **versionName:** CI passes `-Padventio.versionName` (the tag without its `v`, or `<branch>-<sha>`); local builds stay `1.0`, and `versionCode` stays 1.
+- **Caches:**
+  - **LFS:** only `app/src/main/assets/**` is pulled, and `.git/lfs/objects` is cached between runs, since every download counts against the repo owner's LFS bandwidth (10 GiB a month on Free).
+  - **Gradle:** its caches come from `actions/setup-java`'s `cache: gradle`. `gradle/actions/setup-gradle` v6 moved its caching to a proprietary component (F116).
+- **Packaging check** (also for local builds): `python3.11 -I -B tools/ci/check_apk.py app/build/outputs/apk/debug/app-debug.apk --stored-from app/build.gradle.kts`.
+  - It fails on an asset whose extension is in `noCompress` but is packed compressed (`bundle` is always checked, as `pico-cli app bundle verify` does), and on a Git LFS pointer packed in place of its asset.
+  - `--self-test` checks the script.
+- **Porting** to another PICO Spatial project: copy the workflow and `tools/ci/`, then edit the workflow's `env` block. An empty `LFS_INCLUDE` skips Git LFS.
+
 **Environment check.** `pico-cli doctor --format json --platform spatial --agent-tool claude-code`. Run it from the repo root: 0.6.0 has no `--project` flag.
 
 **Tools.** Python is `python3.11`.
