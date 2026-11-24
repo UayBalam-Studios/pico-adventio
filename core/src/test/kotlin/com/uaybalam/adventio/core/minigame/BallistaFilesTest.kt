@@ -3,6 +3,7 @@ package com.uaybalam.adventio.core.minigame
 import com.uaybalam.adventio.core.config.BallistaConfigCore
 import com.uaybalam.adventio.core.config.RoomConfigCore
 import com.uaybalam.adventio.core.content.TestContent
+import com.uaybalam.adventio.core.creature.CreatureCodec
 import com.uaybalam.adventio.core.props.Vec3
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan
 import kotlin.math.atan2
@@ -30,11 +32,15 @@ import kotlin.math.sqrt
  * tools/blender/build_ballista.py, `bolt.glb` and `bolt_rack.glb` from tools/blender/build_bolts.py. The model has every
  * node the app moves and every marker; the rig facts agree with BallistaConfigCore's copy, which the JVM tests play with;
  * the real rig reaches Rukul's head from every spot; and the bolt rack stands clear of the swinging machine, where a gaze
- * at it can't land on the grips or the trigger.
+ * at it can't land on the grips or the trigger. Rukul's hit spheres, `creatures/rukul.hits.json`, come from
+ * tools/blender/rukul_hits.py (2026-11-24): they cover every clip the game plays, match the config's stand-ins, and keep
+ * him off the floor.
  */
 class BallistaFilesTest {
     private val dir: File = TestContent.assetsDir.resolve("minigame")
     private val info = BallistaCodec.info(dir.resolve("ballista.json").readText())
+    private val creatures: File = TestContent.assetsDir.resolve("creatures")
+    private val hits = HitTrackCodec.track(creatures.resolve("rukul.hits.json").readText())
 
     @Test
     fun theModel_hasEveryNodeTheAppMoves_andEveryMarker() {
@@ -78,17 +84,72 @@ class BallistaFilesTest {
         assertTrue(info.boltLengthM > cocked.z - info.point("muzzle")!!.z)
     }
 
+    /**
+     * His baked head, all through the hover loop and his bob, from every spot, seated to tall: the real rig reaches it
+     * with room to spare in yaw and pitch.
+     */
     @Test
-    fun theRealRig_reachesHisHeadFromEverySpot() {
+    fun theRealRig_reachesHisBakedHeadFromEverySpot() {
         val rig = info.rig
-        for (spot in 0 until BallistaStaging.SPOTS) {
-            val rukul = Rukul(spot = spot, from = spot, moveAtS = 99f, attackAtS = 99f)
-            val pose = RukulBrain.pose(rukul, 0f, Vec3Fixture.eye)
-            val head = HitTrack.DEFAULT.spheres(pose).first { it.part == HitPart.HEAD }
-            val aim = BallistaGame.aimAtPoint(head.center, rig)
-            assertNotNull(BallistaStaging.spotName(spot), aim)
-            assertTrue(BallistaStaging.spotName(spot), aim!!.withinLimits)
+        val hover = hits.clips.getValue(RukulClips.HOVER)
+        val span = maxOf(hover.seconds, BallistaConfigCore.BOB_PERIOD_S)
+        for (eyeHeight in EYE_HEIGHTS) {
+            val eye = Vec3(0f, eyeHeight, BallistaConfigCore.AHEAD_M)
+            for (spot in 0 until BallistaStaging.SPOTS) {
+                var t = 0f
+                while (t <= span) {
+                    val pose = RukulBrain.pose(Rukul(spot = spot, from = spot, moveAtS = 99f, attackAtS = 99f), t, eye)
+                    val head = hits.spheres(pose).first { it.part == HitPart.HEAD }
+                    val label = "eyes $eyeHeight, ${BallistaStaging.spotName(spot)}, t $t"
+                    val aim = BallistaGame.aimAtPoint(head.center, rig)
+                    assertNotNull(label, aim)
+                    assertTrue("$label: margin in yaw", abs(aim!!.yawDeg) < BallistaConfigCore.YAW_LIMIT_DEG - AIM_MARGIN_DEG)
+                    assertTrue("$label: pitch ${aim.pitchDeg}", aim.pitchDeg < BallistaConfigCore.PITCH_MAX_DEG - AIM_MARGIN_DEG && aim.pitchDeg > BallistaConfigCore.PITCH_MIN_DEG + AIM_MARGIN_DEG)
+                    t += HOVER_STEP_S
+                }
+            }
         }
+    }
+
+    @Test
+    fun hisHitSpheres_coverEveryClipTheGamePlays() {
+        val creature = CreatureCodec.info(creatures.resolve("rukul.json").readText())
+        assertEquals(creature.fps.toFloat(), hits.fps)
+        for (name in listOf(RukulClips.HOVER, RukulClips.GLIDE, RukulClips.BREATH)) {
+            val clip = requireNotNull(hits.clips[name]) { "no $name in rukul.hits.json: run tools/blender/rukul_hits.py" }
+            assertEquals("$name's length is the clip's", creature.clip(name)!!.seconds, clip.seconds, 1e-3f)
+            assertEquals(name, Math.round(clip.seconds * hits.fps) + 1, clip.head.size)
+            assertTrue(name, clip.headRadiusM in RADIUS_RANGE && clip.chestRadiusM in RADIUS_RANGE)
+            assertTrue("$name: his head is ahead of his chest", clip.head.indices.all { clip.head[it][2] > clip.chest[it][2] })
+        }
+        val hover = hits.clips.getValue(RukulClips.HOVER)
+        assertTrue("hovering, his head is above his chest", hover.head.indices.all { hover.head[it][1] > hover.chest[it][1] })
+    }
+
+    @Test
+    fun hisLowestPoint_staysAboveTheFloor_atEverySpot() {
+        val lowest = hits.clips.values.minOf { it.lowestM }
+        for (spot in 0 until BallistaStaging.SPOTS) {
+            val clearance = BallistaStaging.spot(spot).y - BallistaConfigCore.BOB_M + lowest
+            assertTrue("${BallistaStaging.spotName(spot)}: $clearance m above the floor", clearance > 0f)
+        }
+    }
+
+    @Test
+    fun theConfigsSpheres_matchTheBakedHover() {
+        val hover = hits.clips.getValue(RukulClips.HOVER)
+        fun mean(
+            points: List<List<Float>>,
+            k: Int,
+        ) = points.map { it[k] }.average().toFloat()
+        val head = Vec3(BallistaConfigCore.HEAD_X_M, BallistaConfigCore.HEAD_Y_M, BallistaConfigCore.HEAD_Z_M)
+        val chest = Vec3(BallistaConfigCore.CHEST_X_M, BallistaConfigCore.CHEST_Y_M, BallistaConfigCore.CHEST_Z_M)
+        for ((k, axis) in listOf("x", "y", "z").withIndex()) {
+            assertEquals("head $axis", listOf(head.x, head.y, head.z)[k], mean(hover.head, k), CONFIG_MATCH_M)
+            assertEquals("chest $axis", listOf(chest.x, chest.y, chest.z)[k], mean(hover.chest, k), CONFIG_MATCH_M)
+        }
+        assertEquals(BallistaConfigCore.HEAD_RADIUS_M, hover.headRadiusM, CONFIG_MATCH_M)
+        assertEquals(BallistaConfigCore.CHEST_RADIUS_M, hover.chestRadiusM, CONFIG_MATCH_M)
     }
 
     @Test
@@ -289,5 +350,13 @@ class BallistaFilesTest {
 
         /** Seated to tall: the range takes the eyes' height from the headset when the game starts. */
         val EYE_HEIGHTS = listOf(1.15f, 1.45f, 1.645f, 1.85f)
+
+        /** His head is reached with this much of the carriage's swing to spare; the hover loop is sampled this often. */
+        const val AIM_MARGIN_DEG = 2f
+        const val HOVER_STEP_S = 0.1f
+
+        /** A hit sphere's radius stays in this range, and the config's stand-ins within this of the baked hover. */
+        val RADIUS_RANGE = 0.15f..0.5f
+        const val CONFIG_MATCH_M = 0.05f
     }
 }

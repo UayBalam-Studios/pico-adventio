@@ -17,6 +17,9 @@ object MinigameConfig {
     const val HEAD_POLL_MS = 50L
     const val HEAD_MIN_Y_M = 0.3f
 
+    /** A creature's hit spheres per clip: `creatures/<model>` + this (tools/blender/rukul_hits.py). */
+    const val HITS_SUFFIX = ".hits.json"
+
     /** `minigame_wind` logs once per turn of the windlass, not every click. */
     const val WIND_LOG_CLICKS = 12
 

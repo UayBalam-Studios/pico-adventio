@@ -152,7 +152,7 @@
     <string name="minigame_hud_fire">His fire</string>
     <string name="minigame_hud_load">Turn to the bolt rack on your right and pinch it to load a bolt.</string>
     <string name="minigame_hud_wind">Pinch and hold a crank handle to wind it.</string>
-    <string name="minigame_hud_aim">Drag a handle to aim, then pinch the trigger.</string>
+    <string name="minigame_hud_aim">Drag a handle until his head is inside the ring, then pinch the trigger.</string>
     <string name="minigame_hud_attack">He\'s drawing breath!</string>
     <string name="paused">Paused</string>
     <string name="paused_caption">Video and timer are frozen. Restart and Exit need a second tap.</string>

@@ -3411,3 +3411,114 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] **Say whether the rack's place suits you.** A clean line of sight from you to it needs about 70° or more to your right. Closer to straight ahead, the right crank handle stands in front of its lower part.
 - [ ] **Say whether to fix the second fireball's missing flight sound now** or with phase 4's sounds.
 - [ ] **Headset:** phase 3's list.
+
+## Ballista mini-game: a true aim path, and hits on his real head (branch `sergio/feature/ballista-minigame`, 2026-11-24)
+
+### Human request
+- "The aim path needs some improvements, currently I dont think is accurate and the shots are not hitting the target."
+- Asked how much the path should help, the human picked "Ring, no light-up": the ring shows the hit zone at his range, and the player judges it.
+
+### Done
+- **The cause:** the game counted hits against the config's guessed spheres, and they sat well below his visible head (F131).
+- **The bake: `tools/blender/rukul_hits.py`,** in Blender 5.2: `blender --background --factory-startup --python tools/blender/rukul_hits.py`.
+  - **Input:** it imports `creatures/rukul.glb`, the model the app draws, and classes each vertex by its strongest bone (head: `head`, `snout`, `snout.02`; chest: `chest`, `spine.02`).
+  - **Sampling:** for `hover`, `glide` and `breath`, at every frame (24 fps), it records each part's centroid in his frame (x, y up, z the way he faces, from his pivot).
+  - **Radii and floor:** each part gets one radius per clip, the distance holding 85% of its vertices at its widest frame. It also records his lowest point below the pivot.
+  - **Output:** `app/src/main/assets/creatures/rukul.hits.json` (8 KB).
+
+  | Clip | Head centroid | Chest centroid | Radii (head, chest) | Lowest point |
+  |---|---|---|---|---|
+  | `hover` | (0, 0.50–0.58, 0.64) | (0, 0.17, 0.17) | 0.28, 0.32 m | −1.14 m |
+  | `glide` | (0, 0.16–0.18, 0.85) | (0, 0.05, 0.25) | 0.28, 0.32 m | −0.45 m |
+  | `breath` | y from 0.14 (lunging) to 0.97 (rearing) | | 0.31, 0.36 m | −1.90 m |
+
+- **Core:**
+  - **`HitTrack` is per clip** (`HitClip`): the game takes the clip he plays at its time, round and round a loop, held at the breath's end, blended between frames. A clip without a track (his fall) uses the hover's. `HitTrackCodec` reads the file and refuses one without usable clips.
+  - **The fallback:** `HitTrack.DEFAULT` stands in without the file. Its config figures (`HEAD_*`, `CHEST_*`) are now the baked hover means.
+  - **`MIDDLE_LIFT_M` went from 0.2 to 0.** With his real head, the raised middle spot needed 18.35–18.8° of the carriage's 20°. At 2.0 m, every spot needs at most 17°.
+  - **His height stays:** at the bottom of his bob, his breath reaches 1.7 cm above the floor, so his spots can't come down.
+  - **`BallistaGame.guide(state, setup)` returns an `AimGuide`:** 16 dots (`AIM_GUIDE_DOTS`, was 6), evenly spaced in time along the flight, out to where it reaches his range (his head's distance across the floor from the muzzle).
+  - **The ring (`AimRing`):** there, centered on the flight and facing along it, with his head sphere's radius plus the bolt's. His head inside it means a hit, where he is now. Short of his range (the floor, the bolt's life), the dots stop and there's no ring.
+  - **Near misses:** a bolt keeps its nearest pass to his head sphere's surface, and a miss reports it.
+- **App:**
+  - **`MinigameDirector`:** it loads `creatures/<model>.hits.json` beside his timing; without it, `minigame_hits_missing` and the default. `minigame_place` adds `hits=file|default`, and misses log `minigame_miss bolt nearest_m`.
+  - **`BallistaRenderer`, the dots:** the path's dots keep a constant angular size from the eyes (`GUIDE_DOT_DEG`), so the far ones stay visible.
+  - **`BallistaRenderer`, the ring:** 28 dots (`RING_DOTS`), in the path's colour.
+  - **Why dots, not a torus:** the 6.1 docs don't say which axis `MeshResource.createTorus` lies around, or whether its radii are edges or centerline and tube.
+  - **DBG `minigame_spheres on|off`:** it draws his two hit spheres, see-through, where the game has them (head warm, chest cold). `dump_state` adds `minigame_spheres`.
+  - **The HUD's aim hint:** "Drag a handle until his head is inside the ring, then pinch the trigger."
+
+### Findings
+- **F131. The game's hit spheres sat about 0.5 m below Rukul's head while he hovers.**
+  - **The guess:** the config placed the head at (0, 0.05, 0.85) from his pivot, near his mouth at full fire. That matches only the `glide` clip.
+  - **What his rig does:** hovering (most of the game), his head rides at (0, 0.54, 0.64) and his chest at (0, 0.17, 0.17).
+  - **The result:** a bolt that visibly passed through his head flew over both spheres.
+  - **The constraint:** his joints can't be read at runtime (F119), so the spheres are baked from the skinned mesh per clip and played by the clip's time.
+
+### Checks
+- **Tests:** `:core:test` and `testDebugUnitTest`: 406 passed.
+  - **`HitTrackTest` (6):** the clip and time lookup, the breath held at its end, the hover used for a clip without a track, the spheres turned with him, the default, and the codec refusing broken files.
+  - **`BallistaFilesTest` (12):**
+    - the file covers the game's three clips at the clips' own lengths;
+    - his head is ahead of his chest, and above it while hovering;
+    - his lowest point stays above the floor at every spot;
+    - the config's stand-ins are within 5 cm of the baked hover;
+    - the real rig reaches his baked head all through the hover loop, from eyes 1.15–1.85 m up, with 2° to spare.
+  - **`BallistaGameTest` (15):**
+    - the guide's dots lie on the flight, out to his range;
+    - the ring sits there with his head sphere's radius;
+    - aimed at his head, his head is in the ring and the shot hits;
+    - aimed aside by the ring's angular radius and a degree, his head is out of the ring and the shot misses, reporting how close it passed.
+  - **Mutation check:** with the old middle lift (0.2 m), the reachability test fails ("eyes 1.15, middle: pitch 18.35").
+- **Build:** `:app:assembleDebug` builds. The packaging check passes (205 assets checked, none compressed, no LFS pointers).
+- **Lint:** no errors, and the same 39 older warnings, none in the changed files.
+- **The director's loaders:** `rig()`, `timing()` and the new `hits()` now rethrow a coroutine's cancellation. Before, a game removed while they read files would have gone on to stand the ballista.
+- **On the emulator,** played by DBG to s3, then `minigame start`, `minigame_rukul hold` and `minigame_spheres on` (`docs/evidence/ballista-aim/`):
+  - **The track:** `minigame_place ... hits=file`, and all three spots stand at 2.0 m.
+  - **The spheres sit on him:** hovering at the middle spot (room mesh off, F132), the head sphere holds his head and the chest sphere his chest (`06_spheres_hover.png`).
+  - **The guide:** after `rack`, `wind:2` and `aim:head`, the dotted path climbs from the muzzle to a ring of dots round his head (`07_ring_on_head.png`). `fire` gives `minigame_hit part=head hits=1`.
+  - **A near miss:** the same aim swung 4° aside (`tiller:0.08,0`) puts the ring just beside his head (`08_ring_off_head.png`). `fire` gives `minigame_miss nearest_m=0.10`.
+  - **Stability:** no crash or ANR, and no Adventio errors (`10_*`, `11_emulator_log_run2.txt`).
+  - **The first run** (`01`, `04`, `05`): aimed at him mid-glide and mostly hidden by the apartment's picture; kept for the record.
+- **The breath, on the emulator only:** with its window behind others (F98), the game's clock ran at about 0.09× real time, while PICO plays his clips in real time.
+  - **What it showed:** his breath clip finished while the game's breath was still rearing, so the head sphere sat about 0.3 m above his head (`09_spheres_breath.png`).
+  - **On the headset:** at full frame rate the two clocks agree. Hover and glide barely move his head, so they matched anyway.
+
+### Findings, continued
+- **F132. In the emulator's apartment, the room mesh hides Rukul behind the picture above the bed.**
+  - **What it covers:** with the mesh occluding, only his wingtips and the top of his head sphere showed above the frame, and the aim guide's far end vanished there too (`01`, `05`).
+  - **The labels:** no anchor there is labeled wall art. The occluding anchors are BED, CABINET, CHAIR, LAMP and PLANT, so one of them covers the picture's area.
+  - **The workaround:** DBG `room_mesh off` shows him.
+  - **Open:** whether a real room's labels do the same is unknown.
+- **The fireball's flight sound** (the previous section's `prepare_failed`) didn't come up: the one fireball in these runs launched without it failing.
+
+### Not checked yet
+- **Your own aim:** gaze and pinch, dragging a handle to line the ring up with his head.
+- **On the headset:** everything here; in particular, whether the breath's head stays in step at full frame rate.
+
+### Human checklist
+- [ ] **Emulator:** in the apartment room, send DBG `room_mesh off` first, or he hides behind the picture (F132). At s3, load, wind, then drag a handle until his head is inside the ring and fire. Three head hits win. Say whether the ring sits right and whether hits match what you see.
+- [ ] **If anything looks off:** DBG `minigame_spheres on` draws his hit spheres where the game has them.
+- [ ] **Headset:** phase 3's list.
+- [ ] **Commit** when you're happy.
+
+### The glowing reticle (the human's follow-up)
+- **Request:** "I want the reticle to be improved, the current app only uses a bunch of spheres, but the mockup has a more polished glowing circle." The human sent the app's ring of dots beside the web mockup's glowing ring.
+- **The mockup's ring:** its `ringTex` is a canvas radial gradient on a sprite that faces the camera, drawn additively and tinted #ffe2a0:
+  - clear out to 56% of the radius;
+  - a bright warm-gold ring at 71%;
+  - an orange halo at 80%, fading out at the edge.
+- **The app's, painting:** `ReticleArt` paints the same gradient (`BallistaConfig.RETICLE_STOPS`, `RETICLE_COLORS`) over black at 256 px, off the main thread, into a `TextureResource`.
+- **The app's, drawing:**
+  - **Mesh and material:** a unit square (`MeshResource.createPlane`, which faces ±z) carries the texture, with an additive unlit material that draws both sides, tinted `RETICLE_TINT`.
+  - **Each frame:** it stands at the ring's middle and turns to face the player's eyes (`Flight.upright`). It's scaled so the bright ring lies at the hit zone's radius (`RETICLE_RING_SHARE` 0.714).
+  - **Why over black:** with additive blending, black adds nothing and brightness alone is the glow, with no premultiplied alpha in play.
+- **The path stops at the ring:** `AimGuide.pathOutsideRing(eye, clear)` drops the dots that look inside the ring from the eyes.
+  - **Why angular:** the flight's last stretch comes at the ring from in front, so it looks inside the ring however far in front it stands. A first try that measured 3D distance left those dots in.
+- **The ring of 28 dots is gone.** Without the texture (`ballista_reticle_missing`), the path's dots still show the aim.
+- **Checks:**
+  - **Tests:** 407 unit tests passed. The new path test checks that the kept dots look outside the ring, and that the last stretch, well in front of the ring, is dropped.
+  - **Lint:** the same 39 older warnings. Its one new suggestion, the KTX `createBitmap` that `BookArt` already uses, is taken.
+  - **Packaging:** the check passes.
+  - **On the emulator:** the glowing ring circles his head, his face clear inside it, and the dots stop at its lower edge (`12_reticle_on_head.png`). Swung 4° aside, the ring sits beside his head (`13_reticle_off_head.png`).
+- **Seen in passing:** `pico-cli capture screenshot` won't replace an existing file. It fails with "Screenshot output already exists … Pass --replace to replace it", so a run that reuses a name keeps the old image. Capture with `--replace`, or to a new name.

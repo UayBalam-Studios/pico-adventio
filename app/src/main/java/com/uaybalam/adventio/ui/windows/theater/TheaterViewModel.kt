@@ -116,11 +116,13 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /**
      * The running story's mini-game scene (the ballista, 2026-11-23), run-scoped like [director]: it hides the window
-     * while it's played and brings it back before any way out. DBG `minigame_enabled` and `minigame_minimize` (not saved).
+     * while it's played and brings it back before any way out. DBG `minigame_enabled`, `minigame_minimize` and
+     * `minigame_spheres` (not saved).
      */
     private var minigame: MinigameDirector? = null
     private var minigameEnabled = MinigameConfig.ENABLED
     private var minimizeMode = MinimizeMode.ON
+    private var minigameSpheres = false
     private val _minigameHud = MutableStateFlow<BallistaHudUi?>(null)
 
     /** The ballista's HUD while a game is on (the room composes its attachment panel from it). */
@@ -683,6 +685,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 holdLayout = { on -> room?.holdLayout(on) },
                 room = { room },
                 hud = _minigameHud,
+                showSpheres = { minigameSpheres },
             )
         run.onStep = director::refresh
         return director
@@ -846,6 +849,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "minigame_minimize" -> minimize(arg)
             "minigame_input" -> minigameInput(arg)
             "minigame_rukul" -> minigameRukul(arg)
+            "minigame_spheres" -> onOff(arg)?.let(::setMinigameSpheres)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -1087,6 +1091,12 @@ class TheaterViewModel(private val container: AppContainer) {
         minigame?.refresh()
     }
 
+    /** DBG `minigame_spheres on|off`: draw Rukul's hit spheres where the game has them, to check them against his model (not saved). */
+    private fun setMinigameSpheres(on: Boolean) {
+        minigameSpheres = on
+        CyLog.evt("minigame_spheres", "on" to on)
+    }
+
     /** DBG `minigame_rukul left|middle|right|attack|hold|go`: what Rukul does next in the game being played. */
     private fun minigameRukul(arg: String) {
         val game = minigame ?: return CyLog.evt("minigame_rejected", "action" to "rukul", "reason" to "no_game")
@@ -1231,6 +1241,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_scale" to roomSettings.scale,
             "minigame" to (minigame?.summary ?: NO_MINIGAME),
             "minigame_enabled" to minigameEnabled,
+            "minigame_spheres" to minigameSpheres,
             "minigame_minimize" to minimizeMode.name.lowercase(),
         )
     }

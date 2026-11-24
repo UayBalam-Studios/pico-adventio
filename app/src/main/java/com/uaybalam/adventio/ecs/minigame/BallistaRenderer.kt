@@ -10,9 +10,11 @@ import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.BlendingMode
+import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.MeshResource
 import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
 import com.pico.spatial.core.ecs.resource.ShapeResource
+import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
@@ -46,6 +48,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /** The part of the ballista a gesture landed on. */
 enum class BallistaPart { RACK, GRIP, TRIGGER }
@@ -95,6 +98,8 @@ class BallistaRenderer(
     private val rack = Entity().also { it.setName(RACK_NAME) }
     private var rackBolts = emptyList<Entity>()
     private val guideDots = mutableListOf<Entity>()
+    private var reticle: Entity? = null
+    private val debugSpheres = mutableListOf<Entity>()
     private val flying = mutableMapOf<Int, Entity>()
     private val idleBolts = ArrayDeque<Entity>()
     private val fireballs = mutableMapOf<Int, Pair<Entity, Entity>>()
@@ -146,6 +151,14 @@ class BallistaRenderer(
                     return@launch
                 }
                 val (model, boltModel, rackModel) = loaded.map { it!! }
+                // The reticle's glow, painted off the main thread; without it the path's dots still show the aim.
+                val glow =
+                    runCatching { withContext(Dispatchers.Default) { TextureResource.create(ReticleArt.ring()) } }
+                        .getOrElse {
+                            if (it is CancellationException) throw it
+                            CyLog.evt("ballista_reticle_missing", "reason" to it.javaClass.simpleName)
+                            null
+                        }
                 val n = facts.nodes
                 val turntable = model.findEntity(n.yaw)
                 val carriage = model.findEntity(n.pitch)
@@ -158,7 +171,7 @@ class BallistaRenderer(
                 info = facts
                 nodes = Nodes(model, turntable, carriage, model.findEntity(n.windlass), model.findEntity(n.drum), model.findEntity(n.rearSupport), levers)
                 holder.addChild(model)
-                build(facts, carriage, levers, boltModel, rackModel)
+                build(facts, carriage, levers, boltModel, rackModel, glow)
                 CyLog.evt(
                     "ballista_loaded",
                     "ms" to clock() - started,
@@ -212,12 +225,13 @@ class BallistaRenderer(
         CyLog.evt("ballista_hide")
     }
 
-    /** The ballista as [state] has it: called once a frame while the game runs. */
+    /** The ballista as [state] has it: called once a frame while the game runs. With [spheres] (DBG), his hit spheres too. */
     @MainThread
     fun update(
         state: BallistaState,
         setup: BallistaSetup,
         events: List<BallistaEvent>,
+        spheres: Boolean = false,
     ) {
         val facts = info ?: return
         val n = nodes ?: return
@@ -241,13 +255,34 @@ class BallistaRenderer(
         val taken = if (state.loaded) state.shots % BallistaConfigCore.RACK_BOLTS else -1
         rackBolts.forEachIndexed { k, bolt -> bolt.enabled = k != taken }
 
-        // The aim guide, once it can fire.
-        val aiming = state.loaded && state.crank.cocked
-        val guide = if (aiming) BallistaGame.guide(state.aim, setup.rig) else emptyList()
+        // The aim guide, once it can fire: dots out to his range, stopping at the reticle, the glowing ring of his head's
+        // hit zone there, which turns to face the player.
+        val guide = if (state.loaded && state.crank.cocked) BallistaGame.guide(state, setup) else null
+        val path = guide?.pathOutsideRing(setup.eye, BallistaConfig.RETICLE_CLEAR).orEmpty()
         guideDots.forEachIndexed { i, dot ->
-            val at = guide.getOrNull(i)
+            val at = path.getOrNull(i)
             dot.enabled = at != null
-            if (at != null) transformOf(dot).position = v(at)
+            if (at != null) dotAt(dot, at, setup.eye, BallistaConfig.GUIDE_DOT_DEG)
+        }
+        val ring = guide?.ring
+        reticle?.let { r ->
+            r.enabled = ring != null
+            if (ring != null) {
+                val t = transformOf(r)
+                t.position = v(ring.center)
+                t.quaternion = turn(setup.eye - ring.center)
+                val size = 2f * ring.radius / BallistaConfig.RETICLE_RING_SHARE
+                t.scaleVector = Vector3(size, size, size)
+            }
+        }
+        val shown = if (spheres) setup.track.spheres(BallistaGame.rukul(state, setup)) else emptyList()
+        debugSpheres.forEachIndexed { i, ball ->
+            val sphere = shown.getOrNull(i)
+            ball.enabled = sphere != null
+            if (sphere != null) {
+                transformOf(ball).position = v(sphere.center)
+                transformOf(ball).scaleVector = Vector3(sphere.radius, sphere.radius, sphere.radius)
+            }
         }
 
         events.forEach(::sound)
@@ -319,6 +354,7 @@ class BallistaRenderer(
         levers: List<Entity>,
         boltModel: Entity,
         rackModel: Entity,
+        glow: TextureResource?,
     ) {
         val machineEntity = Entity().also { it.setName("ballista_machine") }
         carriage.addChild(machineEntity)
@@ -371,13 +407,27 @@ class BallistaRenderer(
         val box = Vector3(BallistaConfigCore.RACK_WIDTH_M, BallistaConfigCore.RACK_HEIGHT_M, BallistaConfigCore.RACK_DEPTH_M)
         target(rack, ShapeResource.createBox(box).offsetByTranslation(Vector3(0f, BallistaConfigCore.RACK_HEIGHT_M / 2f, 0f)))
 
-        val dotMesh = MeshResource.createSphere(BallistaConfig.GUIDE_DOT_M)
+        // The aim guide's dots and its ring's: unit spheres, each scaled to look the same size from the eyes (dotAt).
+        val unitSphere = MeshResource.createSphere(1f)
         val dotMat = unlit(BallistaConfig.GUIDE_COLOR, BlendingMode.ADD).also { it.setOpacity(BallistaConfig.GUIDE_OPACITY) }
         repeat(BallistaConfigCore.AIM_GUIDE_DOTS) { i ->
-            guideDots += ModelEntity(dotMesh, dotMat).also { it.setName("ballista_guide_$i"); it.enabled = false; holder.addChild(it) }
+            guideDots += ModelEntity(unitSphere, dotMat).also { it.setName("ballista_guide_$i"); it.enabled = false; holder.addChild(it) }
+        }
+        // The reticle: a unit square (facing +z) carrying the glow, scaled to the ring each frame; additive, both sides drawn.
+        glow?.let { texture ->
+            val mat =
+                unlit(BallistaConfig.RETICLE_TINT, BlendingMode.ADD).also {
+                    it.setBaseColorTexture(texture)
+                    it.setCullingMode(MaterialCullingMode.NONE)
+                }
+            reticle = ModelEntity(MeshResource.createPlane(1f, 1f), mat).also { it.setName("ballista_reticle"); it.enabled = false; holder.addChild(it) }
+        }
+        // DBG minigame_spheres: his head's and his chest's hit spheres, in the order HitTrack.spheres gives them.
+        for ((name, color) in listOf("head" to BallistaConfig.DEBUG_HEAD_COLOR, "chest" to BallistaConfig.DEBUG_CHEST_COLOR)) {
+            val mat = unlit(color, BlendingMode.ADD).also { it.setOpacity(BallistaConfig.DEBUG_SPHERE_OPACITY) }
+            debugSpheres += ModelEntity(unitSphere, mat).also { it.setName("ballista_debug_$name"); it.enabled = false; holder.addChild(it) }
         }
         // A head hit flashes warm, a chest hit's glance cold: a pool of flashes for each.
-        val unitSphere = MeshResource.createSphere(1f)
         for ((pool, color) in listOf(sparks to BallistaConfig.SPARK_HEAD_COLOR, chestSparks to BallistaConfig.SPARK_CHEST_COLOR)) {
             repeat(BallistaConfig.SPARKS) { i ->
                 val e = ModelEntity(unitSphere, unlit(color, BlendingMode.ADD)).also { it.setName("ballista_spark_${pool.size}_$i"); it.enabled = false; holder.addChild(it) }
@@ -508,7 +558,7 @@ class BallistaRenderer(
         }
         fireballs.clear()
         (sparks + chestSparks).forEach { it.entity.enabled = false }
-        guideDots.forEach { it.enabled = false }
+        (guideDots + listOfNotNull(reticle) + debugSpheres).forEach { it.enabled = false }
         loadedBolt?.enabled = false
         rackBolts.forEach { it.enabled = true }
     }
@@ -530,6 +580,19 @@ class BallistaRenderer(
                 }
                 then?.invoke()
             }
+    }
+
+    /** Puts a unit-sphere [dot] at [at], scaled to look [deg] degrees across from the player's [eye] wherever it is. */
+    private fun dotAt(
+        dot: Entity,
+        at: Vec3,
+        eye: Vec3,
+        deg: Float,
+    ) {
+        val t = transformOf(dot)
+        t.position = v(at)
+        val r = (at - eye).length() * tan(Math.toRadians(deg.toDouble())).toFloat()
+        t.scaleVector = Vector3(r, r, r)
     }
 
     /** Puts a +z-along part with its center at [center], pointing along [dir]. */

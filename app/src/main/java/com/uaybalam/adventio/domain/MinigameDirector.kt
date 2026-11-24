@@ -27,6 +27,8 @@ import com.uaybalam.adventio.core.minigame.BallistaStaging
 import com.uaybalam.adventio.core.minigame.BallistaState
 import com.uaybalam.adventio.core.minigame.GameMoment
 import com.uaybalam.adventio.core.minigame.HitPart
+import com.uaybalam.adventio.core.minigame.HitTrack
+import com.uaybalam.adventio.core.minigame.HitTrackCodec
 import com.uaybalam.adventio.core.minigame.MinigameClock
 import com.uaybalam.adventio.core.minigame.MinigameContext
 import com.uaybalam.adventio.core.minigame.MinigameEffect
@@ -46,6 +48,7 @@ import com.uaybalam.adventio.ecs.awaitFrameNanos
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.HeadPose
 import com.uaybalam.adventio.platform.RoomStageDoor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,6 +106,7 @@ class MinigameDirector(
     private val holdLayout: (Boolean) -> Unit,
     private val room: () -> RoomSession?,
     private val hud: MutableStateFlow<BallistaHudUi?>,
+    private val showSpheres: () -> Boolean,
 ) {
     private var life = MinigameLife()
     private var published = MinigameView()
@@ -308,9 +312,10 @@ class MinigameDirector(
                 val placement = BallistaStaging.place(window, head)
                 val timing = timing()
                 val rig = rig()
+                val (track, hits) = hits()
                 range = placement
-                setup = BallistaSetup(placement.eye, rig = rig, timing = timing)
-                logPlace(placement, window, timing)
+                setup = BallistaSetup(placement.eye, rig = rig, timing = timing, track = track)
+                logPlace(placement, window, timing, hits)
                 room()?.let { r ->
                     r.ballista?.show(placement)
                     r.hangHud(MinigameHud.PANEL_ID, Vector3(BallistaConfig.HUD_X_M, BallistaConfig.HUD_Y_M, BallistaConfig.HUD_Z_M), BallistaConfig.HUD_YAW_DEG, BallistaConfig.HUD_SCALE)
@@ -324,6 +329,8 @@ class MinigameDirector(
         runCatching {
             withContext(Dispatchers.IO) { assets.open("${BallistaConfig.FOLDER}/${BallistaConfig.MODEL}.json").bufferedReader().use { BallistaCodec.info(it.readText()).rig } }
         }.getOrElse {
+            // A game removed while it loads must not go on to stand the ballista.
+            if (it is CancellationException) throw it
             CyLog.evt("ballista_missing", "file" to "json", "reason" to it.javaClass.simpleName, "for" to "rig")
             BallistaRig.DEFAULT
         }
@@ -333,8 +340,21 @@ class MinigameDirector(
         return runCatching {
             withContext(Dispatchers.IO) { assets.open("${CreatureConfig.FOLDER}/$model.json").bufferedReader().use { RukulTiming.of(CreatureCodec.info(it.readText())) } }
         }.getOrElse {
+            if (it is CancellationException) throw it
             CyLog.evt("minigame_timing_missing", "model" to model, "error" to it.javaClass.simpleName)
             RukulTiming.DEFAULT
+        }
+    }
+
+    /** His hit spheres per clip from his `<model>.hits.json` (tools/blender/rukul_hits.py), or the config's hover spheres without it; and which. */
+    private suspend fun hits(): Pair<HitTrack, String> {
+        val model = run.story.creature?.model ?: return HitTrack.DEFAULT to HITS_DEFAULT
+        return runCatching {
+            withContext(Dispatchers.IO) { assets.open("${CreatureConfig.FOLDER}/$model${MinigameConfig.HITS_SUFFIX}").bufferedReader().use { HitTrackCodec.track(it.readText()) } } to HITS_FILE
+        }.getOrElse {
+            if (it is CancellationException) throw it
+            CyLog.evt("minigame_hits_missing", "model" to model, "error" to it.javaClass.simpleName)
+            HitTrack.DEFAULT to HITS_DEFAULT
         }
     }
 
@@ -342,6 +362,7 @@ class MinigameDirector(
         range: RangePlacement,
         window: TheaterPose,
         timing: RukulTiming,
+        hits: String,
     ) {
         val spots = (0 until BallistaStaging.SPOTS).joinToString("|") { fmt(range.toStage(BallistaStaging.spot(it))) }
         CyLog.evt(
@@ -353,6 +374,7 @@ class MinigameDirector(
             "window" to window.source,
             "spots" to spots,
             "fire_s" to fmt(timing.fireS),
+            "hits" to hits,
         )
     }
 
@@ -398,7 +420,7 @@ class MinigameDirector(
         events: List<BallistaEvent>,
     ) {
         val r = room()
-        r?.ballista?.update(state, setup, events)
+        r?.ballista?.update(state, setup, events, showSpheres())
         val placement = range
         if (r != null && placement != null) {
             val pose = BallistaGame.rukul(state, setup)
@@ -447,7 +469,7 @@ class MinigameDirector(
             is BallistaEvent.Fired -> CyLog.evt("minigame_fire", "bolt" to event.bolt, "yaw" to fmt(event.aim.yawDeg), "pitch" to fmt(event.aim.pitchDeg))
             is BallistaEvent.Hit ->
                 CyLog.evt("minigame_hit", "bolt" to event.bolt, "part" to event.part.name.lowercase(), "dist_m" to fmt(event.distM), "hits" to event.hits, "at" to fmt(event.at))
-            is BallistaEvent.Missed -> CyLog.evt("minigame_miss", "bolt" to event.bolt)
+            is BallistaEvent.Missed -> CyLog.evt("minigame_miss", "bolt" to event.bolt, "nearest_m" to fmt(event.nearestHeadM))
             is BallistaEvent.Glide ->
                 CyLog.evt("minigame_rukul", "action" to "glide", "from" to BallistaStaging.spotName(event.from), "to" to BallistaStaging.spotName(event.to))
             is BallistaEvent.Attack -> CyLog.evt("minigame_rukul", "action" to "attack", "spot" to BallistaStaging.spotName(event.spot))
@@ -491,6 +513,8 @@ class MinigameDirector(
         const val REASON_DBG = "dbg"
         const val REASON_HITS = "hits"
         const val REASON_BURNS = "burns"
+        const val HITS_FILE = "file"
+        const val HITS_DEFAULT = "default"
 
         fun fmt(value: Float): String = String.format(Locale.US, "%.2f", value)
 

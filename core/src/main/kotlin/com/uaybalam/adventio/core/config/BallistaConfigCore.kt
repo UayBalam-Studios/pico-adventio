@@ -121,9 +121,8 @@ object BallistaConfigCore {
     /** A chest hit glances off: the bolt bounces with this share of its speed and hits nothing more. */
     const val RICOCHET_SPEED = 0.35f
 
-    /** The aim guide: the predicted flight's first AIM_GUIDE_S seconds, as AIM_GUIDE_DOTS dots. */
-    const val AIM_GUIDE_S = 0.3f
-    const val AIM_GUIDE_DOTS = 6
+    /** The aim guide: AIM_GUIDE_DOTS dots along the predicted flight, out to where it reaches Rukul's range, and the ring of his head's hit zone there. */
+    const val AIM_GUIDE_DOTS = 16
 
     /** The game steps in slices of at most this, and a frame longer than MAX_FRAME_S counts as that long. */
     const val SUBSTEP_S = 1f / 120f
@@ -131,10 +130,15 @@ object BallistaConfigCore {
 
     // ---- Rukul ----
 
-    /** His three spots: left, middle and right, SPOT_AZIMUTH_DEG apart, his pivot SPOT_HEIGHT_M up (the middle one higher). */
+    /**
+     * His three spots: left, middle and right, SPOT_AZIMUTH_DEG apart, his pivot SPOT_HEIGHT_M up, the middle one
+     * MIDDLE_LIFT_M higher. Hovering, his head rides 0.54 m above his pivot (F131): at 2.0 m it takes at most 17 degrees
+     * of the carriage's 20 to hit, and a middle spot 0.2 m higher took 18.8. Lower, his breath (down to 1.9 m below his
+     * pivot) would reach the floor.
+     */
     const val SPOT_AZIMUTH_DEG = 24f
     const val SPOT_HEIGHT_M = 2.0f
-    const val MIDDLE_LIFT_M = 0.2f
+    const val MIDDLE_LIFT_M = 0f
 
     /** He hangs at a spot for a while, then glides to a neighbouring one, rising GLIDE_ARC_M on the way. */
     const val HOVER_MIN_S = 3f
@@ -159,18 +163,18 @@ object BallistaConfigCore {
     const val BURNS_TO_LOSE = 3
 
     /**
-     * His hit spheres, in his own frame (x right, y up, z forward, the way he faces) from his pivot: the head around his
-     * mouth (CreatureBreath.mouthAtFireM is 0.94 m ahead), the chest below and behind it (his hips hang about 45 cm below
-     * the pivot). Phase 3 bakes them per clip from his rig (rukul.hits.json); these stand in until then.
+     * His hit spheres while he hovers, in his own frame (x, y up, z the way he faces) from his pivot: the means of the
+     * hover track baked from his rig (creatures/rukul.hits.json, tools/blender/rukul_hits.py; BallistaFilesTest keeps
+     * them within 5 cm of it). The game plays the baked track, clip by clip; these stand in only without the file.
      */
     const val HEAD_X_M = 0f
-    const val HEAD_Y_M = 0.05f
-    const val HEAD_Z_M = 0.85f
+    const val HEAD_Y_M = 0.54f
+    const val HEAD_Z_M = 0.64f
     const val HEAD_RADIUS_M = 0.28f
     const val CHEST_X_M = 0f
-    const val CHEST_Y_M = -0.3f
-    const val CHEST_Z_M = 0.25f
-    const val CHEST_RADIUS_M = 0.42f
+    const val CHEST_Y_M = 0.17f
+    const val CHEST_Z_M = 0.17f
+    const val CHEST_RADIUS_M = 0.32f
 
     // ---- his fireball ----
 

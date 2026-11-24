@@ -3,6 +3,8 @@ package com.uaybalam.adventio.core.minigame
 import com.uaybalam.adventio.core.config.BallistaConfigCore
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.core.run.Rng
+import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 /** How a scene's mini-game ended: its win or its loss becomes the scene's pick. */
@@ -75,7 +77,8 @@ sealed interface BallistaEvent {
     /** Bolt [bolt] hit his [part] at [at], [distM] from its center: [hits] head hits so far. */
     data class Hit(val bolt: Int, val part: HitPart, val at: Vec3, val distM: Float, val hits: Int) : BallistaEvent
 
-    data class Missed(val bolt: Int) : BallistaEvent
+    /** Bolt [bolt] flew on past him, its nearest pass [nearestHeadM] from his head sphere's surface. */
+    data class Missed(val bolt: Int, val nearestHeadM: Float) : BallistaEvent
 
     data class Glide(val from: Int, val to: Int) : BallistaEvent
 
@@ -144,6 +147,37 @@ data class BallistaState(
 
 data class BallistaFrame(val state: BallistaState, val events: List<BallistaEvent>)
 
+/** The aim guide: [points] along the flight a bolt fired now would take, out to Rukul's range, and the [ring] there. */
+data class AimGuide(val points: List<Vec3>, val ring: AimRing?) {
+    /**
+     * The points that look outside the ring from the player's [eye]: farther round from its middle than [clear] times its
+     * angular radius. The last stretch of the flight comes at the ring from in front, so it would look inside it however
+     * far it stands; this keeps the reticle open to see him through.
+     */
+    fun pathOutsideRing(
+        eye: Vec3,
+        clear: Float,
+    ): List<Vec3> {
+        val ring = ring ?: return points
+        val toRing = ring.center - eye
+        val reach = toRing.length()
+        if (reach < 1e-4f) return points
+        val cosLimit = cos(atan(ring.radius * clear / reach))
+        return points.filter { p ->
+            val toDot = p - eye
+            val length = toDot.length()
+            length < 1e-4f || toDot.dot(toRing) / (length * reach) < cosLimit
+        }
+    }
+}
+
+/**
+ * The ring of his head's hit zone where the flight reaches his range (his head's distance across the floor from the
+ * muzzle): centered on the flight, facing [along] it, its [radius] his head sphere's plus the bolt's. His head inside
+ * it means a hit, where he is now (the player judges it: no cue, the human's pick, 2026-11-24).
+ */
+data class AimRing(val center: Vec3, val along: Vec3, val radius: Float)
+
 /**
  * The ballista game (2026-11-23), a pure step function: `step(state, inputs, dt) -> (state, events)`. Inputs apply at the
  * frame's start, then time runs on in slices of SUBSTEP_S, so a fast bolt can't pass through him between frames. Three
@@ -211,17 +245,32 @@ object BallistaGame {
         return aim.takeIf { it.withinLimits }
     }
 
-    /** The aim guide: the first AIM_GUIDE_S of the flight a bolt fired now would take, as AIM_GUIDE_DOTS points. */
+    /**
+     * The aim guide: AIM_GUIDE_DOTS points along the flight a bolt fired now would take, evenly in time, out to where it
+     * reaches his range, with the ring of his head's hit zone there. Short of his range (the floor, its life), the dots
+     * stop where it does and there's no ring.
+     */
     fun guide(
-        aim: Aim,
-        rig: BallistaRig,
-    ): List<Vec3> {
-        val start = rig.muzzleAt(aim)
-        val velocity = aim.direction * BallistaConfigCore.BOLT_SPEED_MPS
-        return (1..BallistaConfigCore.AIM_GUIDE_DOTS).map { k -> Flight.at(start, velocity, BallistaConfigCore.AIM_GUIDE_S * k / BallistaConfigCore.AIM_GUIDE_DOTS) }
+        state: BallistaState,
+        setup: BallistaSetup,
+    ): AimGuide {
+        val start = setup.rig.muzzleAt(state.aim)
+        val velocity = state.aim.direction * BallistaConfigCore.BOLT_SPEED_MPS
+        val head = setup.track.spheres(rukul(state, setup)).first { it.part == HitPart.HEAD }
+        val across = sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+        val toHead = head.center - start
+        val reachS = if (across < MIN_SPEED_ACROSS) null else sqrt(toHead.x * toHead.x + toHead.z * toHead.z) / across
+        val endS = minOf(reachS ?: Float.MAX_VALUE, Flight.landS(start, velocity), BallistaConfigCore.BOLT_LIFE_S)
+        val points = (1..BallistaConfigCore.AIM_GUIDE_DOTS).map { k -> Flight.at(start, velocity, endS * k / BallistaConfigCore.AIM_GUIDE_DOTS) }
+        val ring =
+            reachS?.takeIf { it <= endS }?.let { t ->
+                AimRing(Flight.at(start, velocity, t), Flight.velocityAt(velocity, t).normalizedOr(state.aim.direction), head.radius + BallistaConfigCore.BOLT_RADIUS_M)
+            }
+        return AimGuide(points, ring)
     }
 
     private const val AIM_ITERATIONS = 6
+    private const val MIN_SPEED_ACROSS = 1e-3f
 }
 
 private class Stepper(
@@ -349,6 +398,7 @@ private class Stepper(
     ) {
         if (state.bolts.isEmpty()) return
         val spheres = setup.track.spheres(RukulBrain.pose(state.rukul, t1, setup.eye))
+        val head = spheres.first { it.part == HitPart.HEAD }
         val kept = mutableListOf<Bolt>()
         for (bolt in state.bolts) {
             if (state.result != null) {
@@ -357,11 +407,13 @@ private class Stepper(
             }
             val a = bolt.at(t0)
             val b = bolt.at(t1)
+            val pass = (Flight.closest(a, b, head.center) - head.center).length() - head.radius - BallistaConfigCore.BOLT_RADIUS_M
+            val flown = if (bolt.spent) bolt else bolt.copy(nearestHeadM = minOf(bolt.nearestHeadM, pass))
             val hit = if (bolt.spent || state.rukul.move == RukulMove.FELLED) null else firstHit(a, b, spheres)
             when {
-                hit != null -> strike(bolt, hit, t1)?.let { kept += it }
-                t1 - bolt.firedAtS > BallistaConfigCore.BOLT_LIFE_S || b.y < 0f -> if (!bolt.spent) events += BallistaEvent.Missed(bolt.id)
-                else -> kept += bolt
+                hit != null -> strike(flown, hit, t1)?.let { kept += it }
+                t1 - bolt.firedAtS > BallistaConfigCore.BOLT_LIFE_S || b.y < 0f -> if (!bolt.spent) events += BallistaEvent.Missed(bolt.id, flown.nearestHeadM)
+                else -> kept += flown
             }
         }
         state = state.copy(bolts = kept)

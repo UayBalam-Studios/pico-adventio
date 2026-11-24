@@ -159,12 +159,21 @@ object BallistaCodec {
 
 /**
  * A bolt in flight: one leg of it, from [start] at [legAtS] with [velocity], under gravity. A chest hit starts a second,
- * [spent] leg (the glance), which hits nothing. [firedAtS] counts its life.
+ * [spent] leg (the glance), which hits nothing. [firedAtS] counts its life. [nearestHeadM] is how close it has passed to
+ * his head sphere's surface so far (a miss reports it).
  */
-data class Bolt(val id: Int, val start: Vec3, val velocity: Vec3, val legAtS: Float, val firedAtS: Float, val spent: Boolean = false) {
+data class Bolt(
+    val id: Int,
+    val start: Vec3,
+    val velocity: Vec3,
+    val legAtS: Float,
+    val firedAtS: Float,
+    val spent: Boolean = false,
+    val nearestHeadM: Float = Float.POSITIVE_INFINITY,
+) {
     fun at(timeS: Float): Vec3 = Flight.at(start, velocity, timeS - legAtS)
 
-    fun velocityAt(timeS: Float): Vec3 = Vec3(velocity.x, velocity.y - BallistaConfigCore.GRAVITY_MPS2 * (timeS - legAtS), velocity.z)
+    fun velocityAt(timeS: Float): Vec3 = Flight.velocityAt(velocity, timeS - legAtS)
 }
 
 object Flight {
@@ -174,6 +183,21 @@ object Flight {
         velocity: Vec3,
         t: Float,
     ): Vec3 = Vec3(start.x + velocity.x * t, start.y + velocity.y * t - 0.5f * BallistaConfigCore.GRAVITY_MPS2 * t * t, start.z + velocity.z * t)
+
+    /** Which way a bolt leaving with [velocity] flies [t] seconds later. */
+    fun velocityAt(
+        velocity: Vec3,
+        t: Float,
+    ): Vec3 = Vec3(velocity.x, velocity.y - BallistaConfigCore.GRAVITY_MPS2 * t, velocity.z)
+
+    /** When a bolt leaving [start] (above the floor) with [velocity] comes down to the floor. */
+    fun landS(
+        start: Vec3,
+        velocity: Vec3,
+    ): Float {
+        val g = BallistaConfigCore.GRAVITY_MPS2
+        return (velocity.y + sqrt(velocity.y * velocity.y + 2f * g * start.y.coerceAtLeast(0f))) / g
+    }
 
     /**
      * The low launch angle (degrees up) that carries a bolt of [speed] over [across] meters of floor and [up] meters of

@@ -8,6 +8,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.acos
+import kotlin.math.atan
+import kotlin.math.hypot
 
 /** The ballista game's rules (2026-11-23): winding, firing, hits, his fireballs, and the same game for the same run. */
 class BallistaGameTest {
@@ -206,13 +209,78 @@ class BallistaGameTest {
         assertEquals(BallistaConfigCore.PITCH_MIN_DEG, Tiller.swing(Aim.REST, 0f, 5f).pitchDeg)
     }
 
+    private fun head() = setup.track.spheres(BallistaGame.rukul(state, setup)).first { it.part == HitPart.HEAD }
+
+    private fun across(
+        a: Vec3,
+        b: Vec3,
+    ) = hypot(a.x - b.x, a.z - b.z)
+
     @Test
-    fun theAimGuide_followsTheFlight() {
-        val dots = BallistaGame.guide(Aim.REST, BallistaRig.DEFAULT)
-        assertEquals(BallistaConfigCore.AIM_GUIDE_DOTS, dots.size)
-        val muzzle = BallistaRig.DEFAULT.muzzleAt(Aim.REST)
-        assertTrue(dots.zipWithNext().all { (a, b) -> b.z < a.z })
-        assertTrue(dots.first().z < muzzle.z)
+    fun theAimGuide_runsOnTheFlight_outToHisRange() {
+        step(BallistaInput.RukulHold(true))
+        val guide = BallistaGame.guide(state, setup)
+        assertEquals(BallistaConfigCore.AIM_GUIDE_DOTS, guide.points.size)
+        val start = setup.rig.muzzleAt(state.aim)
+        val velocity = state.aim.direction * BallistaConfigCore.BOLT_SPEED_MPS
+        val speedAcross = hypot(velocity.x, velocity.z)
+        for (p in guide.points) {
+            val on = Flight.at(start, velocity, across(p, start) / speedAcross)
+            assertEquals("on the flight", 0f, (p - on).length(), 1e-3f)
+        }
+        val ring = assertNotNull(guide.ring)
+        assertEquals("at his head's range", across(head().center, start), across(ring.center, start), 1e-3f)
+        assertEquals("the last dot is the ring's middle", 0f, (guide.points.last() - ring.center).length(), 1e-3f)
+        assertEquals(head().radius + BallistaConfigCore.BOLT_RADIUS_M, ring.radius, 1e-5f)
+    }
+
+    @Test
+    fun thePath_stopsWhereItLooksInsideTheRing_andRunsOnWithoutARing() {
+        step(BallistaInput.RukulHold(true))
+        val guide = BallistaGame.guide(state, setup)
+        val ring = assertNotNull(guide.ring)
+        val eye = setup.eye
+        val outside = guide.pathOutsideRing(eye, clear = 1f)
+        assertTrue("some dots stay", outside.isNotEmpty() && outside.size < guide.points.size)
+        val ringAngle = Math.toDegrees(atan(ring.radius / (ring.center - eye).length()).toDouble())
+        for (p in outside) {
+            val seen = Math.toDegrees(acos(((p - eye).dot(ring.center - eye) / ((p - eye).length() * (ring.center - eye).length())).coerceIn(-1f, 1f).toDouble()))
+            assertTrue("a kept dot looks $seen degrees from the ring's middle, the ring $ringAngle", seen > ringAngle)
+        }
+        assertEquals("the ones kept come first, in order", guide.points.take(outside.size), outside)
+        // Its last stretch stands well in front of the ring, yet looks inside it: dropped.
+        assertTrue(guide.points.drop(outside.size).any { (it - ring.center).length() > 2f * ring.radius })
+        assertEquals(guide.points, guide.copy(ring = null).pathOutsideRing(eye, clear = 1f))
+    }
+
+    @Test
+    fun aimedAtHisHead_theRingHoldsIt_andTheShotHits() {
+        step(BallistaInput.RukulHold(true), BallistaInput.Rack, BallistaInput.Crank(BallistaConfigCore.TURNS_TO_COCK))
+        step(BallistaInput.SetAim(assertNotNull(BallistaGame.aimAt(state, setup, HitPart.HEAD))), dt = 0f)
+        val ring = assertNotNull(BallistaGame.guide(state, setup).ring)
+        assertTrue("his head in the ring", (head().center - ring.center).length() < ring.radius)
+        step(BallistaInput.Trigger, dt = 0f)
+        runUntil(1.5f) { state.bolts.isEmpty() }
+        assertEquals(HitPart.HEAD, all<BallistaEvent.Hit>().single().part)
+    }
+
+    @Test
+    fun aimedOffByMoreThanTheRing_theShotMisses_andSaysByHowMuch() {
+        step(BallistaInput.RukulHold(true), BallistaInput.Rack, BallistaInput.Crank(BallistaConfigCore.TURNS_TO_COCK))
+        val aim = assertNotNull(BallistaGame.aimAt(state, setup, HitPart.HEAD))
+        step(BallistaInput.SetAim(aim), dt = 0f)
+        val ring = assertNotNull(BallistaGame.guide(state, setup).ring)
+        // Swung aside by the ring's angular radius from the muzzle, and a degree more.
+        val range = (ring.center - setup.rig.muzzleAt(aim)).length()
+        val off = aim.copy(yawDeg = aim.yawDeg + Math.toDegrees(atan(ring.radius / range).toDouble()).toFloat() + 1f)
+        step(BallistaInput.SetAim(off), dt = 0f)
+        val offRing = assertNotNull(BallistaGame.guide(state, setup).ring)
+        assertTrue("his head outside the ring", (head().center - offRing.center).length() > offRing.radius)
+        step(BallistaInput.Trigger, dt = 0f)
+        runUntil(BallistaConfigCore.BOLT_LIFE_S + 0.5f) { state.bolts.isEmpty() }
+        assertTrue(all<BallistaEvent.Hit>().isEmpty())
+        val miss = all<BallistaEvent.Missed>().single()
+        assertTrue("just past his head: ${miss.nearestHeadM} m", miss.nearestHeadM > 0f && miss.nearestHeadM < 0.3f)
     }
 
     private companion object {

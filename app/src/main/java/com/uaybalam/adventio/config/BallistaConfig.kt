@@ -39,10 +39,34 @@ object BallistaConfig {
     /** The trigger lever on the stock's right side (its size and target: BallistaConfigCore.TRIGGER_*). */
     val TRIGGER_COLOR = Color4(0.55f, 0.56f, 0.6f, 1f)
 
-    // ---- the aim guide: dots along the first part of the flight, once it can fire ----
-    const val GUIDE_DOT_M = 0.022f
+    // ---- the aim guide, once it can fire: dots along the flight out to Rukul's range, and a glowing ring there ----
+
+    /** Each dot looks this many degrees across from the player's eyes, near or far, so the far ones stay visible. */
+    const val GUIDE_DOT_DEG = 0.45f
     val GUIDE_COLOR = Color4(1f, 0.82f, 0.45f, 1f)
     const val GUIDE_OPACITY = 0.75f
+
+    /**
+     * The reticle, the ring of his head's hit zone (AimRing): the web mockup's glowing ring (ReticleArt), on a square
+     * that turns to face the player. Its gradient runs from the middle (0) to the square's edge (1) through these stops
+     * and colours (0xAARRGGBB, the alpha the glow): clear inside, a bright ring, an orange halo fading out. Painted over
+     * black and drawn additively, times RETICLE_TINT (the mockup's #ffe2a0).
+     */
+    const val RETICLE_TEXTURE_PX = 256
+    val RETICLE_STOPS = floatArrayOf(0f, 0.56f, 0.714f, 0.802f, 1f)
+    val RETICLE_COLORS = intArrayOf(0x00FFDC8C, 0x00FFDC8C, 0xF2FFDC8C.toInt(), 0x80FFBE5A.toInt(), 0x00FF963C)
+    val RETICLE_TINT = Color4(1f, 0.886f, 0.627f, 1f)
+
+    /** The bright ring stands at this share of the square's half-width; it's drawn at the hit zone's radius. */
+    const val RETICLE_RING_SHARE = 0.714f
+
+    /** The path's dots stop at the ring: none that look within this many of its radii from its middle, so it stays open to see him through. */
+    const val RETICLE_CLEAR = 1f
+
+    /** DBG `minigame_spheres`: his hit spheres, drawn see-through where the game has them. */
+    val DEBUG_HEAD_COLOR = Color4(1f, 0.35f, 0.2f, 1f)
+    val DEBUG_CHEST_COLOR = Color4(0.3f, 0.6f, 1f, 1f)
+    const val DEBUG_SPHERE_OPACITY = 0.35f
 
     // ---- Rukul's fireball: an additive core in an additive shell ----
     const val FIREBALL_CORE_M = 0.13f

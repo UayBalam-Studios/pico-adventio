@@ -1,0 +1,100 @@
+11-24 12:03:13.569  3795  3795 I Adventio: EVT debug_cmd cmd=room_mesh arg=off
+11-24 12:03:13.569  3795  3795 I Adventio: EVT room_mesh_mode mode=off labels=furniture
+11-24 12:03:13.577  3795  3795 I Adventio: EVT room_mesh state=stopped tracking=false start=- after_ms=178322 anchors=0 kept=0
+11-24 12:03:27.517  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=rack
+11-24 12:03:27.839  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=wind:2
+11-24 12:03:28.144  3795  3795 I Adventio: EVT minigame_step action=load
+11-24 12:03:28.144  3795  3795 I Adventio: EVT minigame_wind clicks=12 turns=2.00
+11-24 12:03:28.144  3795  3795 I Adventio: EVT minigame_wind clicks=24 turns=2.00
+11-24 12:03:28.144  3795  3795 I Adventio: EVT minigame_step action=cocked
+11-24 12:03:28.155  3795  3795 I Adventio: EVT object_sound name=ballista_load emitter=ballista state=once ok=true
+11-24 12:03:28.160  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.170  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.174  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.182  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.189  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.196  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.205  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.212  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.218  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.227  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.234  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.241  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.248  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.255  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.262  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.269  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.276  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.284  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.291  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.299  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.306  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.313  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.320  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.327  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:28.331  3795  3795 I Adventio: EVT object_sound name=ballista_lock emitter=ballista state=once ok=true
+11-24 12:03:28.332  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=aim:head
+11-24 12:03:38.257  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=fire
+11-24 12:03:39.144  3795  3795 I Adventio: EVT minigame_fire bolt=3 yaw=0.07 pitch=15.78
+11-24 12:03:39.150  3795  3795 I Adventio: EVT object_sound name=ballista_twang emitter=ballista state=once ok=true
+11-24 12:03:42.144  3795  3795 I Adventio: EVT minigame_hit bolt=3 part=head dist_m=0.30 hits=1 at=0.007,2.444,-5.580
+11-24 12:03:42.151  3795  3795 I Adventio: EVT object_sound_loaded name=bolt_head file=PH_bolt_head.wav ms=7
+11-24 12:03:42.158  3795  3795 I Adventio: EVT object_sound name=bolt_head emitter=ballista_impact state=once ok=true
+11-24 12:03:58.602  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=rack
+11-24 12:03:58.918  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=wind:2
+11-24 12:03:59.143  3795  3795 I Adventio: EVT minigame_step action=load
+11-24 12:03:59.143  3795  3795 I Adventio: EVT minigame_wind clicks=12 turns=2.00
+11-24 12:03:59.144  3795  3795 I Adventio: EVT minigame_wind clicks=24 turns=2.00
+11-24 12:03:59.144  3795  3795 I Adventio: EVT minigame_step action=cocked
+11-24 12:03:59.150  3795  3795 I Adventio: EVT object_sound name=ballista_load emitter=ballista state=once ok=true
+11-24 12:03:59.162  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.171  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.179  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.188  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.196  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.203  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.211  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.219  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.226  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.234  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.241  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.250  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.259  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.266  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.275  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.283  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.292  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.300  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.307  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.315  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.323  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.330  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.338  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.345  3795  3795 I Adventio: EVT object_sound name=ballista_click emitter=ballista state=once ok=true
+11-24 12:03:59.350  3795  3795 I Adventio: EVT object_sound name=ballista_lock emitter=ballista state=once ok=true
+11-24 12:03:59.352  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=aim:head
+11-24 12:03:59.682  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=tiller:0.08,0
+11-24 12:04:09.623  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_input arg=fire
+11-24 12:04:10.143  3795  3795 I Adventio: EVT minigame_fire bolt=4 yaw=-3.98 pitch=16.24
+11-24 12:04:10.160  3795  3795 I Adventio: EVT object_sound name=ballista_twang emitter=ballista state=once ok=true
+11-24 12:04:35.143  3795  3795 I Adventio: EVT minigame_miss bolt=4 nearest_m=0.10
+11-24 12:04:50.068  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_rukul arg=go
+11-24 12:04:50.143  3795  3795 I Adventio: EVT minigame_rukul action=attack spot=middle
+11-24 12:04:50.146  3795  3795 I Adventio: EVT creature_clip clip=breath once=true fade_s=0.25 frozen=false
+11-24 12:04:50.148  3795  3795 I Adventio: EVT object_sound_loaded name=rukul_roar file=PH_rukul_roar.wav ms=1
+11-24 12:04:50.155  3795  3795 I Adventio: EVT object_sound name=rukul_roar emitter=rukul state=once ok=true
+11-24 12:04:50.391  3795  3795 I Adventio: EVT debug_cmd cmd=minigame_rukul arg=attack
+11-24 12:04:51.154  3795  3795 I Adventio: EVT creature_fire state=on particles=3
+11-24 12:04:51.154  3795  3795 I Adventio: EVT object_sound_loaded name=rukul_fire file=PH_rukul_fire.wav ms=0
+11-24 12:04:51.162  3795  3795 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=play ok=true
+11-24 12:04:52.161  3795  3795 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=stop ok=-
+11-24 12:04:52.161  3795  3795 I Adventio: EVT creature_fire state=off particles=3
+11-24 12:05:02.143  3795  3795 I Adventio: EVT minigame_fireball id=5 state=out
+11-24 12:05:02.176  3795  3795 I Adventio: EVT object_sound_loaded name=fireball_flight file=PH_fireball_flight.wav ms=0
+11-24 12:05:02.182  3795  3795 I Adventio: EVT object_sound name=fireball_flight emitter=fireball_5 state=play ok=true
+11-24 12:05:16.143  3795  3795 I Adventio: EVT minigame_fireball id=5 state=burst burns=1
+11-24 12:05:16.146  3795  3795 I Adventio: EVT object_sound_loaded name=fireball_burst file=PH_fireball_burst.wav ms=3
+11-24 12:05:16.155  3795  3795 I Adventio: EVT object_sound name=fireball_burst emitter=ballista_burst state=once ok=true
+11-24 12:05:24.144  3795  3795 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.30 frozen=false
+11-24 12:05:32.396  3795  3795 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+11-24 12:05:32.399  3795  3795 I Adventio: EVT state route=RUN run=9eb87b36-0a71-408a-aa3a-34eb03b0b85c phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=4095 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_tweens= charges=1 selection=aldric/FANTASY/fantasy-castle-defense last=aldric/FANTASY saved_scene=2 resume="Rukul's Wrath · 3" sfx=true text_scale=1.25 reduce_motion=false narration_on=true narration=- music_on=true music=stone_against_sky,playing,136799,50 screen_size=MEDIUM ui_theme=FANTASY theme_override=- hover_card=- run_difficulty=- space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_display=on,1.00,0 room_pose=window,1.75,-0.0 room_mesh=off,furniture,stopped,0,0/0 room_hands=visible sounds=on,-,11,rukul_wings@rukul:playing|swing_bell@bell_tower/LEFT_FLANK:playing|swing_bell@bell_tower/RIGHT_FLANK:playing creature=directed,hover,moving,here,0.00,1.93,-8.25 book=away,moving,curl room_enabled=true room_scale=2.50 minigame=running,running,running,hidden=true,load,hits=1/3,burns=1/3,aim=-3.98/16.24,rukul=hover@middle,t=27.10 minigame_enabled=true minigame_spheres=true minigame_minimize=on
