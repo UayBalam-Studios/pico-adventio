@@ -2957,3 +2957,381 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] After merging, start Run workflow on `main`. Download `adventio-main-<sha>.apk` from the `ci-main` pre-release and install it over a local build without uninstalling.
 - [ ] For a first real release, push a tag: `git tag v0.0.5`, then `git push origin v0.0.5`.
 - [ ] If publishing fails with a 403, check the repo's Settings → Actions → General → Workflow permissions: they must let the workflow's `contents: write` through.
+
+## Ballista mini-game, phase 1: the spike (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Plan out how to incorporate a similar experience for the Adventio App of the Pico headset", after the three.js mockup of the ballista mini-game (claude.ai/artifact/FY9wZZtXL7Jxza2poDFivn).
+- The human's decisions:
+  - It **replaces the cards of Rukul's Wrath's last scene (s3)**.
+  - **Only the standard spatial input:** gaze + pinch, which the system also maps hand rays and controller rays onto. There is no controller tracking.
+  - **Three head hits** win; **Rukul's third fireball** loses, and fireballs always hit.
+  - You aim by **swinging the ballista by its handles**.
+- **The approved plan, in four phases, each ending with a stop:**
+  1. This spike.
+  2. The core logic, content, run plumbing and window minimize.
+  3. The playable room build.
+  4. Headset tuning and docs.
+
+### Done
+- **A throwaway test rig, behind DBG `spike_minigame`.** It isn't meant to be merged, only these findings and `docs/evidence/ballista-spike/`.
+  - **New file:** `ui/stages/room/RoomSpike.kt`.
+  - **Hooks marked "spike":** in `RoomSession`, `AdventioRoom`, `AdventioWindow`, `TheaterViewModel` and `CreatureRenderer`.
+  - **Kept for phase 2:** `RoomStageDoor.minimizeWindow()` / `restoreWindow()`.
+- **What it does:**
+  - **Targets:** three test targets under `room_root`, each with `InteractableComponent` + `CollisionComponent` + `HoverEffectComponent`:
+    - an orange box at (−0.45, 0.95, −1.0) Stage m;
+    - a cyan sphere at (0.45, 0.95, −1.0);
+    - a purple box behind at (0, 0.74, −1.7).
+  - **Gestures:** the three standard-input detectors on the room's SpatialView, one `pointerInput` each, aimed at the targets: `detectSpatialTapGesture`, `detectSpatialPointerEvent` (down and up, with the hold time) and `detectSpatialDragGesture` (deltas in px and in meters). All are logged as `spike_input`.
+  - **A test panel:** an `AttachmentPanel` in the room's SpatialView with a PICO button (`spike_panel`).
+  - **Window and room events:** every lifecycle and container-state event of both (`spike_lifecycle`, `spike_state`).
+  - **Probes:** the head pose, Rukul's joints, and frames (`spike_hmd`, `spike_joints`, `spike_frames`).
+- **Commands:**
+  - `spike_minigame on|off`
+  - `view:dp1|none|fill` (the room SpatialView's size)
+  - `minimize|restore` (the window's navigator)
+  - `minimize_stage|restore_stage` (the Stage's navigator, by the window's id)
+  - `hmd`, `joints`, `frames`
+
+### Findings
+- **F117. The app can minimize and restore the theater window while the room is open, and it comes back where it was.**
+  - **Both navigators work:** the window's own (`minimizeWindowContainer()` / `restoreWindowContainer()`) and the room Stage's (`minimizeWindowContainer("theater", null)`). Each returns true, and the window's navigator still restores while it's minimized.
+  - **The window's composition survives:** no `window_closed`, no abandoned run. The room's props didn't re-stand (no `room_theater` / `room_replace`).
+  - **Window lifecycle:** minimize gives ON_PAUSE then ON_STOP; restore gives ON_START then ON_RESUME.
+  - **Focus:** while the room is open, minimize moves focus to the room (room ON_FOCUSED), and restore brings it back (room ON_UNFOCUSED, theater ON_FOCUSED).
+  - **Today's effect:** `TheaterViewModel.onLifecycle` turns ON_STOP into a SYSTEM pause, which pauses the clip, the swings, the sounds, Rukul and the music. The game must ignore that pause while it hid the window itself.
+  - **Opening the room** already moves focus the same way (theater ON_UNFOCUSED, room ON_FOCUSED), with no lifecycle change.
+- **F118. `HMDTrackingProvider` (`com.pico.spatial.tracking.hmd`) works in the Mixed room with no permission prompt.**
+  - `start()` returns SUCCESS, the provider reports SUPPORTED and STARTED, and `latestData.hmdPose.position` is in Stage meters.
+  - On the emulator the head stays at (0, 1.645, 0): its camera height at the Stage origin.
+  - `HMDTrackingData.timestamp` is internal in 6.1.9.
+- **F119. Rukul's joint entities exist but don't move with his clips.**
+  - `findEntity` finds `head`, `chest`, `neck.01`, `path` and `Rukul_Rig` on his loaded model.
+  - Their Stage positions were identical over 12 samples in 3 s while he roamed (the roam clip moves `path`).
+  - Skinning doesn't write back to the joint entities, so bolt hits need head and chest points baked per clip in Blender (phase 3, `rukul_hits.py`).
+- **F120. `Activity.spatialContainerStateObservable` is internal in 6.1.9.** The documented way works: the composition local `LocalSpatialContainerStateOwner` (`com.pico.spatial.ui.platform`) `.current.stateObservable.addObserver(SpatialContainerStateObserver)`.
+- **F121. Interactable + Collision (box or sphere `ShapeResource`, `PhysicsMaterialResource()`) + HoverEffect attach to `ModelEntity`s in the room without errors.** The room's occlusion hides the far target behind the bed, as it hides the props (`01_rig_window_open.png`).
+- **F122. An `AttachmentPanel` in the room's SpatialView renders, but tiny.**
+  - Its entity (`attachments.entity(id)`) exists one 100 ms poll after the panel is composed, and parenting it under a room entity places it.
+  - At its Compose size the panel is a few centimetres across at 1.2 m (`01_rig_window_open.png`), so the game's HUD needs an explicit size or scale in the room.
+- **F123. Switching the room SpatialView's modifier doesn't disturb the room.** Neither `size(1.dp)`, no size, nor `fillMaxSize()` moves any room content (it all converts through Stage space) or recreates the view (no `room_gone`).
+- **F98, again:** with its window not in front, the emulator delivered 1 fps to the frame probe, so the frame rate has to be measured on the headset.
+
+### Checks
+- **Build and tests:** `:app:assembleDebug` builds (577.6 MB) and the packaging check passes (194 assets stored, no LFS pointers). `:core:test` (313) and `testDebugUnitTest` (14) pass.
+- **On the emulator:** installed and launched; Rukul's Wrath begun; the room opened (`room_open_result result=allowed`, `space=full_space`); no crash or ANR across all the spike commands.
+- **Evidence** in `docs/evidence/ballista-spike/`:
+  - `01_rig_window_open.png`: the rig with the window open.
+  - `02_window_minimized.png`: the window minimized, the room fully visible with Rukul frozen by the SYSTEM pause.
+  - `03_window_restored.png`: the window back in place.
+  - `04_minimized_via_stage.png`
+  - `05_view_fill.png` and `06_view_none.png`
+  - `07_spike_log.txt`: the log excerpts.
+  - `08_user_gesture_log.txt`: the human's gesture checks (below).
+
+### Not checked yet (needs input the agent can't give)
+The PICO emulator runs as a bare process, so computer use can't see or click its window.
+- **S1:** do taps, press/release and drags reach the targets through the room's 1 dp SpatialView, and through `none` / `fill`? Does the system glow show on gaze? What `kind` does each input report?
+- **S2:** does a still pinch-hold stay pressed until release (`down`, then `up held_ms=`)?
+- **S4:** does the panel's button take a click, and does the panel block the purple target behind it?
+- **S7:** the frame rate on the headset, with the window minimized.
+- **On the headset:** minimize and restore again; the window's anchor while it's hidden; Home while it's hidden.
+
+### The human's gesture checks (emulator, eye-gesture mode, 2026-11-23)
+These come from the log saved before the phase 2 install (`08_user_gesture_log.txt`). The DBG commands sent before them had already rolled out of the log buffer, so the log doesn't show which SpatialView size was on (the room's default is 1 dp unless `view:` was sent). The window was open at the time: its intro clip kept looping.
+- **S1, partly:**
+  - **Inputs:** taps, presses and drags reached all three targets (`spike_box`, `spike_sphere`, `spike_far`) as `kind=GazePinch`.
+  - **Detectors:** all three fired on the same gesture: `down`, then `drag_start` / `drag` / `drag_end` or `tap`, then `up`.
+  - **Drag deltas:** they come in three components, in px and in meters (0.40 mm a px). A 0.2–0.5 s flick moved 0.1–1.1 m.
+  - **Glow:** whether the system glow showed on gaze can't be read from the log.
+- **S2: not shown.** The longest press lasted 435 ms, so the log has no still 2 s hold.
+- **S4, partly:**
+  - **Clicks:** the panel took 6 of them (`spike_panel event=click`).
+  - **Blocking:** not shown. `spike_far` took taps, but they may have come from around the tiny panel (F122).
+
+### Human checklist
+- [ ] **Emulator** (the app is installed with the rig):
+  1. Switch the emulator to eye-gesture mode with its lower-right buttons.
+  2. Start the story, then turn the rig on and hide the window with these commands, in order:
+     - `story fantasy-castle-defense`
+     - `companion aldric`
+     - `begin`
+     - `spike_minigame on`
+     - `spike_minigame minimize`
+  3. Then, on the orange box and the cyan sphere:
+     - hover (does it glow?);
+     - click (tap);
+     - press and hold 2 s;
+     - click-drag.
+  4. Click "Tap me".
+  5. Repeat after `spike_minigame view:fill` and `spike_minigame view:none`.
+  6. Then send `spike_minigame restore` and tell the agent; it reads the `spike_input` and `spike_panel` logs.
+- [ ] **Headset:** the same, with gaze+pinch, the hand ray and, if handy, a controller ray. Also:
+  - `spike_minigame frames` with the window minimized;
+  - press Home while the window is minimized, then come back.
+- [ ] **Decide** whether this spike's docs and evidence get committed (the rig itself is throwaway).
+
+## Ballista mini-game, phase 2: core and plumbing (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Yes, start phase 2", while the human runs phase 1's gesture checks on the emulator. The build there isn't replaced until they report back, and the spike rig stays in the build until then.
+
+### Done
+- **Rukul's flip glitch, fixed.**
+  - **Cause:** `RunEngine` records a pick as it enters FLIP, so `CreatureMoments` laid him down at the flip of the winning shot, then SAFE replayed his fall.
+  - **Fix:** FLIP now shows the act from before the pick.
+  - **Tests:** `CreatureTest`, including one driven through `RunDriver`.
+- **Content: a scene may play a mini-game.**
+  - **Schema:** `Scene.minigame`, a `SceneMinigame(kind, win, lose)` after `hint`; `MinigameKind.BALLISTA` is the only kind.
+  - **`ContentValidator` rules:**
+    - the kind is known;
+    - `win` is one of its scene's safe options and `lose` one of its losing ones;
+    - a BALLISTA needs the story's creature, falling on `win` and breathing fire on `lose`;
+    - at most `ContentLimits.MAX_MINIGAMES_PER_STORY` (1) a story.
+  - **Rukul's Wrath s3** now has `{"kind": "BALLISTA", "win": "s3-a", "lose": "s3-c"}`. It was written through the editor's `content_io` and mirrored with `--sync --mirror`; both copies are byte-identical.
+  - **Editor parity:**
+    - `content_io.py`: the MINIGAME spec, after `hint`;
+    - `validate.py`: `validate_minigames`;
+    - `kotlin_facts.py`: `minigame_kinds` from the enum, and `max_minigames`;
+    - `stories.js`: a read-only note on the scene card, with its validation messages (there's no form);
+    - tests.
+- **Run engine.**
+  - **Pick source:** `ChoiceBy` (USER, TIMEOUT, MINIGAME) on `RunAction.Choose`, logged as `choice_made by=`. A MINIGAME pick is taken only in a game scene, and only as its win or loss; anything else is `run_ignored`.
+  - **No countdown:** a game scene has no Hard countdown.
+  - **Autoplay** gives a game scene's result (the win, or the loss) `by=minigame`, without starting the game.
+  - **Console projection:** `RunUi.minigame` (`MinigameUi`: kind, status, enabled) shows in place of the cards and REVEAL in the scene's PRESENT and CHOOSE while the game is on offer; its button is live only in CHOOSE, unpaused.
+  - **After a game's pick** (`RunState.minigamePicks`), the scene's cards never show, and a loss has no "A losing choice" note.
+- **Creature.**
+  - **New inputs:** `CreatureAct.DIRECTED`, and `CreatureMoments.act(..., game: MinigameCreature)` with NONE, RUNNING, FELLED and SURVIVED.
+  - **RUNNING:** DIRECTED in CHOOSE.
+  - **FELLED:** FALL in CHOOSE (from where the game left him), then DOWN for the rest of the run, so the win's fall isn't replayed.
+  - **SURVIVED:** HOVER in CHOOSE and FLIP, then BREATH, HOVER and ROAM as after a losing card.
+  - **Reduce Motion** leaves DIRECTED to the game.
+  - **`CreatureRenderer`:** DIRECTED hovers where he is until phase 3 gives the game his moves; from DIRECTED back to ROAM he glides back to his path.
+- **The core game** (`core/minigame/`, tunables in `BallistaConfigCore`):
+  - **`MinigameMachine`,** a reducer like the room's:
+    - **Phases:** IDLE, OFFERED, STARTING, RUNNING, ENDING, DONE and FALLBACK.
+    - **Offering:** it's offered at the game's scene unless something blocks it: `disabled`, `reduce_motion`, `no_room` (and phase 3's `loading`).
+    - **Starting:** the press hides the window and stands the pieces, then the game runs.
+    - **Ending:** a result brings the window back, then becomes the scene's pick.
+    - **Every way out brings the window back first:** a stop, the run moving on, the room going, Reduce Motion, an exit.
+    - **Window lifecycle:** the window's own ON_STOP and ON_START are the game's while it hides the window. A window the player brings back by hand pauses the run (USER), and resuming hides it again.
+    - **Room lifecycle:** while the window is hidden, the room's ON_STOP pauses the run (SYSTEM).
+    - **Refused minimize:** a refused or failed minimize brings the cards back for the rest of the run.
+  - **`BallistaGame`,** a pure step function, sub-stepped at 1/120 s:
+    - **Loading and winding:** load and wind in either order; two turns cock it (24 clicks).
+    - **Firing:** the trigger fires only when the ballista is loaded and cocked.
+    - **Flight:** a closed-form bolt flight with swept hit tests, the head before the chest.
+    - **Chest hit:** the bolt glances off (spent), and his next attack comes within 3 s.
+    - **Head hits:** three of them fell him. One while he draws breath chokes that fireball off (`HEAD_HIT_INTERRUPTS`).
+    - **His fireballs** always arrive, bursting 0.6 m short of the eyes; the third ends the game.
+    - **Rukul's movement:** he hovers at three spots and glides only to a neighbouring one.
+    - **Random numbers:** its own generator, seeded from the run's seed and the scene, so the same run plays the same game.
+  - **Pieces:** `Aim`, `Tiller` (inverted, clamped ±34° and −4…20°), `Crank`, `BallistaRig`, `Bolt`, `Flight`, `BallistaStaging` (the ballista 1.4 m ahead of the head, its range pointing at where the window stood) and `MinigameClock` (no time while paused, frames capped at 0.1 s).
+  - **Rukul's pieces:** `RukulBrain`, `RukulTiming` (from `rukul.json`), `HitTrack` and `Fireball`.
+  - **Placeholders until phase 3:** the rig's sizes, and Rukul's hit spheres (around his mouth, from `breath.mouthAtFireM`).
+- **App.**
+  - **`domain/MinigameDirector`:**
+    - **Scope:** one per run of a story with a game scene, owned by the view model.
+    - **Machine:** it feeds the machine the run's moment after every step (`StoryDirector.onStep`), and the window's and the room's lifecycle.
+    - **Effects:** it carries them out: the window through `RoomStageDoor`, the pick and the pauses through the run, and the restore wait.
+    - **Placement:** it reads the head pose once (`platform/HeadPose`, HMD tracking, F118) and the window's pose, and loads Rukul's breath timing.
+    - **Game loop:** it steps the game once a frame (`awaitFrameNanos`) while it's played.
+    - **Logs:** everything as `minigame_*` events.
+  - **`StoryDirector`:**
+    - `choose(id, by)`;
+    - `setMinigame(MinigameView)`: the console status, the creature input, the narration hold (reason `minigame`) and the clip hold;
+    - `paused` and `onStep`.
+  - **Holds while the game hides the window:**
+    - `TheaterSession.holdClip`: the hidden screen's clip waits, and the run's pause and the hold combine.
+    - `RoomSession.holdLayout`: the props don't follow the hidden window's anchor.
+  - **`TheaterViewModel`:**
+    - **Exit paths:** the director goes (bringing the window back) before a run is replaced and before the room closes on leaving.
+    - **Lifecycle:** the window's lifecycle goes to the game first.
+    - **Inputs:** `AdventioRoom` sends the room's ON_START and ON_STOP.
+    - **Events:** `TheaterEvent.StartMinigame`.
+  - **Console:** `StoryConsole` `MinigameRow`, with the note and "Man the ballista"; its strings are in `strings.xml`.
+- **DBG:**
+  - `minigame start|win|lose|stop` (win and lose go through the real end path);
+  - `minigame_enabled on|off`;
+  - `minigame_minimize on|off|fail` (`fail` forces the refusal, to see the fallback);
+  - `minigame_input rack|wind:<turns>|hold:on|off|aim:<yaw>,<pitch>|aim:head|aim:chest|tiller:<dx>,<dy>|fire`;
+  - `minigame_rukul left|middle|right|attack|hold|go`;
+  - `dump_state` adds `minigame=`, `minigame_enabled` and `minigame_minimize`.
+- **Events:**
+  - **Lifecycle:** `minigame_offer`, `minigame_state`, `minigame_rejected`, `minigame_window`, `minigame_lifecycle`, `minigame_fallback`, `minigame_end`.
+  - **Game:** `minigame_place`, `minigame_start`, `minigame_step`, `minigame_wind`, `minigame_fire`, `minigame_hit`, `minigame_miss`, `minigame_rukul`, `minigame_fireball`, `minigame_over`, `minigame_frames`.
+  - **Elsewhere:** `head_pose`, `video_hold`, `room_layout_hold`, `choice_made by=minigame`.
+
+### Decisions folded in (say if you disagree)
+- **The grips:** the same grips wind and aim. Before the ballista is cocked they wind; cocked, the windlass is locked and they swing the carriage. Phase 3 maps the gestures that way.
+- **A head hit while Rukul draws breath chokes that fireball off.** It's tunable, and off makes the game harder.
+- **Rukul's spots sit lower:** 2.0 m, the middle one 2.2 m. At 2.2 and 2.45 m his head needed 19.8° of the carriage's 20°, which left no margin; `hisHead_isReachableFromEverySpot` now keeps 2° of margin on every limit.
+- **A game stopped without a result** (DBG `stop`) plays the scene's narration again from its start.
+
+### Checks
+- **Tests:**
+  - `:core:test`: 371 passed. The 58 new tests are in `MinigameMachineTest` (20), `BallistaGameTest` (13), `BallistaStagingTest` (5), `MinigameRunTest` (8), `MinigameContentTest` (6) and `CreatureTest` (+6).
+  - `testDebugUnitTest`: 14 passed.
+  - The editor suite: 229 OK, and `--check` passes.
+- **Build:** `:app:assembleDebug` builds (578.4 MB), and the packaging check passes (194 assets stored, no LFS pointers).
+- **Lint:** `:app:lintDebug` has no errors. Of its 39 warnings, none is in this change's code.
+- **Design style:** not run. `verify-design-style.sh` comes with `pico-cli setup`, which isn't on this Mac.
+- **Evidence** in `docs/evidence/ballista-phase-2/`:
+  - `01_editor_scene3_note.jpg`: the editor's note on Rukul's Wrath's scene 3, with the story valid.
+  - `02_offer_in_s3.png` to `06_fallback_cards.png`: the emulator checks below.
+  - `07_emulator_checks_log.txt`: their log excerpts.
+
+### On the emulator (2026-11-23)
+Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wrath, Aldric). The log excerpts are in `07_emulator_checks_log.txt`.
+1. **The offer.** s3 offers the game from PRESENT (`minigame_offer offered=true`). The console shows the note and "Man the ballista" in place of the cards (`02_offer_in_s3.png`).
+2. **`minigame start`.**
+   - **The window:** it minimizes (`ok=true hidden=true`), and its ON_STOP is the game's (`minigame_lifecycle action=expected`), with no `run_paused`.
+   - **Holds:** the narration stops (`reason=minigame`), the hidden screen's clip waits (`video_hold`) and the props hold (`room_layout_hold`).
+   - **Rukul:** he hovers (`directed`).
+   - **The game runs:** Rukul glided to the left spot, attacked at 11.5 s, and his fireball left 1.25 s into the breath and burst 1.4 s later (`03_game_running_window_hidden.png`).
+3. **`minigame win`.**
+   - **The fall:** Rukul falls from where he hung (`directed → fall`).
+   - **The window** comes back (`restore ok=true`, with its ON_START 15 ms later, `action=restored`), then `choice_made option=s3-a by=minigame`.
+   - **No replay:** at the flip his act goes `fall → down` with the fall still running, so it finishes and nothing replays (`creature_place at=fall`, the thud).
+   - **After:** the holds lift, s3-a's clip and narration play, and no cards show (`04_win_rukul_down_window_back.png`).
+4. **`minigame lose`.** He goes `directed → hover`, the window comes back, and `choice_made option=s3-c by=minigame`. He hovers through the flip, breathes in DANGER and hovers through LOST. The results show no "A losing choice" note (`05_loss_breath.png`).
+5. **`exit_story` mid-game.** `minigame_end reason=run_moved` and `minigame_window action=restore ok=true`, then `room_stage state=closing` 9 ms later. The app ends at the Title.
+6. **The fallbacks:**
+   - **`minigame_minimize fail`:** `minigame_fallback reason=minimize_failed`, and the cards and REVEAL come back (`06_fallback_cards.png`).
+   - **`minigame_enabled off`:** `offered=false reason=disabled`; turned on again mid-choice, it's offered.
+   - **`reduce_motion on`:** `reason=reduce_motion`; off again, it's offered.
+   - **`room_props off`:** `reason=no_room`, and `minigame start` is refused (`not_offered`).
+7. **A card pick** (`choose s3-a`): no act change at the flip, then `roam → fall` at SAFE.
+- **Also checked:**
+  - **Autoplay:** `autoplay safe` at the offer gives `choice_made option=s3-a by=minigame` at once, without starting the game.
+  - **DBG `minigame stop`:** it brings the window back and puts the game back on offer.
+  - **Stability:** no crash or ANR after F124's fix.
+- **The human pressed "Man the ballista" (21:07).** The press started the game: the window minimized and the game ran for 50 s. Nothing showed, because phase 2 has no ballista, HUD or gestures in the room, and Rukul only hovers. With no way to shoot (`shots=0`), his third (unseen) fireball ended it as a loss; the window came back and s3-c was the pick. To the human it "did nothing". With the emulator's window in front, the game got 53 fps.
+
+### Findings and fixes
+- **F124. `StoryDirector` crashed at a run's start** (an NPE in `project()`).
+  - **Cause:** its first projection (`_ui = MutableStateFlow(project())`) ran before the new `minigame` field was initialized. The JVM tests don't construct `StoryDirector`.
+  - **Fix:** the field is declared first.
+- **F125. HMD tracking's first samples after `start()` are an empty pose at the origin (0, 0, 0),** so the game took the player's eyes to be on the floor.
+  - **Fix:** `HeadPose` now waits for a head at least 0.3 m up (`MinigameConfig.HEAD_MIN_Y_M`), polling up to 30 times, 50 ms apart.
+  - **Result:** the first real pose came 16 polls in, at a height of 1.54 m. The spike read 1.645 m after 500 ms.
+- **A refused minimize left the placement running** (a `minigame_place` after the fallback). `Remove` now stops it.
+- **Rukul falls where the game left him.** Phase 2 doesn't move him to his spots, so he hovered over the player when the game started and, when it was won, landed 0.9 m in front of them. Phase 3's game flies him out to his spots, about 6 m away.
+- **F98, again:** while the emulator's own window wasn't in front, the game got 1–2 frames in 3 s; with it in front, 24 fps for 44 s. Frames are capped at 0.1 s, so on a slow emulator the game runs slow rather than jumping.
+- **Narration after a fallback:** the scene's voice plays again from its start when the cards come back, as planned.
+
+### Human checklist
+- [ ] **For phase 3's input design**, tell the agent:
+  - whether the system glow showed on gaze;
+  - and, from a still 2 s pinch on a target, whether `spike_input` logs `down` then `up held_ms≈2000` (S2, for winding by hold).
+- [ ] **Headset**, when convenient (this build has phase 1's rig and phase 2's plumbing):
+  - the spike's gestures with gaze+pinch, the hand ray and a controller ray;
+  - "Man the ballista" pressed with gaze+pinch, the window hiding, and `minigame win|lose` bringing it back;
+  - Home while it's hidden, then back;
+  - the window brought back by hand mid-game (the run pauses, and Resume hides it again).
+- [ ] **Decide on s3's texts** (the plan's "yours, later" 1). Its situation ends "You'll only get one shot.", and three head hits win. A game loss plays s3-c's outcome, "The bolt ricochets off Rukul's armored chest…", which doesn't tell of his fireball. Rewrite them in the editor; `voice/fantasy-castle-defense/s3.mp3` and `s3-c.mp3` then need recording again.
+- [ ] Nothing is committed: say when, and whether to start phase 3.
+
+## Ballista mini-game, phase 3: the room build (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Start phase 3", after "Clicking on man the ballista did nothing for me": phase 2 had no ballista in the room, so its game ran unseen until his third fireball.
+
+### Done
+- **The asset: `tools/blender/build_ballista.py`.**
+  - **Input and output:** it builds from `design/source/fantasy-castle-defense/ballista.blend`, the human's Tripo model with the arrow removed and the levers and drum separated. It writes `app/src/main/assets/minigame/ballista.glb` (3.4 MB, 69.7k triangles, textures at 2048 px as JPEG) and `ballista.json` (the rig facts), and reloads the source file unchanged.
+  - **The split, by face:** the model is one welded mesh on a fixed frame.
+    - `ballista_stand`: the base beams, the front posts and their braces.
+    - `rear_support`: the rear posts, braces, crossbar and under-lever. The app stretches it upward from the base beams so it stays under the stock's end.
+    - `carriage`: the stock, the bow frame and arms, the claw, the `windlass` (both levers) and the `drum`.
+  - **Movement:** the whole machine turns on `turntable` (a turntable under the front posts), and the carriage tips about the front posts' top.
+  - **Markers:** `muzzle`, `nock_relaxed`, `nock_cocked`, `arm_tip_L/R`, `trigger` and `rear_rest` on the carriage; `grip_L/R` on the windlass.
+  - **No clip:** the `wind` clip isn't exported; the app turns the windlass and the drum itself.
+  - **Frame and scale:** glTF's frame is the range frame: +y up, the muzzle toward −z, +x to the player's right. The scale is 2.2: the hinge stands 0.63 m up, the groove tilts 8.45° at rest, and the arms reach 2.2 m across.
+  - **Checked in Blender:** the GLB, re-imported with the carriage tipped +12° and −6° and the rear support stretched to match, then rendered.
+- **Core.**
+  - **`BallistaInfo` / `BallistaCodec`:** they read `ballista.json`. `BallistaRig.DEFAULT` and `BallistaConfigCore` hold the same figures, and `BallistaFilesTest` checks that they agree, that the GLB has every node and marker, and that the real rig reaches Rukul's head from every spot.
+  - **New geometry for the real rig:**
+    - the hinge stands 1.75 m ahead of the player (the handles are 1.14 m behind it);
+    - Rukul's spots are 6.5 m out;
+    - the pitch runs from 0 to 20°, resting at 8.454°.
+  - **Sounds:** `SoundConfigCore.MINIGAME_SOUNDS` lists eight sounds, `ballista_click|lock|load|twang`, `bolt_head|chest` and `fireball_flight|burst`.
+- **`ecs/minigame/BallistaRenderer`,** owned by `RoomSession`.
+  - **Loading:** it loads the model off the main thread when a story with a ballista scene enters the room.
+  - **Placement:** it stands the model where `BallistaStaging` says and fades it in and out.
+  - **Each frame:** it turns the turntable and the carriage, turns the windlass and the drum, and stretches the rear support.
+  - **Drawn parts:**
+    - the string, from the arm tips to the nock drawn back by the windlass;
+    - the loaded bolt in the groove and the aim guide's dots;
+    - the bolts in flight;
+    - his fireballs (an additive core and shell);
+    - the hits' flashes (warm on the head, cold off the chest).
+  - **Gesture targets** (Interactable + Collision + HoverEffect): the rack (procedural, to the player's right), the levers (a box round each knob, `ShapeResource.offsetByTranslation`) and the trigger (procedural, on the stock's right side).
+  - **Sounds:** the machine's at the windlass, a hit's where it struck, each fireball's on itself, and the burst where the fireball ends. The run's pause holds them.
+- **`CreatureRenderer.direct`:** while his act is DIRECTED, Rukul stands where the game has him each frame. He switches clips (hover, glide, breath) only when the game's clip changes, and the breath brings his fire and roar.
+- **Room.**
+  - **`AdventioRoom`:** the three standard-input detectors are aimed at the ballista's parts. A press is tracked per pointer, since a drag can end off the part. Drag deltas go from px to dp to m, then into the range frame.
+  - **The HUD:** an `AttachmentPanel` while a game is on.
+  - **`BallistaHud`:** in the story's genre theme, on the console's genre panel. It shows the step hint, head hits n / 3, his fire as three pips, a warning while he draws breath, Pause / Resume and Exit story (two taps). A burst tints it once for 0.6 s, never flashing (SP-09).
+  - **`RoomSession`:** it owns the renderer, hangs the HUD on the ballista, and passes on Rukul's directed place.
+- **`MinigameDirector`.**
+  - **Lifecycle:** placing shows the ballista and hangs the HUD; removing fades both. It reads the rig from `ballista.json`.
+  - **Each frame:** it updates the renderer, places Rukul, and publishes the HUD's state.
+  - **Gestures become inputs:**
+    - the rack loads;
+    - a grip held winds until it's cocked;
+    - dragged once cocked, a grip swings the carriage like a tiller;
+    - the trigger fires.
+- **`TheaterViewModel`:** the offer waits for the model (`BLOCK_LOADING`), the ballista preloads with a ballista story, and it exposes the HUD's state and routes the gestures.
+- **The spike rig is gone:** `RoomSpike.kt`, its hooks and DBG `spike_minigame`. Phase 1's findings and evidence stay.
+- **Sounds:** eight `PH_` placeholders (`tools/gen_placeholder_sfx.py`, self-test ok), with volumes in `SoundConfig`.
+
+### Findings
+- **F126. A room attachment panel comes out about 1 mm a dp:** the 400 dp HUD was about 0.4 m wide at scale 1, and at scale 6 it filled half the view (`05_hud_and_rack.png`). F122's "tiny" panel was the spike's small layout, not a small scale.
+- **F127. The ballista loads in 10–20 s on the emulator,** alongside the room's props. The offer waits for it (`minigame_offer reason=loading` until `ballista_loaded`).
+- **F98 and F35, again:** with the emulator's window not in front, the game got about 1 fps. Frames are capped at 0.1 s, so the game ran slow: a 0.4 s bolt took 3 s. The emulator's screenshots lag several seconds, so no screenshot shows a fireball in flight; its launch and burst are in the log.
+- **The head pose varies on the emulator:** 1.20, 1.54 and 1.645 m between runs. It's always read after F125's wait.
+
+### Checks
+- **Tests:**
+  - `:core:test`: 376 passed, including `BallistaFilesTest` (5).
+  - `testDebugUnitTest`: 14 passed.
+  - The editor suite: 229 OK.
+- **Build:** `:app:assembleDebug` builds (582 MB), and the packaging check passes (203 assets stored, no LFS pointers).
+- **Lint:** no errors. Of its 39 warnings, the one from this change is `AdventioRoom`'s gesture Modifier factory, the same pattern as the spike's.
+- **Design style:** not run; the script isn't on this Mac.
+- **On the emulator**, played by DBG (screenshots in `docs/evidence/ballista-phase-3/`):
+  1. **The offer:** the room opens, the ballista loads (all nodes found) and s3 offers the game.
+  2. **`minigame start`:** the window hides, the ballista stands 1.75 m ahead, the HUD hangs on it, and Rukul hovers at the middle spot about 8 m out (`01_game_started.png`).
+  3. **Load and wind:** `minigame_input rack` and `wind:1` load the bolt and half-draw the string, at 12 clicks a turn (`02_loaded_half_wound.png`).
+  4. **Cock and aim:** `wind:1` cocks it at 24 clicks with the lock; `aim:head` tips the carriage up, the guide's dots climb toward him, and the string is drawn back in a V to the claw (`03_cocked_aimed_at_head.png`).
+  5. **Three shots win:** `fire` gives `minigame_hit part=head hits=1`, and two more shots give `hits=3` and `minigame_over result=win`. Rukul falls from his spot, the ballista fades out, the window comes back, and `choice_made option=s3-a by=minigame` (`04_won_window_back.png`).
+  6. **The HUD:** at its final size and place, with the step hints, the hits and his fire's pips (`06_hud_scale1.png`, `08_hud_after_burst.png`).
+  7. **His attacks:** he glides between spots and plays the breath clip with his fire; the fireball leaves 1.25 s into it and bursts 1.4 s later.
+  8. **Three fireballs lose:** after the third burst, the window comes back with s3-c and Rukul beside the player after his breath (`09_lost_breath.png`).
+  - **Memory:** 260 MB total PSS in the room after a game, below F47's 321–361 MB.
+  - **Stability:** no crash or ANR.
+
+### The human's check (emulator, 2026-11-23)
+- **"Gestures work on the emulator":** loading at the rack, winding by holding a crank handle, aiming by dragging a handle and firing at the trigger, with gaze + pinch in the emulator's eye-gesture mode.
+
+### Not checked yet
+- **On the headset:** the fireball and the hit flashes, the sounds, the frame rate, the HMD pose's frame (Stage meters?), Home mid-game, the window brought back by hand mid-game, and Exit from the HUD.
+- **Deferred to phase 4:** `tools/blender/rukul_hits.py`, the baked head and chest points. The hit spheres are still the config's (around his mouth).
+
+### Human checklist
+- [x] **Emulator** (eye-gesture mode, with the mouse; the human: "Gestures work on the emulator"), on Rukul's Wrath: `story fantasy-castle-defense`, `companion aldric`, `begin`, then play to s3 and press "Man the ballista". Then:
+  1. pinch the bolt rack, to your right, to load;
+  2. pinch and hold a crank handle until it locks (two turns, about 2 s);
+  3. drag a handle to aim (the carriage swings the other way, like a tiller), then pinch the grey trigger on the stock's right side;
+  4. try a full win and a full loss.
+  - Tell the agent whether the targets glow, whether the hold winds, and how the aiming feels.
+- [ ] **Headset:** the same with gaze+pinch, the hand ray and a controller ray. Also:
+  - Home mid-game, then back;
+  - bring the window back by hand mid-game (the run should pause, and Resume hides it again);
+  - Exit story from the HUD (two taps).
+- [ ] **Decide on s3's texts** (still open from phase 2).
+- [x] Commit phases 1 to 3 (the human: "Commit what we currently have before we make more improvements").
+- [ ] Say whether to start phase 4 (tuning, comfort, final sounds, docs).

@@ -33,6 +33,13 @@ class ContentIoTest(unittest.TestCase):
         out = content_io.normalize({"scenes": [], "music": "stone_against_sky", "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
         self.assertEqual(["id", "props", "swingDuring", "music", "scenes"], list(out))
 
+    def test_a_scenes_minigame_follows_its_hint(self):
+        # A scene played as a mini-game (2026-11-23): after the hint, before the options, in SceneMinigame's order.
+        scene = {"options": [], "minigame": {"lose": "s3-c", "win": "s3-a", "kind": "BALLISTA"}, "hint": "h", "id": "s3"}
+        out = content_io.normalize({"scenes": [scene], "id": "x"}, content_io.STORY)["scenes"][0]
+        self.assertEqual(["id", "hint", "minigame", "options"], list(out))
+        self.assertEqual(["kind", "win", "lose"], list(out["minigame"]))
+
     def test_a_props_room_spot_follows_its_yaw(self):
         # A story prop's spot in the room (branch room-stage-props, 2026-10-26): after yawDeg, in RoomSpot's order; a
         # null spot (back to the slot's default) is left out.

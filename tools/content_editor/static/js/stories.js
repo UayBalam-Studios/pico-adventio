@@ -651,11 +651,36 @@ function sceneCard(s, scene, k, base, limits) {
     h("h2", { text: `Scene ${k + 1}` }),
     textField({ label: "Situation (introduces the choices)", path: `${spath}.situation`, obj: scene, key: "situation", max: limits["scene.situation"], multiline: true }),
     hintField,
+    minigameNote(scene, spath),
     briefDetails(`Shot brief for the ${scene.id} clip`, textField({ label: "Scene clip action", path: `${spath}.video`, obj: scene, key: "video", max: limits["scene.video"], multiline: true, brief: true })),
     h("h3", { text: `Choices (${facts.minOptions} or ${facts.maxOptions}, shuffled in the app; at least one safe and one losing)` }),
     h("div", { class: "grid3" }, options, add),
     issueSlot(`${spath}.options`),
   );
+}
+
+/**
+ * A scene played as a mini-game in place of its cards (2026-11-23): a read-only note, since the editor has no form for
+ * the block, with its validation messages (ContentValidator.minigames; validate.py validate_minigames).
+ */
+function minigameNote(scene, spath) {
+  const game = scene.minigame;
+  if (game == null) return null;
+  const error = h("div", { class: "field-error" });
+  const warn = h("div", { class: "field-warn" });
+  const what =
+    typeof game === "object"
+      ? `Plays the ${game.kind} mini-game in place of these cards: winning picks ${game.win}, losing picks ${game.lose}, and the run goes on from that choice.`
+      : "Has a mini-game block the app can't read.";
+  const wrap = h(
+    "div",
+    { class: "minigame-note" },
+    h("p", { class: "field-hint", text: `${what} The cards come back when the game can't run: around the window, or under Reduce Motion. The editor has no form for it; edit the scene's minigame block in the file.` }),
+    error,
+    warn,
+  );
+  for (const key of ["", ".kind", ".win", ".lose"]) fields.set(`${spath}.minigame${key}`, { wrap, error, warn, input: null });
+  return wrap;
 }
 
 function optionCard(scene, option, j, spath, limits, removable) {

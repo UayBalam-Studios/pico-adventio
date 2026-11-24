@@ -84,6 +84,10 @@ class TheaterSession(
     private var creature = CreatureState()
     private var creatureSkipped: String? = null
 
+    /** The run is paused, and a scene's mini-game holds the hidden screen's clip (2026-11-23): either keeps it paused. */
+    private var runPaused = false
+    private var clipHeld = false
+
     /**
      * The storybook (2026-11-16): the 3D book in the window's SpatialView, its pages on two attachment panels whose
      * state ([bookPanels]) and layers ([bookLayers]) live here, so the panels can compose before the book is built.
@@ -395,6 +399,7 @@ class TheaterSession(
     }
 
     fun pause(reason: String) {
+        runPaused = true
         clipController.pause(reason)
         updateSwing(swing.copy(paused = true))
         updateDisplay(display.copy(paused = true))
@@ -402,10 +407,23 @@ class TheaterSession(
     }
 
     fun resume(reason: String) {
-        clipController.resume(reason)
+        runPaused = false
+        if (!clipHeld) clipController.resume(reason)
         updateSwing(swing.copy(paused = false))
         updateDisplay(display.copy(paused = false))
         updateCreature(creature.copy(paused = false))
+    }
+
+    /**
+     * While a scene's mini-game hides the window (2026-11-23), the screen's clip waits: nobody sees it, and the game's
+     * frames need the time. It plays on when the window comes back, unless the run is paused.
+     */
+    @MainThread
+    fun holdClip(on: Boolean) {
+        if (on == clipHeld) return
+        clipHeld = on
+        CyLog.evt("video_hold", "on" to on, "run_paused" to runPaused)
+        if (on) clipController.pause(CLIP_HOLD_REASON) else if (!runPaused) clipController.resume(CLIP_HOLD_REASON)
     }
 
     /** Runs the playback probe on the theater's own player (debug, DBG `probe`). */
@@ -464,6 +482,7 @@ class TheaterSession(
     }
 
     private companion object {
+        const val CLIP_HOLD_REASON = "MINIGAME"
         const val LOBBY_KEY = "lobby"
         const val STORY_SET = "story"
         const val ANCHOR_NAME = "theater_anchor"

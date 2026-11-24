@@ -74,7 +74,9 @@ class ObjectSoundPlanTest {
         assertEquals("rukul_wings", SoundConfigCore.creatureSound("rukul", SoundConfigCore.WINGS))
         val names = SoundConfigCore.names(listOf("rukul"))
         assertEquals(
-            setOf("rukul_wings", "rukul_roar", "rukul_fire", "rukul_thud", "swing_bell", "fireflies", "a9_hum", "a9_power_down"),
+            setOf("rukul_wings", "rukul_roar", "rukul_fire", "rukul_thud", "swing_bell", "fireflies", "a9_hum", "a9_power_down") +
+                // The ballista mini-game's (2026-11-23).
+                setOf("ballista_click", "ballista_lock", "ballista_load", "ballista_twang", "bolt_head", "bolt_chest", "fireball_flight", "fireball_burst"),
             names,
         )
         assertEquals("swing_bell.mp3", SoundConfigCore.fileFor("swing_bell", setOf("swing_bell.mp3", "PH_swing_bell.wav")))

@@ -8,6 +8,7 @@ import com.uaybalam.adventio.core.creature.CreatureMoments
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.director.Director
+import com.uaybalam.adventio.core.minigame.MinigameView
 import com.uaybalam.adventio.core.music.MusicCommand
 import com.uaybalam.adventio.core.music.MusicControl
 import com.uaybalam.adventio.core.music.MusicState
@@ -21,6 +22,7 @@ import com.uaybalam.adventio.core.props.SwingMoments
 import com.uaybalam.adventio.core.run.Autoplay
 import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.AutoplayMove
+import com.uaybalam.adventio.core.run.ChoiceBy
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunEffect
@@ -59,7 +61,10 @@ import kotlinx.coroutines.launch
  * and [dispose] stops it. It also keeps the story's score going under the run (2026-10-28, MusicControl): the run's
  * pause pauses it, an exit or [dispose] fades it out, and the next run of the same story picks it up where it is.
  * Neither depends on the window, so a recreated window doesn't restart them. And it tells the window what the
- * story's creature does in the room (2026-10-29, CreatureMoments). Main thread only.
+ * story's creature does in the room (2026-10-29, CreatureMoments). A scene's mini-game (2026-11-23, MinigameDirector) tells
+ * it where the game stands ([setMinigame]): the console shows it in place of the cards, the creature follows it, the
+ * narration and the hidden screen's clip wait while it's played, and its result is the scene's pick (`by=minigame`).
+ * Main thread only.
  */
 class StoryDirector(
     val setup: RunSetup,
@@ -79,6 +84,9 @@ class StoryDirector(
 ) {
     private val script = RunScript.of(story, requireNotNull(companion.ability.abilityKind))
     private var state = RunState.initial(setup, script)
+
+    /** The scene's mini-game as MinigameDirector last said; declared before [_ui], whose first projection reads it. */
+    private var minigame = MinigameView()
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()
 
@@ -98,10 +106,14 @@ class StoryDirector(
     private var displayOn = true
     private var displayOverride: Boolean? = null
 
+    /** Called after every run step (the mini-game's director follows the run's moment and pause). */
+    var onStep: (() -> Unit)? = null
+
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
     val charges: Int get() = state.charges
     val finished: Boolean get() = state.finished
+    val paused: Boolean get() = state.paused
 
     fun attach(session: TheaterSession) {
         this.session = session
@@ -113,6 +125,7 @@ class StoryDirector(
         session.swing(swinging)
         session.display(displayOn)
         session.creature(creatureAct)
+        session.holdClip(minigame.holdsWindow)
     }
 
     fun detach(session: TheaterSession) {
@@ -134,7 +147,10 @@ class StoryDirector(
 
     fun continueRun() = dispatch(RunAction.Continue(clock()))
 
-    fun choose(optionId: String) = dispatch(RunAction.Choose(optionId, clock()))
+    fun choose(
+        optionId: String,
+        by: ChoiceBy = ChoiceBy.USER,
+    ) = dispatch(RunAction.Choose(optionId, clock(), by))
 
     /** DBG `choose 1|2|3`: the option at that position in the shown order of the current scene. */
     fun optionAt(position: Int): String? = state.phase.scene?.let { state.order.getOrNull(it)?.getOrNull(position - 1) }
@@ -175,6 +191,25 @@ class StoryDirector(
         updateDisplay()
     }
 
+    /**
+     * Where the scene's mini-game stands (MinigameDirector, 2026-11-23): the console's row, what it did with the creature,
+     * whether it holds the window (the hidden screen's clip waits), and while it's played the narration waits.
+     */
+    fun setMinigame(next: MinigameView) {
+        if (next == minigame) return
+        val before = minigame
+        val heldBefore = narrationHeld()
+        minigame = next
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(next.holdsWindow)
+        updateCreature()
+        val held = narrationHeld()
+        if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
+        publish()
+    }
+
+    /** The narration waits while the game is played, and after its result until that result is the scene's pick. */
+    private fun narrationHeld(): Boolean = minigame.holdsNarration || (minigame.result != null && state.phase is RunPhase.Choose)
+
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
         if (on == narrationOn) return
@@ -195,6 +230,7 @@ class StoryDirector(
         autoplayJob?.cancel()
         narration.stop(setup.runId, NarrationControl.REASON_RUN_ENDED)
         music.stop(setup.runId, MusicControl.REASON_RUN_ENDED)
+        onStep = null
     }
 
     private fun dispatch(action: RunAction) {
@@ -212,6 +248,7 @@ class StoryDirector(
         updateMusic(MusicControl.reasonFor(lastAction))
         publish()
         planAutoplay()
+        onStep?.invoke()
     }
 
     /** Keeps the story's score in line with the run (MusicState: from the intro to the results) and its pause. */
@@ -230,7 +267,7 @@ class StoryDirector(
 
     /** Brings the narration in line with the current text (NarrationBeats) and the run's pause (NarrationControl). */
     private fun updateNarration(reason: String) {
-        val next = NarrationState(if (narrationOn) NarrationBeats.of(state.phase, story) else null, state.paused)
+        val next = NarrationState(if (narrationOn && !narrationHeld()) NarrationBeats.of(state.phase, story) else null, state.paused)
         for (command in NarrationControl.commands(narrated, next, reason)) {
             when (command) {
                 is NarrationCommand.Play -> narration.play(setup.runId, story.id, command.track, command.paused)
@@ -244,7 +281,7 @@ class StoryDirector(
 
     /** Tells the window what the story's creature does now (CreatureMoments), or what DBG `creature` asked for. */
     private fun updateCreature() {
-        val act = creatureOverride ?: CreatureMoments.act(state.phase, state.chosen.values, story.creature)
+        val act = creatureOverride ?: CreatureMoments.act(state.phase, state.chosen.values, story.creature, minigame.creature)
         if (act == creatureAct) return
         CyLog.evt("creature_moment", "run" to setup.runId, "phase" to state.phase.label, "from" to creatureAct.name.lowercase(), "to" to act.name.lowercase())
         creatureAct = act
@@ -304,7 +341,7 @@ class StoryDirector(
         val move = autoplayMode?.let { Autoplay.next(state, it, RunConfig.AUTOPLAY_CHOOSE_DELAY_MS) } ?: return
         runAt(move.atMs, { autoplayJob = it }) {
             when (move) {
-                is AutoplayMove.Choose -> choose(move.optionId)
+                is AutoplayMove.Choose -> choose(move.optionId, move.by)
                 is AutoplayMove.Continue -> continueRun()
             }
         }
@@ -342,7 +379,7 @@ class StoryDirector(
         }
     }
 
-    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock())
+    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock(), minigame.status)
 }
 
 private const val RUN_IGNORED = "run_ignored"

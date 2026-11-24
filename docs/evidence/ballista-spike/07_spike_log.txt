@@ -1,0 +1,78 @@
+Ballista mini-game, phase 1 spike: log excerpts from the emulator (Pico_Emulator_6_1, bundle 6.1.0), 2026-11-23.
+Debug build with the throwaway rig (DBG spike_minigame). Room opened by `story fantasy-castle-defense`, `companion aldric`, `begin`.
+
+--- Launch: the window's container state observer (LocalSpatialContainerStateOwner) works
+EVT spike_state container=theater event=observing observable=true
+EVT spike_lifecycle container=theater event=ON_CREATE
+EVT spike_lifecycle container=theater event=ON_START
+EVT spike_lifecycle container=theater event=ON_RESUME
+EVT spike_state container=theater event=ON_FOCUSED
+
+--- The room opens: focus moves from the window to the room (no window lifecycle change)
+EVT room_open_result result=allowed forced=false ms=78 space=full_space hands=visible
+EVT spike_lifecycle container=room event=ON_CREATE / ON_START / ON_RESUME
+EVT room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+EVT room_ready space=full_space
+EVT spike_state container=theater event=ON_UNFOCUSED
+EVT spike_state container=room event=ON_FOCUSED
+
+--- spike_minigame on: Interactable + Collision + HoverEffect attach; the panel's entity appears after one 100 ms poll
+EVT spike_target name=spike_box ok=true error=-
+EVT spike_target name=spike_sphere ok=true error=-
+EVT spike_target name=spike_far ok=true error=-
+EVT spike_targets box=-0.450,0.950,-1.000 sphere=0.450,0.950,-1.000 far=0.000,0.740,-1.700 panel=0.000,0.780,-1.200
+EVT spike_panel event=placed polls=1
+
+--- spike_minigame minimize (the window's own navigator)
+EVT spike_window action=minimize via=window ok=true space=full_space
+EVT spike_lifecycle container=theater event=ON_PAUSE
+EVT spike_lifecycle container=theater event=ON_STOP
+EVT lifecycle container=theater state=background
+EVT run_paused run=c7215683-36ee-4aff-8514-02e36e4125e9 reason=SYSTEM
+EVT video_paused reason=SYSTEM
+EVT prop_swing state=pause count=2 reduce_motion=false paused=true space=room
+EVT creature_frozen on=true act=roam clip=roam
+EVT music_paused track=stone_against_sky pos_ms=102461
+
+--- spike_minigame restore (the window's own navigator, while minimized)
+EVT spike_window action=restore via=window ok=true space=full_space
+EVT lifecycle container=theater state=foreground
+EVT run_resumed run=c7215683-36ee-4aff-8514-02e36e4125e9 reason=SYSTEM
+EVT creature_frozen on=false act=roam clip=roam
+EVT music_resumed track=stone_against_sky pos_ms=102816
+EVT spike_lifecycle container=theater event=ON_START
+EVT spike_lifecycle container=theater event=ON_RESUME
+EVT spike_state container=room event=ON_UNFOCUSED
+EVT spike_state container=theater event=ON_FOCUSED
+
+--- spike_minigame minimize_stage / restore_stage (the room Stage's navigator, by the window's id "theater")
+EVT spike_window action=minimize via=stage ok=true space=full_space
+EVT spike_state container=theater event=ON_UNFOCUSED
+EVT spike_state container=room event=ON_FOCUSED
+EVT spike_lifecycle container=theater event=ON_PAUSE
+EVT spike_lifecycle container=theater event=ON_STOP
+EVT run_paused run=c7215683-36ee-4aff-8514-02e36e4125e9 reason=SYSTEM
+EVT spike_window action=restore via=stage ok=true space=full_space
+EVT run_resumed run=c7215683-36ee-4aff-8514-02e36e4125e9 reason=SYSTEM
+EVT spike_lifecycle container=theater event=ON_START
+EVT spike_lifecycle container=theater event=ON_RESUME
+EVT spike_state container=room event=ON_UNFOCUSED
+EVT spike_state container=theater event=ON_FOCUSED
+(no window_closed / run_abandoned / room_theater / room_replace events during either minimize)
+
+--- spike_minigame hmd (HMDTrackingProvider in the Mixed room; 20 samples, 500 ms apart, all identical)
+EVT spike_hmd event=start result=SUCCESS support=SUPPORTED state=STARTED
+EVT spike_hmd event=sample support=SUPPORTED state=STARTED pos=0.000,1.645,0.000
+EVT spike_hmd event=stopped
+
+--- spike_minigame joints (findEntity on Rukul's loaded model while he roams; 12 samples, 250 ms apart, all identical)
+EVT spike_joints i=0 at="head=0.460,0.380,-1.096 chest=0.568,0.221,-1.358 neck.01=0.538,0.289,-1.284 path=0.669,0.184,-1.616 Rukul_Rig=0.669,0.184,-1.616"
+EVT spike_joints i=11 at="head=0.460,0.380,-1.096 chest=0.568,0.221,-1.358 neck.01=0.538,0.289,-1.284 path=0.669,0.184,-1.616 Rukul_Rig=0.669,0.184,-1.616"
+
+--- spike_minigame frames (the emulator's window was not in front: F98)
+EVT spike_frames frames=5 fps_avg=1.00 dt_max_ms=1000.22
+
+--- spike_minigame view:fill / view:none / view:dp1 (no room_gone, no crash; content stays put: 05_view_fill.png, 06_view_none.png)
+EVT spike_view view=fill
+EVT spike_view view=none
+EVT spike_view view=dp1

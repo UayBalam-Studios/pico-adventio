@@ -38,6 +38,23 @@ enum class CreatureAct {
 
     /** Lying on the floor (`down`). */
     DOWN,
+
+    /**
+     * Moved by a scene's mini-game (2026-11-23): the game says where he flies and what he plays, every frame. Reduce
+     * Motion doesn't perch him, since the game isn't played under it.
+     */
+    DIRECTED,
+}
+
+/**
+ * What a scene's mini-game did with the creature (2026-11-23; the app's MinigameDirector says): nothing yet, playing
+ * him, felled by the player (where he hung), or survived to breathe his fire.
+ */
+enum class MinigameCreature {
+    NONE,
+    RUNNING,
+    FELLED,
+    SURVIVED,
 }
 
 object CreatureMoments {
@@ -45,14 +62,28 @@ object CreatureMoments {
      * What the creature does in [phase], given the options [chosen] so far in the run: he falls on a safe pick in
      * `fallOn` and stays down for the rest of the run; on a losing pick in `breatheOn` he breathes fire through DANGER
      * and hovers there through LOST; a rescue sends him back to roaming. An abandoned run, or a story without one, has none.
+     * The engine records a pick as it enters FLIP, but the pick's moment starts with its outcome, so FLIP still shows
+     * what came before it (2026-11-23: a winning pick laid him down at the flip, then replayed his fall).
+     *
+     * A scene's mini-game ([game], 2026-11-23) moves him while the run waits on it in CHOOSE. Felled, he falls from where
+     * the game left him and lies there for the rest of the run, so the win's own fall isn't played again; surviving, he
+     * hovers there through the flip, then breathes his fire as a losing pick's creature does.
      */
     fun act(
         phase: RunPhase,
         chosen: Collection<String>,
         creature: StoryCreature?,
+        game: MinigameCreature = MinigameCreature.NONE,
     ): CreatureAct {
         if (creature == null || phase is RunPhase.Abandoned) return CreatureAct.NONE
-        val idle = if (chosen.any { it in creature.fallOn }) CreatureAct.DOWN else CreatureAct.ROAM
+        when (game) {
+            MinigameCreature.NONE -> Unit
+            MinigameCreature.RUNNING -> if (phase is RunPhase.Choose) return CreatureAct.DIRECTED
+            MinigameCreature.FELLED -> return if (phase is RunPhase.Choose) CreatureAct.FALL else CreatureAct.DOWN
+            MinigameCreature.SURVIVED -> if (phase is RunPhase.Choose || phase is RunPhase.Flip) return CreatureAct.HOVER
+        }
+        val before = if (phase is RunPhase.Flip) chosen.filterNot { it == phase.optionId } else chosen
+        val idle = if (before.any { it in creature.fallOn }) CreatureAct.DOWN else CreatureAct.ROAM
         return when (phase) {
             is RunPhase.Safe -> if (phase.optionId in creature.fallOn) CreatureAct.FALL else idle
             is RunPhase.Danger -> if (phase.optionId in creature.breatheOn) CreatureAct.BREATH else idle
@@ -70,7 +101,7 @@ data class CreatureState(val act: CreatureAct = CreatureAct.NONE, val paused: Bo
     val shown: CreatureAct
         get() =
             when {
-                !reduceMotion || act == CreatureAct.NONE -> act
+                !reduceMotion || act == CreatureAct.NONE || act == CreatureAct.DIRECTED -> act
                 act == CreatureAct.FALL || act == CreatureAct.DOWN -> CreatureAct.DOWN
                 else -> CreatureAct.HOVER
             }

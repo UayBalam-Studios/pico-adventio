@@ -143,6 +143,9 @@ sealed interface TheaterEvent {
 
     data class ChooseOption(val optionId: String) : TheaterEvent
 
+    /** A scene's mini-game, in place of its cards: "Man the ballista" (2026-11-23). */
+    data object StartMinigame : TheaterEvent
+
     data object UseAbility : TheaterEvent
 
     data object PauseRun : TheaterEvent

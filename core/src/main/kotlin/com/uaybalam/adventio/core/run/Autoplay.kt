@@ -15,23 +15,29 @@ enum class AutoplayMode {
 sealed interface AutoplayMove {
     val atMs: Long
 
-    data class Choose(val optionId: String, override val atMs: Long) : AutoplayMove
+    data class Choose(val optionId: String, override val atMs: Long, val by: ChoiceBy = ChoiceBy.USER) : AutoplayMove
 
     data class Continue(override val atMs: Long) : AutoplayMove
 }
 
 /**
  * Debug autoplay (PRD Phase 4 task 5), pure. In CHOOSE it picks the first safe card in the shown order (or the first
- * losing one) [chooseDelayMs] after the cards are enabled; in a phase that waits for Continue it presses Continue as soon as
- * that is allowed. PRESENT, FLIP and DANGER move on by themselves, and a paused or finished run does nothing.
+ * losing one) [chooseDelayMs] after the cards are enabled; in a mini-game scene (2026-11-23) it never starts the game but
+ * gives its result, the win (or the loss); in a phase that waits for Continue it presses Continue as soon as that is
+ * allowed. PRESENT, FLIP and DANGER move on by themselves, and a paused or finished run does nothing.
  */
 object Autoplay {
     fun next(state: RunState, mode: AutoplayMode, chooseDelayMs: Long): AutoplayMove? {
         if (state.paused || state.finished) return null
         return when (val phase = state.phase) {
             is RunPhase.Choose -> {
-                val pick = state.order[phase.scene].first { state.isLosing(phase.scene, it) == (mode == AutoplayMode.LOSING) }
-                AutoplayMove.Choose(pick, state.phaseAtMs + chooseDelayMs)
+                val at = state.phaseAtMs + chooseDelayMs
+                val game = state.script.scenes[phase.scene].minigame
+                if (game != null) {
+                    AutoplayMove.Choose(if (mode == AutoplayMode.LOSING) game.lose else game.win, at, ChoiceBy.MINIGAME)
+                } else {
+                    AutoplayMove.Choose(state.order[phase.scene].first { state.isLosing(phase.scene, it) == (mode == AutoplayMode.LOSING) }, at)
+                }
             }
             else -> RunEngine.minContinueMs(phase)?.let { AutoplayMove.Continue(state.phaseAtMs + it) }
         }

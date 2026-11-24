@@ -3,7 +3,9 @@ package com.uaybalam.adventio.core.run
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.content.Companion
+import com.uaybalam.adventio.core.content.MinigameKind
 import com.uaybalam.adventio.core.content.Story
+import com.uaybalam.adventio.core.minigame.MinigameStatus
 
 /** An option card's face (UI-10, FR-10): the option text, or the back after the flip. */
 enum class CardFace { FRONT, SAFE, LOSING }
@@ -26,6 +28,12 @@ data class RescueUi(val companionName: String, val abilityName: String)
 data class TimerUi(val remainingMs: Long, val warning: Boolean)
 
 enum class RunOutcome { WON, LOST }
+
+/**
+ * A mini-game scene's console row (2026-11-23), in place of its cards while the game is on offer: the game, where it
+ * stands, and whether its button takes a press (in CHOOSE, unpaused, offered).
+ */
+data class MinigameUi(val kind: MinigameKind, val status: MinigameStatus, val enabled: Boolean)
 
 /**
  * The console projection (UI-09, UI-12), pure. Text comes straight from the content; the app wraps it in its
@@ -53,13 +61,26 @@ data class RunUi(
     val paused: Boolean,
     val userPaused: Boolean,
     val outcome: RunOutcome?,
+    /** The scene's mini-game row, while the game is on offer in PRESENT and CHOOSE; the cards and REVEAL don't show then. */
+    val minigame: MinigameUi? = null,
 )
 
 /** Builds [RunUi]; a plain object so `Companion` here means the content type, not a companion object. */
 object RunUiProjection {
-    fun project(state: RunState, story: Story, companion: Companion, nowMs: Long): RunUi {
+    /**
+     * [minigame] is where the current scene's mini-game stands (the app's MinigameDirector), or null when it isn't on
+     * offer: then the scene shows its cards as any other does (2026-11-23).
+     */
+    fun project(
+        state: RunState,
+        story: Story,
+        companion: Companion,
+        nowMs: Long,
+        minigame: MinigameStatus? = null,
+    ): RunUi {
         val phase = state.phase
         val scene = phase.scene
+        val game = minigameUi(state, minigame)
         val sceneData = scene?.let { story.scene(it) }
         val chosenOption = scene?.let { state.chosen[it] }?.let { story.option(it) }
         val effectiveNow = state.pausedAtMs ?: nowMs
@@ -73,16 +94,18 @@ object RunUiProjection {
                 RunPhase.Epilogue, RunPhase.Won -> story.epilogue.text
             }
         val showHint = state.script.hints && scene != null && scene in state.hinted && (phase is RunPhase.Present || phase is RunPhase.Choose)
-        val reveal = state.script.abilityKind == AbilityKind.REVEAL && scene != null && phase !is RunPhase.Lost
+        val byGame = scene != null && scene in state.minigamePicks
+        val reveal = state.script.abilityKind == AbilityKind.REVEAL && scene != null && phase !is RunPhase.Lost && game == null && !byGame
         return RunUi(
             phase = phase.label,
             scene = scene,
             narration = narration,
             rescue = if (phase is RunPhase.Rescue) RescueUi(companion.name, companion.ability.name) else null,
             hint = if (showHint) sceneData?.hint else null,
-            losingChoice = if (phase is RunPhase.Danger || phase is RunPhase.Lost) chosenOption?.text else null,
+            // A mini-game's loss wasn't a card the player chose, so it has no "A losing choice" note.
+            losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && !byGame) chosenOption?.text else null,
             failLine = if ((phase as? RunPhase.Lost)?.gambleFailed == true) companion.ability.failLine else null,
-            cards = cards(state, story),
+            cards = if (game != null || byGame) emptyList() else cards(state, story),
             continueVisible = minContinue != null,
             continueEnabled = minContinue != null && !state.paused && nowMs - state.phaseAtMs >= minContinue,
             revealVisible = reveal,
@@ -106,7 +129,19 @@ object RunUiProjection {
                     is RunPhase.Lost -> RunOutcome.LOST
                     else -> null
                 },
+            minigame = game,
         )
+    }
+
+    /** The scene's mini-game row: on offer ([status] given) in its scene's PRESENT and CHOOSE, its button live in CHOOSE. */
+    private fun minigameUi(
+        state: RunState,
+        status: MinigameStatus?,
+    ): MinigameUi? {
+        val phase = state.phase
+        if (status == null || (phase !is RunPhase.Present && phase !is RunPhase.Choose)) return null
+        val kind = state.script.scenes[phase.scene ?: return null].minigame?.game ?: return null
+        return MinigameUi(kind, status, enabled = phase is RunPhase.Choose && !state.paused && status == MinigameStatus.OFFERED)
     }
 
     private fun cards(state: RunState, story: Story): List<CardUi> {

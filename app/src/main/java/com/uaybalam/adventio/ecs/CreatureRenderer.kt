@@ -86,6 +86,9 @@ class CreatureRenderer(
     private var onPath = false
     private var roamLeftS = 0f
     private var clip: String? = null
+
+    /** The fire of a breath the mini-game directs (it runs apart from the act's own sequence). */
+    private var directFire: Job? = null
     private var clips = listOf<AnimationPlaybackController>()
     private var staleClips = listOf<AnimationPlaybackController>()
 
@@ -139,6 +142,32 @@ class CreatureRenderer(
         } else if (onPath && inRoom) {
             place(CreatureStaging.roamHolder(next))
         }
+    }
+
+    /**
+     * While his act is DIRECTED (a scene's mini-game, 2026-11-23): stands him at [place] (Stage meters, his pivot) and plays
+     * [clip] (`hover`, `glide` or `breath`), switching only when it changes. The breath plays once from its start, its fire
+     * with it; the game times his fireball by the same clip.
+     */
+    @MainThread
+    fun direct(
+        place: CreaturePlace,
+        clip: String,
+    ) {
+        val l = loaded ?: return
+        if (shown != CreatureAct.DIRECTED || state.reduceMotion) return
+        if (sequence?.isActive == true) {
+            sequence?.cancel()
+            stopMove()
+        }
+        onPath = false
+        if (inRoom) place(place) else stand(place)
+        if (clip == this.clip) return
+        val breath = clip == BREATH
+        play(l, clip, once = breath, fadeS = if (breath) CreatureConfig.BREATH_FADE_S else CreatureConfig.CLIP_FADE_S)
+        directFire?.cancel()
+        directFire = if (breath) scope.launch { burn(l.info.breath) } else null
+        if (breath) voice?.once(sound(l, SoundConfigCore.ROAR))
     }
 
     @MainThread
@@ -401,13 +430,14 @@ class CreatureRenderer(
         when (act) {
             CreatureAct.NONE -> leaveRoom()
             CreatureAct.ROAM ->
-                if (inRoom && !onPath && (from == CreatureAct.BREATH || from == CreatureAct.HOVER)) {
+                if (inRoom && !onPath && (from == CreatureAct.BREATH || from == CreatureAct.HOVER || from == CreatureAct.DIRECTED)) {
                     returnToPath(l, pose)
                 } else {
                     roam(l, pose, if (from == CreatureAct.NONE || from == CreatureAct.DOWN || from == CreatureAct.FALL) 0f else roamLeftS)
                 }
             CreatureAct.BREATH -> breathe(l, pose)
-            CreatureAct.HOVER ->
+            // A mini-game moves him (2026-11-23). Until the game drives him itself, he hovers where it took him.
+            CreatureAct.HOVER, CreatureAct.DIRECTED ->
                 if (still || !inRoom) {
                     leavePath(l, pose)
                     stand(CreatureStaging.perch(pose))

@@ -30,13 +30,15 @@ DEFAULT_OUT = Path("app/src/main/assets/sfx")
 CREATURES = ["rukul"]
 CREATURE_KINDS = ["wings", "roar", "fire", "thud"]
 PROP_SOUNDS = ["swing_bell", "fireflies", "a9_hum", "a9_power_down"]
+# The ballista mini-game (2026-11-23; SoundConfigCore.MINIGAME_SOUNDS).
+MINIGAME_SOUNDS = ["ballista_click", "ballista_lock", "ballista_load", "ballista_twang", "bolt_head", "bolt_chest", "fireball_flight", "fireball_burst"]
 
 # Loops start and end near silence, or repeat whole cycles, so they repeat without a click.
-LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum"}
+LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum", "fireball_flight"}
 
 
 def names():
-    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS
+    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS
 
 
 def seconds(n):
@@ -180,6 +182,87 @@ def power_down(rng):
     return out
 
 
+def tick(rng, n_s=0.3, f=2200.0):
+    """A ratchet's click: a sharp noise tick and a short ring, then silence (every sound lasts at least 0.3 s)."""
+    n = seconds(n_s)
+    grit = noise(rng, n)
+    return [grit[i] * math.exp(-(i / RATE) / 0.004) + 0.6 * math.sin(2 * math.pi * f * i / RATE) * math.exp(-(i / RATE) / 0.012) for i in range(n)]
+
+
+def lock(rng):
+    """The pawl dropping home: two clacks and a low knock."""
+    out = tick(rng, 0.32, 1400.0)
+    second = tick(rng, 0.12, 900.0)
+    off = seconds(0.06)
+    for i, s in enumerate(second):
+        out[off + i] += 0.9 * s
+    for i in range(len(out)):
+        t = i / RATE
+        out[i] += 0.5 * math.sin(2 * math.pi * 90 * t) * math.exp(-t / 0.05)
+    return out
+
+
+def load(rng):
+    """A bolt laid in the groove: a wooden thunk, then a short slide."""
+    n = seconds(0.35)
+    slide = lowpass(noise(rng, n), 1500)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        thunk = math.sin(2 * math.pi * 160 * t) * math.exp(-t / 0.04)
+        rub = slide[i] * 0.4 * (t > 0.06) * math.exp(-(t - 0.06) / 0.12)
+        out.append(thunk + rub)
+    return out
+
+
+def twang(rng):
+    """The string let go: a deep pluck with its overtones, and the bolt's whoosh away."""
+    n = seconds(0.7)
+    air = lowpass(noise(rng, n), 2500)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        pluck = sum(math.sin(2 * math.pi * 98 * k * t) / k * math.exp(-t * k / 0.25) for k in range(1, 6))
+        whoosh = air[i] * 0.5 * math.sin(math.pi * min(1.0, t / 0.5)) * (t < 0.5)
+        out.append(pluck + whoosh)
+    return out
+
+
+def hit_head(rng):
+    """A bolt striking his head: a crunch and a deep thump."""
+    n = seconds(0.45)
+    crunch = lowpass(noise(rng, n), 1800)
+    return [crunch[i] * 1.6 * math.exp(-(i / RATE) / 0.05) + math.sin(2 * math.pi * 70 * i / RATE) * math.exp(-(i / RATE) / 0.12) for i in range(n)]
+
+
+def clang(rng):
+    """A bolt glancing off his chest plates: a short metallic ring."""
+    n = seconds(0.6)
+    f0 = 740.0
+    partials = [(1.0, 1.0, 0.18), (1.48, 0.6, 0.12), (2.13, 0.45, 0.09), (2.97, 0.3, 0.06), (3.8, 0.2, 0.05)]
+    grit = noise(rng, n)
+    return [sum(a * math.sin(2 * math.pi * f0 * r * i / RATE) * math.exp(-(i / RATE) / d) for r, a, d in partials) + grit[i] * 0.4 * math.exp(-(i / RATE) / 0.006) for i in range(n)]
+
+
+def roar_loop(rng):
+    """A fireball in flight: a low, rolling roar (it loops: it fades in and out at the ends)."""
+    n = seconds(1.6)
+    rumble = lowpass(noise(rng, n), 600)
+    return [rumble[i] * (0.8 + 0.2 * math.sin(2 * math.pi * 5 * i / RATE)) * raised_cosine(i, n) for i in range(n)]
+
+
+def burst(rng):
+    """A fireball bursting: a boom and a wash of crackling fire."""
+    n = seconds(1.0)
+    wash = lowpass(noise(rng, n), 3000)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        boom = math.sin(2 * math.pi * (60 - 25 * min(1.0, t / 0.4)) * t) * math.exp(-t / 0.3)
+        out.append(boom + wash[i] * 0.8 * math.exp(-t / 0.35))
+    return out
+
+
 MAKERS = {
     "wings": wings,
     "roar": roar,
@@ -189,6 +272,14 @@ MAKERS = {
     "fireflies": fireflies,
     "a9_hum": hum,
     "a9_power_down": power_down,
+    "ballista_click": tick,
+    "ballista_lock": lock,
+    "ballista_load": load,
+    "ballista_twang": twang,
+    "bolt_head": hit_head,
+    "bolt_chest": clang,
+    "fireball_flight": roar_loop,
+    "fireball_burst": burst,
 }
 
 

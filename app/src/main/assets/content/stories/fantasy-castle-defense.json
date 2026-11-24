@@ -143,6 +143,11 @@
       "situation": "You race up the winding stairs to the top of the tallest tower, where the great ballista stands loaded and ready. Rukul dives out of the red sky toward the keep, wings spread wide, the scales on its chest gleaming like plate armor. You'll only get one shot.",
       "video": "a great red dragon dives out of the sunset sky toward the top of the tallest castle tower, its wings spread wide",
       "hint": "“A dragon's scales are thickest over its heart.”",
+      "minigame": {
+        "kind": "BALLISTA",
+        "win": "s3-a",
+        "lose": "s3-c"
+      },
       "options": [
         {
           "id": "s3-a",
