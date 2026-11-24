@@ -230,27 +230,67 @@ class BallistaGameTest {
         }
         val ring = assertNotNull(guide.ring)
         assertEquals("at his head's range", across(head().center, start), across(ring.center, start), 1e-3f)
-        assertEquals("the last dot is the ring's middle", 0f, (guide.points.last() - ring.center).length(), 1e-3f)
         assertEquals(head().radius + BallistaConfigCore.BOLT_RADIUS_M, ring.radius, 1e-5f)
+        // Point k stands (k + lead) / N of the way out to the ring.
+        val reachS = across(ring.center, start) / speedAcross
+        guide.points.forEachIndexed { k, p ->
+            val at = Flight.at(start, velocity, reachS * (k + guide.lead) / BallistaConfigCore.AIM_GUIDE_DOTS)
+            assertEquals("point $k", 0f, (p - at).length(), 1e-3f)
+        }
     }
 
     @Test
-    fun thePath_stopsWhereItLooksInsideTheRing_andRunsOnWithoutARing() {
+    fun theDots_flowTowardTheRing_onTheGamesClock() {
+        step(BallistaInput.RukulHold(true), dt = 0f)
+        val slotS = 1f / BallistaConfigCore.AIM_GUIDE_FLOW_HZ
+        assertEquals(0f, BallistaGame.guide(state, setup).lead, 1e-4f)
+        val before = BallistaGame.guide(state, setup).points
+        // Exact slices of the slot, each under the game's longest frame.
+        repeat(5) { step(dt = slotS / 20f) }
+        val quarter = BallistaGame.guide(state, setup)
+        assertEquals("a quarter of a slot on", 0.25f, quarter.lead, 1e-3f)
+        val start = setup.rig.muzzleAt(state.aim)
+        assertTrue("every dot moved out, away from the muzzle", quarter.points.indices.all { across(quarter.points[it], start) > across(before[it], start) })
+        repeat(15) { step(dt = slotS / 20f) }
+        assertEquals("a whole slot on, the same places again", 0f, BallistaGame.guide(state, setup).lead.let { minOf(it, 1f - it) }, 1e-3f)
+        // A pause stops the game's clock, and the flow with it.
+        val held = BallistaGame.guide(state, setup).lead
+        step(dt = 0f)
+        assertEquals(held, BallistaGame.guide(state, setup).lead, 1e-6f)
+    }
+
+    private fun seenFromRingDeg(
+        p: Vec3,
+        ring: AimRing,
+        eye: Vec3,
+    ): Double {
+        val toDot = p - eye
+        val toRing = ring.center - eye
+        return Math.toDegrees(acos((toDot.dot(toRing) / (toDot.length() * toRing.length())).coerceIn(-1f, 1f).toDouble()))
+    }
+
+    @Test
+    fun theDots_fadeInAtTheMuzzle_andShrinkAwayAtTheRing() {
         step(BallistaInput.RukulHold(true))
-        val guide = BallistaGame.guide(state, setup)
+        val guide = BallistaGame.guide(state, setup).copy(lead = 0.3f)
         val ring = assertNotNull(guide.ring)
         val eye = setup.eye
-        val outside = guide.pathOutsideRing(eye, clear = 1f)
-        assertTrue("some dots stay", outside.isNotEmpty() && outside.size < guide.points.size)
-        val ringAngle = Math.toDegrees(atan(ring.radius / (ring.center - eye).length()).toDouble())
-        for (p in outside) {
-            val seen = Math.toDegrees(acos(((p - eye).dot(ring.center - eye) / ((p - eye).length() * (ring.center - eye).length())).coerceIn(-1f, 1f).toDouble()))
-            assertTrue("a kept dot looks $seen degrees from the ring's middle, the ring $ringAngle", seen > ringAngle)
-        }
-        assertEquals("the ones kept come first, in order", guide.points.take(outside.size), outside)
-        // Its last stretch stands well in front of the ring, yet looks inside it: dropped.
-        assertTrue(guide.points.drop(outside.size).any { (it - ring.center).length() > 2f * ring.radius })
-        assertEquals(guide.points, guide.copy(ring = null).pathOutsideRing(eye, clear = 1f))
+        val ringDeg = Math.toDegrees(atan(ring.radius / (ring.center - eye).length()).toDouble())
+        val dots = guide.dots(eye, clear = 1f, edgeFade = 0.6f)
+        assertTrue("some dots show", dots.isNotEmpty() && dots.size < guide.points.size)
+        assertEquals("the first fades in, as far along as its slot", 0.3f, dots.first().scale, 1e-4f)
+        assertEquals(guide.points.first(), dots.first().at)
+        for (dot in dots) assertTrue("a shown dot looks outside the ring", seenFromRingDeg(dot.at, ring, eye) > ringDeg)
+        // Coming to the ring they shrink, and the last shown is smaller than a full dot.
+        val tail = dots.takeLast(2)
+        assertTrue("the last shrinks toward the ring: $tail", tail.last().scale < 1f && tail.last().scale <= tail.first().scale)
+        // The flight's last stretch stands well in front of the ring, yet looks inside it: not drawn.
+        assertTrue(guide.points.drop(dots.size).any { (it - ring.center).length() > 2f * ring.radius })
+        // Without a ring the path ends where the flight does, its last dot fading out.
+        val open = guide.copy(ring = null).dots(eye, clear = 1f, edgeFade = 0.6f)
+        assertEquals(guide.points.size, open.size)
+        assertEquals("the last fades out", 0.7f, open.last().scale, 1e-4f)
+        assertTrue("those between are whole", open.drop(1).dropLast(1).all { it.scale == 1f })
     }
 
     @Test

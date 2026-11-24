@@ -3,8 +3,9 @@ package com.uaybalam.adventio.core.minigame
 import com.uaybalam.adventio.core.config.BallistaConfigCore
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.core.run.Rng
+import kotlin.math.acos
 import kotlin.math.atan
-import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sqrt
 
 /** How a scene's mini-game ended: its win or its loss becomes the scene's pick. */
@@ -147,27 +148,64 @@ data class BallistaState(
 
 data class BallistaFrame(val state: BallistaState, val events: List<BallistaEvent>)
 
-/** The aim guide: [points] along the flight a bolt fired now would take, out to Rukul's range, and the [ring] there. */
-data class AimGuide(val points: List<Vec3>, val ring: AimRing?) {
+/** A dot of the aim guide at [at], drawn [scale] times its size (it fades in and out at the path's ends). */
+data class GuideDot(val at: Vec3, val scale: Float)
+
+/**
+ * The aim guide: [points] along the flight a bolt fired now would take, out to Rukul's range, and the [ring] there. The
+ * points flow toward the ring: point k stands (k + [lead]) / AIM_GUIDE_DOTS of the way, [lead] running from 0 to 1 at
+ * AIM_GUIDE_FLOW_HZ on the game's clock.
+ */
+data class AimGuide(val points: List<Vec3>, val ring: AimRing?, val lead: Float = 0f) {
     /**
-     * The points that look outside the ring from the player's [eye]: farther round from its middle than [clear] times its
-     * angular radius. The last stretch of the flight comes at the ring from in front, so it would look inside it however
-     * far it stands; this keeps the reticle open to see him through.
+     * The dots to draw, seen from the player's [eye]: each fades in over its first slot from the muzzle and out over the
+     * last before the path ends, and shrinks away as it comes to the ring, from [edgeFade] of the ring's angular radius
+     * outside [clear] times it, so the reticle stays open to see him through. (The flight's last stretch comes at the
+     * ring from in front, so it looks inside it however far in front it stands: the test is by angle.) None that look
+     * inside it.
      */
-    fun pathOutsideRing(
+    fun dots(
         eye: Vec3,
         clear: Float,
-    ): List<Vec3> {
-        val ring = ring ?: return points
+        edgeFade: Float,
+    ): List<GuideDot> {
+        val n = points.size
+        val ringFade = ring?.let { ringFade(it, eye, clear, edgeFade) }
+        return points.mapIndexedNotNull { k, p ->
+            val ends = minOf(k + lead, n - k - lead).coerceIn(0f, 1f)
+            val scale = minOf(ends, ringFade?.invoke(p) ?: 1f)
+            if (scale > 0f) GuideDot(p, scale) else null
+        }
+    }
+
+    /** How big a dot at a point may stand by the ring: 0 where it looks inside [clear] times the ring, 1 from [edgeFade] beyond. */
+    private fun ringFade(
+        ring: AimRing,
+        eye: Vec3,
+        clear: Float,
+        edgeFade: Float,
+    ): (Vec3) -> Float {
         val toRing = ring.center - eye
         val reach = toRing.length()
-        if (reach < 1e-4f) return points
-        val cosLimit = cos(atan(ring.radius * clear / reach))
-        return points.filter { p ->
+        if (reach < MIN_REACH_M) return { 1f }
+        val ringAngle = atan(ring.radius / reach)
+        val edge = ringAngle * clear
+        val band = (ringAngle * edgeFade).coerceAtLeast(MIN_BAND_RAD)
+        return { p ->
             val toDot = p - eye
             val length = toDot.length()
-            length < 1e-4f || toDot.dot(toRing) / (length * reach) < cosLimit
+            if (length < MIN_REACH_M) {
+                1f
+            } else {
+                val seen = acos((toDot.dot(toRing) / (length * reach)).coerceIn(-1f, 1f))
+                ((seen - edge) / band).coerceIn(0f, 1f)
+            }
         }
+    }
+
+    private companion object {
+        const val MIN_REACH_M = 1e-4f
+        const val MIN_BAND_RAD = 1e-4f
     }
 }
 
@@ -248,7 +286,8 @@ object BallistaGame {
     /**
      * The aim guide: AIM_GUIDE_DOTS points along the flight a bolt fired now would take, evenly in time, out to where it
      * reaches his range, with the ring of his head's hit zone there. Short of his range (the floor, its life), the dots
-     * stop where it does and there's no ring.
+     * stop where it does and there's no ring. The points flow toward the end at AIM_GUIDE_FLOW_HZ slots a second on the
+     * game's clock, so they freeze with the run's pause. (The game never runs under Reduce Motion: it isn't offered, D-23.)
      */
     fun guide(
         state: BallistaState,
@@ -261,12 +300,13 @@ object BallistaGame {
         val toHead = head.center - start
         val reachS = if (across < MIN_SPEED_ACROSS) null else sqrt(toHead.x * toHead.x + toHead.z * toHead.z) / across
         val endS = minOf(reachS ?: Float.MAX_VALUE, Flight.landS(start, velocity), BallistaConfigCore.BOLT_LIFE_S)
-        val points = (1..BallistaConfigCore.AIM_GUIDE_DOTS).map { k -> Flight.at(start, velocity, endS * k / BallistaConfigCore.AIM_GUIDE_DOTS) }
+        val lead = (state.timeS * BallistaConfigCore.AIM_GUIDE_FLOW_HZ).let { it - floor(it) }
+        val points = (0 until BallistaConfigCore.AIM_GUIDE_DOTS).map { k -> Flight.at(start, velocity, endS * (k + lead) / BallistaConfigCore.AIM_GUIDE_DOTS) }
         val ring =
             reachS?.takeIf { it <= endS }?.let { t ->
                 AimRing(Flight.at(start, velocity, t), Flight.velocityAt(velocity, t).normalizedOr(state.aim.direction), head.radius + BallistaConfigCore.BOLT_RADIUS_M)
             }
-        return AimGuide(points, ring)
+        return AimGuide(points, ring, lead)
     }
 
     private const val AIM_ITERATIONS = 6

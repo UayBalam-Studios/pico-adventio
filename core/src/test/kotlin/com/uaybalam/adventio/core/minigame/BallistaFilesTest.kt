@@ -217,6 +217,21 @@ class BallistaFilesTest {
     }
 
     @Test
+    fun theTriggerLever_fitsItsTarget() {
+        val (lo, hi) = glbBounds(dir.resolve("trigger.glb"))
+        val center = Vec3(BallistaConfigCore.TRIGGER_TARGET_X_M, BallistaConfigCore.TRIGGER_TARGET_Y_M, BallistaConfigCore.TRIGGER_TARGET_Z_M)
+        val half = Vec3(BallistaConfigCore.TRIGGER_WIDTH_M / 2f, BallistaConfigCore.TRIGGER_HEIGHT_M / 2f, BallistaConfigCore.TRIGGER_DEPTH_M / 2f)
+        for ((axis, k) in listOf("x" to 0, "y" to 1, "z" to 2)) {
+            val c = listOf(center.x, center.y, center.z)[k]
+            val h = listOf(half.x, half.y, half.z)[k]
+            assertTrue("$axis: the lever's low side inside its target", listOf(lo.x, lo.y, lo.z)[k] >= c - h - FIT_M)
+            assertTrue("$axis: its high side inside", listOf(hi.x, hi.y, hi.z)[k] <= c + h + FIT_M)
+        }
+        assertTrue("it stands up from its pivot", hi.y > BallistaConfigCore.TRIGGER_HEIGHT_M * 0.7f && lo.y > -0.05f)
+        assertTrue("its handle out to the right", hi.x > 0.05f)
+    }
+
+    @Test
     fun theBoltModels_fitTheRig_andTheRack() {
         val bolt = glbBounds(dir.resolve("bolt.glb"))
         assertEquals("the bolt is ballista.json's length", info.boltLengthM, bolt.second.z - bolt.first.z, 0.01f)
@@ -243,9 +258,10 @@ class BallistaFilesTest {
         val gripRadius = BallistaConfigCore.GRIP_TARGET_M * sqrt(3f) / 2f
         val triggerRadius =
             BallistaConfigCore.TRIGGER_TARGET_GROW / 2f *
-                sqrt(BallistaConfigCore.TRIGGER_WIDTH_M * BallistaConfigCore.TRIGGER_WIDTH_M + BallistaConfigCore.TRIGGER_LENGTH_M * BallistaConfigCore.TRIGGER_LENGTH_M + BallistaConfigCore.TRIGGER_DEPTH_M * BallistaConfigCore.TRIGGER_DEPTH_M)
+                sqrt(BallistaConfigCore.TRIGGER_WIDTH_M * BallistaConfigCore.TRIGGER_WIDTH_M + BallistaConfigCore.TRIGGER_HEIGHT_M * BallistaConfigCore.TRIGGER_HEIGHT_M + BallistaConfigCore.TRIGGER_DEPTH_M * BallistaConfigCore.TRIGGER_DEPTH_M)
+        val triggerTarget = trigger + Vec3(BallistaConfigCore.TRIGGER_TARGET_X_M, BallistaConfigCore.TRIGGER_TARGET_Y_M, BallistaConfigCore.TRIGGER_TARGET_Z_M)
         return info.grips.keys.associateWith { pivot + tipped.turn(windlass + info.grip(it)!!) to gripRadius } +
-            ("trigger" to (pivot + tipped.turn(Vec3(trigger.x, trigger.y - BallistaConfigCore.TRIGGER_LENGTH_M / 2f, trigger.z)) to triggerRadius))
+            ("trigger" to (pivot + tipped.turn(triggerTarget) to triggerRadius))
     }
 
     private val rackRadius = hypot(BallistaConfigCore.RACK_WIDTH_M / 2f, BallistaConfigCore.RACK_DEPTH_M / 2f)
@@ -358,5 +374,8 @@ class BallistaFilesTest {
         /** A hit sphere's radius stays in this range, and the config's stand-ins within this of the baked hover. */
         val RADIUS_RANGE = 0.15f..0.5f
         const val CONFIG_MATCH_M = 0.05f
+
+        /** A model may stand this far past its target box. */
+        const val FIT_M = 0.002f
     }
 }

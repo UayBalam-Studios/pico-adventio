@@ -68,11 +68,27 @@ object BallistaConfigCore {
     /** The crank grips' targets: a box this big round each lever's knob. */
     const val GRIP_TARGET_M = 0.24f
 
-    /** The trigger lever, hanging from ballista.json's trigger point on the stock's right side; its target is the lever grown TRIGGER_TARGET_GROW times. */
-    const val TRIGGER_WIDTH_M = 0.045f
-    const val TRIGGER_LENGTH_M = 0.2f
-    const val TRIGGER_DEPTH_M = 0.06f
+    /**
+     * The trigger lever (assets/minigame/trigger.glb, tools/blender/build_trigger.py) stands on ballista.json's trigger
+     * point, the stock's top right edge beside the claw: its pivot there, its arm raked back toward the player, its
+     * handle out to the right. Its target is the box round it, TRIGGER_WIDTH/HEIGHT/DEPTH_M about TRIGGER_TARGET_X/Y/Z_M
+     * from the pivot, grown TRIGGER_TARGET_GROW times (BallistaFilesTest keeps the model inside the box).
+     */
+    const val TRIGGER_WIDTH_M = 0.12f
+    const val TRIGGER_HEIGHT_M = 0.23f
+    const val TRIGGER_DEPTH_M = 0.09f
+    const val TRIGGER_TARGET_X_M = 0.045f
+    const val TRIGGER_TARGET_Y_M = 0.088f
+    const val TRIGGER_TARGET_Z_M = 0.022f
     const val TRIGGER_TARGET_GROW = 1.6f
+
+    /**
+     * Fired, the lever swings its handle back toward the player TRIGGER_PULL_DEG in TRIGGER_PULL_S, then settles back
+     * over TRIGGER_RETURN_S, on the game's clock (it freezes with the run's pause).
+     */
+    const val TRIGGER_PULL_DEG = 32f
+    const val TRIGGER_PULL_S = 0.08f
+    const val TRIGGER_RETURN_S = 0.4f
 
     /**
      * The bolt rack's middle on the floor, turned to face the player: about 73 degrees to their right, 1.9 m away. Beside
@@ -123,6 +139,12 @@ object BallistaConfigCore {
 
     /** The aim guide: AIM_GUIDE_DOTS dots along the predicted flight, out to where it reaches Rukul's range, and the ring of his head's hit zone there. */
     const val AIM_GUIDE_DOTS = 16
+
+    /**
+     * The guide's dots flow toward the ring, this many slots a second (each moves on to the next one's place): every spot
+     * on the path sees a dot pass twice a second, under PRD SP-09's 3 Hz.
+     */
+    const val AIM_GUIDE_FLOW_HZ = 2f
 
     /** The game steps in slices of at most this, and a frame longer than MAX_FRAME_S counts as that long. */
     const val SUBSTEP_S = 1f / 120f

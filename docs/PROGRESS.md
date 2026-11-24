@@ -3522,3 +3522,47 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
   - **Packaging:** the check passes.
   - **On the emulator:** the glowing ring circles his head, his face clear inside it, and the dots stop at its lower edge (`12_reticle_on_head.png`). Swung 4° aside, the ring sits beside his head (`13_reticle_off_head.png`).
 - **Seen in passing:** `pico-cli capture screenshot` won't replace an existing file. It fails with "Screenshot output already exists … Pass --replace to replace it", so a run that reuses a name keeps the old image. Capture with `--replace`, or to a new name.
+
+### The flowing aim path (the human's follow-up)
+- **Request:** "lets make another improvement, animate the dotted path going up to the reticle".
+- **The flow (`BallistaGame.guide`):** point k now stands (k + `lead`) / 16 of the way out to the ring. `lead` runs from 0 to 1 at `AIM_GUIDE_FLOW_HZ` (2) slots a second on the game's clock, so every dot moves on to the next one's place twice a second.
+  - **The pause:** the flow freezes with the run's pause, since the game's clock stops.
+  - **SP-09:** each spot on the path sees a dot pass twice a second, under the 3 Hz limit.
+  - **Reduce Motion:** the game never runs under it, since it isn't offered (D-23).
+- **The fades (`AimGuide.dots(eye, clear, edgeFade)`):** each dot carries a scale.
+  - **At the muzzle:** the dot leaving it grows in over its first slot.
+  - **Without a ring:** the last dot shrinks out over its final slot.
+  - **At the ring:** dots shrink away over `RETICLE_EDGE_FADE` (0.6) of the ring's angular radius outside its edge, and none show inside it. The test is by angle from the eyes, as before.
+  - **The renderer** sizes each dot's angular size by its scale, so dots never pop in or out. `pathOutsideRing` is gone.
+- **Checks:**
+  - **Tests:** 408 unit tests passed.
+    - **The flow:** a quarter of a slot on, every dot has moved out; a whole slot on, they stand in the same places again; a frame with no time doesn't move them.
+    - **The fades:** the first dot's scale is `lead`; none look inside the ring; the last before it shrinks; without a ring the last dot fades out and those between are whole.
+    - **The places:** point k sits at (k + `lead`) / 16 of the flight out to the ring.
+  - **Build:** the APK builds.
+  - **On the emulator:** a 12 s recording (`16_flow.mp4`). With its window behind others, the emulator ran the game's clock at about a tenth of real time (F98), so the flow crawls there; at the headset's frame rate it runs at full speed.
+  - **Frames 3 s apart:** the dots climb toward the reticle, a new dot grows in at the muzzle end (`14_flow_frames_muzzle.png`), and the top dot shrinks as it reaches the ring's edge (`15_flow_frames_ring.png`).
+- **Seen on the emulator:** the aim was set once, so his head bobs through the ring (about ±12 cm: the game's bob and his clip's). The ring marks where the bolt goes, not where he is.
+- **Human checklist:** on the emulator or the headset, watch the path while aiming, and say whether the flow's speed suits you. `AIM_GUIDE_FLOW_HZ` tunes it, up to 3 for SP-09.
+
+### The trigger lever (the human's follow-up)
+- **Request:** "Can we also replace this button with a lever?", with a screenshot of the grey box beside the claw.
+- **The model: `tools/blender/build_trigger.py`** (Blender 5.2, `--background --factory-startup`; it borrows `build_bolts.py`'s wood and mesh helpers). It writes `trigger.glb` (132 triangles, 16 KB), its origin the pivot:
+  - an iron pivot boss along x;
+  - an iron arm standing up, raked 14° back toward the player;
+  - a wooden handle at its top, out to the right, capped with iron.
+- **Its materials:**
+  - **The wood:** the ballista's own patch, untinted like its crank handles.
+  - **The iron:** the ballista's iron, averaged off its texture's riveted plates (sRGB about 0.40, a linear 0.14). `build_bolts.py`'s flat `IRON`, a linear 0.44, shows nearly white beside the ballista's; the bolts still use it.
+- **Why it stands up:** a first version hung down the stock's side, which from the player's eyes left only its boss in sight, under the ballista's right crank handle.
+- **The app:** `BallistaRenderer` loads it with the other models (the game needs all four). The grey box and `TRIGGER_COLOR` are gone.
+  - **Placement:** a pivot holder stands at `ballista.json`'s trigger point (the stock's top right edge, beside the claw), with the model under it.
+  - **Its target:** the box round the lever (`TRIGGER_WIDTH/HEIGHT/DEPTH_M` about `TRIGGER_TARGET_X/Y/Z_M` from the pivot), grown 1.6 times. `BallistaFilesTest` keeps the model inside it.
+  - **The pull:** a shot pulls the handle back toward the player and lets it settle (`TriggerPull.angleDeg`: 32° in 0.08 s, then back over 0.4 s). It runs on the game's clock, so it freezes with the run's pause.
+- **Checks:**
+  - **Tests:** 410 unit tests passed, with the lever inside its target box and the pull's curve (pulled at 0.08 s, halfway back at 0.28 s, at rest at 0.48 s).
+  - **Lint:** the same 39 older warnings.
+  - **Packaging:** the check passes, with `trigger.glb` stored uncompressed and in Git LFS.
+  - **On the emulator:** the lever stands beside the claw, its handle out to the right (`17_trigger_lever.png`). This run's game clock kept real time.
+  - **Recorded at 24 fps,** three shots each swing the lever back and settle it within about half a second (`18_trigger_pull_frames.png`, `19_trigger_pulls.mp4`). A screenshot a second after a shot caught it already back at rest.
+- **Not checked:** pinching the lever by gaze. DBG `fire` skips the gesture; the target is the lever's box, grown 1.6 times.

@@ -9,14 +9,16 @@ import com.pico.spatial.core.math.Color4
  */
 object BallistaConfig {
     /**
-     * `assets/minigame/ballista.glb` and `ballista.json` (tools/blender/build_ballista.py), and its bolt and their rack,
-     * `bolt.glb` and `bolt_rack.glb` (tools/blender/build_bolts.py). The rack's place and size and the targets' sizes are
+     * `assets/minigame/ballista.glb` and `ballista.json` (tools/blender/build_ballista.py), its bolt and their rack,
+     * `bolt.glb` and `bolt_rack.glb` (tools/blender/build_bolts.py), and its trigger lever, `trigger.glb`
+     * (tools/blender/build_trigger.py). The rack's place and size, the targets' sizes and the trigger's pull are
      * BallistaConfigCore's, which BallistaFilesTest checks.
      */
     const val FOLDER = "minigame"
     const val MODEL = "ballista"
     const val BOLT_MODEL = "bolt"
     const val RACK_MODEL = "bolt_rack"
+    const val TRIGGER_MODEL = "trigger"
 
     /** The whole ballista fades in and out over this long. */
     const val FADE_MS = 450L
@@ -36,8 +38,6 @@ object BallistaConfig {
     /** Copies of the bolt drawn in flight: at most this many fly at once (the newest are drawn first). */
     const val BOLTS_IN_FLIGHT = 4
 
-    /** The trigger lever on the stock's right side (its size and target: BallistaConfigCore.TRIGGER_*). */
-    val TRIGGER_COLOR = Color4(0.55f, 0.56f, 0.6f, 1f)
 
     // ---- the aim guide, once it can fire: dots along the flight out to Rukul's range, and a glowing ring there ----
 
@@ -60,8 +60,13 @@ object BallistaConfig {
     /** The bright ring stands at this share of the square's half-width; it's drawn at the hit zone's radius. */
     const val RETICLE_RING_SHARE = 0.714f
 
-    /** The path's dots stop at the ring: none that look within this many of its radii from its middle, so it stays open to see him through. */
+    /**
+     * The path's dots stop at the ring: none that look within this many of its radii from its middle, so it stays open to
+     * see him through, and coming to it they shrink away over RETICLE_EDGE_FADE of its radius (they flow toward it,
+     * BallistaConfigCore.AIM_GUIDE_FLOW_HZ).
+     */
     const val RETICLE_CLEAR = 1f
+    const val RETICLE_EDGE_FADE = 0.6f
 
     /** DBG `minigame_spheres`: his hit spheres, drawn see-through where the game has them. */
     val DEBUG_HEAD_COLOR = Color4(1f, 0.35f, 0.2f, 1f)

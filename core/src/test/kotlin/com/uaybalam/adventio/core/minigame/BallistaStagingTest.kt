@@ -112,6 +112,17 @@ class BallistaStagingTest {
         assertTrue(turned(rolled, Vec3(0f, 1f, 0f)).y < 0f)
     }
 
+    @Test
+    fun theTriggerPull_snapsBack_thenSettles() {
+        assertEquals(0f, TriggerPull.angleDeg(-1f), 0f)
+        assertEquals(0f, TriggerPull.angleDeg(0f), 0f)
+        assertEquals("pulled all the way", BallistaConfigCore.TRIGGER_PULL_DEG, TriggerPull.angleDeg(BallistaConfigCore.TRIGGER_PULL_S), 1e-3f)
+        val halfBack = TriggerPull.angleDeg(BallistaConfigCore.TRIGGER_PULL_S + BallistaConfigCore.TRIGGER_RETURN_S / 2f)
+        assertEquals("halfway back", BallistaConfigCore.TRIGGER_PULL_DEG / 2f, halfBack, 1e-3f)
+        assertEquals("at rest again", 0f, TriggerPull.angleDeg(BallistaConfigCore.TRIGGER_PULL_S + BallistaConfigCore.TRIGGER_RETURN_S), 0f)
+        assertEquals(0f, TriggerPull.angleDeg(5f), 0f)
+    }
+
     /** [v] turned by the quaternion [q] (x, y, z, w). */
     private fun turned(
         q: List<Float>,

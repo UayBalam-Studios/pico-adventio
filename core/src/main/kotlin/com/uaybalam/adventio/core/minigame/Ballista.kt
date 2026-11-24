@@ -176,6 +176,23 @@ data class Bolt(
     fun velocityAt(timeS: Float): Vec3 = Flight.velocityAt(velocity, timeS - legAtS)
 }
 
+/** The trigger lever's swing when the ballista fires (TRIGGER_PULL_*): pulled back quickly, then let go to settle. */
+object TriggerPull {
+    /** How far back it stands, in degrees, [sinceS] seconds after the shot; 0 at rest (and before it, or long after). */
+    fun angleDeg(sinceS: Float): Float {
+        val pull = BallistaConfigCore.TRIGGER_PULL_S
+        val back = BallistaConfigCore.TRIGGER_RETURN_S
+        return when {
+            sinceS <= 0f || sinceS >= pull + back -> 0f
+            sinceS < pull -> BallistaConfigCore.TRIGGER_PULL_DEG * sinceS / pull
+            else -> {
+                val u = (sinceS - pull) / back
+                BallistaConfigCore.TRIGGER_PULL_DEG * (1f - u * u * (3f - 2f * u))
+            }
+        }
+    }
+}
+
 object Flight {
     /** Where a bolt leaving [start] with [velocity] is [t] seconds later. */
     fun at(

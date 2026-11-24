@@ -32,6 +32,7 @@ import com.uaybalam.adventio.core.minigame.BallistaStaging
 import com.uaybalam.adventio.core.minigame.BallistaState
 import com.uaybalam.adventio.core.minigame.Flight
 import com.uaybalam.adventio.core.minigame.HitPart
+import com.uaybalam.adventio.core.minigame.TriggerPull
 import com.uaybalam.adventio.core.minigame.RangePlacement
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.ecs.ObjectSounds
@@ -95,6 +96,7 @@ class BallistaRenderer(
     private var stringR: Entity? = null
     private var loadedBolt: Entity? = null
     private var trigger: Entity? = null
+    private var firedAtS: Float? = null
     private val rack = Entity().also { it.setName(RACK_NAME) }
     private var rackBolts = emptyList<Entity>()
     private val guideDots = mutableListOf<Entity>()
@@ -144,13 +146,13 @@ class BallistaRenderer(
                             CyLog.evt("ballista_missing", "file" to "json", "reason" to it.javaClass.simpleName)
                             return@launch
                         }
-                // All three or none: without its bolts or their rack the game isn't offered (the cards stay).
-                val loaded = listOf(BallistaConfig.MODEL, BallistaConfig.BOLT_MODEL, BallistaConfig.RACK_MODEL).map { loadModel(it) }
+                // All of them or none: without its bolts, their rack or its trigger the game isn't offered (the cards stay).
+                val loaded = listOf(BallistaConfig.MODEL, BallistaConfig.BOLT_MODEL, BallistaConfig.RACK_MODEL, BallistaConfig.TRIGGER_MODEL).map { loadModel(it) }
                 if (disposed || loaded.any { it == null }) {
                     loaded.forEach { it?.destroy() }
                     return@launch
                 }
-                val (model, boltModel, rackModel) = loaded.map { it!! }
+                val (model, boltModel, rackModel, triggerModel) = loaded.map { it!! }
                 // The reticle's glow, painted off the main thread; without it the path's dots still show the aim.
                 val glow =
                     runCatching { withContext(Dispatchers.Default) { TextureResource.create(ReticleArt.ring()) } }
@@ -164,14 +166,14 @@ class BallistaRenderer(
                 val carriage = model.findEntity(n.pitch)
                 if (turntable == null || carriage == null) {
                     CyLog.evt("ballista_missing", "file" to "${BallistaConfig.MODEL}.glb", "reason" to "nodes", "turntable" to (turntable != null), "carriage" to (carriage != null))
-                    listOf(model, boltModel, rackModel).forEach { it.destroy() }
+                    listOf(model, boltModel, rackModel, triggerModel).forEach { it.destroy() }
                     return@launch
                 }
                 val levers = n.levers.mapNotNull { model.findEntity(it) }
                 info = facts
                 nodes = Nodes(model, turntable, carriage, model.findEntity(n.windlass), model.findEntity(n.drum), model.findEntity(n.rearSupport), levers)
                 holder.addChild(model)
-                build(facts, carriage, levers, boltModel, rackModel, glow)
+                build(facts, carriage, levers, boltModel, rackModel, triggerModel, glow)
                 CyLog.evt(
                     "ballista_loaded",
                     "ms" to clock() - started,
@@ -242,6 +244,9 @@ class BallistaRenderer(
         n.windlass?.let { transformOf(it).quaternion = EulerAngles(windDeg, 0f, 0f).toQuat() }
         n.drum?.let { transformOf(it).quaternion = EulerAngles(windDeg * BallistaConfig.DRUM_RATIO, 0f, 0f).toQuat() }
         n.support?.let { stretch(it, facts, pitchDelta) }
+        // A shot pulls the trigger lever back, and it settles again (on the game's clock).
+        if (events.any { it is BallistaEvent.Fired }) firedAtS = state.timeS
+        trigger?.let { t -> transformOf(t).quaternion = EulerAngles(TriggerPull.angleDeg(firedAtS?.let { state.timeS - it } ?: 0f), 0f, 0f).toQuat() }
 
         // The string, drawn back to the nock as the windlass turns, and the bolt resting against it.
         val nock = lerp(facts.point("nock_relaxed") ?: return, facts.point("nock_cocked") ?: return, state.crank.draw)
@@ -255,14 +260,14 @@ class BallistaRenderer(
         val taken = if (state.loaded) state.shots % BallistaConfigCore.RACK_BOLTS else -1
         rackBolts.forEachIndexed { k, bolt -> bolt.enabled = k != taken }
 
-        // The aim guide, once it can fire: dots out to his range, stopping at the reticle, the glowing ring of his head's
-        // hit zone there, which turns to face the player.
+        // The aim guide, once it can fire: dots flowing out to his range, fading in at the muzzle and away at the reticle,
+        // the glowing ring of his head's hit zone there, which turns to face the player.
         val guide = if (state.loaded && state.crank.cocked) BallistaGame.guide(state, setup) else null
-        val path = guide?.pathOutsideRing(setup.eye, BallistaConfig.RETICLE_CLEAR).orEmpty()
+        val path = guide?.dots(setup.eye, BallistaConfig.RETICLE_CLEAR, BallistaConfig.RETICLE_EDGE_FADE).orEmpty()
         guideDots.forEachIndexed { i, dot ->
-            val at = path.getOrNull(i)
-            dot.enabled = at != null
-            if (at != null) dotAt(dot, at, setup.eye, BallistaConfig.GUIDE_DOT_DEG)
+            val shown = path.getOrNull(i)
+            dot.enabled = shown != null
+            if (shown != null) dotAt(dot, shown.at, setup.eye, BallistaConfig.GUIDE_DOT_DEG * shown.scale)
         }
         val ring = guide?.ring
         reticle?.let { r ->
@@ -354,6 +359,7 @@ class BallistaRenderer(
         levers: List<Entity>,
         boltModel: Entity,
         rackModel: Entity,
+        triggerModel: Entity,
         glow: TextureResource?,
     ) {
         val machineEntity = Entity().also { it.setName("ballista_machine") }
@@ -377,17 +383,21 @@ class BallistaRenderer(
         }
         loadedBolt = boltHolder("ballista_bolt_loaded", boltModel).also { it.enabled = false; carriage.addChild(it) }
 
-        // The trigger lever on the stock's side, hanging down and back.
-        facts.point("trigger")?.let { at ->
-            val size = Vector3(BallistaConfigCore.TRIGGER_WIDTH_M, BallistaConfigCore.TRIGGER_LENGTH_M, BallistaConfigCore.TRIGGER_DEPTH_M)
-            val grow = BallistaConfigCore.TRIGGER_TARGET_GROW
-            trigger =
-                ModelEntity(MeshResource.createBox(size, 0f), unlit(BallistaConfig.TRIGGER_COLOR)).also {
-                    it.setName(TRIGGER_NAME)
-                    carriage.addChild(it)
-                    transformOf(it).position = Vector3(at.x, at.y - BallistaConfigCore.TRIGGER_LENGTH_M / 2f, at.z)
-                    target(it, ShapeResource.createBox(Vector3(size.x * grow, size.y * grow, size.z * grow)))
-                }
+        // The trigger lever, standing on the stock's top right edge beside the claw: a holder at its pivot (which the shot
+        // swings about x), the model under it, and the box round the lever as its target.
+        val grow = BallistaConfigCore.TRIGGER_TARGET_GROW
+        val triggerBox = Vector3(BallistaConfigCore.TRIGGER_WIDTH_M * grow, BallistaConfigCore.TRIGGER_HEIGHT_M * grow, BallistaConfigCore.TRIGGER_DEPTH_M * grow)
+        val triggerMiddle = Vector3(BallistaConfigCore.TRIGGER_TARGET_X_M, BallistaConfigCore.TRIGGER_TARGET_Y_M, BallistaConfigCore.TRIGGER_TARGET_Z_M)
+        val pivot = Entity().also { it.setName(TRIGGER_NAME); it.addChild(triggerModel) }
+        val at = facts.point("trigger")
+        if (at != null) {
+            carriage.addChild(pivot)
+            transformOf(pivot).position = v(at)
+            target(pivot, ShapeResource.createBox(triggerBox).offsetByTranslation(triggerMiddle))
+            trigger = pivot
+        } else {
+            CyLog.evt("ballista_missing", "file" to "${BallistaConfig.MODEL}.json", "reason" to "trigger")
+            pivot.destroy()
         }
 
         // The crank grips: a box round each knob on its lever (the levers' origins are the windlass's axle).
@@ -560,6 +570,8 @@ class BallistaRenderer(
         (sparks + chestSparks).forEach { it.entity.enabled = false }
         (guideDots + listOfNotNull(reticle) + debugSpheres).forEach { it.enabled = false }
         loadedBolt?.enabled = false
+        firedAtS = null
+        trigger?.let { transformOf(it).quaternion = EulerAngles(0f, 0f, 0f).toQuat() }
         rackBolts.forEach { it.enabled = true }
     }
 
