@@ -3335,3 +3335,79 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] **Decide on s3's texts** (still open from phase 2).
 - [x] Commit phases 1 to 3 (the human: "Commit what we currently have before we make more improvements").
 - [ ] Say whether to start phase 4 (tuning, comfort, final sounds, docs).
+
+## Ballista mini-game: the bolts and their rack (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Lets start with the arrows, they need to be more out of the way from the ballista, otherwise I can trigger the firing mechanism, also, we need to improve the look of the arrows, use the blender MCP if needed". The human's screenshot showed the rack's box bolts right beside the right handle and the trigger.
+
+### Done
+- **The models: `tools/blender/build_bolts.py`,** built from nothing in Blender 5.2: `blender --background --factory-startup --python tools/blender/build_bolts.py` (F130).
+  - **`bolt.glb`** (222 triangles, 22 KB):
+    - **Parts:** an octagonal shaft, a socketed iron bodkin, an iron nock cap, three leather vanes with a swept fletching cut, and cord bindings behind the socket and at both ends of the vanes.
+    - **Frame:** centered on its origin, its tip toward +z, one vane straight up. Its length is `ballista.json`'s `boltLengthM` (1.47 m).
+  - **`bolt_rack.glb`** (38 KB):
+    - **Parts:** a rack with iron bands holding three bolts tip up (nodes `rack_bolt_0..2`, left to right).
+    - **Frame and size:** its origin on the floor under its middle, its front toward +z; 0.58 × 0.3 m and 1.54 m tall.
+  - **Materials:**
+    - **The wood is the ballista's own:** a 222 × 76 px patch of plank grain cut from `ballista.glb`'s base colour (`WOOD_PATCH`). The shafts get a lighter copy (`SHAFT_TINT`), to be easier to follow in flight.
+    - **The iron** is only half metallic, so it doesn't go black on PICO with nothing to reflect.
+  - **Renders:** in Blender, both models alone and standing with the ballista: from the player's eyes, turned toward the rack, from above and from outside (`blender_*.png`).
+- **The rack's place:** (1.85, 1.2) in the range frame, about 73° to the player's right and 1.9 m away, turned to face them (`BallistaStaging.rack`, `rackYawDeg`). At its old spot beside the handles, (0.7, 0.9), the machine swung through it (F128).
+  - **The floor outline:** `build_ballista.py` now writes the machine's outline into `ballista.json` (`footprint`): a 31-point convex hull of every vertex seen from above, with the carriage tipped from 0 to 20° and the levers turned a whole turn. The GLB came out byte-identical.
+  - **`BallistaFilesTest` keeps the rack clear:**
+    1. **Of the swing:** at every yaw within ±34°, the outline stays at least `RACK_SWING_GAP_M` (0.35 m) from the rack's footprint circle. It's 0.40 m.
+    2. **Of the controls, as seen from the eyes:** eyes 1.15 to 1.85 m up, every aim, the levers at rest (as at every load). A gaze at any part of the rack passes the grips' and the trigger's targets by at least `RACK_VIEW_GAP_DEG` (2°). It's 3.5°.
+    3. **Of the player:** within 80° of straight ahead (`RACK_MAX_TURN_DEG`), clear of where the player stands, and facing them.
+  - **Proof:** at the old spot, tests 1 and 2 both fail.
+  - **The sizes moved:** the targets' sizes (`GRIP_TARGET_M`, `TRIGGER_*`) and the rack's (`RACK_*`) moved to `BallistaConfigCore`, so the tests can read them.
+- **`BallistaRenderer`:**
+  - **Loading:** it loads `bolt.glb` and `bolt_rack.glb` with the ballista. Without all three, the game isn't offered and the cards stay.
+  - **The bolts:** the loaded bolt is the model itself. The bolts in flight are a pool of four copies, enabled and disabled, never destroyed (F109).
+  - **The rack:** one target entity (its whole box) with the model under it, so the hover glow reaches the model. While a bolt is loaded, its place in the rack stands empty, a different place each shot.
+  - **Removed:** the procedural box bolts and box rack.
+- **Upright bolts:** `Flight.upright(dir)` turns a bolt by a yaw, then a pitch, with no roll. The loaded bolt's top vane stands up out of the groove, and a bolt in flight never spins as its course bends (F129).
+- **The HUD's load hint** now reads "Turn to the bolt rack on your right and pinch it to load a bolt."
+
+### Findings
+- **F128. Beside the handles, the rack stood inside the ballista's swing.**
+  - **The swing:** at full yaw, the machine's outline swept over the rack's spot.
+  - **The gaze:** from the eyes, the right grip's target covered the rack, with a 31° overlap.
+  - **The result:** a pinch meant for the rack could land on the controls, as the human found.
+  - **The fix:** a spot that clears both needs about 70° or more to the right. Closer to straight ahead, the right grip, low and near the player, is in the line of sight to the rack's lower part.
+- **F129. A shortest-arc turn rolls a bolt aimed downrange upside down.**
+  - **Cause:** `CreatureStaging.fireTurn` turns +z straight onto the aim. For an aim near −z, that's a half turn about a horizontal axis.
+  - **Effect:** the loaded bolt's top vane went into the groove, and a bolt's roll would jump as its course crossed −z.
+  - **Fix:** `Flight.upright` (yaw, then pitch); `BallistaStagingTest` covers it.
+- **F130. Through the Blender MCP, loading a file mid-script breaks the script.**
+  - **The context:** after `read_homefile` or `open_mainfile`, the rest of the script has no context for operators ("'Context' object has no attribute 'active_object'").
+  - **A new scene doesn't help:** it isn't the context's scene, so a selection export took the open file's ballista along (a 14.5 MB `bolt.glb`).
+  - **The workaround:** the bolt and ballista builds run in background Blender. Through the MCP, load a file only in a call of its own.
+
+### Checks
+- **Tests:**
+  - `:core:test` and `testDebugUnitTest`: 395 passed, including `BallistaFilesTest` (9: the rack's three, and the models' bounds and nodes) and the upright-turn test in `BallistaStagingTest`.
+  - **Mutation check:** with the rack moved back to (0.7, 0.9), the swing test and the gaze test both fail.
+- **Build:** `:app:assembleDebug` builds (582 MB). The packaging check passes: 205 assets checked, none compressed, no LFS pointers. Both new GLBs are stored and tracked by Git LFS.
+- **On the emulator,** played by DBG to s3, then `minigame start` (`docs/evidence/ballista-bolts/`):
+  - **Loading:** `ballista_loaded ... bolts=5 rack_bolts=3`.
+  - **Before loading:** the forward view shows the ballista's controls with no rack among them, and the new hint (`01_forward_unloaded.png`).
+  - **Loaded:** `minigame_input rack` loads. The bolt rests in the groove against the relaxed string, its top vane up (`02_forward_loaded.png`).
+  - **Logs:** no crash or ANR, and no Adventio errors (`03_emulator_log.txt`). The `SpatialPack ConvertPositionTo` errors every 2 s are the room's known ones.
+  - **Rukul:** he attacked as usual.
+- **Seen in passing, not from this change:** `object_sound_missing name=fireball_flight emitter=fireball_2 reason=prepare_failed`. The second fireball flew silent; the first had its sound.
+  - **Likely cause:** destroying the first fireball's entity, or closing its controller, released the shared `AudioResource`, as F109 found for materials.
+
+### Not checked yet
+- **The rack itself on the emulator:** it stands 73° to the right, outside the emulator's fixed view. pico-cli can't turn the view, and the emulator's window can't be driven in the background, so its look, its facing, its glow and loading from it wait for the human.
+- **On the headset:** everything in phase 3's list.
+
+### Human checklist
+- [ ] **Emulator,** on Rukul's Wrath at s3: press "Man the ballista", then turn right (about 73°) to the rack. Check that:
+  1. it faces you, its wood matches the ballista's, and it holds three bolts;
+  2. pinching it (it glows) puts a bolt in the groove and empties its place in the rack;
+  3. after winding, aiming and firing, the bolt flies with its vanes upright;
+  4. swinging the ballista fully both ways, nothing comes near the rack, and a pinch at the rack never fires.
+- [ ] **Say whether the rack's place suits you.** A clean line of sight from you to it needs about 70° or more to your right. Closer to straight ahead, the right crank handle stands in front of its lower part.
+- [ ] **Say whether to fix the second fireball's missing flight sound now** or with phase 4's sounds.
+- [ ] **Headset:** phase 3's list.

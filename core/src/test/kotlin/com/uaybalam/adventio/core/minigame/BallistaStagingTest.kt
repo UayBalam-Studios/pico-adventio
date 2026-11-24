@@ -94,6 +94,36 @@ class BallistaStagingTest {
         }
     }
 
+    @Test
+    fun aBoltsTurn_pointsItsTip_andKeepsItsTopVaneUp() {
+        val grooveAtRest = Vec3(0f, kotlin.math.sin(Math.toRadians(BallistaConfigCore.PITCH_REST_DEG.toDouble())).toFloat(), -kotlin.math.cos(Math.toRadians(BallistaConfigCore.PITCH_REST_DEG.toDouble())).toFloat())
+        val directions = listOf(grooveAtRest, Vec3(0f, 0f, -1f), Vec3(0.3f, -0.2f, -0.9f), Vec3(-0.5f, 0.4f, -0.7f), Vec3(1f, 0f, 0f), Vec3(0f, 0f, 1f), Vec3(0.2f, -0.95f, 0.1f))
+        for (dir in directions) {
+            val q = Flight.upright(dir)
+            assertEquals("$dir: a unit turn", 1f, q.sumOf { (it * it).toDouble() }.toFloat(), 1e-4f)
+            assertVec(dir * (1f / dir.length()), turned(q, Vec3(0f, 0f, 1f)), 1e-4f)
+            assertEquals("$dir: no roll, its side stays level", 0f, turned(q, Vec3(1f, 0f, 0f)).y, 1e-4f)
+            assertTrue("$dir: its top vane up", turned(q, Vec3(0f, 1f, 0f)).y >= -1e-4f)
+        }
+        // Loaded, it lies along the groove with its top vane straight up in the carriage (fireTurn would roll it under).
+        val loaded = turned(Flight.upright(grooveAtRest), Vec3(0f, 1f, 0f))
+        assertTrue(loaded.y > 0.98f)
+        val rolled = com.uaybalam.adventio.core.creature.CreatureStaging.fireTurn(listOf(grooveAtRest.x, grooveAtRest.y, grooveAtRest.z))
+        assertTrue(turned(rolled, Vec3(0f, 1f, 0f)).y < 0f)
+    }
+
+    /** [v] turned by the quaternion [q] (x, y, z, w). */
+    private fun turned(
+        q: List<Float>,
+        v: Vec3,
+    ): Vec3 {
+        val (x, y, z, w) = q
+        val tx = 2f * (y * v.z - z * v.y)
+        val ty = 2f * (z * v.x - x * v.z)
+        val tz = 2f * (x * v.y - y * v.x)
+        return Vec3(v.x + w * tx + (y * tz - z * ty), v.y + w * ty + (z * tx - x * tz), v.z + w * tz + (x * ty - y * tx))
+    }
+
     private fun passesThrough(
         aim: Aim,
         rig: BallistaRig,

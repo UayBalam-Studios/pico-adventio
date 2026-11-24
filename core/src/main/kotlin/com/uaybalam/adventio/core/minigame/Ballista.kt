@@ -6,6 +6,7 @@ import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -109,7 +110,7 @@ data class BallistaRig(val pivotHeightM: Float, val muzzle: Vec3, val handleBack
  * `minigame/ballista.json`, written by tools/blender/build_ballista.py with `minigame/ballista.glb`: in glTF's frame
  * (+y up, the muzzle toward −z, +x to the player's right), meters. [carriage] points are from the hinge (the carriage
  * node's origin) at rest, the groove tilted [restPitchDeg]; [grips] from the windlass's axle; [rearSupport] is where the
- * rear support scales from (on the base beams) and how tall it stands at rest.
+ * rear support scales from (on the base beams) and how tall it stands at rest; [footprint] is its floor outline.
  */
 @Serializable
 data class BallistaInfo(
@@ -123,6 +124,7 @@ data class BallistaInfo(
     val rearSupport: BallistaRearSupport,
     val boltLengthM: Float,
     val nodes: BallistaNodes,
+    val footprint: BallistaFootprint? = null,
 ) {
     val rig: BallistaRig get() = BallistaRig(hingeHeightM, vec(muzzleGroove), handleBackM)
 
@@ -140,6 +142,14 @@ data class BallistaRearSupport(val origin: List<Float>, val restHeightM: Float)
 /** The glTF node names the app moves: the turntable, the carriage, the windlass and the drum, the rear support, the levers. */
 @Serializable
 data class BallistaNodes(val yaw: String, val pitch: String, val windlass: String, val drum: String, val rearSupport: String, val levers: List<String>)
+
+/**
+ * The ballista's floor outline (2026-11-23): every vertex seen from above, the carriage tipped through [pitchDeg] (from,
+ * to) and the levers turned a whole turn, as one convex hull of (x, z) [points] at yaw 0. The turntable swings it about
+ * the origin.
+ */
+@Serializable
+data class BallistaFootprint(val pitchDeg: List<Float>, val points: List<List<Float>>)
 
 object BallistaCodec {
     private val json = Json { ignoreUnknownKeys = true }
@@ -179,6 +189,27 @@ object Flight {
         val disc = v2 * v2 - g * (g * across * across + 2f * up * v2)
         if (disc < 0f || across <= 0f) return null
         return deg(atan((v2 - sqrt(disc)) / (g * across)))
+    }
+
+    /**
+     * The turn (x, y, z, w) that points a bolt's +z along [dir] with its +y (its top vane) kept upright: a yaw, then a
+     * pitch, and no roll. A loaded bolt's top vane then stands up out of the groove, and one in flight never spins as
+     * its course bends. (CreatureStaging.fireTurn, the shortest turn from +z, rolls anything aimed back along −z upside
+     * down.)
+     */
+    fun upright(dir: Vec3): List<Float> {
+        val length = sqrt(dir.dot(dir))
+        if (length < 1e-6f) return listOf(0f, 0f, 0f, 1f)
+        val d = dir * (1f / length)
+        val yaw = atan2(d.x, d.z)
+        // A turn about +x tips +z down, so the pitch up is a negative one.
+        val pitch = -asin(d.y.coerceIn(-1f, 1f))
+        val cy = cos(yaw / 2f)
+        val sy = sin(yaw / 2f)
+        val cp = cos(pitch / 2f)
+        val sp = sin(pitch / 2f)
+        // The yaw's turn (0, sy, 0, cy) times the pitch's (sp, 0, 0, cp): the pitch applies first.
+        return listOf(cy * sp, sy * cp, -sy * sp, cy * cp)
     }
 
     /** Where a segment from [a] to [b] passes closest to [center]. */
@@ -247,6 +278,12 @@ object BallistaStaging {
         from: Vec3,
         eye: Vec3,
     ): Float = CreatureStaging.yawOf(Vec3(eye.x - from.x, 0f, eye.z - from.z))
+
+    /** The bolt rack's middle on the floor (RACK_X_M, RACK_Z_M), clear of the ballista's swing. */
+    val rack: Vec3 = Vec3(BallistaConfigCore.RACK_X_M, 0f, BallistaConfigCore.RACK_Z_M)
+
+    /** The rack's yaw, its front (+z) toward the player's [eye]. */
+    fun rackYawDeg(eye: Vec3): Float = facing(rack, eye)
 
     fun spotName(index: Int): String =
         when (index) {

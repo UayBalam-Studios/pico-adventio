@@ -150,7 +150,7 @@
     <string name="minigame_hud_title">The ballista</string>
     <string name="minigame_hud_hits">Head hits %1$d / %2$d</string>
     <string name="minigame_hud_fire">His fire</string>
-    <string name="minigame_hud_load">Pinch the bolt rack to load a bolt.</string>
+    <string name="minigame_hud_load">Turn to the bolt rack on your right and pinch it to load a bolt.</string>
     <string name="minigame_hud_wind">Pinch and hold a crank handle to wind it.</string>
     <string name="minigame_hud_aim">Drag a handle to aim, then pinch the trigger.</string>
     <string name="minigame_hud_attack">He\'s drawing breath!</string>

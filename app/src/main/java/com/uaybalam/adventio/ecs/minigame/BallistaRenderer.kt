@@ -21,13 +21,14 @@ import com.pico.spatial.core.math.Vector3
 import com.uaybalam.adventio.config.BallistaConfig
 import com.uaybalam.adventio.core.config.BallistaConfigCore
 import com.uaybalam.adventio.core.config.SoundConfigCore
-import com.uaybalam.adventio.core.creature.CreatureStaging
 import com.uaybalam.adventio.core.minigame.BallistaCodec
 import com.uaybalam.adventio.core.minigame.BallistaEvent
 import com.uaybalam.adventio.core.minigame.BallistaGame
 import com.uaybalam.adventio.core.minigame.BallistaInfo
 import com.uaybalam.adventio.core.minigame.BallistaSetup
+import com.uaybalam.adventio.core.minigame.BallistaStaging
 import com.uaybalam.adventio.core.minigame.BallistaState
+import com.uaybalam.adventio.core.minigame.Flight
 import com.uaybalam.adventio.core.minigame.HitPart
 import com.uaybalam.adventio.core.minigame.RangePlacement
 import com.uaybalam.adventio.core.props.Vec3
@@ -51,13 +52,15 @@ enum class BallistaPart { RACK, GRIP, TRIGGER }
 
 /**
  * The ballista in the room (the mini-game, 2026-11-23): `minigame/ballista.glb` (tools/blender/build_ballista.py) standing
- * on the floor where BallistaStaging places it, and the parts the game moves or adds. One holder entity under the room's
- * root carries everything in the range frame (x right, y up, z back toward the player); its OpacityControllerComponent
- * fades the whole ballista in and out. Every frame [update] turns the turntable (yaw) and the carriage (pitch), turns the
- * windlass and the drum as it winds, stretches the rear support under the stock's end, and draws the string, the loaded
- * bolt, the aim guide, the bolts in flight, Rukul's fireballs and the hits' flashes. The rack, the crank grips and the
- * trigger are gesture targets (Interactable + Collision + HoverEffect, F121); [partOf] says which one an entity is.
- * Main thread only.
+ * on the floor where BallistaStaging places it, its bolts (`bolt.glb`) and their rack (`bolt_rack.glb`, both from
+ * tools/blender/build_bolts.py), and the parts the game moves or adds. One holder entity under the room's root carries
+ * everything in the range frame (x right, y up, z back toward the player); its OpacityControllerComponent fades the
+ * whole ballista in and out. Every frame [update] turns the turntable (yaw) and the carriage (pitch), turns the windlass
+ * and the drum as it winds, stretches the rear support under the stock's end, and draws the string, the loaded bolt (its
+ * rack shows a gap meanwhile), the aim guide, the bolts in flight (a pool of copies, never destroyed: F109), Rukul's
+ * fireballs and the hits' flashes. The rack, standing clear of the machine's swing (BallistaConfigCore.RACK_*), the crank
+ * grips and the trigger are gesture targets (Interactable + Collision + HoverEffect, F121); [partOf] says which one an
+ * entity is. The game is offered only once all three models have loaded. Main thread only.
  */
 class BallistaRenderer(
     private val root: Entity,
@@ -89,9 +92,11 @@ class BallistaRenderer(
     private var stringR: Entity? = null
     private var loadedBolt: Entity? = null
     private var trigger: Entity? = null
-    private var rack: Entity? = null
+    private val rack = Entity().also { it.setName(RACK_NAME) }
+    private var rackBolts = emptyList<Entity>()
     private val guideDots = mutableListOf<Entity>()
     private val flying = mutableMapOf<Int, Entity>()
+    private val idleBolts = ArrayDeque<Entity>()
     private val fireballs = mutableMapOf<Int, Pair<Entity, Entity>>()
     private val sparks = mutableListOf<Spark>()
     private val chestSparks = mutableListOf<Spark>()
@@ -120,7 +125,7 @@ class BallistaRenderer(
     val summary: String
         get() = "${if (ready) "ready" else if (loadJob?.isActive == true) "loading" else "none"},${if (inRoom) "shown" else "hidden"},flying=${flying.size},fireballs=${fireballs.size}"
 
-    /** Loads the model and its facts off the main thread, once. */
+    /** Loads the models and the ballista's facts off the main thread, once. */
     @MainThread
     fun preload() {
         if (nodes != null || loadJob?.isActive == true || disposed) return
@@ -134,30 +139,26 @@ class BallistaRenderer(
                             CyLog.evt("ballista_missing", "file" to "json", "reason" to it.javaClass.simpleName)
                             return@launch
                         }
-                val model =
-                    runCatching { Entity.loadSuspend("asset://${BallistaConfig.FOLDER}/${BallistaConfig.MODEL}.glb") }
-                        .getOrElse {
-                            if (it is CancellationException) throw it
-                            CyLog.evt("ballista_missing", "file" to "glb", "reason" to it.javaClass.simpleName)
-                            return@launch
-                        }
-                if (disposed) {
-                    model.destroy()
+                // All three or none: without its bolts or their rack the game isn't offered (the cards stay).
+                val loaded = listOf(BallistaConfig.MODEL, BallistaConfig.BOLT_MODEL, BallistaConfig.RACK_MODEL).map { loadModel(it) }
+                if (disposed || loaded.any { it == null }) {
+                    loaded.forEach { it?.destroy() }
                     return@launch
                 }
+                val (model, boltModel, rackModel) = loaded.map { it!! }
                 val n = facts.nodes
                 val turntable = model.findEntity(n.yaw)
                 val carriage = model.findEntity(n.pitch)
                 if (turntable == null || carriage == null) {
-                    CyLog.evt("ballista_missing", "file" to "glb", "reason" to "nodes", "turntable" to (turntable != null), "carriage" to (carriage != null))
-                    model.destroy()
+                    CyLog.evt("ballista_missing", "file" to "${BallistaConfig.MODEL}.glb", "reason" to "nodes", "turntable" to (turntable != null), "carriage" to (carriage != null))
+                    listOf(model, boltModel, rackModel).forEach { it.destroy() }
                     return@launch
                 }
                 val levers = n.levers.mapNotNull { model.findEntity(it) }
                 info = facts
                 nodes = Nodes(model, turntable, carriage, model.findEntity(n.windlass), model.findEntity(n.drum), model.findEntity(n.rearSupport), levers)
                 holder.addChild(model)
-                build(facts, carriage, levers)
+                build(facts, carriage, levers, boltModel, rackModel)
                 CyLog.evt(
                     "ballista_loaded",
                     "ms" to clock() - started,
@@ -166,10 +167,21 @@ class BallistaRenderer(
                     "drum" to (nodes?.drum != null),
                     "support" to (nodes?.support != null),
                     "rest_pitch" to facts.restPitchDeg,
+                    "bolts" to idleBolts.size + 1,
+                    "rack_bolts" to rackBolts.size,
                 )
                 onReady?.invoke()
             }
     }
+
+    /** `minigame/<name>.glb`, or null (logged) when it won't load. */
+    private suspend fun loadModel(name: String): Entity? =
+        runCatching { Entity.loadSuspend("asset://${BallistaConfig.FOLDER}/$name.glb") }
+            .getOrElse {
+                if (it is CancellationException) throw it
+                CyLog.evt("ballista_missing", "file" to "$name.glb", "reason" to it.javaClass.simpleName)
+                null
+            }
 
     /** Stands the ballista where [range] says, at rest, and fades it in. */
     @MainThread
@@ -178,6 +190,7 @@ class BallistaRenderer(
         val t = transformOf(holder)
         t.position = root.convertPositionFrom(Vector3(range.origin.x, range.origin.y, range.origin.z), null)
         t.quaternion = root.convertRotationFrom(EulerAngles(0f, range.yawToStage(0f), 0f).toQuat(), null)
+        transformOf(rack).quaternion = EulerAngles(0f, BallistaStaging.rackYawDeg(range.eye), 0f).toQuat()
         if (!inRoom) {
             holder.components.set(OpacityControllerComponent(0f))
             root.addChild(holder)
@@ -224,6 +237,9 @@ class BallistaRenderer(
             bolt.enabled = state.loaded
             if (state.loaded) place(bolt, nock + grooveForward(facts) * (facts.boltLengthM / 2f), grooveForward(facts))
         }
+        // The loaded bolt came from the rack: its place there stands empty until it's fired, a different one each shot.
+        val taken = if (state.loaded) state.shots % BallistaConfigCore.RACK_BOLTS else -1
+        rackBolts.forEachIndexed { k, bolt -> bolt.enabled = k != taken }
 
         // The aim guide, once it can fire.
         val aiming = state.loaded && state.crank.cocked
@@ -289,6 +305,8 @@ class BallistaRenderer(
         fadeJob?.cancel()
         if (inRoom) root.removeChild(holder)
         inRoom = false
+        // Built, these hang under the holder and go with it.
+        if (nodes == null) listOf(rack, impactEntity, burstEntity).forEach { it.destroy() }
         holder.destroy()
         nodes = null
     }
@@ -299,6 +317,8 @@ class BallistaRenderer(
         facts: BallistaInfo,
         carriage: Entity,
         levers: List<Entity>,
+        boltModel: Entity,
+        rackModel: Entity,
     ) {
         val machineEntity = Entity().also { it.setName("ballista_machine") }
         carriage.addChild(machineEntity)
@@ -313,17 +333,24 @@ class BallistaRenderer(
         val stringMat = unlit(BallistaConfig.STRING_COLOR)
         stringL = ModelEntity(stringMesh, stringMat).also { it.setName("ballista_string_L"); carriage.addChild(it) }
         stringR = ModelEntity(stringMesh, stringMat).also { it.setName("ballista_string_R"); carriage.addChild(it) }
-        loadedBolt = bolt("ballista_bolt_loaded", facts.boltLengthM).also { it.enabled = false; carriage.addChild(it) }
+        // The bolts: a pool of copies for those in flight, then the model itself loaded in the groove. Each hangs on a
+        // holder the renderer turns, so a model's own root transform stays (F24).
+        repeat(BallistaConfig.BOLTS_IN_FLIGHT) { i ->
+            val copy = runCatching { boltModel.clone(RECURSIVE) }.getOrNull() ?: return@repeat
+            idleBolts += boltHolder("ballista_bolt_$i", copy).also { it.enabled = false; holder.addChild(it) }
+        }
+        loadedBolt = boltHolder("ballista_bolt_loaded", boltModel).also { it.enabled = false; carriage.addChild(it) }
 
         // The trigger lever on the stock's side, hanging down and back.
         facts.point("trigger")?.let { at ->
-            val size = Vector3(BallistaConfig.TRIGGER_WIDTH_M, BallistaConfig.TRIGGER_LENGTH_M, BallistaConfig.TRIGGER_DEPTH_M)
+            val size = Vector3(BallistaConfigCore.TRIGGER_WIDTH_M, BallistaConfigCore.TRIGGER_LENGTH_M, BallistaConfigCore.TRIGGER_DEPTH_M)
+            val grow = BallistaConfigCore.TRIGGER_TARGET_GROW
             trigger =
                 ModelEntity(MeshResource.createBox(size, 0f), unlit(BallistaConfig.TRIGGER_COLOR)).also {
                     it.setName(TRIGGER_NAME)
                     carriage.addChild(it)
-                    transformOf(it).position = Vector3(at.x, at.y - BallistaConfig.TRIGGER_LENGTH_M / 2f, at.z)
-                    target(it, ShapeResource.createBox(Vector3(size.x * BallistaConfig.TRIGGER_TARGET_GROW, size.y * BallistaConfig.TRIGGER_TARGET_GROW, size.z * BallistaConfig.TRIGGER_TARGET_GROW)))
+                    transformOf(it).position = Vector3(at.x, at.y - BallistaConfigCore.TRIGGER_LENGTH_M / 2f, at.z)
+                    target(it, ShapeResource.createBox(Vector3(size.x * grow, size.y * grow, size.z * grow)))
                 }
         }
 
@@ -331,27 +358,18 @@ class BallistaRenderer(
         val grips = listOf(facts.grip("grip_L"), facts.grip("grip_R"))
         levers.forEachIndexed { i, lever ->
             val knob = grips.getOrNull(i) ?: return@forEachIndexed
-            val box = Vector3(BallistaConfig.GRIP_TARGET_M, BallistaConfig.GRIP_TARGET_M, BallistaConfig.GRIP_TARGET_M)
+            val box = Vector3(BallistaConfigCore.GRIP_TARGET_M, BallistaConfigCore.GRIP_TARGET_M, BallistaConfigCore.GRIP_TARGET_M)
             target(lever, ShapeResource.createBox(box).offsetByTranslation(Vector3(knob.x, knob.y, knob.z)))
         }
 
-        // The rack, on the floor to the right of the handles, with bolts standing in it.
-        val base = Vector3(BallistaConfig.RACK_BASE_WIDTH_M, BallistaConfig.RACK_BASE_HEIGHT_M, BallistaConfig.RACK_BASE_DEPTH_M)
-        rack =
-            ModelEntity(MeshResource.createBox(base, 0f), unlit(BallistaConfig.RACK_COLOR)).also { r ->
-                r.setName(RACK_NAME)
-                holder.addChild(r)
-                transformOf(r).position = Vector3(BallistaConfig.RACK_X_M, BallistaConfig.RACK_BASE_HEIGHT_M / 2f, BallistaConfig.RACK_Z_M)
-                val first = -(BallistaConfig.RACK_BOLTS - 1) * BallistaConfig.RACK_BOLT_GAP_M / 2f
-                for (k in 0 until BallistaConfig.RACK_BOLTS) {
-                    val b = bolt("ballista_rack_bolt_$k", BallistaConfig.RACK_BOLT_LENGTH_M)
-                    r.addChild(b)
-                    transformOf(b).position = Vector3(first + k * BallistaConfig.RACK_BOLT_GAP_M, BallistaConfig.RACK_BOLT_LENGTH_M / 2f, 0f)
-                    transformOf(b).quaternion = turn(Vec3(0f, 1f, 0f))
-                }
-                val height = BallistaConfig.RACK_BASE_HEIGHT_M + BallistaConfig.RACK_BOLT_LENGTH_M
-                target(r, ShapeResource.createBox(Vector3(base.x, height, base.z)).offsetByTranslation(Vector3(0f, height / 2f - BallistaConfig.RACK_BASE_HEIGHT_M / 2f, 0f)))
-            }
+        // The rack, on the floor well to the player's right, clear of the machine's swing ([show] turns it to face them).
+        // Its target is its whole box, and the hover glow reaches its model under it.
+        holder.addChild(rack)
+        rack.addChild(rackModel)
+        transformOf(rack).position = v(BallistaStaging.rack)
+        rackBolts = (0 until BallistaConfigCore.RACK_BOLTS).mapNotNull { rackModel.findEntity("${BallistaConfigCore.RACK_BOLT_NODE}$it") }
+        val box = Vector3(BallistaConfigCore.RACK_WIDTH_M, BallistaConfigCore.RACK_HEIGHT_M, BallistaConfigCore.RACK_DEPTH_M)
+        target(rack, ShapeResource.createBox(box).offsetByTranslation(Vector3(0f, BallistaConfigCore.RACK_HEIGHT_M / 2f, 0f)))
 
         val dotMesh = MeshResource.createSphere(BallistaConfig.GUIDE_DOT_M)
         val dotMat = unlit(BallistaConfig.GUIDE_COLOR, BlendingMode.ADD).also { it.setOpacity(BallistaConfig.GUIDE_OPACITY) }
@@ -368,17 +386,13 @@ class BallistaRenderer(
         }
     }
 
-    /** A bolt: a shaft along +z, [length] long, with its metal tip at the front. */
-    private fun bolt(
+    /** A holder named [name] carrying a bolt [model] (centered, its tip along +z, its top vane up). */
+    private fun boltHolder(
         name: String,
-        length: Float,
-    ): Entity {
-        val shaft = ModelEntity(MeshResource.createBox(Vector3(BallistaConfig.BOLT_THICKNESS_M, BallistaConfig.BOLT_THICKNESS_M, length), 0f), unlit(BallistaConfig.BOLT_COLOR))
-        shaft.setName(name)
-        val tip = ModelEntity(MeshResource.createBox(Vector3(BallistaConfig.BOLT_TIP_THICKNESS_M, BallistaConfig.BOLT_TIP_THICKNESS_M, BallistaConfig.BOLT_TIP_M), 0f), unlit(BallistaConfig.BOLT_TIP_COLOR))
-        shaft.addChild(tip)
-        transformOf(tip).position = Vector3(0f, 0f, length / 2f)
-        return shaft
+        model: Entity,
+    ): Entity = Entity().also {
+        it.setName(name)
+        it.addChild(model)
     }
 
     private fun target(
@@ -414,14 +428,19 @@ class BallistaRenderer(
         facts: BallistaInfo,
     ) {
         val live = state.bolts.associateBy { it.id }
-        flying.keys.filter { it !in live }.forEach { id -> flying.remove(id)?.destroy() }
-        for (bolt in state.bolts) {
-            val e = flying.getOrPut(bolt.id) { bolt("ballista_bolt_${bolt.id}", facts.boltLengthM).also { holder.addChild(it) } }
-            val velocity = bolt.velocityAt(state.timeS)
-            val dir = velocity.unit()
+        flying.keys.filter { it !in live }.forEach { id -> flying.remove(id)?.let(::idle) }
+        // The newest first, so with more in the air than copies, the oldest go undrawn.
+        for (bolt in state.bolts.sortedByDescending { it.id }) {
+            val e = flying[bolt.id] ?: idleBolts.removeFirstOrNull()?.also { flying[bolt.id] = it; it.enabled = true } ?: continue
+            val dir = bolt.velocityAt(state.timeS).unit()
             place(e, bolt.at(state.timeS) - dir * (facts.boltLengthM / 2f), dir)
         }
-        while (flying.size > BallistaConfig.BOLTS_IN_FLIGHT) flying.remove(flying.keys.min())?.destroy()
+    }
+
+    /** A bolt copy back in the pool, out of sight. */
+    private fun idle(bolt: Entity) {
+        bolt.enabled = false
+        idleBolts.addLast(bolt)
     }
 
     private fun drawFireballs(state: BallistaState) {
@@ -479,7 +498,7 @@ class BallistaRenderer(
     }
 
     private fun clearFlights() {
-        flying.values.forEach { it.destroy() }
+        flying.values.forEach(::idle)
         flying.clear()
         fireballVoices.values.forEach { it.release() }
         fireballVoices.clear()
@@ -491,6 +510,7 @@ class BallistaRenderer(
         (sparks + chestSparks).forEach { it.entity.enabled = false }
         guideDots.forEach { it.enabled = false }
         loadedBolt?.enabled = false
+        rackBolts.forEach { it.enabled = true }
     }
 
     // ---- helpers ----
@@ -543,9 +563,9 @@ class BallistaRenderer(
         return Vec3(0f, sin(r).toFloat(), -cos(r).toFloat())
     }
 
-    /** The turn that points +z along [dir]. */
+    /** The turn that points +z along [dir], keeping +y upright (a bolt's top vane, Flight.upright). */
     private fun turn(dir: Vec3): Quat {
-        val (x, y, z, w) = CreatureStaging.fireTurn(listOf(dir.x, dir.y, dir.z))
+        val (x, y, z, w) = Flight.upright(dir)
         return Quat(x, y, z, w)
     }
 
@@ -587,5 +607,6 @@ class BallistaRenderer(
         const val TRIGGER_NAME = "ballista_trigger"
         const val FULL_TURN_DEG = 360f
         const val MIN_SEGMENT_M = 1e-4f
+        val RECURSIVE = Entity.CloneOptions(recursive = true)
     }
 }

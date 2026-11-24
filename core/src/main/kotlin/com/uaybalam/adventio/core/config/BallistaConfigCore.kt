@@ -63,6 +63,46 @@ object BallistaConfigCore {
     /** Holding a crank grip turns the windlass this fast. */
     const val WIND_TURNS_PER_S = 1.1f
 
+    // ---- the gesture targets and the bolt rack (BallistaFilesTest checks them against the real models) ----
+
+    /** The crank grips' targets: a box this big round each lever's knob. */
+    const val GRIP_TARGET_M = 0.24f
+
+    /** The trigger lever, hanging from ballista.json's trigger point on the stock's right side; its target is the lever grown TRIGGER_TARGET_GROW times. */
+    const val TRIGGER_WIDTH_M = 0.045f
+    const val TRIGGER_LENGTH_M = 0.2f
+    const val TRIGGER_DEPTH_M = 0.06f
+    const val TRIGGER_TARGET_GROW = 1.6f
+
+    /**
+     * The bolt rack's middle on the floor, turned to face the player: about 73 degrees to their right, 1.9 m away. Beside
+     * the handles (0.7, 0.9), the machine swung through it and a pinch meant for the rack could land on the trigger (the
+     * human's report, 2026-11-23).
+     */
+    const val RACK_X_M = 1.85f
+    const val RACK_Z_M = 1.2f
+
+    /** The rack's size (assets/minigame/bolt_rack.glb, tools/blender/build_bolts.py: the iron bands stand out past its 0.56 m base); its target is this box. */
+    const val RACK_WIDTH_M = 0.59f
+    const val RACK_DEPTH_M = 0.3f
+    const val RACK_HEIGHT_M = 1.54f
+
+    /** Its bolts are the model's nodes rack_bolt_0..2, left to right; the one taken hides while a bolt is loaded. */
+    const val RACK_BOLT_NODE = "rack_bolt_"
+    const val RACK_BOLTS = 3
+
+    /** However the ballista is aimed, its floor outline (ballista.json's footprint) passes the rack's at least this far off. */
+    const val RACK_SWING_GAP_M = 0.35f
+
+    /**
+     * A gaze from the player's eyes to any part of the rack passes the grips' and the trigger's targets at least this far
+     * off, at every aim, with the levers at rest (where they stand whenever a bolt is to be loaded).
+     */
+    const val RACK_VIEW_GAP_DEG = 2f
+
+    /** The rack stands at most this far round to the player's right, so a turn of the head finds it. */
+    const val RACK_MAX_TURN_DEG = 80f
+
     // ---- the bolt's flight: the web mockup's (spots 35 units out, 74 units/s, 5.4 units/s²), scaled to the room ----
 
     /** Rukul's spots stand this far from the hinge (8.25 m from the player). */

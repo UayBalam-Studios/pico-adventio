@@ -8,9 +8,15 @@ import com.pico.spatial.core.math.Color4
  * the range frame (BallistaConfigCore: x right, y up, z back toward the player; the hinge's floor point at the origin).
  */
 object BallistaConfig {
-    /** `assets/minigame/ballista.glb` and `ballista.json` (tools/blender/build_ballista.py). */
+    /**
+     * `assets/minigame/ballista.glb` and `ballista.json` (tools/blender/build_ballista.py), and its bolt and their rack,
+     * `bolt.glb` and `bolt_rack.glb` (tools/blender/build_bolts.py). The rack's place and size and the targets' sizes are
+     * BallistaConfigCore's, which BallistaFilesTest checks.
+     */
     const val FOLDER = "minigame"
     const val MODEL = "ballista"
+    const val BOLT_MODEL = "bolt"
+    const val RACK_MODEL = "bolt_rack"
 
     /** The whole ballista fades in and out over this long. */
     const val FADE_MS = 450L
@@ -27,38 +33,11 @@ object BallistaConfig {
     const val STRING_THICKNESS_M = 0.012f
     val STRING_COLOR = Color4(0.78f, 0.68f, 0.5f, 1f)
 
-    // ---- bolts: the loaded one in the groove, and those in flight ----
-    const val BOLT_THICKNESS_M = 0.035f
-    const val BOLT_TIP_M = 0.09f
-    const val BOLT_TIP_THICKNESS_M = 0.05f
-    val BOLT_COLOR = Color4(0.42f, 0.28f, 0.16f, 1f)
-    val BOLT_TIP_COLOR = Color4(0.62f, 0.64f, 0.68f, 1f)
-
-    /** At most this many bolts fly at once (the oldest is dropped first). */
+    /** Copies of the bolt drawn in flight: at most this many fly at once (the newest are drawn first). */
     const val BOLTS_IN_FLIGHT = 4
 
-    // ---- the trigger lever, on the stock's right side ----
-    const val TRIGGER_WIDTH_M = 0.045f
-    const val TRIGGER_LENGTH_M = 0.2f
-    const val TRIGGER_DEPTH_M = 0.06f
+    /** The trigger lever on the stock's right side (its size and target: BallistaConfigCore.TRIGGER_*). */
     val TRIGGER_COLOR = Color4(0.55f, 0.56f, 0.6f, 1f)
-
-    /** Its target reaches a little past the lever, so a gaze lands on it easily. */
-    const val TRIGGER_TARGET_GROW = 1.6f
-
-    // ---- the bolt rack, on the floor to the player's right of the handles ----
-    const val RACK_X_M = 0.7f
-    const val RACK_Z_M = 0.9f
-    const val RACK_BASE_WIDTH_M = 0.42f
-    const val RACK_BASE_HEIGHT_M = 0.12f
-    const val RACK_BASE_DEPTH_M = 0.22f
-    const val RACK_BOLTS = 3
-    const val RACK_BOLT_LENGTH_M = 0.95f
-    const val RACK_BOLT_GAP_M = 0.11f
-    val RACK_COLOR = Color4(0.33f, 0.22f, 0.13f, 1f)
-
-    /** The levers' targets: a box around each crank's knob, this big. */
-    const val GRIP_TARGET_M = 0.24f
 
     // ---- the aim guide: dots along the first part of the flight, once it can fire ----
     const val GUIDE_DOT_M = 0.022f

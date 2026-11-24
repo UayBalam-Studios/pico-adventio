@@ -5,7 +5,8 @@ or `blender --background design/source/fantasy-castle-defense/ballista.blend --p
 It reads the source file (the human's Tripo model with its arrow removed, its levers on the `windlass` empty and the
 `drum` on its own axis), builds in memory and writes, in app/src/main/assets/minigame/:
   ballista.glb   the model in meters, glTF's frame: +Y up, its muzzle toward -Z, +X to the right of a player behind it
-  ballista.json  the rig facts the app's :core reads (BallistaInfo): the hinge, the groove, the nock, the grips...
+  ballista.json  the rig facts the app's :core reads (BallistaInfo): the hinge, the groove, the nock, the grips...,
+                 and the floor outline the bolt rack keeps clear of (footprint)
 The source file is reloaded afterwards, unchanged.
 
 Rig. The model can't aim as built (one welded mesh on a fixed frame), so the build splits it by face:
@@ -69,6 +70,14 @@ TRIGGER = Vector((0.340, 0.078, 0.360))  # on the stock's right side, ahead of t
 
 TEXTURE_PX = 2048
 JPEG_QUALITY = 85
+
+# The floor outline (2026-11-23): every vertex seen from above, with the carriage tipped through FOOTPRINT_PITCH_DEG
+# (the app's aim limits, absolute; BallistaFilesTest checks they cover BallistaConfigCore's) and the levers turned a
+# whole turn, as one convex hull in glTF's (x, z). The app's tests turn it through the aim's yaw to keep the bolt rack
+# clear of the swinging machine.
+FOOTPRINT_PITCH_DEG = (0.0, 20.0)
+FOOTPRINT_PITCH_STEPS = 5
+FOOTPRINT_TURN_STEPS = 12
 
 
 def classify(c):
@@ -165,6 +174,67 @@ def gl(v):
 
 def tris(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+
+
+def world_verts(obj):
+    """[obj]'s vertices in world space (Blender's frame), as an (n, 3) array."""
+    import numpy as np
+
+    n = len(obj.data.vertices)
+    co = np.empty(n * 3, dtype=np.float64)
+    obj.data.vertices.foreach_get("co", co)
+    m = np.array(obj.matrix_world)
+    return co.reshape(n, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+def turned_about_x(points, about, angle):
+    """[points] turned [angle] radians about the x axis through [about] (+y toward +z: the muzzle up)."""
+    c, s = math.cos(angle), math.sin(angle)
+    p = points - [about.x, about.y, about.z]
+    out = p.copy()
+    out[:, 1] = p[:, 1] * c - p[:, 2] * s
+    out[:, 2] = p[:, 1] * s + p[:, 2] * c
+    return out + [about.x, about.y, about.z]
+
+
+def convex_hull(points):
+    """The convex hull of 2D [points], counter-clockwise from the leftmost, by Andrew's monotone chain."""
+    pts = sorted(set(points))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def footprint(fixed, carriage_parts, levers, hinge, win, rest_pitch):
+    """The machine's floor outline over its aim and winding (FOOTPRINT_*), as [[x, z], ...] in glTF's frame."""
+    import numpy as np
+
+    bpy.context.view_layer.update()
+    clouds = [world_verts(o) for o in fixed]
+    lo, hi = FOOTPRINT_PITCH_DEG
+    for k in range(FOOTPRINT_PITCH_STEPS):
+        tip = math.radians(lo + (hi - lo) * k / (FOOTPRINT_PITCH_STEPS - 1) - rest_pitch)
+        clouds += [turned_about_x(world_verts(o), hinge, tip) for o in carriage_parts]
+        for lever in levers:
+            v = world_verts(lever)
+            for t in range(FOOTPRINT_TURN_STEPS):
+                clouds.append(turned_about_x(turned_about_x(v, win, 2 * math.pi * t / FOOTPRINT_TURN_STEPS), hinge, tip))
+    every = np.concatenate(clouds)
+    floor = np.unique(np.round(np.stack([every[:, 0], -every[:, 1]], axis=1), 3), axis=0)
+    return [[round(float(x), 3), round(float(z), 3)] for x, z in convex_hull([tuple(p) for p in floor.tolist()])]
 
 
 def build():
@@ -266,6 +336,10 @@ def build():
         "triangles": {o.name: tris(o) for o in parts},
         "groove": {"samples": samples, "slope": round(b, 5)},
         "split": {"rear_support": n_support, "stand": n_stand},
+        "footprint": {
+            "pitchDeg": list(FOOTPRINT_PITCH_DEG),
+            "points": footprint([stand, support], [src, drum], levers, hinge, win, rest_pitch),
+        },
     }
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
