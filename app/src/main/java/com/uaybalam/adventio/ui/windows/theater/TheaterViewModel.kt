@@ -29,6 +29,7 @@ import com.uaybalam.adventio.core.room.RoomMeshMode
 import com.uaybalam.adventio.core.room.RoomOpenResult
 import com.uaybalam.adventio.core.room.RoomStage
 import com.uaybalam.adventio.core.room.RoomStageMachine
+import com.uaybalam.adventio.core.room.StoryPropsSpace
 import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
@@ -40,6 +41,16 @@ import com.uaybalam.adventio.core.theme.UiTheme
 import com.uaybalam.adventio.data.content.ContentState
 import com.uaybalam.adventio.domain.SnapshotState
 import com.uaybalam.adventio.domain.StoryDirector
+import com.uaybalam.adventio.config.MinigameConfig
+import com.uaybalam.adventio.core.minigame.HitPart
+import com.uaybalam.adventio.core.minigame.MinigameMachine
+import com.uaybalam.adventio.core.minigame.MinigameResult
+import com.uaybalam.adventio.domain.BallistaGesture
+import com.uaybalam.adventio.domain.BallistaHudUi
+import com.uaybalam.adventio.domain.MinigameDirector
+import com.uaybalam.adventio.ecs.minigame.BallistaPart
+import com.uaybalam.adventio.domain.MinigameInputs
+import com.uaybalam.adventio.domain.MinimizeMode
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AppContainer
@@ -102,6 +113,20 @@ class TheaterViewModel(private val container: AppContainer) {
     /** The room's world mesh (2026-11-18; DBG `room_mesh`, `room_mesh_labels`; not saved). */
     private var roomMesh = RoomMeshSettings()
     private var director: StoryDirector? = null
+
+    /**
+     * The running story's mini-game scene (the ballista, 2026-11-23), run-scoped like [director]: it hides the window
+     * while it's played and brings it back before any way out. DBG `minigame_enabled`, `minigame_minimize` and
+     * `minigame_spheres` (not saved).
+     */
+    private var minigame: MinigameDirector? = null
+    private var minigameEnabled = MinigameConfig.ENABLED
+    private var minimizeMode = MinimizeMode.ON
+    private var minigameSpheres = false
+    private val _minigameHud = MutableStateFlow<BallistaHudUi?>(null)
+
+    /** The ballista's HUD while a game is on (the room composes its attachment panel from it). */
+    val minigameHud: StateFlow<BallistaHudUi?> = _minigameHud.asStateFlow()
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -154,6 +179,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 }
                 director?.setNarration(saved.narration)
                 director?.setMusic(saved.music)
+                minigame?.refresh()
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -221,6 +247,8 @@ class TheaterViewModel(private val container: AppContainer) {
     fun onRoomReady(room: RoomSession) {
         this.room = room
         room.setMesh(roomMesh)
+        room.onBallistaReady = { minigame?.refresh() }
+        if (minigame != null) room.preloadBallista()
         CyLog.evt("room_ready", "space" to door.spaceState())
         reduceRoom(RoomInput.Ready)
     }
@@ -273,9 +301,10 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
-    /** The story's props go where the room's state says. */
+    /** The story's props go where the room's state says; the mini-game hears whether the room is there to play in. */
     private fun routeProps() {
         session?.route(roomStage.space, room, roomSettings)
+        minigame?.refresh()
     }
 
     fun onWindowShown() {
@@ -290,12 +319,29 @@ class TheaterViewModel(private val container: AppContainer) {
         CyLog.evt("theater_opened", "ms" to clock() - requestedAt)
     }
 
-    /** Window lifecycle (SP-07, FR-12): background and foreground feed the SYSTEM pause reason. */
+    /**
+     * Window lifecycle (SP-07, FR-12): background and foreground feed the SYSTEM pause reason, unless a mini-game hid or
+     * brought back the window (2026-11-23): then they're the game's.
+     */
     fun onLifecycle(foreground: Boolean) {
         CyLog.evt("lifecycle", "container" to "theater", "state" to if (foreground) "foreground" else "background")
+        if (minigame?.onWindow(foreground) == true) return
         val run = director ?: return
         if (run.finished) return
         if (foreground) run.resume(PauseReason.SYSTEM) else run.pause(PauseReason.SYSTEM)
+    }
+
+    /** A gesture on one of the ballista's parts in the room. */
+    fun onBallistaGesture(
+        part: BallistaPart,
+        gesture: BallistaGesture,
+    ) {
+        minigame?.onGesture(part, gesture)
+    }
+
+    /** The room Stage's ON_START and ON_STOP (2026-11-23): while a mini-game hides the window, they pause and resume the run. */
+    fun onRoomLifecycle(foreground: Boolean) {
+        minigame?.onRoom(foreground)
     }
 
     fun onEvent(event: TheaterEvent) {
@@ -315,6 +361,7 @@ class TheaterViewModel(private val container: AppContainer) {
             TheaterEvent.BeginStory -> beginStory()
             TheaterEvent.ContinueRun -> director?.continueRun()
             is TheaterEvent.ChooseOption -> director?.choose(event.optionId)
+            TheaterEvent.StartMinigame -> minigame?.start()
             TheaterEvent.UseAbility -> director?.useAbility()
             TheaterEvent.PauseRun -> director?.pause(PauseReason.USER)
             TheaterEvent.ResumeRun -> {
@@ -555,6 +602,9 @@ class TheaterViewModel(private val container: AppContainer) {
         previousRunId: String?,
         restore: RunSnapshot? = null,
     ) {
+        // A game under way brings the window back before its run goes.
+        minigame?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
+        minigame = null
         directorJob?.cancel()
         director?.dispose()
         val setup =
@@ -581,6 +631,8 @@ class TheaterViewModel(private val container: AppContainer) {
                 container.debugHooks.enabled,
             )
         director = run
+        minigame = minigameFor(run)
+        if (minigame != null) room?.preloadBallista()
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
         exitArm.reset()
@@ -614,6 +666,41 @@ class TheaterViewModel(private val container: AppContainer) {
         pendingAutoplay = null
     }
 
+    /** The run's mini-game, when its story has a scene that plays one; it follows the run's every step. */
+    private fun minigameFor(run: StoryDirector): MinigameDirector? {
+        val scene = run.story.scenes.indexOfFirst { it.minigame != null }.takeIf { it >= 0 } ?: return null
+        val game = requireNotNull(run.story.scenes[scene].minigame)
+        val director =
+            MinigameDirector(
+                run = run,
+                scene = scene,
+                game = game,
+                scope = scope,
+                clock = clock,
+                door = door,
+                assets = container.app.assets,
+                blocked = ::minigameBlock,
+                minimizeMode = { minimizeMode },
+                windowPose = { room?.lastPose },
+                holdLayout = { on -> room?.holdLayout(on) },
+                room = { room },
+                hud = _minigameHud,
+                showSpheres = { minigameSpheres },
+            )
+        run.onStep = director::refresh
+        return director
+    }
+
+    /** What keeps the game from being offered now: DBG, Reduce Motion (D-23: the cards), or no room to play it in. */
+    private fun minigameBlock(): String? =
+        when {
+            !minigameEnabled -> MinigameMachine.BLOCK_DISABLED
+            _state.value.settings.reduceMotion -> MinigameMachine.BLOCK_REDUCE_MOTION
+            roomStage.space != StoryPropsSpace.ROOM || room == null -> MinigameMachine.BLOCK_NO_ROOM
+            room?.ballista?.ready != true -> MinigameMachine.BLOCK_LOADING
+            else -> null
+        }
+
     private fun restart() {
         val run = director ?: return
         startRun(run.story, run.companion, run.setup.difficulty, previousRunId = run.setup.runId)
@@ -641,6 +728,10 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     private fun leaveStory(target: LobbyRoute, reason: String) {
+        // The window comes back before the room closes: PICO restores a window only while a Stage is open.
+        minigame?.dispose(MinigameMachine.STOP_EXIT)
+        minigame = null
+        _minigameHud.value = null
         directorJob?.cancel()
         director?.dispose()
         director = null
@@ -742,6 +833,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "creature" -> creature(arg)
             "display" -> display(arg)
             "display_fallback" -> displayFallback(arg)
+            "creature_fire_baked" -> creatureFireBaked(arg)
             "book_jump" -> bookJump(arg)
             "book_curl" -> onOff(arg)?.let { on -> session?.setBookCurl(on) }
             "prop_swap" -> propSwap(arg)
@@ -753,6 +845,12 @@ class TheaterViewModel(private val container: AppContainer) {
             "room_mesh_labels" -> roomMeshLabels(arg)
             "room_mesh_probe" -> roomMeshProbe(arg)
             "room_hands" -> roomHands(arg)
+            "minigame" -> minigameCommand(arg)
+            "minigame_enabled" -> onOff(arg)?.let(::setMinigameEnabled)
+            "minigame_minimize" -> minimize(arg)
+            "minigame_input" -> minigameInput(arg)
+            "minigame_rukul" -> minigameRukul(arg)
+            "minigame_spheres" -> onOff(arg)?.let(::setMinigameSpheres)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -881,6 +979,20 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     /**
+     * DBG `creature_fire_baked on|off` (2026-11-24): the creature's baked fire drawn again beside the Editor's fire layer
+     * (on), or hidden as it is whenever the layer is loaded (off), for comparing the two. Nothing is saved.
+     */
+    private fun creatureFireBaked(arg: String) {
+        val on = onOff(arg)
+        if (on == null) {
+            CyLog.evt("creature_fire_baked_rejected", "arg" to arg)
+            return
+        }
+        session?.setCreatureBakedFire(on)
+        CyLog.evt("creature_fire_baked", "on" to on)
+    }
+
+    /**
      * DBG `prop_swap <from>:<to>|none` (2026-10-26): the prop sets placed from now on (a story begun, the lobby on the
      * next window) stand catalog asset <to> wherever theirs has <from>, for trying a prop without editing a story. Both
      * must be catalog assets; `none` ends it.
@@ -971,7 +1083,63 @@ class TheaterViewModel(private val container: AppContainer) {
         room?.setMesh(next)
     }
 
-    /** DBG `room_hands visible|default|hidden` (2026-11-18): how the next room opening draws the user's hands and arms. */
+    /** DBG `minigame start|win|lose|stop` (2026-11-23): win and lose end the game the way playing it would. */
+    private fun minigameCommand(arg: String) {
+        val game = minigame
+        if (game == null) {
+            CyLog.evt("minigame_rejected", "action" to arg, "reason" to "no_game")
+            return
+        }
+        when (arg.lowercase()) {
+            "start" -> game.start()
+            "win" -> game.end(MinigameResult.WIN)
+            "lose" -> game.end(MinigameResult.LOSE)
+            "stop" -> game.stop(MinigameMachine.STOP_USER)
+            else -> CyLog.evt("minigame_rejected", "action" to arg, "reason" to "bad_arg")
+        }
+    }
+
+    /** DBG `minigame_enabled on|off`: whether scenes offer their mini-game (off: the cards). */
+    private fun setMinigameEnabled(on: Boolean) {
+        minigameEnabled = on
+        CyLog.evt("minigame_enabled", "on" to on)
+        minigame?.refresh()
+    }
+
+    /** DBG `minigame_spheres on|off`: draw Rukul's hit spheres where the game has them, to check them against his model (not saved). */
+    private fun setMinigameSpheres(on: Boolean) {
+        minigameSpheres = on
+        CyLog.evt("minigame_spheres", "on" to on)
+    }
+
+    /** DBG `minigame_rukul left|middle|right|attack|hold|go`: what Rukul does next in the game being played. */
+    private fun minigameRukul(arg: String) {
+        val game = minigame ?: return CyLog.evt("minigame_rejected", "action" to "rukul", "reason" to "no_game")
+        val input = MinigameInputs.rukul(arg) ?: return CyLog.evt("minigame_rejected", "action" to "rukul", "reason" to "bad_arg", "arg" to arg)
+        game.input(input)
+    }
+
+    /** DBG `minigame_minimize on|off|fail`: games started from now on hide the window, leave it up, or get a refusal. */
+    private fun minimize(arg: String) {
+        val mode = MinimizeMode.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
+        if (mode == null) {
+            CyLog.evt("minigame_rejected", "action" to "minimize", "reason" to "bad_arg", "arg" to arg)
+            return
+        }
+        minimizeMode = mode
+        CyLog.evt("minigame_minimize", "mode" to mode.name.lowercase())
+    }
+
+    /** DBG `minigame_input rack|wind:<turns>|hold:on|off|aim:<yaw>,<pitch>|aim:head|aim:chest|tiller:<dx>,<dy>|fire`. */
+    private fun minigameInput(arg: String) {
+        val game = minigame ?: return CyLog.evt("minigame_rejected", "action" to "input", "reason" to "no_game")
+        when (arg.lowercase()) {
+            "aim:head" -> game.aimAt(HitPart.HEAD)
+            "aim:chest" -> game.aimAt(HitPart.CHEST)
+            else -> MinigameInputs.parse(arg)?.let(game::input) ?: CyLog.evt("minigame_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
+        }
+    }
+
     private fun roomHands(arg: String) {
         val hands = UpperLimbRenderMode.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
         if (hands == null) {
@@ -1086,6 +1254,10 @@ class TheaterViewModel(private val container: AppContainer) {
             "book" to session?.bookSummary,
             "room_enabled" to roomEnabled,
             "room_scale" to roomSettings.scale,
+            "minigame" to (minigame?.summary ?: NO_MINIGAME),
+            "minigame_enabled" to minigameEnabled,
+            "minigame_spheres" to minigameSpheres,
+            "minigame_minimize" to minimizeMode.name.lowercase(),
         )
     }
 
@@ -1131,6 +1303,10 @@ private const val REASON_RESET = "reset"
 
 /** DBG `autoplay off`. */
 private const val AUTOPLAY_OFF = "off"
+
+/** A game stopped by Restart, Play again or Try again; `dump_state` for a story without one. */
+private const val STOP_RESTART = "restart"
+private const val NO_MINIGAME = "none"
 
 /** DBG `swing_during story` and `swing_during none`. */
 private const val SWING_STORY = "story"

@@ -1,0 +1,41 @@
+Ballista mini-game, phase 1 spike: the human's gesture checks on the emulator (eye-gesture mode), 2026-11-23, saved before the phase 2 install.
+The log buffer starts at 20:25:44 (the room mesh's updates fill it), so the DBG commands sent before the checks (spike_minigame on, the view mode) aren't in it.
+The intro clip kept looping through the checks, so the window wasn't minimized at the time.
+
+11-23 20:32:57.382 EVT spike_input event=down kind=GazePinch target=spike_far pointer=PointerId(value=6) pressed=true
+11-23 20:32:57.443 EVT spike_input event=up kind=GazePinch target=spike_far pointer=PointerId(value=6) held_ms=66
+11-23 20:32:57.443 EVT spike_input event=tap kind=GazePinch target=spike_far pos=1357.0,-1193.0,-4025.0
+11-23 20:32:58.227 EVT spike_input event=down kind=GazePinch target=spike_far pointer=PointerId(value=7) pressed=true
+11-23 20:32:58.394 EVT spike_input event=up kind=GazePinch target=spike_far pointer=PointerId(value=7) held_ms=167
+11-23 20:32:58.394 EVT spike_input event=tap kind=GazePinch target=spike_far pos=1355.0,-1276.0,-4025.0
+11-23 20:32:59.378 EVT spike_panel event=click
+11-23 20:32:59.611 EVT spike_panel event=click
+11-23 20:32:59.993 EVT spike_panel event=click
+11-23 20:33:00.827 EVT spike_panel event=click
+11-23 20:33:01.042 EVT spike_panel event=click
+11-23 20:33:01.243 EVT spike_panel event=click
+11-23 20:33:01.462 EVT spike_input event=down kind=GazePinch target=spike_far pointer=PointerId(value=8) pressed=true
+11-23 20:33:01.552 EVT spike_input event=drag_start kind=GazePinch target=spike_far at=1304.0,-1298.5,-4354.2
+11-23 20:33:01.557 EVT spike_input event=drag kind=GazePinch target=spike_far sum_px=45.7,23.6,20.5 sum_m=0.018,-0.009,0.008 n=1
+11-23 20:33:01.685 EVT spike_input event=drag kind=GazePinch target=spike_far sum_px=1075.1,454.3,475.4 sum_m=0.430,-0.182,0.190 n=9
+11-23 20:33:01.761 EVT spike_input event=drag_end kind=GazePinch target=spike_far sum_px=1107.1,466.6,497.4 sum_m=0.443,-0.187,0.199 n=13 ms=209
+11-23 20:33:01.761 EVT spike_input event=up kind=GazePinch target=spike_far pointer=PointerId(value=8) held_ms=300
+11-23 20:33:02.044 EVT spike_input event=down kind=GazePinch target=spike_sphere pointer=PointerId(value=9) pressed=true
+11-23 20:33:02.169 EVT spike_input event=drag_start kind=GazePinch target=spike_sphere at=2175.8,-1747.1,-2279.5
+11-23 20:33:02.169 EVT spike_input event=drag kind=GazePinch target=spike_sphere sum_px=-44.3,-26.5,-17.2 sum_m=-0.018,0.011,-0.007 n=1
+11-23 20:33:02.302 EVT spike_input event=drag kind=GazePinch target=spike_sphere sum_px=-542.9,-242.1,-242.2 sum_m=-0.217,0.097,-0.097 n=9
+11-23 20:33:02.411 EVT spike_input event=drag_end kind=GazePinch target=spike_sphere sum_px=-603.5,-268.8,-272.0 sum_m=-0.241,0.108,-0.109 n=15 ms=242
+11-23 20:33:02.411 EVT spike_input event=up kind=GazePinch target=spike_sphere pointer=PointerId(value=9) held_ms=368
+11-23 20:33:02.745 EVT spike_input event=down kind=GazePinch target=spike_box pointer=PointerId(value=10) pressed=true
+11-23 20:33:02.819 EVT spike_input event=drag_start kind=GazePinch target=spike_box at=532.7,-1803.0,-2171.6
+11-23 20:33:02.819 EVT spike_input event=drag kind=GazePinch target=spike_box sum_px=41.9,0.5,13.0 sum_m=0.017,-0.000,0.005 n=1
+11-23 20:33:02.952 EVT spike_input event=drag kind=GazePinch target=spike_box sum_px=272.2,-65.2,70.6 sum_m=0.109,0.026,0.028 n=9
+11-23 20:33:02.978 EVT spike_input event=drag_end kind=GazePinch target=spike_box sum_px=291.9,-73.9,75.4 sum_m=0.117,0.030,0.030 n=10 ms=159
+11-23 20:33:02.978 EVT spike_input event=up kind=GazePinch target=spike_box pointer=PointerId(value=10) held_ms=234
+11-23 20:33:03.744 EVT spike_input event=down kind=GazePinch target=spike_sphere pointer=PointerId(value=11) pressed=true
+11-23 20:33:03.852 EVT spike_input event=drag_start kind=GazePinch target=spike_sphere at=2105.4,-1560.8,-2388.4
+11-23 20:33:03.852 EVT spike_input event=drag kind=GazePinch target=spike_sphere sum_px=-32.6,22.2,-5.8 sum_m=-0.013,-0.009,-0.002 n=1
+11-23 20:33:03.985 EVT spike_input event=drag kind=GazePinch target=spike_sphere sum_px=-1178.0,58.0,-524.3 sum_m=-0.471,-0.023,-0.210 n=9
+11-23 20:33:04.119 EVT spike_input event=drag kind=GazePinch target=spike_sphere sum_px=-2601.0,-333.6,-1272.9 sum_m=-1.040,0.133,-0.509 n=17
+11-23 20:33:04.178 EVT spike_input event=drag_end kind=GazePinch target=spike_sphere sum_px=-2809.0,-380.8,-1422.8 sum_m=-1.124,0.152,-0.569 n=20 ms=326
+11-23 20:33:04.178 EVT spike_input event=up kind=GazePinch target=spike_sphere pointer=PointerId(value=11) held_ms=435

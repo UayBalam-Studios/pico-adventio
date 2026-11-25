@@ -138,7 +138,7 @@ class AutoplayTest {
                 move != null && (tickAt == null || move.atMs <= tickAt) -> {
                     at(maxOf(now, move.atMs))
                     when (move) {
-                        is AutoplayMove.Choose -> choose(move.optionId)
+                        is AutoplayMove.Choose -> choose(move.optionId, move.by)
                         is AutoplayMove.Continue -> press()
                     }
                 }

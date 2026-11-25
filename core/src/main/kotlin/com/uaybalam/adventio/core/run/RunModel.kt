@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.SceneMinigame
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.log.Evt
@@ -96,7 +97,8 @@ sealed interface RunAction {
         override val label = "continue"
     }
 
-    data class Choose(val optionId: String, override val nowMs: Long) : RunAction {
+    /** A pick in CHOOSE: a card ([ChoiceBy.USER]), or a mini-game's result ([ChoiceBy.MINIGAME], only its win or loss). */
+    data class Choose(val optionId: String, override val nowMs: Long, val by: ChoiceBy = ChoiceBy.USER) : RunAction {
         override val label = "choose"
     }
 
@@ -124,6 +126,16 @@ sealed interface RunAction {
             const val WINDOW_CLOSED = "window_closed"
         }
     }
+}
+
+/**
+ * Where a pick came from (`choice_made by=`): a card, the Hard countdown running out (FR-09), or a scene's mini-game
+ * (2026-11-23), whose win and loss are two of the scene's options.
+ */
+enum class ChoiceBy {
+    USER,
+    TIMEOUT,
+    MINIGAME,
 }
 
 /** Run outputs (FR-06); the app's StoryDirector executes them. */
@@ -158,8 +170,11 @@ sealed interface RunEffect {
  */
 data class SceneStart(val scene: Int, val charges: Int, val revealed: Set<Int>, val rngDraws: Int)
 
-/** One scene as the engine needs it: option ids in content order (2 or 3), the losing ones, and whether it has a hint. */
-data class SceneScript(val optionIds: List<String>, val losingIds: Set<String>, val hasHint: Boolean)
+/**
+ * One scene as the engine needs it: option ids in content order (2 or 3), the losing ones, whether it has a hint, and its
+ * [minigame] (2026-11-23), whose win and loss a [ChoiceBy.MINIGAME] pick must be. A mini-game scene has no Hard countdown.
+ */
+data class SceneScript(val optionIds: List<String>, val losingIds: Set<String>, val hasHint: Boolean, val minigame: SceneMinigame? = null)
 
 /** The static facts of a run, from the story (its scenes and difficulty) and the companion's ability (FR-03, FR-08). */
 data class RunScript(
@@ -181,6 +196,7 @@ data class RunScript(
                             optionIds = scene.options.map { it.id },
                             losingIds = scene.options.filter { it.losing }.map { it.id }.toSet(),
                             hasHint = scene.hint.isNotBlank(),
+                            minigame = scene.minigame,
                         )
                     },
                 abilityKind = abilityKind,
@@ -217,6 +233,8 @@ data class RunState(
     val rngDraws: Int = 0,
     val orderDraws: Int = 0,
     val sceneStart: SceneStart? = null,
+    /** The scenes whose pick was their mini-game's result (2026-11-23): their cards never show. */
+    val minigamePicks: Set<Int> = emptySet(),
 ) {
     val paused: Boolean get() = pauses.isNotEmpty()
 

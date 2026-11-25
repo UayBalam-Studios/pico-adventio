@@ -38,20 +38,44 @@ data class Story(
     fun scene(index: Int): Scene = scenes[index]
 
     fun option(optionId: String): Option? = scenes.firstNotNullOfOrNull { scene -> scene.options.firstOrNull { it.id == optionId } }
+
+    /** Scene [index]'s mini-game, or null when it has none. */
+    fun minigame(index: Int): SceneMinigame? = scenes.getOrNull(index)?.minigame
 }
 
 @Serializable
 data class Setting(val intro: String, val anchor: String, val video: String, val audio: String)
 
-/** A scene shows 2 or 3 options, at least one safe and one losing (2026-10-20). */
+/**
+ * A scene shows 2 or 3 options, at least one safe and one losing (2026-10-20). A scene with a [minigame] (2026-11-23)
+ * offers that game in place of its cards; the cards come back when the game can't run.
+ */
 @Serializable
 data class Scene(
     val id: String,
     val situation: String,
     val video: String,
     val hint: String,
+    val minigame: SceneMinigame? = null,
     val options: List<Option>,
 )
+
+/**
+ * A scene played as a mini-game (the human's decisions, 2026-11-23: the ballista finale of Rukul's Wrath): [kind] names
+ * the game, and its result becomes the scene's pick, [win] (a safe option) when the player wins and [lose] (a losing one)
+ * when they lose, so its outcome clip, narration and the rest of the run follow as they would from the cards. [kind]
+ * stays a string so an unknown game is a validation error; [game] is null then.
+ */
+@Serializable
+data class SceneMinigame(val kind: String, val win: String, val lose: String) {
+    val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
+}
+
+/** The mini-games a scene can play. */
+enum class MinigameKind {
+    /** Shoot the story's creature down with a ballista: three head hits win, his fifth fireball loses. */
+    BALLISTA,
+}
 
 @Serializable
 data class Option(

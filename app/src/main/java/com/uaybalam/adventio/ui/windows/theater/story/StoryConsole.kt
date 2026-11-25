@@ -51,8 +51,10 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.minigame.MinigameStatus
 import com.uaybalam.adventio.core.run.RunOutcome
 import com.uaybalam.adventio.core.run.RunPhase
+import com.uaybalam.adventio.core.run.MinigameUi
 import com.uaybalam.adventio.core.run.RunUi
 import com.uaybalam.adventio.core.run.TimerUi
 import com.uaybalam.adventio.ui.common.CompanionAvatar
@@ -368,6 +370,7 @@ private fun StoryBody(
             }
         }
         run.hint?.let { HintRow(it) }
+        run.minigame?.let { MinigameRow(it, onEvent) }
         if (run.cards.isNotEmpty()) {
             // The cards grow with their text (UI-15) and stay as tall as the tallest one.
             Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(UiConfig.OPTION_CARD_GAP_DP.dp)) {
@@ -479,6 +482,39 @@ private fun HintRow(hint: String) {
         }
         // Part of the scene's narration (FR-06), so it follows the Text size.
         Text(text = hint, color = colors.labelPrimary, style = AdventioType.reading(StoryType.hint))
+    }
+}
+
+/**
+ * A scene's mini-game in place of its cards (2026-11-23): what it asks of the player with its button while it's on offer
+ * (live in CHOOSE), or where it stands while it's being started, played and ended.
+ */
+@Composable
+private fun MinigameRow(
+    game: MinigameUi,
+    onEvent: (TheaterEvent) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp)) {
+        val note =
+            when (game.status) {
+                MinigameStatus.OFFERED -> R.string.minigame_ballista_offer
+                MinigameStatus.PREPARING -> R.string.minigame_preparing
+                MinigameStatus.RUNNING -> R.string.minigame_running
+                MinigameStatus.ENDING -> R.string.minigame_ending
+            }
+        Text(
+            text = stringResource(note),
+            color = PicoTheme.colorScheme.labelSecondary,
+            style = AdventioType.reading(StoryType.note),
+            modifier = Modifier.weight(1f),
+        )
+        if (game.status == MinigameStatus.OFFERED || game.status == MinigameStatus.PREPARING) {
+            PrimaryActionButton(
+                text = stringResource(R.string.minigame_ballista_start),
+                onClick = { onEvent(TheaterEvent.StartMinigame) },
+                enabled = game.enabled,
+            )
+        }
     }
 }
 

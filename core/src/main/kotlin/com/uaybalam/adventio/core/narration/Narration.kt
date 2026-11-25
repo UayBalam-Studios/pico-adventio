@@ -47,6 +47,9 @@ object NarrationControl {
     const val REASON_OFF = "off"
     const val REASON_RUN_ENDED = "run_ended"
 
+    /** A scene's mini-game began (2026-11-23): its text's voice waits, and plays again if the game stops without a result. */
+    const val REASON_MINIGAME = "minigame"
+
     /**
      * What the player does when the run goes from [from] to [to]: a new track stops the old one ([reason]) and plays;
      * the same track is never played again, so a finished one stays silent; a pause or resume follows the run's.

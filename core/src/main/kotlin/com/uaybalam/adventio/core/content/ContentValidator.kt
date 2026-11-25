@@ -151,6 +151,7 @@ object ContentValidator {
                 if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
             }
             story.creature?.let { addAll(creature(story, it)) }
+            addAll(minigames(story))
             length(id, "title", story.title, ContentLimits.STORY_TITLE)
             length(id, "logline", story.logline, ContentLimits.LOGLINE)
             length(id, "setting.anchor", story.setting.anchor, ContentLimits.ANCHOR)
@@ -263,6 +264,43 @@ object ContentValidator {
                     when {
                         option == null -> add(ValidationError(id, field, "unknown option $optionId"))
                         option.losing != losing -> add(ValidationError(id, field, "$optionId is ${if (option.losing) "a losing" else "a safe"} option, expected ${if (losing) "losing" else "safe"} ones"))
+                    }
+                }
+            }
+        }
+
+    /**
+     * A story's mini-game scenes (2026-11-23): at most [ContentLimits.MAX_MINIGAMES_PER_STORY], each a known game whose
+     * [SceneMinigame.win] is one of its scene's safe options and [SceneMinigame.lose] one of its losing ones. The ballista
+     * is played against the story's creature, so a BALLISTA scene needs one, falling on its win and breathing fire on
+     * its loss.
+     */
+    private fun minigames(story: Story): List<ValidationError> =
+        buildList {
+            val id = story.id
+            val games = story.scenes.filter { it.minigame != null }
+            if (games.size > ContentLimits.MAX_MINIGAMES_PER_STORY) {
+                add(ValidationError(id, "scenes", "${games.size} mini-game scenes (${games.joinToString { it.id }}), at most ${ContentLimits.MAX_MINIGAMES_PER_STORY}"))
+            }
+            for (scene in games) {
+                val game = scene.minigame ?: continue
+                val field = "${scene.id}.minigame"
+                if (game.game == null) add(ValidationError(id, "$field.kind", "unknown mini-game ${game.kind}, expected one of ${MinigameKind.entries.joinToString()}"))
+                for ((key, optionId, losing) in listOf(Triple("win", game.win, false), Triple("lose", game.lose, true))) {
+                    val option = scene.options.firstOrNull { it.id == optionId }
+                    when {
+                        option == null -> add(ValidationError(id, "$field.$key", "$optionId is not an option of ${scene.id}"))
+                        option.losing != losing -> add(ValidationError(id, "$field.$key", "$optionId is ${if (option.losing) "a losing" else "a safe"} option, expected ${if (losing) "a losing" else "a safe"} one"))
+                    }
+                }
+                if (game.game == MinigameKind.BALLISTA) {
+                    val creature = story.creature
+                    when {
+                        creature == null -> add(ValidationError(id, field, "a ballista is played against the story's creature, and the story has none"))
+                        else -> {
+                            if (game.win !in creature.fallOn) add(ValidationError(id, "$field.win", "${game.win} must be in creature.fallOn: winning shoots the creature down"))
+                            if (game.lose !in creature.breatheOn) add(ValidationError(id, "$field.lose", "${game.lose} must be in creature.breatheOn: losing is his fire"))
+                        }
                     }
                 }
             }

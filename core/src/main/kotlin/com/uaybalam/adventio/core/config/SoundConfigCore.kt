@@ -34,15 +34,30 @@ object SoundConfigCore {
     val DISPLAY_SOUNDS = mapOf("a9_display" to "a9_hum")
     val DISPLAY_OFF_SOUNDS = mapOf("a9_display" to "a9_power_down")
 
+    /**
+     * The ballista mini-game's sounds (2026-11-23): the windlass's ratchet click and its lock when cocked, a bolt laid in
+     * the groove, the string's release, a bolt striking his head or glancing off his chest, and his fireball flying (a
+     * loop) and bursting.
+     */
+    const val BALLISTA_CLICK = "ballista_click"
+    const val BALLISTA_LOCK = "ballista_lock"
+    const val BALLISTA_LOAD = "ballista_load"
+    const val BALLISTA_TWANG = "ballista_twang"
+    const val BOLT_HEAD = "bolt_head"
+    const val BOLT_CHEST = "bolt_chest"
+    const val FIREBALL_FLIGHT = "fireball_flight"
+    const val FIREBALL_BURST = "fireball_burst"
+    val MINIGAME_SOUNDS = listOf(BALLISTA_CLICK, BALLISTA_LOCK, BALLISTA_LOAD, BALLISTA_TWANG, BOLT_HEAD, BOLT_CHEST, FIREBALL_FLIGHT, FIREBALL_BURST)
+
     fun creatureSound(
         model: String,
         kind: String,
     ): String = "${model}_$kind"
 
-    /** Every sound the app plays for [creatureModels] and the props. */
+    /** Every sound the app plays for [creatureModels], the props and the mini-game. */
     fun names(creatureModels: Collection<String>): Set<String> =
         creatureModels.flatMap { model -> CREATURE_KINDS.map { creatureSound(model, it) } }.toSet() +
-            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values
+            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS
 
     /** A sound's file among [files] (the folder's names): the final one first, then its placeholder; null for none. */
     fun fileFor(

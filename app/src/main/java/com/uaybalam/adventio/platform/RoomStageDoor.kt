@@ -80,6 +80,23 @@ class RoomStageDoor(
         }
     }
 
+    /**
+     * Minimizes the theater window through its own navigator (PICO allows it only while a Stage is open). PICO's
+     * answer, `false` if it threw, or null with no window navigator (ballista mini-game, phase 1 spike S3).
+     */
+    fun minimizeWindow(): Boolean? = navigator?.let { n -> runCatching { n.minimizeWindowContainer() }.getOrElse { windowError("minimize", it) } }
+
+    /** Restores the theater window through its own navigator; as [minimizeWindow]. */
+    fun restoreWindow(): Boolean? = navigator?.let { n -> runCatching { n.restoreWindowContainer() }.getOrElse { windowError("restore", it) } }
+
+    private fun windowError(
+        action: String,
+        error: Throwable,
+    ): Boolean {
+        CyLog.evt("window_container_error", "action" to action, "error" to error.javaClass.simpleName, "message" to error.message)
+        return false
+    }
+
     /** The app's space (Shared or Full), or `unknown:<error>` if PICO can't say. */
     fun spaceState(): String = runCatching { context.getSelfSpaceState().name.lowercase() }.getOrElse { "unknown:${it.javaClass.simpleName}" }
 

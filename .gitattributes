@@ -13,6 +13,10 @@ app/src/main/assets/voice/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/music/*.mp3 filter=lfs diff=lfs merge=lfs -text
 # Story creatures (2026-10-29): Rukul's rigged model
 app/src/main/assets/creatures/*.glb filter=lfs diff=lfs merge=lfs -text
+# The ballista mini-game's model (2026-11-23, tools/blender/build_ballista.py)
+app/src/main/assets/minigame/*.glb filter=lfs diff=lfs merge=lfs -text
+# Rukul's fireball and its burst (2026-11-24): Spatial Editor particles, packed with pico-cli editor pack
+app/src/main/assets/minigame/*.bundle filter=lfs diff=lfs merge=lfs -text
 # Positional sounds (2026-11-18): the creature's and the props' sounds, and their PH_ placeholders
 app/src/main/assets/sfx/*.mp3 filter=lfs diff=lfs merge=lfs -text
 app/src/main/assets/sfx/*.ogg filter=lfs diff=lfs merge=lfs -text

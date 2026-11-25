@@ -1,5 +1,7 @@
 package com.uaybalam.adventio.config
 
+import com.pico.spatial.core.math.Color4
+
 /** A story's creature in the room (2026-10-29): Rukul's moves between his clips. Where he stands is CreatureConfigCore's. */
 object CreatureConfig {
     /** `assets/creatures/<model>.glb` and `<model>.json`. */
@@ -12,6 +14,13 @@ object CreatureConfig {
      */
     const val FIRE_EFFECT = "_fire"
     const val BUNDLE = ".bundle"
+
+    /**
+     * The flame baked into the model (CreatureConfigCore.FIRE_MATERIAL_PREFIX): while the Editor layer is loaded it
+     * carries the whole breath (2026-11-24), and those materials are hidden in place, additive and metallic with base and
+     * emission at BAKED_FIRE_CLEAR, so they draw nothing until DBG `creature_fire_baked on` puts their colours back.
+     */
+    val BAKED_FIRE_CLEAR = Color4(0f, 0f, 0f, 0f)
 
     /** Gliding in from his loop to breathe fire beside the user, and back to the loop after a rescue. */
     const val APPROACH_S = 1.3f

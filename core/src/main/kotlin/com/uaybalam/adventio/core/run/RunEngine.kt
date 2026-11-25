@@ -35,7 +35,7 @@ object RunEngine {
             is RunAction.Exit -> step.exit(action)
             is RunAction.Tick -> if (!state.paused && !state.finished) step.tick(action.nowMs)
             is RunAction.Continue -> step.guarded(action) { continueRun(action.nowMs) }
-            is RunAction.Choose -> step.guarded(action) { choose(action.optionId, action.nowMs, byTimeout = false) }
+            is RunAction.Choose -> step.guarded(action) { choose(action.optionId, action.nowMs, action.by) }
             is RunAction.UseAbility -> step.guarded(action) { useAbility() }
         }
         return RunStep(step.state, step.effects)
@@ -127,9 +127,15 @@ private class Reduction(var state: RunState) {
         return true
     }
 
-    fun choose(optionId: String, now: Long, byTimeout: Boolean): Boolean {
+    /** A pick in CHOOSE: any shown card; a mini-game's result only in its scene, and only its win or loss (2026-11-23). */
+    fun choose(optionId: String, now: Long, by: ChoiceBy): Boolean {
         val scene = (state.phase as? RunPhase.Choose)?.scene ?: return false
         if (optionId !in state.order[scene]) return false
+        if (by == ChoiceBy.MINIGAME) {
+            val game = state.script.scenes[scene].minigame ?: return false
+            if (optionId != game.win && optionId != game.lose) return false
+            state = state.copy(minigamePicks = state.minigamePicks + scene)
+        }
         state = state.copy(chosen = state.chosen + (scene to optionId))
         log(
             "choice_made",
@@ -137,7 +143,7 @@ private class Reduction(var state: RunState) {
             "scene" to scene,
             "option" to optionId,
             "losing" to state.isLosing(scene, optionId),
-            "by" to if (byTimeout) "timeout" else "user",
+            "by" to by.name.lowercase(),
         )
         enter(RunPhase.Flip(scene, optionId), now)
         return true
@@ -211,7 +217,7 @@ private class Reduction(var state: RunState) {
         val options = state.order[scene]
         val pick = options[rng.nextInt(options.size)]
         saveRng(rng)
-        choose(pick, now, byTimeout = true)
+        choose(pick, now, ChoiceBy.TIMEOUT)
     }
 
     private fun resolveDanger(phase: RunPhase.Danger, now: Long) {
@@ -254,7 +260,8 @@ private class Reduction(var state: RunState) {
                 showHint(phase.scene)
                 deadline(now + RunConfig.PRESENT_MS)
             }
-            is RunPhase.Choose -> state.script.decisionMs?.let { deadline(now + it) }
+            // A mini-game scene has no Hard countdown (2026-11-23): the game is played against its own clock.
+            is RunPhase.Choose -> if (state.script.scenes[phase.scene].minigame == null) state.script.decisionMs?.let { deadline(now + it) }
             is RunPhase.Flip -> deadline(now + RunConfig.FLIP_MS)
             is RunPhase.Safe -> cueWithDeadline(Beat(BeatKind.SAFE, phase.scene, phase.optionId), now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Danger -> cueWithDeadline(Beat(BeatKind.DANGER, phase.scene, phase.optionId), now + RunConfig.DANGER_MS)

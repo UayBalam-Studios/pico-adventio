@@ -15,7 +15,8 @@
 - UiConfig.kt: the console's corner radius, for the 3D preview.
 - UiTheme.kt: the genre UI themes, whose screen and console corners the 3D preview takes for a story of that genre.
 - AbilityKind.kt: the kinds, and which one can't rescue.
-- Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets.
+- Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets; Story.kt also the
+  mini-games a scene can play (MinigameKind, 2026-11-23).
 - VideoConfig.kt: the clip paths the debug probe opens directly.
 - RoomConfigCore.kt and the app's RoomConfig.kt (branch room-stage-props, 2026-10-26): each slot's default room spot,
   the spots' limits, where the user is taken to stand, and the size props stand at in the room.
@@ -56,7 +57,14 @@ COMPANION_LIMITS = {
     "ability.rescueLine": "RESCUE_LINE",
     "ability.failLine": "FAIL_LINE",
 }
-STRUCTURE_LIMITS = ("SCENES_PER_STORY", "MIN_OPTIONS_PER_SCENE", "MAX_OPTIONS_PER_SCENE", "MAX_STORY_PROPS", "MAX_WINDOW_PROPS")
+STRUCTURE_LIMITS = (
+    "SCENES_PER_STORY",
+    "MIN_OPTIONS_PER_SCENE",
+    "MAX_OPTIONS_PER_SCENE",
+    "MAX_STORY_PROPS",
+    "MAX_WINDOW_PROPS",
+    "MAX_MINIGAMES_PER_STORY",
+)
 # A swinging part (2026-10-22): page key -> ContentLimits constant.
 SWING_LIMITS = {"maxDegrees": "MAX_SWING_DEG", "minPeriodS": "MIN_SWING_PERIOD_S", "maxPeriodS": "MAX_SWING_PERIOD_S"}
 # The slot kinds with a default room spot (RoomConfigCore.<KIND>_SPOT_X_M and _Z_M); a slot is LEFT_ or RIGHT_ a kind.
@@ -89,6 +97,9 @@ class Facts:
     non_rescue_kinds: list = field(default_factory=list)
     difficulties: list = field(default_factory=list)
     default_difficulty: str = ""
+    # The mini-games a scene can play (MinigameKind, 2026-11-23), and how many scenes of a story may play one.
+    minigame_kinds: list = field(default_factory=list)
+    max_minigames: int = 0
     probe_paths: list = field(default_factory=list)
     # The prop fit rule (FR-24, PropPlanner): slot name -> (dx dp, z m) at the default screen size, and the theater's
     # constants with the default size's layout (theater_for lays out any other).
@@ -136,6 +147,8 @@ class Facts:
             "nonRescueKinds": self.non_rescue_kinds,
             "difficulties": self.difficulties,
             "defaultDifficulty": self.default_difficulty,
+            "minigameKinds": self.minigame_kinds,
+            "maxMinigames": self.max_minigames,
             "probePaths": self.probe_paths,
             "sceneIds": self.scene_ids,
             "slotOffsets": {name: {"dxDp": dx, "zM": z} for name, (dx, z) in self.slot_offsets.items()},
@@ -283,6 +296,7 @@ def load(root):
     facts.max_options = limits["MAX_OPTIONS_PER_SCENE"]
     facts.max_story_props = limits["MAX_STORY_PROPS"]
     facts.max_window_props = limits["MAX_WINDOW_PROPS"]
+    facts.max_minigames = limits["MAX_MINIGAMES_PER_STORY"]
     facts.swing = {key: limits[name] for key, name in SWING_LIMITS.items()}
     if not 1 <= facts.min_options <= facts.max_options <= 26:
         raise ParseError(f"{config.CONTENT_LIMITS_KT}: MIN_OPTIONS_PER_SCENE and MAX_OPTIONS_PER_SCENE don't make a range of letters")
@@ -379,6 +393,7 @@ def load(root):
     if not default or default.group(1) not in facts.difficulties:
         raise ParseError(f"{config.STORY_KT}: `val difficulty: String = \"<DIFFICULTY>\"` not found")
     facts.default_difficulty = default.group(1)
+    facts.minigame_kinds = _enum_entries(story_text, "MinigameKind", config.STORY_KT)
 
     clip_ids_text = _read(root, config.CLIP_IDS_KT)
     facts.intro = _string_const(clip_ids_text, "INTRO", config.CLIP_IDS_KT)

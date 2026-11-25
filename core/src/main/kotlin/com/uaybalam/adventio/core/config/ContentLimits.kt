@@ -42,6 +42,9 @@ object ContentLimits {
     const val MAX_STORY_PROPS = 16
     const val MAX_WINDOW_PROPS = 6
 
+    /** A story plays at most this many of its scenes as a mini-game (2026-11-23). */
+    const val MAX_MINIGAMES_PER_STORY = 1
+
     /** A swinging part (2026-10-22): up to this many degrees each way, and one swing there and back in this many seconds. */
     const val MAX_SWING_DEG = 45
     const val MIN_SWING_PERIOD_S = 1

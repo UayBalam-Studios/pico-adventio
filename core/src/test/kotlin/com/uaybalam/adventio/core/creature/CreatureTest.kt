@@ -5,6 +5,7 @@ import com.uaybalam.adventio.core.content.StoryCreature
 import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.core.run.RunDriver
 import com.uaybalam.adventio.core.run.RunPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +52,63 @@ class CreatureTest {
         assertEquals(CreatureAct.FALL, act(RunPhase.Safe(2, "s3-a"), "s1-a", "s2-b", "s3-a"))
         assertEquals(CreatureAct.DOWN, act(RunPhase.Epilogue, "s1-a", "s2-b", "s3-a"))
         assertEquals(CreatureAct.DOWN, act(RunPhase.Won, "s1-a", "s2-b", "s3-a"))
+    }
+
+    @Test
+    fun theFlip_ofTheWinningShot_keepsHimFlying_untilItsOutcome() {
+        // The engine records the pick as it enters FLIP: the flip still shows him in the air.
+        assertEquals(CreatureAct.ROAM, act(RunPhase.Flip(2, "s3-a"), "s1-a", "s2-b", "s3-a"))
+    }
+
+    @Test
+    fun aRealRun_dropsHimAtTheOutcome_notAtTheFlip() {
+        // The Sunlit Grove fixture: s1-a is safe, s1-b losing.
+        val creature = StoryCreature("rukul", fallOn = listOf("s1-a"), breatheOn = listOf("s1-b"))
+        val run = RunDriver().toFirstChoice()
+        fun now() = CreatureMoments.act(run.phase, run.state.chosen.values, creature)
+        run.choose("s1-a")
+        assertEquals(RunPhase.Flip(0, "s1-a"), run.phase)
+        assertEquals(CreatureAct.ROAM, now())
+        run.elapse()
+        assertEquals(RunPhase.Safe(0, "s1-a"), run.phase)
+        assertEquals(CreatureAct.FALL, now())
+        run.toNextChoice().choose("s2-a")
+        assertEquals(CreatureAct.DOWN, now())
+    }
+
+    @Test
+    fun theMinigame_directsHim_whileTheRunWaitsOnIt() {
+        assertEquals(CreatureAct.DIRECTED, CreatureMoments.act(RunPhase.Choose(2), listOf("s1-a", "s2-b"), rukul, MinigameCreature.RUNNING))
+        // Anywhere else (a pick came while it ran) the run's moment wins.
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Flip(2, "s3-c"), listOf("s3-c"), rukul, MinigameCreature.RUNNING))
+        assertEquals(CreatureAct.NONE, CreatureMoments.act(RunPhase.Abandoned("user"), emptyList(), rukul, MinigameCreature.RUNNING))
+        assertEquals(CreatureAct.NONE, CreatureMoments.act(RunPhase.Choose(2), emptyList(), null, MinigameCreature.RUNNING))
+    }
+
+    @Test
+    fun felledInTheGame_heFallsWhereHeHung_andTheWinDoesntDropHimAgain() {
+        val felled = MinigameCreature.FELLED
+        val picks = listOf("s1-a", "s2-b", "s3-a")
+        assertEquals(CreatureAct.FALL, CreatureMoments.act(RunPhase.Choose(2), picks.dropLast(1), rukul, felled))
+        for (phase in listOf(RunPhase.Flip(2, "s3-a"), RunPhase.Safe(2, "s3-a"), RunPhase.Epilogue, RunPhase.Won)) {
+            assertEquals(phase.label, CreatureAct.DOWN, CreatureMoments.act(phase, picks, rukul, felled))
+        }
+    }
+
+    @Test
+    fun survivingTheGame_heHovers_thenBreathesHisFire() {
+        val survived = MinigameCreature.SURVIVED
+        val picks = listOf("s1-a", "s2-b", "s3-c")
+        assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Choose(2), picks.dropLast(1), rukul, survived))
+        assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Flip(2, "s3-c"), picks, rukul, survived))
+        assertEquals(CreatureAct.BREATH, CreatureMoments.act(RunPhase.Danger(2, "s3-c"), picks, rukul, survived))
+        assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Lost(2, "s3-c", false), picks, rukul, survived))
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Rescue(2), picks, rukul, survived))
+    }
+
+    @Test
+    fun reduceMotion_leavesADirectedCreatureToTheGame() {
+        assertEquals(CreatureAct.DIRECTED, CreatureState(CreatureAct.DIRECTED, reduceMotion = true).shown)
     }
 
     @Test

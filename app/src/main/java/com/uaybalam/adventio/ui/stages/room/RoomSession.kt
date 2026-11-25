@@ -3,14 +3,19 @@ package com.uaybalam.adventio.ui.stages.room
 import android.content.res.AssetManager
 import androidx.annotation.MainThread
 import com.pico.spatial.core.container.SpatialViewContent
+import com.pico.spatial.ui.foundation.content.SpatialViewAttachments
 import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
+import com.uaybalam.adventio.config.BallistaConfig
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.config.TheaterConfig
 import com.uaybalam.adventio.core.config.TheaterLayout
 import com.uaybalam.adventio.core.content.PropCatalog
 import com.uaybalam.adventio.core.content.PropRef
+import com.uaybalam.adventio.core.creature.CreaturePlace
 import com.uaybalam.adventio.core.creature.CreatureState
 import com.uaybalam.adventio.core.props.DisplayState
 import com.uaybalam.adventio.core.props.RoomPlanner
@@ -24,6 +29,7 @@ import com.uaybalam.adventio.ecs.PropLayout
 import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.ecs.RoomOccluder
+import com.uaybalam.adventio.ecs.minigame.BallistaRenderer
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,6 +62,7 @@ class RoomSession(
     private var swing = SwingState()
     private var display = DisplayState()
     private var displayFallback = false
+    private var bakedFire = false
     private var creature: CreatureRenderer? = null
     private var creatureModel: String? = null
     private var creatureState = CreatureState()
@@ -66,8 +73,25 @@ class RoomSession(
     /** The world mesh's settings, once the view model has given them (TheaterViewModel.onRoomReady). */
     private var mesh: RoomMeshSettings? = null
 
+    /** Called once the ballista has loaded (the view model offers its game then). */
+    var onBallistaReady: (() -> Unit)? = null
+
+    /** The ballista mini-game's ballista (2026-11-23), loaded when a story with one enters the room. */
+    var ballista: BallistaRenderer? = null
+        private set
+
+    /** The SpatialView's attachments: the mini-game's HUD panel hangs on the ballista. */
+    var attachments: SpatialViewAttachments? = null
+    private var hudJob: Job? = null
+
     /** The set waiting for the window's pose to settle. */
     private var settlingKey: String? = null
+
+    /**
+     * A scene's mini-game hides the window (2026-11-23): its anchor may read elsewhere while it's minimized, so the props
+     * don't follow it until it's back.
+     */
+    private var layoutHeld = false
 
     /** The window's pose at the last placement, for `dump_state`. */
     var lastPose: TheaterPose? = null
@@ -104,10 +128,12 @@ class RoomSession(
             }
         creature =
             CreatureRenderer(root, assets, scope, clock, sounds).also {
+                it.setBakedFire(bakedFire)
                 it.show(creatureModel)
                 it.setState(creatureState)
             }
         occluder = RoomOccluder(root, assets, scope, clock).also { o -> mesh?.let(o::set) }
+        ballista = BallistaRenderer(root, assets, scope, clock, sounds).also { it.onReady = { onBallistaReady?.invoke() } }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))
@@ -184,12 +210,21 @@ class RoomSession(
         if (anchor == null) return
         while (true) {
             delay(RoomConfig.POSE_WATCH_MS)
+            if (layoutHeld) continue
             val now = measure(anchor)
             val placed = lastPose ?: continue
             if (now.source != RoomPlanner.SOURCE_WINDOW || agree(placed, now, RoomConfig.POSE_MOVED_M)) continue
             logTheater(now, "moved", settled = true, ms = 0L)
             stand(now)
         }
+    }
+
+    /** While [on], the props stand where they are even if the window's anchor seems to move (the mini-game hides it). */
+    @MainThread
+    fun holdLayout(on: Boolean) {
+        if (on == layoutHeld) return
+        layoutHeld = on
+        CyLog.evt("room_layout_hold", "on" to on)
     }
 
     @MainThread
@@ -210,6 +245,13 @@ class RoomSession(
     fun setDisplayFallback(on: Boolean) {
         displayFallback = on
         props?.forceDisplayFallback = on
+    }
+
+    /** DBG `creature_fire_baked`: the creature's baked fire drawn beside the Editor's fire layer, or hidden. */
+    @MainThread
+    fun setCreatureBakedFire(on: Boolean) {
+        bakedFire = on
+        creature?.setBakedFire(on)
     }
 
     /** What the room's world mesh does (DBG `room_mesh`, `room_mesh_labels`). */
@@ -244,8 +286,62 @@ class RoomSession(
         props?.clear()
     }
 
+    /** Loads the ballista ahead of its game (a story with a ballista scene is in the room). */
+    @MainThread
+    fun preloadBallista() {
+        ballista?.preload()
+    }
+
+    /**
+     * Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED); his breath flares
+     * toward [target] (Stage meters), where the game's fireball flies.
+     */
+    @MainThread
+    fun directCreature(
+        place: CreaturePlace,
+        clip: String,
+        target: Vec3?,
+    ) {
+        creature?.direct(place, clip, target)
+    }
+
+    /**
+     * Hangs the HUD's attachment panel [id] on the ballista at [at] (range frame), turned [yawDeg] and scaled [scale]
+     * (a room panel draws tiny at its Compose size, F122), once the SpatialView has made its entity.
+     */
+    @MainThread
+    fun hangHud(
+        id: String,
+        at: Vector3,
+        yawDeg: Float,
+        scale: Float,
+    ) {
+        hudJob?.cancel()
+        val anchor = ballista?.anchor ?: return
+        hudJob =
+            scope.launch {
+                repeat(BallistaConfig.HUD_POLLS) { i ->
+                    val panel = runCatching { attachments?.entity(id) }.getOrNull()
+                    if (panel != null) {
+                        runCatching { anchor.addChild(panel) }
+                        val t = panel.components.get<TransformComponent>() ?: TransformComponent().also { panel.components.set(it) }
+                        t.position = at
+                        t.quaternion = EulerAngles(0f, yawDeg, 0f).toQuat()
+                        t.scaleVector = Vector3(scale, scale, scale)
+                        CyLog.evt("minigame_hud", "state" to "hung", "polls" to i, "scale" to scale)
+                        return@launch
+                    }
+                    delay(BallistaConfig.HUD_POLL_MS)
+                }
+                CyLog.evt("minigame_hud", "state" to "missing")
+            }
+    }
+
     @MainThread
     fun dispose() {
+        hudJob?.cancel()
+        ballista?.dispose()
+        ballista = null
         clearProps()
         props?.dispose()
         props = null
@@ -326,5 +422,6 @@ class RoomSession(
 
     private companion object {
         const val ROOT_NAME = "room_root"
+
     }
 }

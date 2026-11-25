@@ -1,0 +1,458 @@
+Ballista mini-game, phase 2: the emulator checks (Pico_Emulator_6_1, bundle 6.1.0), 2026-11-23. Debug build, Rukul's Wrath with Aldric, played to s3 by DBG.
+Log excerpts (EVT lines; room mesh and clip loop lines left out). minigame_frames: the emulator delivers about a frame a second while its own window isn't in front (F98).
+
+--- 1. Reach s3: the game is offered (01_to_s3)
+11-23 20:37:14.790 lifecycle container=theater state=foreground
+11-23 20:37:14.790 spike_lifecycle container=theater event=ON_CREATE
+11-23 20:37:14.790 spike_lifecycle container=theater event=ON_START
+11-23 20:37:14.790 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:37:35.527 room_stage state=opening attempt=1 reason=begin
+11-23 20:37:35.535 creature_moment run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=INTRO from=none to=roam
+11-23 20:37:35.535 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=intro paused=false
+11-23 20:37:35.765 room_stage state=open attempt=1 ms=239
+11-23 20:37:37.359 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:37:43.604 narration_stopped track=intro reason=continue pos_ms=7827 state=playing
+11-23 20:37:43.637 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s1 paused=false
+11-23 20:37:47.548 choice_made run=b5f239fc-e389-4ed5-b62f-c07292a67c58 scene=0 option=s1-a losing=false by=user
+11-23 20:37:47.549 narration_stopped track=s1 reason=choice pos_ms=3780 state=playing
+11-23 20:37:48.582 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:37:52.182 narration_stopped track=s1-a reason=continue pos_ms=3469 state=playing
+11-23 20:37:52.208 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s2 paused=false
+11-23 20:37:56.082 choice_made run=b5f239fc-e389-4ed5-b62f-c07292a67c58 scene=1 option=s2-b losing=false by=user
+11-23 20:37:56.082 narration_stopped track=s2 reason=choice pos_ms=3745 state=playing
+11-23 20:37:57.062 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:38:00.694 run_phase run=b5f239fc-e389-4ed5-b62f-c07292a67c58 from=SAFE to=PRESENT scene=2
+11-23 20:38:00.782 narration_stopped track=s2-b reason=continue pos_ms=3597 state=playing
+11-23 20:38:00.795 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:38:00.798 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:38:00.798 minigame_offer offered=true reason=- moment=present
+11-23 20:38:03.194 run_phase run=b5f239fc-e389-4ed5-b62f-c07292a67c58 from=PRESENT to=CHOOSE scene=2
+11-23 20:38:04.694 state route=RUN run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3768 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+
+--- 2. minigame start: the window hides, the run doesn't pause, the game runs (02_start)
+11-23 20:38:45.659 debug_cmd cmd=minigame arg=start
+11-23 20:38:45.660 creature_moment run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=CHOOSE from=roam to=directed
+11-23 20:38:45.660 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:38:45.661 narration_stopped track=s3 reason=minigame pos_ms=18913 state=finished
+11-23 20:38:45.665 minigame_state from=offered to=starting reason=start attempt=1
+11-23 20:38:45.669 room_layout_hold on=true
+11-23 20:38:45.669 video_hold on=true run_paused=false
+11-23 20:38:45.672 head_pose result=ok polls=1 pos=0.000,0.000,0.000
+11-23 20:38:45.673 minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 20:38:45.680 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,0.000,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 20:38:45.680 minigame_state from=starting to=running reason=ready attempt=1
+11-23 20:38:45.680 minigame_start run=b5f239fc-e389-4ed5-b62f-c07292a67c58 seed=1720346895 scene=2 attempt=1 first_attack_s=11.49
+11-23 20:38:45.984 spike_lifecycle container=theater event=ON_PAUSE
+11-23 20:38:45.985 spike_lifecycle container=theater event=ON_STOP
+11-23 20:38:45.985 lifecycle container=theater state=background
+11-23 20:38:45.985 minigame_lifecycle container=theater event=stop action=expected phase=running
+11-23 20:38:50.050 state route=RUN run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3773 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:38:51.560 minigame_rukul action=glide from=middle to=left
+11-23 20:38:57.185 minigame_rukul action=attack spot=left
+11-23 20:38:58.435 minigame_fireball id=1 state=out
+11-23 20:38:59.810 minigame_fireball id=1 state=burst burns=1
+
+--- 3. minigame win: the window comes back, then s3-a is the pick; Rukul falls once (03_win)
+11-23 20:39:29.883 debug_cmd cmd=minigame arg=win
+11-23 20:39:29.883 creature_moment run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=CHOOSE from=directed to=fall
+11-23 20:39:29.883 creature_act model=rukul from=directed to=fall still=false running=false
+11-23 20:39:29.884 minigame_end result=win reason=dbg ms=44223
+11-23 20:39:29.884 minigame_frames frames=1060 fps_avg=24.00 fps_min=24.00
+11-23 20:39:29.884 minigame_state from=running to=ending reason=dbg attempt=1
+11-23 20:39:29.894 minigame_window action=restore ok=true phase=ending
+11-23 20:39:29.908 lifecycle container=theater state=foreground
+11-23 20:39:29.909 room_layout_hold on=false
+11-23 20:39:29.909 video_hold on=false run_paused=false
+11-23 20:39:29.910 minigame_lifecycle container=theater event=start action=restored phase=ending
+11-23 20:39:29.910 minigame_state from=ending to=done reason=pick attempt=1
+11-23 20:39:29.910 choice_made run=b5f239fc-e389-4ed5-b62f-c07292a67c58 scene=2 option=s3-a losing=false by=minigame
+11-23 20:39:29.910 run_phase run=b5f239fc-e389-4ed5-b62f-c07292a67c58 from=CHOOSE to=FLIP scene=2
+11-23 20:39:29.910 creature_moment run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=FLIP from=fall to=down
+11-23 20:39:29.910 creature_act model=rukul from=fall to=down still=false running=true
+11-23 20:39:29.910 spike_lifecycle container=theater event=ON_START
+11-23 20:39:29.912 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:39:30.810 run_phase run=b5f239fc-e389-4ed5-b62f-c07292a67c58 from=FLIP to=SAFE scene=2
+11-23 20:39:30.888 narration_play run=b5f239fc-e389-4ed5-b62f-c07292a67c58 story=fantasy-castle-defense track=s3-a paused=false
+11-23 20:39:36.303 state route=RUN run=b5f239fc-e389-4ed5-b62f-c07292a67c58 phase=SAFE scene=2 clip=fantasy-castle-defense/s3-a clip_state=Playing clip_pos_ms=5159 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+
+--- 4. Restart, minigame start, minigame lose: s3-c is the pick; hover, breath, hover (04_lose)
+11-23 20:40:12.198 narration_stopped track=s3-a reason=run_ended pos_ms=16509 state=finished
+11-23 20:40:12.201 run_restarted old=b5f239fc-e389-4ed5-b62f-c07292a67c58 new=f534340a-cece-4a50-9b2e-f8f9a22fb4f1
+11-23 20:40:12.203 creature_act model=rukul from=down to=none still=false running=false
+11-23 20:40:12.270 creature_moment run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=INTRO from=none to=roam
+11-23 20:40:12.270 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:40:12.275 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=intro paused=false
+11-23 20:40:17.811 narration_stopped track=intro reason=continue pos_ms=5386 state=playing
+11-23 20:40:17.833 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s1 paused=false
+11-23 20:40:21.733 choice_made run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 scene=0 option=s1-a losing=false by=user
+11-23 20:40:21.733 narration_stopped track=s1 reason=choice pos_ms=3765 state=playing
+11-23 20:40:22.655 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:40:26.403 narration_stopped track=s1-a reason=continue pos_ms=3586 state=playing
+11-23 20:40:26.428 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s2 paused=false
+11-23 20:40:30.343 choice_made run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 scene=1 option=s2-b losing=false by=user
+11-23 20:40:30.344 narration_stopped track=s2 reason=choice pos_ms=3759 state=playing
+11-23 20:40:31.374 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:40:34.967 run_phase run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 from=SAFE to=PRESENT scene=2
+11-23 20:40:35.086 narration_stopped track=s2-b reason=continue pos_ms=3581 state=playing
+11-23 20:40:35.109 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:40:35.114 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:40:35.114 minigame_offer offered=true reason=- moment=present
+11-23 20:40:37.467 run_phase run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 from=PRESENT to=CHOOSE scene=2
+11-23 20:40:39.000 state route=RUN run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3783 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:40:39.351 debug_cmd cmd=minigame arg=start
+11-23 20:40:39.352 creature_moment run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=CHOOSE from=roam to=directed
+11-23 20:40:39.352 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:40:39.352 narration_stopped track=s3 reason=minigame pos_ms=4128 state=playing
+11-23 20:40:39.357 minigame_state from=offered to=starting reason=start attempt=1
+11-23 20:40:39.358 room_layout_hold on=true
+11-23 20:40:39.358 video_hold on=true run_paused=false
+11-23 20:40:39.359 minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 20:40:39.359 head_pose result=ok polls=1 pos=0.000,0.000,0.000
+11-23 20:40:39.370 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,0.000,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 20:40:39.370 minigame_state from=starting to=running reason=ready attempt=1
+11-23 20:40:39.371 minigame_start run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 seed=1469424724 scene=2 attempt=1 first_attack_s=10.39
+11-23 20:40:39.695 spike_lifecycle container=theater event=ON_PAUSE
+11-23 20:40:39.696 spike_lifecycle container=theater event=ON_STOP
+11-23 20:40:39.696 lifecycle container=theater state=background
+11-23 20:40:39.696 minigame_lifecycle container=theater event=stop action=expected phase=running
+11-23 20:40:42.739 debug_cmd cmd=minigame arg=lose
+11-23 20:40:42.739 creature_moment run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=CHOOSE from=directed to=hover
+11-23 20:40:42.739 creature_act model=rukul from=directed to=hover still=false running=false
+11-23 20:40:42.739 minigame_end result=lose reason=dbg ms=3387
+11-23 20:40:42.739 minigame_frames frames=80 fps_avg=24.00 fps_min=24.00
+11-23 20:40:42.739 minigame_state from=running to=ending reason=dbg attempt=1
+11-23 20:40:42.746 minigame_window action=restore ok=true phase=ending
+11-23 20:40:42.748 lifecycle container=theater state=foreground
+11-23 20:40:42.748 room_layout_hold on=false
+11-23 20:40:42.748 video_hold on=false run_paused=false
+11-23 20:40:42.748 minigame_lifecycle container=theater event=start action=restored phase=ending
+11-23 20:40:42.749 minigame_state from=ending to=done reason=pick attempt=1
+11-23 20:40:42.749 choice_made run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 scene=2 option=s3-c losing=true by=minigame
+11-23 20:40:42.749 run_phase run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 from=CHOOSE to=FLIP scene=2
+11-23 20:40:42.749 spike_lifecycle container=theater event=ON_START
+11-23 20:40:42.750 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:40:43.649 run_phase run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 from=FLIP to=DANGER scene=2
+11-23 20:40:43.671 creature_moment run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=DANGER from=hover to=breath
+11-23 20:40:43.671 creature_act model=rukul from=hover to=breath still=false running=false
+11-23 20:40:43.671 narration_play run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 story=fantasy-castle-defense track=s3-c paused=false
+11-23 20:40:47.149 run_phase run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 from=DANGER to=LOST scene=2
+11-23 20:40:47.152 creature_moment run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=LOST from=breath to=hover
+11-23 20:40:47.152 creature_act model=rukul from=breath to=hover still=false running=true
+11-23 20:40:50.144 state route=RUN run=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 phase=LOST scene=2 clip=fantasy-castle-defense/s3-c clip_state=Holding clip_pos_ms=4600 props=0 swing=still,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_tween
+
+--- 6a. minigame_minimize fail: the cards come back. 7. A card pick: no fall at the flip (05_fallback_and_cards)
+11-23 20:41:44.563 debug_cmd cmd=minigame_minimize arg=fail
+11-23 20:41:44.564 minigame_minimize mode=fail
+11-23 20:41:44.929 narration_stopped track=s3-c reason=run_ended pos_ms=13401 state=finished
+11-23 20:41:44.937 run_restarted old=f534340a-cece-4a50-9b2e-f8f9a22fb4f1 new=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1
+11-23 20:41:44.938 creature_act model=rukul from=hover to=none still=false running=false
+11-23 20:41:45.125 creature_moment run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=INTRO from=none to=roam
+11-23 20:41:45.125 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:41:45.128 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=intro paused=false
+11-23 20:41:50.662 narration_stopped track=intro reason=continue pos_ms=5371 state=playing
+11-23 20:41:50.675 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s1 paused=false
+11-23 20:41:54.611 choice_made run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 scene=0 option=s1-a losing=false by=user
+11-23 20:41:54.611 narration_stopped track=s1 reason=choice pos_ms=3777 state=playing
+11-23 20:41:55.617 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:41:59.382 narration_stopped track=s1-a reason=continue pos_ms=3628 state=playing
+11-23 20:41:59.407 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s2 paused=false
+11-23 20:42:03.322 choice_made run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 scene=1 option=s2-b losing=false by=user
+11-23 20:42:03.322 narration_stopped track=s2 reason=choice pos_ms=3776 state=playing
+11-23 20:42:04.279 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:42:07.968 run_phase run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 from=SAFE to=PRESENT scene=2
+11-23 20:42:07.999 narration_stopped track=s2-b reason=continue pos_ms=3605 state=playing
+11-23 20:42:08.031 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:42:08.034 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:42:08.034 minigame_offer offered=true reason=- moment=present
+11-23 20:42:10.468 run_phase run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 from=PRESENT to=CHOOSE scene=2
+11-23 20:42:11.953 state route=RUN run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3792 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:42:12.345 debug_cmd cmd=minigame arg=start
+11-23 20:42:12.345 creature_moment run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=CHOOSE from=roam to=directed
+11-23 20:42:12.345 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:42:12.346 narration_stopped track=s3 reason=minigame pos_ms=4184 state=playing
+11-23 20:42:12.370 minigame_state from=offered to=starting reason=start attempt=1
+11-23 20:42:12.370 creature_moment run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=CHOOSE from=directed to=roam
+11-23 20:42:12.370 creature_act model=rukul from=directed to=roam still=false running=false
+11-23 20:42:12.370 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:42:12.374 minigame_window action=minimize ok=false hidden=false phase=starting
+11-23 20:42:12.374 minigame_fallback reason=minimize_failed
+11-23 20:42:12.374 minigame_state from=starting to=fallback reason=minimize_failed attempt=1
+11-23 20:42:12.375 head_pose result=ok polls=1 pos=0.000,0.000,0.000
+11-23 20:42:12.411 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,0.000,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 20:42:14.815 state route=RUN run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=6647 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:42:25.185 choice_made run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 scene=2 option=s3-a losing=false by=user
+11-23 20:42:25.185 run_phase run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 from=CHOOSE to=FLIP scene=2
+11-23 20:42:25.186 narration_stopped track=s3 reason=choice pos_ms=12679 state=playing
+11-23 20:42:26.086 run_phase run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 from=FLIP to=SAFE scene=2
+11-23 20:42:26.171 creature_moment run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=SAFE from=roam to=fall
+11-23 20:42:26.171 creature_act model=rukul from=roam to=fall still=false running=false
+11-23 20:42:26.171 narration_play run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 story=fantasy-castle-defense track=s3-a paused=false
+11-23 20:42:30.623 state route=RUN run=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 phase=SAFE scene=2 clip=fantasy-castle-defense/s3-a clip_state=Playing clip_pos_ms=4260 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:42:30.997 debug_cmd cmd=minigame_minimize arg=on
+11-23 20:42:30.998 minigame_minimize mode=on
+
+--- 6b. minigame_enabled off/on, reduce_motion on/off; autoplay gives the game's result (06_blocks_autoplay)
+11-23 20:42:56.771 debug_cmd cmd=minigame_enabled arg=off
+11-23 20:42:56.771 minigame_enabled on=false
+11-23 20:42:57.143 narration_stopped track=s3-a reason=run_ended pos_ms=16509 state=finished
+11-23 20:42:57.149 run_restarted old=9cb18cb7-fe5c-4c91-aa18-b07425ecf7d1 new=3e5a8906-28a6-4100-9ead-5d835b25628b
+11-23 20:42:57.151 creature_act model=rukul from=fall to=none still=false running=false
+11-23 20:42:57.253 creature_moment run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=INTRO from=none to=roam
+11-23 20:42:57.253 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:42:57.256 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=intro paused=false
+11-23 20:43:02.782 narration_stopped track=intro reason=continue pos_ms=5396 state=playing
+11-23 20:43:02.795 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s1 paused=false
+11-23 20:43:06.719 choice_made run=3e5a8906-28a6-4100-9ead-5d835b25628b scene=0 option=s1-a losing=false by=user
+11-23 20:43:06.719 narration_stopped track=s1 reason=choice pos_ms=3789 state=playing
+11-23 20:43:07.742 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:43:11.434 narration_stopped track=s1-a reason=continue pos_ms=3583 state=playing
+11-23 20:43:11.457 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s2 paused=false
+11-23 20:43:15.376 choice_made run=3e5a8906-28a6-4100-9ead-5d835b25628b scene=1 option=s2-b losing=false by=user
+11-23 20:43:15.376 narration_stopped track=s2 reason=choice pos_ms=3782 state=playing
+11-23 20:43:16.305 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:43:20.012 run_phase run=3e5a8906-28a6-4100-9ead-5d835b25628b from=SAFE to=PRESENT scene=2
+11-23 20:43:20.153 narration_stopped track=s2-b reason=continue pos_ms=3735 state=playing
+11-23 20:43:20.168 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s3 paused=false
+11-23 20:43:20.171 minigame_offer offered=false reason=disabled moment=present
+11-23 20:43:22.512 run_phase run=3e5a8906-28a6-4100-9ead-5d835b25628b from=PRESENT to=CHOOSE scene=2
+11-23 20:43:24.082 state route=RUN run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3759 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:43:24.463 debug_cmd cmd=minigame_enabled arg=on
+11-23 20:43:24.463 minigame_enabled on=true
+11-23 20:43:24.463 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:43:24.463 minigame_offer offered=true reason=- moment=choose
+11-23 20:43:25.860 settings_changed key=reduce_motion value=true
+11-23 20:43:25.860 minigame_state from=offered to=idle reason=reduce_motion attempt=0
+11-23 20:43:25.860 minigame_offer offered=false reason=reduce_motion moment=choose
+11-23 20:43:25.862 creature_act model=rukul from=roam to=hover still=true running=false
+11-23 20:43:27.225 state route=RUN run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=6889 props=0 swing=still,0 effects=off,0 display=on,still,1.00,0 prop_swap=- swin
+11-23 20:43:27.572 settings_changed key=reduce_motion value=false
+11-23 20:43:27.573 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:43:27.573 minigame_offer offered=true reason=- moment=choose
+11-23 20:43:27.576 creature_act model=rukul from=hover to=roam still=false running=false
+11-23 20:43:28.947 debug_cmd cmd=autoplay arg=safe
+11-23 20:43:28.947 autoplay run=3e5a8906-28a6-4100-9ead-5d835b25628b mode=safe
+11-23 20:43:28.947 choice_made run=3e5a8906-28a6-4100-9ead-5d835b25628b scene=2 option=s3-a losing=false by=minigame
+11-23 20:43:28.947 run_phase run=3e5a8906-28a6-4100-9ead-5d835b25628b from=CHOOSE to=FLIP scene=2
+11-23 20:43:28.948 narration_stopped track=s3 reason=choice pos_ms=8665 state=playing
+11-23 20:43:28.987 minigame_state from=offered to=idle reason=left_scene attempt=0
+11-23 20:43:29.847 run_phase run=3e5a8906-28a6-4100-9ead-5d835b25628b from=FLIP to=SAFE scene=2
+11-23 20:43:29.963 creature_moment run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=SAFE from=roam to=fall
+11-23 20:43:29.963 creature_act model=rukul from=roam to=fall still=false running=false
+11-23 20:43:29.963 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=s3-a paused=false
+11-23 20:43:32.405 creature_moment run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=EPILOGUE from=fall to=down
+11-23 20:43:32.405 creature_act model=rukul from=fall to=down still=false running=true
+11-23 20:43:32.405 narration_stopped track=s3-a reason=continue pos_ms=2307 state=playing
+11-23 20:43:32.441 narration_play run=3e5a8906-28a6-4100-9ead-5d835b25628b story=fantasy-castle-defense track=epilogue paused=false
+11-23 20:43:33.445 state route=RUN run=3e5a8906-28a6-4100-9ead-5d835b25628b phase=EPILOGUE scene=- clip=fantasy-castle-defense/epilogue clip_state=Playing clip_pos_ms=795 props=0 swing=moving,0 effects=on,0 display=off,0.00,0 prop_swap=- sw
+
+--- 5. exit_story mid-game: the window comes back before the room closes (07_exit_midgame)
+11-23 20:43:47.629 run_restarted old=3e5a8906-28a6-4100-9ead-5d835b25628b new=8a24b985-d7a8-4aed-9594-5898fd5f527f
+11-23 20:43:47.629 creature_act model=rukul from=down to=none still=false running=false
+11-23 20:43:47.770 creature_moment run=8a24b985-d7a8-4aed-9594-5898fd5f527f phase=INTRO from=none to=roam
+11-23 20:43:47.770 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:43:47.773 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=intro paused=false
+11-23 20:43:53.241 narration_stopped track=intro reason=continue pos_ms=5335 state=playing
+11-23 20:43:53.265 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=s1 paused=false
+11-23 20:43:57.182 choice_made run=8a24b985-d7a8-4aed-9594-5898fd5f527f scene=0 option=s1-a losing=false by=user
+11-23 20:43:57.182 narration_stopped track=s1 reason=choice pos_ms=3780 state=playing
+11-23 20:43:58.191 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:44:01.957 narration_stopped track=s1-a reason=continue pos_ms=3634 state=playing
+11-23 20:44:01.980 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=s2 paused=false
+11-23 20:44:05.937 choice_made run=8a24b985-d7a8-4aed-9594-5898fd5f527f scene=1 option=s2-b losing=false by=user
+11-23 20:44:05.937 narration_stopped track=s2 reason=choice pos_ms=3823 state=playing
+11-23 20:44:06.940 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:44:10.610 run_phase run=8a24b985-d7a8-4aed-9594-5898fd5f527f from=SAFE to=PRESENT scene=2
+11-23 20:44:10.695 narration_stopped track=s2-b reason=continue pos_ms=3637 state=playing
+11-23 20:44:10.719 narration_play run=8a24b985-d7a8-4aed-9594-5898fd5f527f story=fantasy-castle-defense track=s3 paused=false
+11-23 20:44:10.722 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:44:10.722 minigame_offer offered=true reason=- moment=present
+11-23 20:44:13.110 run_phase run=8a24b985-d7a8-4aed-9594-5898fd5f527f from=PRESENT to=CHOOSE scene=2
+11-23 20:44:14.585 state route=RUN run=8a24b985-d7a8-4aed-9594-5898fd5f527f phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3741 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:44:14.952 debug_cmd cmd=minigame arg=start
+11-23 20:44:14.952 creature_moment run=8a24b985-d7a8-4aed-9594-5898fd5f527f phase=CHOOSE from=roam to=directed
+11-23 20:44:14.952 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:44:14.953 narration_stopped track=s3 reason=minigame pos_ms=4103 state=playing
+11-23 20:44:14.966 minigame_state from=offered to=starting reason=start attempt=1
+11-23 20:44:14.967 room_layout_hold on=true
+11-23 20:44:14.967 video_hold on=true run_paused=false
+11-23 20:44:14.968 head_pose result=ok polls=1 pos=0.000,0.000,0.000
+11-23 20:44:14.969 minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 20:44:14.973 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,0.000,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 20:44:14.973 minigame_state from=starting to=running reason=ready attempt=1
+11-23 20:44:14.973 minigame_start run=8a24b985-d7a8-4aed-9594-5898fd5f527f seed=406423181 scene=2 attempt=1 first_attack_s=10.77
+11-23 20:44:15.560 spike_lifecycle container=theater event=ON_PAUSE
+11-23 20:44:15.561 spike_lifecycle container=theater event=ON_STOP
+11-23 20:44:15.561 lifecycle container=theater state=background
+11-23 20:44:15.561 minigame_lifecycle container=theater event=stop action=expected phase=running
+11-23 20:44:18.342 run_phase run=8a24b985-d7a8-4aed-9594-5898fd5f527f from=CHOOSE to=ABANDONED scene=2
+11-23 20:44:18.342 run_abandoned run=8a24b985-d7a8-4aed-9594-5898fd5f527f reason=user
+11-23 20:44:18.344 creature_moment run=8a24b985-d7a8-4aed-9594-5898fd5f527f phase=ABANDONED from=directed to=none
+11-23 20:44:18.344 creature_act model=rukul from=directed to=none still=false running=false
+11-23 20:44:18.346 minigame_end result=none reason=run_moved ms=3394
+11-23 20:44:18.346 minigame_frames frames=2 fps_avg=10.00 fps_min=10.00
+11-23 20:44:18.346 minigame_state from=running to=ending reason=run_moved attempt=1
+11-23 20:44:18.350 minigame_window action=restore ok=true phase=ending
+11-23 20:44:18.350 room_layout_hold on=false
+11-23 20:44:18.359 room_stage state=closing attempt=1 reason=user
+11-23 20:44:18.365 room_close_result ok=true error=- ms=6 space=shared_space
+11-23 20:44:18.365 room_stage state=closed attempt=1 by=app
+11-23 20:44:18.536 lifecycle container=theater state=foreground
+11-23 20:44:18.536 spike_lifecycle container=theater event=ON_START
+11-23 20:44:18.537 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:44:24.913 state route=TITLE run=- phase=- scene=- clip=- clip_state=Idle clip_pos_ms=4095 props=2 swing=still,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_tweens= charges=- selection=aldric/FANTASY/fantasy-castle-defense last
+
+--- 6c. room_props off: no room, no offer (08_no_room)
+11-23 20:44:43.343 debug_cmd cmd=room_props arg=off
+11-23 20:44:43.344 room_props enabled=false
+11-23 20:44:49.323 video_hold on=false run_paused=false
+11-23 20:44:49.536 creature_moment run=265e5481-0376-45fb-9a50-de8868062753 phase=INTRO from=none to=roam
+11-23 20:44:49.536 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=intro paused=false
+11-23 20:45:00.547 narration_stopped track=intro reason=continue pos_ms=10841 state=playing
+11-23 20:45:00.559 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=s1 paused=false
+11-23 20:45:04.409 choice_made run=265e5481-0376-45fb-9a50-de8868062753 scene=0 option=s1-a losing=false by=user
+11-23 20:45:04.409 narration_stopped track=s1 reason=choice pos_ms=3735 state=playing
+11-23 20:45:05.533 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:45:09.540 narration_stopped track=s1-a reason=continue pos_ms=3898 state=playing
+11-23 20:45:09.563 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=s2 paused=false
+11-23 20:45:13.419 choice_made run=265e5481-0376-45fb-9a50-de8868062753 scene=1 option=s2-b losing=false by=user
+11-23 20:45:13.419 narration_stopped track=s2 reason=choice pos_ms=3745 state=playing
+11-23 20:45:14.534 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:45:18.019 run_phase run=265e5481-0376-45fb-9a50-de8868062753 from=SAFE to=PRESENT scene=2
+11-23 20:45:18.532 narration_stopped track=s2-b reason=continue pos_ms=3890 state=playing
+11-23 20:45:18.565 narration_play run=265e5481-0376-45fb-9a50-de8868062753 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:45:18.568 minigame_offer offered=false reason=no_room moment=present
+11-23 20:45:20.525 run_phase run=265e5481-0376-45fb-9a50-de8868062753 from=PRESENT to=CHOOSE scene=2
+11-23 20:45:22.410 state route=RUN run=265e5481-0376-45fb-9a50-de8868062753 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3716 props=6 swing=moving,2 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:45:22.817 debug_cmd cmd=minigame arg=start
+11-23 20:45:22.818 minigame_rejected action=start reason=not_offered phase=idle
+11-23 20:45:24.154 state route=RUN run=265e5481-0376-45fb-9a50-de8868062753 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=5465 props=6 swing=moving,2 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+
+--- After the fixes: the head pose waits for a real sample; DBG stop; a refused minimize stops the placement (09_head_pose_recheck)
+11-23 20:46:07.616 lifecycle container=theater state=foreground
+11-23 20:46:07.616 spike_lifecycle container=theater event=ON_CREATE
+11-23 20:46:07.616 spike_lifecycle container=theater event=ON_START
+11-23 20:46:07.616 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:46:30.759 room_stage state=opening attempt=1 reason=begin
+11-23 20:46:30.764 creature_moment run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=INTRO from=none to=roam
+11-23 20:46:30.764 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=intro paused=false
+11-23 20:46:32.611 room_stage state=open attempt=1 ms=1852
+11-23 20:46:44.621 narration_stopped track=intro reason=continue pos_ms=12950 state=playing
+11-23 20:46:44.644 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s1 paused=false
+11-23 20:46:44.664 creature_act model=rukul from=none to=roam still=false running=false
+11-23 20:46:48.610 choice_made run=b1561baa-1493-430e-8b92-2cc73740fae6 scene=0 option=s1-a losing=false by=user
+11-23 20:46:48.610 narration_stopped track=s1 reason=choice pos_ms=3834 state=playing
+11-23 20:46:49.583 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s1-a paused=false
+11-23 20:46:53.547 narration_stopped track=s1-a reason=continue pos_ms=3851 state=playing
+11-23 20:46:53.570 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s2 paused=false
+11-23 20:46:57.432 choice_made run=b1561baa-1493-430e-8b92-2cc73740fae6 scene=1 option=s2-b losing=false by=user
+11-23 20:46:57.432 narration_stopped track=s2 reason=choice pos_ms=3728 state=playing
+11-23 20:46:58.547 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s2-b paused=false
+11-23 20:47:02.006 run_phase run=b1561baa-1493-430e-8b92-2cc73740fae6 from=SAFE to=PRESENT scene=2
+11-23 20:47:02.564 narration_stopped track=s2-b reason=continue pos_ms=3916 state=playing
+11-23 20:47:02.587 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:47:02.590 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 20:47:02.590 minigame_offer offered=true reason=- moment=present
+11-23 20:47:04.506 run_phase run=b1561baa-1493-430e-8b92-2cc73740fae6 from=PRESENT to=CHOOSE scene=2
+11-23 20:47:06.450 state route=RUN run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3751 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+11-23 20:47:06.777 debug_cmd cmd=minigame arg=start
+11-23 20:47:06.777 creature_moment run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE from=roam to=directed
+11-23 20:47:06.777 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:47:06.778 narration_stopped track=s3 reason=minigame pos_ms=4074 state=playing
+11-23 20:47:06.790 minigame_state from=offered to=starting reason=start attempt=1
+11-23 20:47:06.791 room_layout_hold on=true
+11-23 20:47:06.791 video_hold on=true run_paused=false
+11-23 20:47:06.795 minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 20:47:07.534 spike_lifecycle container=theater event=ON_PAUSE
+11-23 20:47:07.535 spike_lifecycle container=theater event=ON_STOP
+11-23 20:47:07.535 lifecycle container=theater state=background
+11-23 20:47:07.535 minigame_lifecycle container=theater event=stop action=expected phase=starting
+11-23 20:47:07.553 head_pose result=ok polls=16 pos=0.000,1.540,0.000
+11-23 20:47:07.562 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,1.540,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 20:47:07.562 minigame_state from=starting to=running reason=ready attempt=1
+11-23 20:47:07.562 minigame_start run=b1561baa-1493-430e-8b92-2cc73740fae6 seed=1237572332 scene=2 attempt=1 first_attack_s=11.90
+11-23 20:47:10.133 debug_cmd cmd=minigame arg=stop
+11-23 20:47:10.133 creature_moment run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE from=directed to=roam
+11-23 20:47:10.133 creature_act model=rukul from=directed to=roam still=false running=false
+11-23 20:47:10.133 minigame_end result=none reason=user ms=3356
+11-23 20:47:10.133 minigame_frames frames=1 fps_avg=10.00 fps_min=10.00
+11-23 20:47:10.133 minigame_state from=running to=ending reason=user attempt=1
+11-23 20:47:10.137 minigame_window action=restore ok=true phase=ending
+11-23 20:47:10.141 lifecycle container=theater state=foreground
+11-23 20:47:10.141 room_layout_hold on=false
+11-23 20:47:10.141 video_hold on=false run_paused=false
+11-23 20:47:10.142 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:47:10.146 minigame_lifecycle container=theater event=start action=restored phase=ending
+11-23 20:47:10.146 minigame_state from=ending to=idle reason=user attempt=1
+11-23 20:47:10.146 minigame_state from=idle to=offered reason=offer attempt=1
+11-23 20:47:10.146 minigame_offer offered=true reason=- moment=choose
+11-23 20:47:10.146 spike_lifecycle container=theater event=ON_START
+11-23 20:47:10.147 spike_lifecycle container=theater event=ON_RESUME
+11-23 20:47:14.491 debug_cmd cmd=minigame_minimize arg=fail
+11-23 20:47:14.491 minigame_minimize mode=fail
+11-23 20:47:14.820 debug_cmd cmd=minigame arg=start
+11-23 20:47:14.820 creature_moment run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE from=roam to=directed
+11-23 20:47:14.820 creature_act model=rukul from=roam to=directed still=false running=false
+11-23 20:47:14.820 narration_stopped track=s3 reason=minigame pos_ms=4172 state=playing
+11-23 20:47:14.833 minigame_state from=offered to=starting reason=start attempt=2
+11-23 20:47:14.833 creature_moment run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE from=directed to=roam
+11-23 20:47:14.833 creature_act model=rukul from=directed to=roam still=false running=false
+11-23 20:47:14.833 narration_play run=b1561baa-1493-430e-8b92-2cc73740fae6 story=fantasy-castle-defense track=s3 paused=false
+11-23 20:47:14.836 minigame_window action=minimize ok=false hidden=false phase=starting
+11-23 20:47:14.836 minigame_fallback reason=minimize_failed
+11-23 20:47:14.836 minigame_state from=starting to=fallback reason=minimize_failed attempt=2
+11-23 20:47:18.184 debug_cmd cmd=minigame_minimize arg=on
+11-23 20:47:18.185 minigame_minimize mode=on
+11-23 20:47:18.508 state route=RUN run=b1561baa-1493-430e-8b92-2cc73740fae6 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=1803 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_twee
+
+--- The human's press of "Man the ballista" on the emulator (no DBG command before it): the game ran 50 s, invisible in phase 2, until his third fireball
+11-23 21:06:45.574 choice_made run=b1561baa-1493-430e-8b92-2cc73740fae6 scene=2 option=s3-c losing=true by=user
+11-23 21:06:45.574 run_phase run=b1561baa-1493-430e-8b92-2cc73740fae6 from=CHOOSE to=FLIP scene=2
+11-23 21:06:46.475 run_phase run=b1561baa-1493-430e-8b92-2cc73740fae6 from=FLIP to=DANGER scene=2
+11-23 21:06:49.976 run_phase run=b1561baa-1493-430e-8b92-2cc73740fae6 from=DANGER to=LOST scene=2
+11-23 21:07:11.490 choice_made run=e2de867b-69f2-4cf3-bc39-a126d13da246 scene=0 option=s1-a losing=false by=user
+11-23 21:07:19.825 choice_made run=e2de867b-69f2-4cf3-bc39-a126d13da246 scene=1 option=s2-b losing=false by=user
+11-23 21:07:24.281 run_phase run=e2de867b-69f2-4cf3-bc39-a126d13da246 from=SAFE to=PRESENT scene=2
+11-23 21:07:24.449 minigame_state from=idle to=offered reason=offer attempt=0
+11-23 21:07:24.449 minigame_offer offered=true reason=- moment=present
+11-23 21:07:26.781 run_phase run=e2de867b-69f2-4cf3-bc39-a126d13da246 from=PRESENT to=CHOOSE scene=2
+11-23 21:07:34.900 narration_stopped track=s3 reason=minigame pos_ms=10263 state=playing
+11-23 21:07:34.915 minigame_state from=offered to=starting reason=start attempt=1
+11-23 21:07:34.922 video_hold on=true run_paused=false
+11-23 21:07:34.923 minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 21:07:34.988 minigame_place pivot=0.000,0.000,-1.400 facing_deg=-0.00 eye=0.000,1.540,1.400 head=hmd window=window spots=-2.237,2.000,-6.424|0.000,2.200,-6.900|2.237,2.000,-6.424 fire_s=1.22
+11-23 21:07:34.988 minigame_state from=starting to=running reason=ready attempt=1
+11-23 21:07:34.988 minigame_start run=e2de867b-69f2-4cf3-bc39-a126d13da246 seed=213302755 scene=2 attempt=1 first_attack_s=12.77
+11-23 21:07:35.243 spike_lifecycle container=theater event=ON_PAUSE
+11-23 21:07:35.244 spike_lifecycle container=theater event=ON_STOP
+11-23 21:07:35.244 lifecycle container=theater state=background
+11-23 21:07:35.244 minigame_lifecycle container=theater event=stop action=expected phase=running
+11-23 21:07:40.035 minigame_rukul action=glide from=middle to=left
+11-23 21:07:47.368 minigame_rukul action=glide from=left to=middle
+11-23 21:07:49.585 minigame_rukul action=attack spot=middle
+11-23 21:07:50.818 minigame_fireball id=1 state=out
+11-23 21:07:52.218 minigame_fireball id=1 state=burst burns=1
+11-23 21:07:56.935 minigame_rukul action=glide from=middle to=left
+11-23 21:08:03.468 minigame_rukul action=glide from=left to=middle
+11-23 21:08:05.685 minigame_rukul action=attack spot=middle
+11-23 21:08:06.901 minigame_fireball id=2 state=out
+11-23 21:08:08.301 minigame_fireball id=2 state=burst burns=2
+11-23 21:08:12.485 minigame_rukul action=glide from=middle to=left
+11-23 21:08:20.293 minigame_rukul action=glide from=left to=middle
+11-23 21:08:22.501 minigame_rukul action=attack spot=middle
+11-23 21:08:23.710 minigame_fireball id=3 state=out
+11-23 21:08:25.126 minigame_fireball id=3 state=burst burns=3
+11-23 21:08:25.127 minigame_over result=lose shots=0 hits=0 chest=0 burns=3 s=50.11
+11-23 21:08:25.127 minigame_frames frames=2676 fps_avg=53.39 fps_min=24.00
+11-23 21:08:25.128 minigame_end result=lose reason=burns ms=50227
+11-23 21:08:25.128 minigame_state from=running to=ending reason=burns attempt=1
+11-23 21:08:25.142 minigame_window action=restore ok=true phase=ending
+11-23 21:08:25.145 lifecycle container=theater state=foreground
+11-23 21:08:25.145 video_hold on=false run_paused=false
+11-23 21:08:25.150 minigame_lifecycle container=theater event=start action=restored phase=ending
+11-23 21:08:25.150 minigame_state from=ending to=done reason=pick attempt=1
+11-23 21:08:25.150 choice_made run=e2de867b-69f2-4cf3-bc39-a126d13da246 scene=2 option=s3-c losing=true by=minigame
+11-23 21:08:25.150 run_phase run=e2de867b-69f2-4cf3-bc39-a126d13da246 from=CHOOSE to=FLIP scene=2
+11-23 21:08:25.151 spike_lifecycle container=theater event=ON_START
+11-23 21:08:25.154 spike_lifecycle container=theater event=ON_RESUME
+11-23 21:08:26.051 run_phase run=e2de867b-69f2-4cf3-bc39-a126d13da246 from=FLIP to=DANGER scene=2
+11-23 21:08:29.551 run_phase run=e2de867b-69f2-4cf3-bc39-a126d13da246 from=DANGER to=LOST scene=2

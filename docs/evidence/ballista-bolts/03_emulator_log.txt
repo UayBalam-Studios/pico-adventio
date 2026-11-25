@@ -1,0 +1,302 @@
+11-23 22:41:14.244 19572 19572 I Adventio: EVT debug_cmd cmd=story arg=fantasy-castle-defense
+11-23 22:41:14.245 19572 19572 I Adventio: EVT story_selected id=fantasy-castle-defense difficulty=NORMAL
+11-23 22:41:14.245 19572 19572 I Adventio: EVT lobby_route from=TITLE to=COMPANION
+11-23 22:41:14.247 19572 19572 I Adventio: EVT book_view from=COVER to=COMPANION motions=open reduce=false
+11-23 22:41:15.777 19572 19572 I Adventio: EVT book_motion kind=open ms=1530 planned_ms=1400
+11-23 22:41:16.630 19572 19572 I Adventio: EVT debug_cmd cmd=companion arg=aldric
+11-23 22:41:16.630 19572 19572 I Adventio: EVT companion_selected id=aldric
+11-23 22:41:19.005 19572 19572 I Adventio: EVT debug_cmd cmd=begin arg=-
+11-23 22:41:19.006 19572 19572 I Adventio: EVT book_view from=COMPANION to=AWAY motions=turn_forward+lay_down+slide_away reduce=false
+11-23 22:41:19.200 19572 19572 I Adventio: EVT book_turn_ready capture_ms=43 texture_ms=47 size=1050x1444
+11-23 22:41:20.228 19572 19572 I Adventio: EVT book_curl frames=58 ms=976 forward=true snapshots=true
+11-23 22:41:20.277 19572 19572 I Adventio: EVT book_motion kind=turn_forward ms=1271 planned_ms=950
+11-23 22:41:22.044 19572 19572 I Adventio: EVT book_lay_down ms=3039 laid=true window=true
+11-23 22:41:22.044 19572 19572 I Adventio: EVT theater_open_requested story=fantasy-castle-defense companion=aldric difficulty=NORMAL
+11-23 22:41:22.044 19572 19572 I Adventio: EVT lobby_route from=COMPANION to=RUN
+11-23 22:41:22.047 19572 19572 I Adventio: EVT room_stage state=opening attempt=1 reason=begin
+11-23 22:41:22.047 19572 19572 I Adventio: EVT video_fade dir=in ms=900
+11-23 22:41:22.053 19572 19572 I Adventio: EVT run_started run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense companion=aldric difficulty=NORMAL seed=557167421
+11-23 22:41:22.053 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=IDLE to=INTRO scene=-
+11-23 22:41:22.053 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SETTING clip=fantasy-castle-defense/intro loop=true
+11-23 22:41:22.053 19572 19572 I Adventio: EVT prop_swing_moment run=4a0821d1-0970-4b9b-adc8-00aee52ce309 moment=intro on=true
+11-23 22:41:22.053 19572 19572 I Adventio: EVT creature_moment run=4a0821d1-0970-4b9b-adc8-00aee52ce309 phase=INTRO from=none to=roam
+11-23 22:41:22.053 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=intro paused=false
+11-23 22:41:22.068 19572 19572 I Adventio: EVT music_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=stone_against_sky paused=false
+11-23 22:41:22.072 19572 19572 I Adventio: EVT ui_theme theme=FANTASY genre=FANTASY fallback=false override=false corner_dp=31.00
+11-23 22:41:22.083 19572 19572 I Adventio: EVT video_panel_corner theme=FANTASY corner_dp=31.00 ok=true
+11-23 22:41:22.109 19572 19572 I Adventio: EVT book_motion kind=lay_down ms=1832 planned_ms=1700
+11-23 22:41:22.161 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=0
+11-23 22:41:22.161 19572 19572 I Adventio: EVT narration_started track=intro ms=108 duration_ms=24111 paused=false
+11-23 22:41:22.162 19572 19572 I Adventio: EVT music_started track=stone_against_sky ms=94 duration_ms=180166 paused=false volume=0.18
+11-23 22:41:22.163 19572 19572 I Adventio: EVT room_open_result result=allowed forced=false ms=116 space=full_space hands=visible
+11-23 22:41:22.176 19572 19572 I Adventio: EVT theater_opened ms=133
+11-23 22:41:22.254 19572 19572 I Adventio: EVT lifecycle container=room event=ON_CREATE
+11-23 22:41:22.254 19572 19572 I Adventio: EVT lifecycle container=room event=ON_START
+11-23 22:41:22.254 19572 19572 I Adventio: EVT lifecycle container=room event=ON_RESUME
+11-23 22:41:22.309 19572 19572 I Adventio: EVT room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+11-23 22:41:22.309 19572 19572 I Adventio: EVT room_mesh_mode mode=occlude labels=furniture
+11-23 22:41:22.316 19572 19572 I Adventio: EVT room_mesh state=running tracking=true start=started after_ms=6 anchors=0 kept=0
+11-23 22:41:22.316 19572 19572 I Adventio: EVT room_ready space=full_space
+11-23 22:41:22.316 19572 19572 I Adventio: EVT room_stage state=open attempt=1 ms=270
+11-23 22:41:22.373 19572 19572 I Adventio: EVT room_mesh_bundle file=room_occluder.bundle
+11-23 22:41:22.478 19572 19572 I Adventio: EVT room_mesh_material surface=shader name=DefaultMaterial load_ms=169
+11-23 22:41:22.485 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=1
+11-23 22:41:22.836 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/intro ms=782
+11-23 22:41:22.952 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/intro ms=899
+11-23 22:41:23.052 19572 19572 I Adventio: EVT book_motion kind=slide_away ms=943 planned_ms=900
+11-23 22:41:23.285 19572 19572 I Adventio: EVT creature_loaded model=rukul meshes=1 clips=roam,hover,glide,breath,fall,down roam_s=26.13 ms=963
+11-23 22:41:23.328 19572 19572 I Adventio: EVT creature_fire model=rukul state=loaded particles=3
+11-23 22:41:23.441 19572 19572 I Adventio: EVT ballista_loaded ms=1125 levers=2 windlass=true drum=true support=true rest_pitch=8.45 bolts=5 rack_bolts=3
+11-23 22:41:23.903 19572 19572 I Adventio: EVT room_theater source=window reason=- settled=true ms=1581 center=0.000,0.910,-1.607 facing=-0.000,1.000
+11-23 22:41:23.903 19572 19572 I Adventio: EVT creature_act model=rukul from=none to=roam still=false running=false
+11-23 22:41:23.908 19572 19572 I Adventio: EVT creature_appear act=roam fade_ms=400
+11-23 22:41:23.909 19572 19572 I Adventio: EVT creature_clip clip=roam once=false fade_s=0.00 frozen=false
+11-23 22:41:23.910 19572 19572 I Adventio: EVT creature_place at=roam position=0.000,0.000,-1.607 yaw=-0.0
+11-23 22:41:23.914 19572 19572 I Adventio: EVT object_sound_loaded name=rukul_wings file=PH_rukul_wings.wav ms=5
+11-23 22:41:23.929 19572 19572 I Adventio: EVT object_sound name=rukul_wings emitter=rukul state=play ok=true
+11-23 22:41:24.432 19572 19572 I Adventio: EVT prop_loaded asset=bell_tower file=bell_tower.glb root=ROOT children=tripo_part_5|tripo_part_0|tripo_part_1|tripo_part_13|tripo_part_9|tripo_part_2|tripo_part_12|tripo_part_8|tripo_part_3|tripo_part_6|tripo_part_10|tripo_part_7|tripo_part_11|tripo_part_15|tripo_part_14|tripo_part_4 size=0.379,1.000,0.364 min_y=0.000
+11-23 22:41:24.434 19572 19572 I Adventio: EVT prop_bounds asset=bell_tower slot=LEFT_FLANK min=-3.021,-0.000,-4.705 max=-1.939,2.400,-3.650 space=room
+11-23 22:41:24.437 19572 19572 I Adventio: EVT prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.00 moved=0.0000
+11-23 22:41:24.438 19572 19572 I Adventio: EVT prop_swing state=start count=1 reduce_motion=false paused=false space=room
+11-23 22:41:24.440 19572 19572 I Adventio: EVT prop_bounds asset=bell_tower slot=RIGHT_FLANK min=1.958,-0.000,-4.646 max=3.062,2.400,-3.568 space=room
+11-23 22:41:24.441 19572 19572 I Adventio: EVT prop_swing_rig asset=bell_tower slot=RIGHT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000
+11-23 22:41:24.441 19572 19572 I Adventio: EVT prop_swing state=start count=1 reduce_motion=false paused=false space=room
+11-23 22:41:24.441 19572 19572 I Adventio: EVT object_sound_loaded name=swing_bell file=PH_swing_bell.wav ms=3
+11-23 22:41:24.455 19572 19572 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/LEFT_FLANK state=play ok=true
+11-23 22:41:24.463 19572 19572 I Adventio: EVT object_sound name=swing_bell emitter=bell_tower/RIGHT_FLANK state=play ok=true
+11-23 22:41:24.632 19572 19572 I Adventio: EVT prop_loaded asset=rock_cluster file=rock_cluster.glb root=adventio_normalize children=tripo_node_a246ccda-a552-4d6f-9bca-e323fc9adccc size=1.000,0.554,0.874 min_y=0.000
+11-23 22:41:24.633 19572 19572 I Adventio: EVT prop_bounds asset=rock_cluster slot=RIGHT_FRONT min=2.593,0.000,-3.466 max=3.367,0.360,-2.749 space=room
+11-23 22:41:24.842 19572 19572 I Adventio: EVT prop_loaded asset=forest_pine_tree file=forest_pine_tree.glb root=tripo_node_1f32f7a1-9713-479b-b01b-5dfabb4c3419 children= size=0.522,1.000,0.460 min_y=0.000
+11-23 22:41:24.843 19572 19572 I Adventio: EVT prop_bounds asset=forest_pine_tree slot=LEFT_OUTER min=-2.727,0.000,-2.785 max=-2.253,0.800,-2.350 space=room
+11-23 22:41:24.845 19572 19572 I Adventio: EVT prop_bounds asset=forest_pine_tree slot=RIGHT_OUTER min=1.991,0.000,-2.811 max=2.509,0.800,-2.323 space=room
+11-23 22:41:24.846 19572 19572 I Adventio: EVT prop_bounds asset=rock_cluster slot=LEFT_FRONT min=-1.971,0.000,-3.310 max=-1.289,0.360,-2.564 space=room
+11-23 22:41:24.846 19572 19572 I Adventio: EVT props_placed set=story space=room run=4a0821d1-0970-4b9b-adc8-00aee52ce309 count=6 skipped=0 moved=0 spots=6/6 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=526 ms=934
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=200ecd4c verts=96 tris=92 kept=92 per_vertex=true labels=LAMP:96 pos=-1.354,4.229,-14.308 bbox=1.554,0.029,0.067 aabb_c=0.000,0.000,0.000 ms=77 thread=main kept_total=92 error=-
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=173b3d27 verts=104 tris=52 kept=0 per_vertex=true labels=UNKNOWN:104 pos=-12.728,4.445,8.484 bbox=2.775,0.015,1.502 aabb_c=0.000,0.000,-0.000 ms=78 thread=main kept_total=92 error=-
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=2af40aaf verts=12 tris=6 kept=0 per_vertex=true labels=UNKNOWN:12 pos=-13.227,0.913,8.691 bbox=0.252,0.003,0.327 aabb_c=0.000,0.000,-0.000 ms=76 thread=main kept_total=92 error=-
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=0e4e3b74 verts=698 tris=1208 kept=0 per_vertex=true labels=UNKNOWN:698 pos=-14.820,1.356,9.425 bbox=0.465,0.224,1.840 aabb_c=-0.000,0.000,-0.000 ms=78 thread=main kept_total=92 error=-
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=20d09d7b verts=97 tris=160 kept=0 per_vertex=true labels=UNKNOWN:97 pos=-8.929,0.663,-7.591 bbox=1.142,0.007,1.142 aabb_c=0.000,0.000,0.000 ms=77 thread=main kept_total=92 error=-
+11-23 22:41:28.269 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=33b7eb98 verts=32 tris=16 kept=0 per_vertex=true labels=WALL_ART:32 pos=11.416,2.936,1.897 bbox=0.075,1.140,6.279 aabb_c=0.000,0.000,0.000 ms=62 thread=main kept_total=92 error=-
+11-23 22:41:28.270 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=3c115dba verts=424 tris=554 kept=0 per_vertex=true labels=CURTAIN:424 pos=-13.879,2.997,16.124 bbox=1.618,2.343,3.043 aabb_c=0.000,0.000,0.000 ms=61 thread=main kept_total=92 error=-
+11-23 22:41:28.270 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=46e955e3 verts=0 tris=0 kept=0 per_vertex=true labels= pos=0.757,0.650,2.084 bbox=0.000,0.000,0.000 aabb_c=- ms=60 thread=main kept_total=92 error=-
+11-23 22:41:28.270 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=48e4dcb0 verts=4 tris=2 kept=0 per_vertex=true labels=UNKNOWN:4 pos=6.508,0.720,-12.000 bbox=1.259,0.000,1.870 aabb_c=0.000,-0.000,0.000 ms=60 thread=main kept_total=92 error=-
+11-23 22:41:28.270 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=4ddb666b verts=2360 tris=4448 kept=0 per_vertex=true labels=WALL_ART:2360 pos=2.762,2.377,19.005 bbox=1.851,1.461,0.056 aabb_c=0.000,-0.000,0.000 ms=52 thread=main kept_total=92 error=-
+11-23 22:41:28.271 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=6e570f9c verts=1515 tris=1109 kept=0 per_vertex=true labels=UNKNOWN:1515 pos=-13.202,0.916,8.387 bbox=0.067,0.009,0.042 aabb_c=0.000,0.000,0.000 ms=46 thread=main kept_total=92 error=-
+11-23 22:41:28.271 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=714b0b2a verts=984 tris=838 kept=0 per_vertex=true labels=UNKNOWN:984 pos=-7.316,2.000,-9.533 bbox=0.452,0.219,0.016 aabb_c=0.000,-0.000,0.000 ms=45 thread=main kept_total=92 error=-
+11-23 22:41:28.271 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=74f0a6d9 verts=146 tris=256 kept=0 per_vertex=true labels=UNKNOWN:146 pos=-13.118,0.946,9.191 bbox=0.219,0.039,0.219 aabb_c=0.000,0.000,0.000 ms=44 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=7e3ae3ab verts=3262 tris=3157 kept=0 per_vertex=true labels=WALL:3262 pos=2.522,3.764,0.079 bbox=8.695,3.235,15.608 aabb_c=0.000,0.000,0.000 ms=38 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=80b218cb verts=24 tris=12 kept=0 per_vertex=true labels=WALL_ART:24 pos=-5.354,2.733,16.755 bbox=0.673,1.009,0.024 aabb_c=0.000,-0.000,0.000 ms=38 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=8d166f49 verts=270 tris=504 kept=0 per_vertex=true labels=FLOOR:270 pos=-13.523,0.660,8.956 bbox=2.209,0.010,3.295 aabb_c=0.000,-0.000,-0.000 ms=35 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=8db77f8c verts=1241 tris=742 kept=0 per_vertex=true labels=STAIRWAY:1241 pos=-8.282,1.493,16.554 bbox=0.980,0.844,0.614 aabb_c=-0.000,0.000,-0.000 ms=34 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=884fef4f verts=2808 tris=4010 kept=0 per_vertex=true labels=UNKNOWN:2808 pos=9.833,0.983,-5.154 bbox=0.128,0.327,0.109 aabb_c=0.000,-0.000,-0.000 ms=36 thread=main kept_total=92 error=-
+11-23 22:41:28.272 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=a7771ddc verts=712 tris=1310 kept=0 per_vertex=true labels=UNKNOWN:712 pos=8.511,1.419,-7.183 bbox=1.488,0.915,1.841 aabb_c=-0.000,-0.000,0.000 ms=28 thread=main kept_total=92 error=-
+11-23 22:41:28.273 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=ac72981e verts=566 tris=660 kept=0 per_vertex=true labels=UNKNOWN:566 pos=-8.857,1.070,-1.537 bbox=0.133,0.412,0.419 aabb_c=-0.000,0.000,0.000 ms=29 thread=main kept_total=92 error=-
+11-23 22:41:28.273 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=b071a781 verts=144 tris=120 kept=0 per_vertex=true labels=FLOOR:144 pos=1.347,0.838,-11.909 bbox=6.915,0.259,3.221 aabb_c=0.000,0.000,0.000 ms=28 thread=main kept_total=92 error=-
+11-23 22:41:28.274 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=d67fd777 verts=1088 tris=1062 kept=0 per_vertex=true labels=WALL:1088 pos=-12.447,2.804,3.719 bbox=4.195,2.175,9.418 aabb_c=0.000,0.000,0.000 ms=27 thread=main kept_total=92 error=-
+11-23 22:41:28.274 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=d64d220e verts=2240 tris=1999 kept=0 per_vertex=true labels=UNKNOWN:2240 pos=10.253,1.573,13.605 bbox=1.122,0.920,0.276 aabb_c=0.000,-0.000,0.000 ms=28 thread=main kept_total=92 error=-
+11-23 22:41:28.274 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=db334fe8 verts=8 tris=4 kept=0 per_vertex=true labels=WALL_ART:8 pos=-8.547,2.825,1.707 bbox=0.068,1.052,2.104 aabb_c=0.000,0.000,0.000 ms=26 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=e3817de6 verts=4313 tris=3468 kept=0 per_vertex=true labels=UNKNOWN:4313 pos=-9.565,0.760,5.644 bbox=0.383,0.111,0.364 aabb_c=0.000,-0.000,0.000 ms=25 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=e3f7168d verts=811 tris=1500 kept=0 per_vertex=true labels=UNKNOWN:811 pos=-0.747,1.663,-9.408 bbox=0.396,0.563,0.394 aabb_c=0.000,-0.000,-0.000 ms=25 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=f73f3573 verts=618 tris=117 kept=0 per_vertex=true labels=FLOOR:618 pos=-2.678,3.263,3.366 bbox=14.274,2.649,16.299 aabb_c=0.000,-0.000,0.000 ms=25 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=4f1dc3f6 verts=687 tris=1156 kept=0 per_vertex=true labels=UNKNOWN:687 pos=-13.109,0.970,9.210 bbox=0.141,0.058,0.120 aabb_c=0.000,0.000,0.000 ms=57 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=e36d160b verts=1741 tris=1571 kept=0 per_vertex=true labels=CEILING:1741 pos=-2.654,4.570,3.365 bbox=14.251,3.965,18.711 aabb_c=0.000,0.000,0.000 ms=26 thread=main kept_total=92 error=-
+11-23 22:41:28.275 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=31e960f1 verts=680 tris=612 kept=0 per_vertex=true labels=WALL:680 pos=-0.151,2.799,1.724 bbox=11.557,2.190,14.985 aabb_c=0.000,-0.000,0.000 ms=82 thread=main kept_total=92 error=-
+11-23 22:41:28.285 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=087a5c50 verts=744 tris=781 kept=781 per_vertex=true labels=LAMP:744 pos=7.743,0.771,-10.483 bbox=2.026,0.141,3.463 aabb_c=-0.000,0.000,0.000 ms=114 thread=main kept_total=873 error=-
+11-23 22:41:28.302 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=06d3a180 verts=2960 tris=2312 kept=2312 per_vertex=true labels=LAMP:2960 pos=1.734,4.864,5.441 bbox=7.434,0.058,8.297 aabb_c=0.000,0.000,0.000 ms=134 thread=main kept_total=3185 error=-
+11-23 22:41:28.317 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=723142ce verts=284 tris=248 kept=248 per_vertex=true labels=LAMP:284 pos=-1.404,2.823,-14.380 bbox=2.461,0.462,0.017 aabb_c=0.000,0.000,-0.000 ms=91 thread=main kept_total=3433 error=-
+11-23 22:41:28.333 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=78c780b0 verts=94 tris=58 kept=58 per_vertex=true labels=TABLE:94 pos=-12.920,0.786,8.915 bbox=0.580,0.125,0.795 aabb_c=-0.000,0.000,0.000 ms=102 thread=main kept_total=3491 error=-
+11-23 22:41:28.621 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=8447e14b verts=40 tris=28 kept=28 per_vertex=true labels=LAMP:40 pos=-10.426,4.632,-12.963 bbox=1.748,0.315,0.332 aabb_c=-0.000,-0.000,0.000 ms=386 thread=main kept_total=3519 error=-
+11-23 22:41:28.643 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=676d1303 verts=2041 tris=3660 kept=3660 per_vertex=true labels=SOFA:2041 pos=-14.712,1.269,9.358 bbox=0.590,0.393,2.059 aabb_c=-0.000,0.000,-0.000 ms=419 thread=main kept_total=7179 error=-
+11-23 22:41:28.661 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=a1a79d69 verts=323 tris=446 kept=446 per_vertex=true labels=TABLE:323 pos=-8.909,1.119,-7.586 bbox=0.498,0.446,0.498 aabb_c=0.000,0.000,-0.000 ms=418 thread=main kept_total=7625 error=-
+11-23 22:41:28.678 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=a9b883eb verts=120 tris=152 kept=152 per_vertex=true labels=LAMP:120 pos=-14.759,0.798,12.175 bbox=0.137,0.137,0.137 aabb_c=-0.000,0.000,0.000 ms=434 thread=main kept_total=7777 error=-
+11-23 22:41:28.696 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=5c9eb2f5 verts=4161 tris=3911 kept=3911 per_vertex=true labels=PLANT:4161 pos=-8.021,1.903,-3.144 bbox=1.021,1.263,1.128 aabb_c=-0.000,0.000,-0.000 ms=474 thread=main kept_total=11688 error=-
+11-23 22:41:28.714 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=77600f14 verts=3237 tris=4334 kept=4334 per_vertex=true labels=SOFA:3237 pos=-13.125,1.157,6.555 bbox=0.787,0.499,0.577 aabb_c=0.000,0.000,0.000 ms=483 thread=main kept_total=16022 error=-
+11-23 22:41:28.749 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=9404a38c verts=4874 tris=3937 kept=3937 per_vertex=true labels=PLANT:4874 pos=6.514,2.565,-11.583 bbox=1.742,1.934,1.895 aabb_c=0.000,0.000,0.000 ms=506 thread=main kept_total=19959 error=-
+11-23 22:41:28.766 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=b0a8f279 verts=1991 tris=2114 kept=2114 per_vertex=true labels=SOFA:1991 pos=-14.705,1.058,9.354 bbox=0.601,0.397,2.098 aabb_c=0.000,0.000,0.000 ms=521 thread=main kept_total=22073 error=-
+11-23 22:41:28.784 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=cdac25a5 verts=1078 tris=966 kept=966 per_vertex=true labels=LAMP:1078 pos=-10.997,4.463,13.451 bbox=1.591,0.468,3.568 aabb_c=0.000,0.000,-0.000 ms=539 thread=main kept_total=23039 error=-
+11-23 22:41:28.818 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=d15a86d8 verts=3487 tris=3911 kept=3911 per_vertex=true labels=LAMP:3487 pos=1.719,4.725,-0.489 bbox=8.232,0.216,7.984 aabb_c=0.000,0.000,0.000 ms=572 thread=main kept_total=26950 error=-
+11-23 22:41:28.834 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=b692f4c8 verts=126 tris=68 kept=68 per_vertex=true labels=LAMP:126 pos=-7.603,4.944,0.094 bbox=1.258,0.022,3.832 aabb_c=-0.000,0.000,0.000 ms=589 thread=main kept_total=27018 error=-
+11-23 22:41:28.851 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=afacafe5 verts=798 tris=1048 kept=1048 per_vertex=true labels=CHAIR:798 pos=-9.445,0.943,-7.498 bbox=0.225,0.273,0.838 aabb_c=0.000,0.000,0.000 ms=607 thread=main kept_total=28066 error=-
+11-23 22:41:28.884 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=db01e8b4 verts=5687 tris=3947 kept=3947 per_vertex=true labels=LAMP:5687 pos=-10.790,4.575,11.211 bbox=3.614,0.383,5.940 aabb_c=-0.000,0.000,-0.000 ms=636 thread=main kept_total=32013 error=-
+11-23 22:41:28.901 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=de08cdcb verts=935 tris=813 kept=813 per_vertex=true labels=LAMP:935 pos=-2.001,4.542,2.524 bbox=11.587,0.512,16.663 aabb_c=0.000,0.000,0.000 ms=652 thread=main kept_total=32826 error=-
+11-23 22:41:28.936 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=32b178a6 verts=3740 tris=3912 kept=3912 per_vertex=true labels=LAMP:3740 pos=-12.943,1.759,16.852 bbox=0.804,1.104,0.903 aabb_c=0.000,-0.000,0.000 ms=730 thread=main kept_total=36738 error=-
+11-23 22:41:28.952 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=e783c81a verts=208 tris=266 kept=266 per_vertex=true labels=SOFA:208 pos=0.848,0.851,2.918 bbox=1.275,0.201,2.264 aabb_c=0.000,0.000,0.000 ms=702 thread=main kept_total=37004 error=-
+11-23 22:41:28.968 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=f938ce78 verts=36 tris=32 kept=32 per_vertex=true labels=LAMP:36 pos=-12.869,3.372,8.980 bbox=0.009,0.009,1.039 aabb_c=0.000,-0.000,0.000 ms=718 thread=main kept_total=37036 error=-
+11-23 22:41:28.986 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=dc9c9cdc verts=2277 tris=2005 kept=2005 per_vertex=true labels=LAMP:2277 pos=-12.868,4.136,8.982 bbox=0.171,0.783,1.193 aabb_c=0.000,0.000,-0.000 ms=738 thread=main kept_total=39041 error=-
+11-23 22:41:29.004 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=9a8d6328 verts=96 tris=92 kept=92 per_vertex=true labels=LAMP:96 pos=2.699,4.179,18.662 bbox=1.262,0.067,0.077 aabb_c=0.000,0.000,0.000 ms=761 thread=main kept_total=39133 error=-
+11-23 22:41:29.019 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=35bc7492 verts=92 tris=74 kept=74 per_vertex=true labels=LAMP:92 pos=1.812,1.260,-13.600 bbox=0.313,0.108,0.016 aabb_c=0.000,-0.000,0.000 ms=812 thread=main kept_total=39207 error=-
+11-23 22:41:29.035 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=39a29995 verts=72 tris=60 kept=60 per_vertex=true labels=LAMP:72 pos=-1.397,2.829,-14.382 bbox=2.475,0.447,0.056 aabb_c=0.000,0.000,0.000 ms=827 thread=main kept_total=39267 error=-
+11-23 22:41:29.053 19572 19572 I Adventio: EVT room_mesh_anchor event=added id=0bd21315 verts=3795 tris=3809 kept=3809 per_vertex=true labels=LAMP:3795 pos=-10.121,1.991,6.330 bbox=1.548,1.337,1.148 aabb_c=-0.000,-0.000,-0.000 ms=869 thread=main kept_total=43076 error=-
+11-23 22:41:30.525 19572 19572 I Adventio: EVT debug_cmd cmd=continue arg=-
+11-23 22:41:30.525 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=INTRO to=PRESENT scene=0
+11-23 22:41:30.525 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SCENARIO clip=fantasy-castle-defense/s1 loop=true
+11-23 22:41:30.595 19572 19572 I Adventio: EVT options_shown run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 order=s1-c,s1-a
+11-23 22:41:30.596 19572 19572 I Adventio: EVT narration_stopped track=intro reason=continue pos_ms=8299 state=playing
+11-23 22:41:30.604 19572 19902 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 ms=9
+11-23 22:41:30.611 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=s1 paused=false
+11-23 22:41:30.621 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:30.621 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:30.666 19572 19572 I Adventio: EVT music_duck on=true track=stone_against_sky volume=0.18
+11-23 22:41:30.666 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=7
+11-23 22:41:30.668 19572 19572 I Adventio: EVT narration_started track=s1 ms=57 duration_ms=15882 paused=false
+11-23 22:41:30.676 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=2
+11-23 22:41:30.738 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/s1 ms=212
+11-23 22:41:30.803 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/s1 ms=277
+11-23 22:41:33.025 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=PRESENT to=CHOOSE scene=0
+11-23 22:41:33.028 19572 19599 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 ms=3
+11-23 22:41:34.547 19572 19572 I Adventio: EVT debug_cmd cmd=choose arg=s1-a
+11-23 22:41:34.548 19572 19572 I Adventio: EVT choice_made run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 option=s1-a losing=false by=user
+11-23 22:41:34.548 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=CHOOSE to=FLIP scene=0
+11-23 22:41:34.548 19572 19572 I Adventio: EVT narration_stopped track=s1 reason=choice pos_ms=3756 state=playing
+11-23 22:41:34.551 19572 19902 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 ms=3
+11-23 22:41:34.572 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:34.572 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:35.448 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=FLIP to=SAFE scene=0
+11-23 22:41:35.448 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SAFE clip=fantasy-castle-defense/s1-a loop=true
+11-23 22:41:35.471 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=s1-a paused=false
+11-23 22:41:35.474 19572 19902 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=0 ms=4
+11-23 22:41:35.494 19572 19572 I Adventio: EVT music_duck on=true track=stone_against_sky volume=0.18
+11-23 22:41:35.494 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=7
+11-23 22:41:35.495 19572 19572 I Adventio: EVT narration_started track=s1-a ms=24 duration_ms=13244 paused=false
+11-23 22:41:35.509 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=3
+11-23 22:41:35.573 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/s1-a ms=125
+11-23 22:41:35.624 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/s1-a ms=176
+11-23 22:41:39.169 19572 19572 I Adventio: EVT debug_cmd cmd=continue arg=-
+11-23 22:41:39.170 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=SAFE to=PRESENT scene=1
+11-23 22:41:39.170 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SCENARIO clip=fantasy-castle-defense/s2 loop=true
+11-23 22:41:39.305 19572 19572 I Adventio: EVT options_shown run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 order=s2-b,s2-a
+11-23 22:41:39.305 19572 19572 I Adventio: EVT narration_stopped track=s1-a reason=continue pos_ms=3689 state=playing
+11-23 22:41:39.308 19572 19599 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 ms=3
+11-23 22:41:39.319 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=s2 paused=false
+11-23 22:41:39.323 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:39.323 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:39.350 19572 19572 I Adventio: EVT music_duck on=true track=stone_against_sky volume=0.18
+11-23 22:41:39.350 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=7
+11-23 22:41:39.357 19572 19572 I Adventio: EVT narration_started track=s2 ms=38 duration_ms=15151 paused=false
+11-23 22:41:39.371 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=4
+11-23 22:41:39.436 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/s2 ms=266
+11-23 22:41:39.487 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/s2 ms=317
+11-23 22:41:40.125 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=39a29995 verts=72 tris=60 kept=60 per_vertex=true labels=LAMP:72 pos=-1.397,2.829,-14.382 bbox=2.475,0.447,0.056 aabb_c=0.000,0.000,0.000 ms=2 thread=main kept_total=43076 error=-
+11-23 22:41:41.671 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=PRESENT to=CHOOSE scene=1
+11-23 22:41:41.676 19572 19599 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 ms=5
+11-23 22:41:43.236 19572 19572 I Adventio: EVT debug_cmd cmd=choose arg=s2-b
+11-23 22:41:43.236 19572 19572 I Adventio: EVT choice_made run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 option=s2-b losing=false by=user
+11-23 22:41:43.236 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=CHOOSE to=FLIP scene=1
+11-23 22:41:43.236 19572 19572 I Adventio: EVT narration_stopped track=s2 reason=choice pos_ms=3780 state=playing
+11-23 22:41:43.238 19572 19599 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 ms=1
+11-23 22:41:43.252 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:43.252 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:44.136 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=FLIP to=SAFE scene=1
+11-23 22:41:44.136 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SAFE clip=fantasy-castle-defense/s2-b loop=true
+11-23 22:41:44.232 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=s2-b paused=false
+11-23 22:41:44.234 19572 19902 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=1 ms=2
+11-23 22:41:44.250 19572 19572 I Adventio: EVT music_duck on=true track=stone_against_sky volume=0.18
+11-23 22:41:44.250 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=7
+11-23 22:41:44.251 19572 19572 I Adventio: EVT narration_started track=s2-b ms=20 duration_ms=16274 paused=false
+11-23 22:41:44.289 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=5
+11-23 22:41:44.351 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/s2-b ms=214
+11-23 22:41:44.457 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/s2-b ms=319
+11-23 22:41:46.136 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=31e960f1 verts=680 tris=612 kept=0 per_vertex=true labels=WALL:680 pos=-0.151,2.799,1.724 bbox=11.557,2.190,14.985 aabb_c=0.000,-0.000,0.000 ms=2 thread=main kept_total=43076 error=-
+11-23 22:41:46.136 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=7e3ae3ab verts=3262 tris=3157 kept=0 per_vertex=true labels=WALL:3262 pos=2.522,3.764,0.079 bbox=8.695,3.235,15.608 aabb_c=0.000,0.000,0.000 ms=1 thread=main kept_total=43076 error=-
+11-23 22:41:46.158 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=9404a38c verts=4874 tris=3937 kept=3937 per_vertex=true labels=PLANT:4874 pos=6.514,2.565,-11.583 bbox=1.742,1.934,1.895 aabb_c=0.000,0.000,0.000 ms=22 thread=main kept_total=43076 error=-
+11-23 22:41:46.160 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e783c81a verts=208 tris=266 kept=266 per_vertex=true labels=SOFA:208 pos=0.848,0.851,2.918 bbox=1.275,0.201,2.264 aabb_c=0.000,0.000,0.000 ms=24 thread=main kept_total=43076 error=-
+11-23 22:41:46.160 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e36d160b verts=1741 tris=1571 kept=0 per_vertex=true labels=CEILING:1741 pos=-2.654,4.570,3.365 bbox=14.251,3.965,18.711 aabb_c=0.000,0.000,0.000 ms=25 thread=main kept_total=43076 error=-
+11-23 22:41:47.868 19572 19572 I Adventio: EVT debug_cmd cmd=continue arg=-
+11-23 22:41:47.868 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=SAFE to=PRESENT scene=2
+11-23 22:41:47.869 19572 19572 I Adventio: EVT clip_cued run=4a0821d1-0970-4b9b-adc8-00aee52ce309 beat=SCENARIO clip=fantasy-castle-defense/s3 loop=true
+11-23 22:41:47.979 19572 19572 I Adventio: EVT options_shown run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=2 order=s3-a,s3-c
+11-23 22:41:47.979 19572 19572 I Adventio: EVT narration_stopped track=s2-b reason=continue pos_ms=3627 state=playing
+11-23 22:41:47.981 19572 19902 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=2 ms=2
+11-23 22:41:48.004 19572 19572 I Adventio: EVT narration_play run=4a0821d1-0970-4b9b-adc8-00aee52ce309 story=fantasy-castle-defense track=s3 paused=false
+11-23 22:41:48.008 19572 19572 I Adventio: EVT minigame_state from=idle to=offered reason=offer attempt=0
+11-23 22:41:48.008 19572 19572 I Adventio: EVT minigame_offer offered=true reason=- moment=present
+11-23 22:41:48.008 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:48.008 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:48.034 19572 19572 I Adventio: EVT music_duck on=true track=stone_against_sky volume=0.18
+11-23 22:41:48.034 19572 19572 I Adventio: EVT object_sound_duck on=true emitters=7
+11-23 22:41:48.035 19572 19572 I Adventio: EVT narration_started track=s3 ms=32 duration_ms=18913 paused=false
+11-23 22:41:48.044 19572 19572 I Adventio: EVT video_size w=2560 h=1440 load=6
+11-23 22:41:48.133 19572 19572 I Adventio: EVT clip_prepared clip=fantasy-castle-defense/s3 ms=264
+11-23 22:41:48.184 19572 19572 I Adventio: EVT clip_first_frame clip=fantasy-castle-defense/s3 ms=315
+11-23 22:41:50.369 19572 19572 I Adventio: EVT run_phase run=4a0821d1-0970-4b9b-adc8-00aee52ce309 from=PRESENT to=CHOOSE scene=2
+11-23 22:41:50.371 19572 19599 I Adventio: EVT snapshot_saved run=4a0821d1-0970-4b9b-adc8-00aee52ce309 scene=2 ms=1
+11-23 22:41:51.895 19572 19572 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+11-23 22:41:51.899 19572 19572 I Adventio: EVT state route=RUN run=4a0821d1-0970-4b9b-adc8-00aee52ce309 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=3722 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_tweens= charges=1 selection=aldric/FANTASY/fantasy-castle-defense last=aldric/FANTASY saved_scene=2 resume="Rukul's Wrath · 3" sfx=true text_scale=1.25 reduce_motion=false narration_on=true narration=s3,playing,3728 music_on=true music=stone_against_sky,playing,29624,18 screen_size=MEDIUM ui_theme=FANTASY theme_override=- hover_card=- run_difficulty=- space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_display=on,1.00,0 room_pose=window,1.61,-0.0 room_mesh=occlude,furniture,running,56,43076/73729 room_hands=visible sounds=on,ducked,3,rukul_wings@rukul:playing|swing_bell@bell_tower/LEFT_FLANK:playing|swing_bell@bell_tower/RIGHT_FLANK:playing creature=roam,roam,moving,path,0.00,0.00,-1.61 book=away,moving,curl room_enabled=true room_scale=2.50 minigame=offered,offered,none,hidden=false minigame_enabled=true minigame_minimize=on
+11-23 22:41:52.130 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=39a29995 verts=72 tris=60 kept=60 per_vertex=true labels=LAMP:72 pos=-1.397,2.829,-14.382 bbox=2.475,0.447,0.056 aabb_c=0.000,0.000,0.000 ms=4 thread=main kept_total=43076 error=-
+11-23 22:41:52.130 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=4f1dc3f6 verts=687 tris=1156 kept=0 per_vertex=true labels=UNKNOWN:687 pos=-13.109,0.970,9.210 bbox=0.141,0.058,0.120 aabb_c=0.000,0.000,0.000 ms=3 thread=main kept_total=43076 error=-
+11-23 22:41:52.130 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=714b0b2a verts=984 tris=838 kept=0 per_vertex=true labels=UNKNOWN:984 pos=-7.316,2.000,-9.533 bbox=0.452,0.219,0.016 aabb_c=0.000,-0.000,0.000 ms=4 thread=main kept_total=43076 error=-
+11-23 22:41:52.138 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=b0a8f279 verts=1991 tris=2114 kept=2114 per_vertex=true labels=SOFA:1991 pos=-14.705,1.058,9.354 bbox=0.601,0.397,2.098 aabb_c=0.000,0.000,0.000 ms=11 thread=main kept_total=43076 error=-
+11-23 22:41:52.138 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e3817de6 verts=4313 tris=3468 kept=0 per_vertex=true labels=UNKNOWN:4313 pos=-9.565,0.760,5.644 bbox=0.383,0.111,0.364 aabb_c=0.000,-0.000,0.000 ms=10 thread=main kept_total=43076 error=-
+11-23 22:41:52.270 19572 19572 I Adventio: EVT debug_cmd cmd=minigame arg=start
+11-23 22:41:52.270 19572 19572 I Adventio: EVT creature_moment run=4a0821d1-0970-4b9b-adc8-00aee52ce309 phase=CHOOSE from=roam to=directed
+11-23 22:41:52.271 19572 19572 I Adventio: EVT creature_act model=rukul from=roam to=directed still=false running=false
+11-23 22:41:52.271 19572 19572 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.00 frozen=false
+11-23 22:41:52.272 19572 19572 I Adventio: EVT narration_stopped track=s3 reason=minigame pos_ms=4103 state=playing
+11-23 22:41:52.285 19572 19572 I Adventio: EVT minigame_state from=offered to=starting reason=start attempt=1
+11-23 22:41:52.287 19572 19572 I Adventio: EVT room_layout_hold on=true
+11-23 22:41:52.287 19572 19572 I Adventio: EVT video_hold on=true run_paused=false
+11-23 22:41:52.287 19572 19572 I Adventio: EVT music_duck on=false track=stone_against_sky volume=0.50
+11-23 22:41:52.287 19572 19572 I Adventio: EVT object_sound_duck on=false emitters=7
+11-23 22:41:52.291 19572 19572 I Adventio: EVT video_paused reason=MINIGAME
+11-23 22:41:52.291 19572 19572 I Adventio: EVT minigame_window action=minimize ok=true hidden=true phase=starting
+11-23 22:41:52.341 19572 19572 I Adventio: EVT head_pose result=ok polls=2 pos=0.000,1.602,0.000
+11-23 22:41:52.351 19572 19572 I Adventio: EVT minigame_place pivot=0.000,0.000,-1.750 facing_deg=-0.00 eye=0.000,1.602,1.750 head=hmd window=window spots=-2.644,2.000,-7.688|0.000,2.200,-8.250|2.644,2.000,-7.688 fire_s=1.22
+11-23 22:41:52.352 19572 19572 I Adventio: EVT ballista_show origin=0.000,0.000,-1.750 yaw=-0.0
+11-23 22:41:52.353 19572 19572 I Adventio: EVT minigame_state from=starting to=running reason=ready attempt=1
+11-23 22:41:52.353 19572 19572 I Adventio: EVT minigame_start run=4a0821d1-0970-4b9b-adc8-00aee52ce309 seed=557167421 scene=2 attempt=1 first_attack_s=12.66
+11-23 22:41:52.454 19572 19572 I Adventio: EVT minigame_hud state=hung polls=1 scale=1.00
+11-23 22:41:52.606 19572 19572 I Adventio: EVT lifecycle container=theater state=background
+11-23 22:41:52.607 19572 19572 I Adventio: EVT minigame_lifecycle container=theater event=stop action=expected phase=running
+11-23 22:41:57.360 19572 19572 I Adventio: EVT minigame_rukul action=glide from=middle to=right
+11-23 22:41:57.361 19572 19572 I Adventio: EVT creature_clip clip=glide once=false fade_s=0.30 frozen=false
+11-23 22:41:58.116 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e783c81a verts=208 tris=266 kept=266 per_vertex=true labels=SOFA:208 pos=0.848,0.851,2.918 bbox=1.275,0.201,2.264 aabb_c=0.000,0.000,0.000 ms=2 thread=main kept_total=43076 error=-
+11-23 22:41:59.577 19572 19572 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.30 frozen=false
+11-23 22:42:04.092 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=4ddb666b verts=2360 tris=4448 kept=0 per_vertex=true labels=WALL_ART:2360 pos=2.762,2.377,19.005 bbox=1.851,1.461,0.056 aabb_c=0.000,-0.000,0.000 ms=1 thread=main kept_total=43076 error=-
+11-23 22:42:05.026 19572 19572 I Adventio: EVT minigame_rukul action=attack spot=right
+11-23 22:42:05.028 19572 19572 I Adventio: EVT creature_clip clip=breath once=true fade_s=0.25 frozen=false
+11-23 22:42:05.029 19572 19572 I Adventio: EVT object_sound_loaded name=rukul_roar file=PH_rukul_roar.wav ms=0
+11-23 22:42:05.040 19572 19572 I Adventio: EVT object_sound name=rukul_roar emitter=rukul state=once ok=true
+11-23 22:42:06.036 19572 19572 I Adventio: EVT creature_fire state=on particles=3
+11-23 22:42:06.036 19572 19572 I Adventio: EVT object_sound_loaded name=rukul_fire file=PH_rukul_fire.wav ms=0
+11-23 22:42:06.045 19572 19572 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=play ok=true
+11-23 22:42:06.260 19572 19572 I Adventio: EVT minigame_fireball id=1 state=out
+11-23 22:42:06.289 19572 19572 I Adventio: EVT object_sound_loaded name=fireball_flight file=PH_fireball_flight.wav ms=1
+11-23 22:42:06.297 19572 19572 I Adventio: EVT object_sound name=fireball_flight emitter=fireball_1 state=play ok=true
+11-23 22:42:07.598 19572 19572 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=stop ok=-
+11-23 22:42:07.598 19572 19572 I Adventio: EVT creature_fire state=off particles=3
+11-23 22:42:07.660 19572 19572 I Adventio: EVT minigame_fireball id=1 state=burst burns=1
+11-23 22:42:07.683 19572 19572 I Adventio: EVT object_sound_loaded name=fireball_burst file=PH_fireball_burst.wav ms=23
+11-23 22:42:07.695 19572 19572 I Adventio: EVT object_sound name=fireball_burst emitter=ballista_burst state=once ok=true
+11-23 22:42:08.460 19572 19572 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.30 frozen=false
+11-23 22:42:10.096 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=4f1dc3f6 verts=687 tris=1156 kept=0 per_vertex=true labels=UNKNOWN:687 pos=-13.109,0.970,9.210 bbox=0.141,0.058,0.120 aabb_c=0.000,0.000,0.000 ms=2 thread=main kept_total=43076 error=-
+11-23 22:42:10.111 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=5c9eb2f5 verts=4161 tris=3911 kept=3911 per_vertex=true labels=PLANT:4161 pos=-8.021,1.903,-3.144 bbox=1.021,1.263,1.128 aabb_c=-0.000,0.000,-0.000 ms=16 thread=main kept_total=43076 error=-
+11-23 22:42:10.111 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=78c780b0 verts=94 tris=58 kept=58 per_vertex=true labels=TABLE:94 pos=-12.920,0.786,8.915 bbox=0.580,0.125,0.795 aabb_c=-0.000,0.000,0.000 ms=17 thread=main kept_total=43076 error=-
+11-23 22:42:10.112 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e3817de6 verts=4313 tris=3468 kept=0 per_vertex=true labels=UNKNOWN:4313 pos=-9.565,0.760,5.644 bbox=0.383,0.111,0.364 aabb_c=0.000,-0.000,0.000 ms=17 thread=main kept_total=43076 error=-
+11-23 22:42:14.176 19572 19572 I Adventio: EVT minigame_rukul action=glide from=right to=middle
+11-23 22:42:14.178 19572 19572 I Adventio: EVT creature_clip clip=glide once=false fade_s=0.30 frozen=false
+11-23 22:42:14.304 19572 19572 I Adventio: EVT debug_cmd cmd=minigame_input arg=rack
+11-23 22:42:14.310 19572 19572 I Adventio: EVT minigame_step action=load
+11-23 22:42:14.311 19572 19572 I Adventio: EVT object_sound_loaded name=ballista_load file=PH_ballista_load.wav ms=1
+11-23 22:42:14.319 19572 19572 I Adventio: EVT object_sound name=ballista_load emitter=ballista state=once ok=true
+11-23 22:42:16.122 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=676d1303 verts=2041 tris=3660 kept=3660 per_vertex=true labels=SOFA:2041 pos=-14.712,1.269,9.358 bbox=0.590,0.393,2.059 aabb_c=-0.000,0.000,-0.000 ms=13 thread=main kept_total=43076 error=-
+11-23 22:42:16.122 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=d67fd777 verts=1088 tris=1062 kept=0 per_vertex=true labels=WALL:1088 pos=-12.447,2.804,3.719 bbox=4.195,2.175,9.418 aabb_c=0.000,0.000,0.000 ms=12 thread=main kept_total=43076 error=-
+11-23 22:42:16.377 19572 19572 I Adventio: EVT creature_clip clip=hover once=false fade_s=0.30 frozen=false
+11-23 22:42:19.526 19572 19572 I Adventio: EVT minigame_rukul action=glide from=middle to=left
+11-23 22:42:19.527 19572 19572 I Adventio: EVT creature_clip clip=glide once=false fade_s=0.30 frozen=false
+11-23 22:42:21.743 19572 19572 I Adventio: EVT minigame_rukul action=attack spot=left
+11-23 22:42:21.745 19572 19572 I Adventio: EVT creature_clip clip=breath once=true fade_s=0.25 frozen=false
+11-23 22:42:21.751 19572 19572 I Adventio: EVT object_sound name=rukul_roar emitter=rukul state=once ok=true
+11-23 22:42:22.119 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=9a8d6328 verts=96 tris=92 kept=92 per_vertex=true labels=LAMP:96 pos=2.699,4.179,18.662 bbox=1.262,0.067,0.077 aabb_c=0.000,0.000,0.000 ms=1 thread=main kept_total=43076 error=-
+11-23 22:42:22.119 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=714b0b2a verts=984 tris=838 kept=0 per_vertex=true labels=UNKNOWN:984 pos=-7.316,2.000,-9.533 bbox=0.452,0.219,0.016 aabb_c=0.000,-0.000,0.000 ms=1 thread=main kept_total=43076 error=-
+11-23 22:42:22.120 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=e783c81a verts=208 tris=266 kept=266 per_vertex=true labels=SOFA:208 pos=0.848,0.851,2.918 bbox=1.275,0.201,2.264 aabb_c=0.000,0.000,0.000 ms=2 thread=main kept_total=43076 error=-
+11-23 22:42:22.121 19572 19572 I Adventio: EVT room_mesh_anchor event=updated id=f938ce78 verts=36 tris=32 kept=32 per_vertex=true labels=LAMP:36 pos=-12.869,3.372,8.980 bbox=0.009,0.009,1.039 aabb_c=0.000,-0.000,0.000 ms=3 thread=main kept_total=43076 error=-
+11-23 22:42:22.788 19572 19572 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=play ok=true
+11-23 22:42:22.788 19572 19572 I Adventio: EVT creature_fire state=on particles=3
+11-23 22:42:22.981 19572 19572 I Adventio: EVT minigame_fireball id=2 state=out
+11-23 22:42:23.018 19572 19572 I Adventio: EVT object_sound_missing name=fireball_flight emitter=fireball_2 reason=prepare_failed
+11-23 22:42:24.109 19572 19572 I Adventio: EVT debug_cmd cmd=dump_state arg=-
+11-23 22:42:24.111 19572 19572 I Adventio: EVT state route=RUN run=4a0821d1-0970-4b9b-adc8-00aee52ce309 phase=CHOOSE scene=2 clip=fantasy-castle-defense/s3 clip_state=Playing clip_pos_ms=4127 props=0 swing=moving,0 effects=on,0 display=on,1.00,0 prop_swap=- swing_tweens= charges=1 selection=aldric/FANTASY/fantasy-castle-defense last=aldric/FANTASY saved_scene=2 resume="Rukul's Wrath · 3" sfx=true text_scale=1.25 reduce_motion=false narration_on=true narration=- music_on=true music=stone_against_sky,playing,61837,50 screen_size=MEDIUM ui_theme=FANTASY theme_override=- hover_card=- run_difficulty=- space=full_space room=open props_space=room room_props=6 room_swing=2 room_effects=on,0 room_display=on,1.00,0 room_pose=window,1.61,-0.0 room_mesh=occlude,furniture,running,56,43076/73729 room_hands=visible sounds=on,-,7,rukul_wings@rukul:playing|rukul_fire@rukul/fire:playing|swing_bell@bell_tower/LEFT_FLANK:playing|swing_bell@bell_tower/RIGHT_FLANK:playing creature=directed,breath,moving,here,-2.64,1.93,-7.69 book=away,moving,curl room_enabled=true room_scale=2.50 minigame=running,running,running,hidden=true,wind,hits=0/3,burns=1/3,aim=0.00/8.45,rukul=breath@left,t=31.73 minigame_enabled=true minigame_minimize=on
+11-23 22:42:24.279 19572 19572 I Adventio: EVT object_sound name=rukul_fire emitter=rukul/fire state=stop ok=-
+11-23 22:42:24.279 19572 19572 I Adventio: EVT creature_fire state=off particles=3
+11-23 22:42:24.376 19572 19572 I Adventio: EVT minigame_fireball id=2 state=burst burns=2
+11-23 22:42:24.382 19572 19572 I Adventio: EVT object_sound name=fireball_burst emitter=ballista_burst state=once ok=true

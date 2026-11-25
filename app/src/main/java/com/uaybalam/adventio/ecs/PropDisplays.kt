@@ -11,11 +11,9 @@ import com.pico.spatial.core.ecs.animation.SpatialAnimation
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
 import com.pico.spatial.core.ecs.resource.BlendingMode
-import com.pico.spatial.core.ecs.resource.Material
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
-import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color3
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Vector4
@@ -125,9 +123,9 @@ internal class PropDisplays(
         name: String,
     ) {
         val startedAt = clock()
-        val slot = findSlot(model, name)
+        val slot = MaterialSlots.named(model, name)
         if (slot == null) {
-            CyLog.evt("prop_display_missing", "asset" to asset.id, "slot" to placement.label, "display" to name, "reason" to "no_material", "materials" to materialNames(model), *host.logFields)
+            CyLog.evt("prop_display_missing", "asset" to asset.id, "slot" to placement.label, "display" to name, "reason" to "no_material", "materials" to MaterialSlots.names(model), *host.logFields)
             return
         }
         val (entity, index, original) = slot
@@ -213,31 +211,6 @@ internal class PropDisplays(
         powerJob = null
     }
 
-    /** The entity holding the material named [name], its index in that entity's ModelComponent, and the material. */
-    private fun findSlot(
-        model: Entity,
-        name: String,
-    ): Triple<Entity, Int, Material>? {
-        for (entity in descendants(model)) {
-            val materials = entity.components.get<ModelComponent>()?.materials ?: continue
-            for (i in 0 until materials.size) {
-                val material = materials[i]
-                if (nameOf(material) == name) return Triple(entity, i, material)
-            }
-        }
-        return null
-    }
-
-    private fun materialNames(model: Entity): String =
-        descendants(model).flatMap { entity -> entity.components.get<ModelComponent>()?.materials?.map(::nameOf).orEmpty() }.joinToString("|")
-
-    private fun nameOf(material: Material): String =
-        when (material) {
-            is PhysicallyBasedMaterial -> material.getName()
-            is ShaderGraphMaterial -> material.getName()
-            is UnlitMaterial -> material.getName()
-            else -> ""
-        }
 
     /**
      * One of the display's shader graphs ([graph]: the screens' or their halo's) from its bundle, with every parameter
@@ -389,7 +362,7 @@ internal class PropDisplays(
         model: Entity,
         name: String,
     ): Glow? {
-        val (entity, index, original) = findSlot(model, name + DisplayConfig.GLOW_SUFFIX) ?: return null
+        val (entity, index, original) = MaterialSlots.named(model, name + DisplayConfig.GLOW_SUFFIX) ?: return null
         val pbr = original as? PhysicallyBasedMaterial
         val light = pbr?.let { runCatching { it.getEmissiveColor().scaled(DisplayConfig.HALO) }.getOrNull() }
         val shader = if (forceFallback) null else loadShader(asset, placement, name, Graph.HALO)
@@ -497,7 +470,6 @@ internal class PropDisplays(
             else -> "idle"
         }
 
-    private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
 
     private val DisplayCommand.label: String
         get() =

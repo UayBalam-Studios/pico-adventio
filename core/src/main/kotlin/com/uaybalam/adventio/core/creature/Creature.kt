@@ -38,6 +38,23 @@ enum class CreatureAct {
 
     /** Lying on the floor (`down`). */
     DOWN,
+
+    /**
+     * Moved by a scene's mini-game (2026-11-23): the game says where he flies and what he plays, every frame. Reduce
+     * Motion doesn't perch him, since the game isn't played under it.
+     */
+    DIRECTED,
+}
+
+/**
+ * What a scene's mini-game did with the creature (2026-11-23; the app's MinigameDirector says): nothing yet, playing
+ * him, felled by the player (where he hung), or survived to breathe his fire.
+ */
+enum class MinigameCreature {
+    NONE,
+    RUNNING,
+    FELLED,
+    SURVIVED,
 }
 
 object CreatureMoments {
@@ -45,14 +62,28 @@ object CreatureMoments {
      * What the creature does in [phase], given the options [chosen] so far in the run: he falls on a safe pick in
      * `fallOn` and stays down for the rest of the run; on a losing pick in `breatheOn` he breathes fire through DANGER
      * and hovers there through LOST; a rescue sends him back to roaming. An abandoned run, or a story without one, has none.
+     * The engine records a pick as it enters FLIP, but the pick's moment starts with its outcome, so FLIP still shows
+     * what came before it (2026-11-23: a winning pick laid him down at the flip, then replayed his fall).
+     *
+     * A scene's mini-game ([game], 2026-11-23) moves him while the run waits on it in CHOOSE. Felled, he falls from where
+     * the game left him and lies there for the rest of the run, so the win's own fall isn't played again; surviving, he
+     * hovers there through the flip, then breathes his fire as a losing pick's creature does.
      */
     fun act(
         phase: RunPhase,
         chosen: Collection<String>,
         creature: StoryCreature?,
+        game: MinigameCreature = MinigameCreature.NONE,
     ): CreatureAct {
         if (creature == null || phase is RunPhase.Abandoned) return CreatureAct.NONE
-        val idle = if (chosen.any { it in creature.fallOn }) CreatureAct.DOWN else CreatureAct.ROAM
+        when (game) {
+            MinigameCreature.NONE -> Unit
+            MinigameCreature.RUNNING -> if (phase is RunPhase.Choose) return CreatureAct.DIRECTED
+            MinigameCreature.FELLED -> return if (phase is RunPhase.Choose) CreatureAct.FALL else CreatureAct.DOWN
+            MinigameCreature.SURVIVED -> if (phase is RunPhase.Choose || phase is RunPhase.Flip) return CreatureAct.HOVER
+        }
+        val before = if (phase is RunPhase.Flip) chosen.filterNot { it == phase.optionId } else chosen
+        val idle = if (before.any { it in creature.fallOn }) CreatureAct.DOWN else CreatureAct.ROAM
         return when (phase) {
             is RunPhase.Safe -> if (phase.optionId in creature.fallOn) CreatureAct.FALL else idle
             is RunPhase.Danger -> if (phase.optionId in creature.breatheOn) CreatureAct.BREATH else idle
@@ -70,7 +101,7 @@ data class CreatureState(val act: CreatureAct = CreatureAct.NONE, val paused: Bo
     val shown: CreatureAct
         get() =
             when {
-                !reduceMotion || act == CreatureAct.NONE -> act
+                !reduceMotion || act == CreatureAct.NONE || act == CreatureAct.DIRECTED -> act
                 act == CreatureAct.FALL || act == CreatureAct.DOWN -> CreatureAct.DOWN
                 else -> CreatureAct.HOVER
             }
@@ -134,6 +165,40 @@ data class CreatureBreath(
     val mouthAtFireM: List<Float>,
     val aim: List<Float>,
 )
+
+/**
+ * When a breath's fire burns (2026-11-24). [STREAM], the story's: from fireStartS to fireFadeS, a flame reaching the
+ * user's eyes. [FLARE], the mini-game's spit (the human's pick): from fireStartS to FLARE_TAIL_S after fireFullS, when the
+ * fireball leaves his mouth, never past the stream's own end.
+ */
+enum class FireWindow {
+    STREAM,
+    FLARE,
+    ;
+
+    fun endS(breath: CreatureBreath): Float =
+        when (this) {
+            STREAM -> breath.fireFadeS
+            FLARE -> minOf(breath.fireFadeS, breath.fireFullS + CreatureConfigCore.FLARE_TAIL_S)
+        }
+
+    /** Whether the fire burns [t] seconds into the breath clip. */
+    fun burning(
+        breath: CreatureBreath,
+        t: Float,
+    ): Boolean = burning(breath, t, t)
+
+    /**
+     * Whether the fire burned at any time from [from] to [to] seconds into the clip, the last two times it was read: a
+     * clip read only now and then (a frame hitch; the emulator in the background draws about a frame a second, F98) can
+     * jump right over the flare's half second, which still lights for one reading.
+     */
+    fun burning(
+        breath: CreatureBreath,
+        from: Float,
+        to: Float,
+    ): Boolean = to >= breath.fireStartS && minOf(from, to) < endS(breath)
+}
 
 /** One moment of the roam loop: where his pivot is and which way he heads, in the room frame. */
 data class RoamSample(val position: Vec3, val yawDeg: Float)
@@ -240,6 +305,21 @@ object CreatureStaging {
         val half = acos(z.coerceIn(-1f, 1f)) / 2f
         val s = sin(half) / across
         return listOf(ax * s, ay * s, 0f, cos(half))
+    }
+
+    /**
+     * The aim, in his own frame, from his mouth at full fire toward [target] (Stage meters) while his holder stands at
+     * [place]: the mini-game's flare points where its fireball flies (2026-11-24), not along the story's breath aim.
+     */
+    fun aimToward(
+        place: CreaturePlace,
+        breath: CreatureBreath,
+        target: Vec3,
+    ): List<Float> {
+        val mouth = turn(vec(breath.mouthAtFireM), place.yawDeg)
+        val toTarget = Vec3(target.x - place.position.x - mouth.x, target.y - place.position.y - mouth.y, target.z - place.position.z - mouth.z)
+        val local = turn(toTarget, -place.yawDeg)
+        return listOf(local.x, local.y, local.z)
     }
 
     /** Reduce Motion's perch. */

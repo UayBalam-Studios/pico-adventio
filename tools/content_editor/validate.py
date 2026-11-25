@@ -161,6 +161,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     validate_swing_during(report, base, s.get("swingDuring", []), facts)
     validate_music(report, base, s.get("music"), facts, music_ids)
     validate_creature(report, base, s.get("creature"), s.get("scenes"))
+    validate_minigames(report, base, s.get("scenes"), s.get("creature"), facts)
 
     scenes = s.get("scenes")
     if not isinstance(scenes, list):
@@ -338,6 +339,39 @@ def validate_creature(report, base, creature, scenes):
             elif losing[option_id] != wants_losing:
                 kind = "a losing" if losing[option_id] else "a safe"
                 report.error(f"{path}.{key}", f"{option_id} is {kind} option; use {'losing' if wants_losing else 'safe'} ones")
+
+
+def validate_minigames(report, base, scenes, creature, facts):
+    """A story's mini-game scenes (2026-11-23; the app's ContentValidator.minigames): at most `max_minigames`, each a
+    known game whose `win` is one of its scene's safe options and `lose` one of its losing ones. A BALLISTA is played
+    against the story's creature, so the story needs one that falls on the win and breathes fire on the loss."""
+    scenes = scenes if isinstance(scenes, list) else []
+    games = [(k, sc) for k, sc in enumerate(scenes) if isinstance(sc, dict) and sc.get("minigame") is not None]
+    if len(games) > facts.max_minigames:
+        names = ", ".join(str(sc.get("id")) for _, sc in games)
+        report.error(f"{base}.scenes", f"{len(games)} mini-game scenes ({names}); a story has at most {facts.max_minigames}")
+    c = creature if isinstance(creature, dict) else None
+    for k, scene in games:
+        path = f"{base}.scenes[{k}].minigame"
+        game = _object(report, path, scene["minigame"])
+        kind = game.get("kind")
+        if kind not in facts.minigame_kinds:
+            report.error(f"{path}.kind", f"must be one of {', '.join(facts.minigame_kinds)}")
+        options = {o["id"]: bool(o.get("losing")) for o in scene.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
+        for key, wants_losing in (("win", False), ("lose", True)):
+            option_id = game.get(key)
+            if option_id not in options:
+                report.error(f"{path}.{key}", f"must be one of this scene's options ({', '.join(options)})")
+            elif options[option_id] != wants_losing:
+                report.error(f"{path}.{key}", f"{option_id} is {'a losing' if options[option_id] else 'a safe'} option; use {'a losing' if wants_losing else 'a safe'} one")
+        if kind == "BALLISTA":
+            if c is None:
+                report.error(path, "a ballista is played against the story's creature, and the story has none")
+                continue
+            if game.get("win") not in (c.get("fallOn") or []):
+                report.error(f"{path}.win", "must be in the creature's fallOn: winning shoots it down")
+            if game.get("lose") not in (c.get("breatheOn") or []):
+                report.error(f"{path}.lose", "must be in the creature's breatheOn: losing is its fire")
 
 
 def validate_lobby(report, lobby_file, catalog_ids, facts):

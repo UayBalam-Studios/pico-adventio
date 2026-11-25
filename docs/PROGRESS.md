@@ -2957,3 +2957,813 @@ PR #3 merged into `main` first (2026-10-30), so this branch merged `main`:
 - [ ] After merging, start Run workflow on `main`. Download `adventio-main-<sha>.apk` from the `ci-main` pre-release and install it over a local build without uninstalling.
 - [ ] For a first real release, push a tag: `git tag v0.0.5`, then `git push origin v0.0.5`.
 - [ ] If publishing fails with a 403, check the repo's Settings → Actions → General → Workflow permissions: they must let the workflow's `contents: write` through.
+
+## Ballista mini-game, phase 1: the spike (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Plan out how to incorporate a similar experience for the Adventio App of the Pico headset", after the three.js mockup of the ballista mini-game (claude.ai/artifact/FY9wZZtXL7Jxza2poDFivn).
+- The human's decisions:
+  - It **replaces the cards of Rukul's Wrath's last scene (s3)**.
+  - **Only the standard spatial input:** gaze + pinch, which the system also maps hand rays and controller rays onto. There is no controller tracking.
+  - **Three head hits** win; **Rukul's third fireball** loses, and fireballs always hit.
+  - You aim by **swinging the ballista by its handles**.
+- **The approved plan, in four phases, each ending with a stop:**
+  1. This spike.
+  2. The core logic, content, run plumbing and window minimize.
+  3. The playable room build.
+  4. Headset tuning and docs.
+
+### Done
+- **A throwaway test rig, behind DBG `spike_minigame`.** It isn't meant to be merged, only these findings and `docs/evidence/ballista-spike/`.
+  - **New file:** `ui/stages/room/RoomSpike.kt`.
+  - **Hooks marked "spike":** in `RoomSession`, `AdventioRoom`, `AdventioWindow`, `TheaterViewModel` and `CreatureRenderer`.
+  - **Kept for phase 2:** `RoomStageDoor.minimizeWindow()` / `restoreWindow()`.
+- **What it does:**
+  - **Targets:** three test targets under `room_root`, each with `InteractableComponent` + `CollisionComponent` + `HoverEffectComponent`:
+    - an orange box at (−0.45, 0.95, −1.0) Stage m;
+    - a cyan sphere at (0.45, 0.95, −1.0);
+    - a purple box behind at (0, 0.74, −1.7).
+  - **Gestures:** the three standard-input detectors on the room's SpatialView, one `pointerInput` each, aimed at the targets: `detectSpatialTapGesture`, `detectSpatialPointerEvent` (down and up, with the hold time) and `detectSpatialDragGesture` (deltas in px and in meters). All are logged as `spike_input`.
+  - **A test panel:** an `AttachmentPanel` in the room's SpatialView with a PICO button (`spike_panel`).
+  - **Window and room events:** every lifecycle and container-state event of both (`spike_lifecycle`, `spike_state`).
+  - **Probes:** the head pose, Rukul's joints, and frames (`spike_hmd`, `spike_joints`, `spike_frames`).
+- **Commands:**
+  - `spike_minigame on|off`
+  - `view:dp1|none|fill` (the room SpatialView's size)
+  - `minimize|restore` (the window's navigator)
+  - `minimize_stage|restore_stage` (the Stage's navigator, by the window's id)
+  - `hmd`, `joints`, `frames`
+
+### Findings
+- **F117. The app can minimize and restore the theater window while the room is open, and it comes back where it was.**
+  - **Both navigators work:** the window's own (`minimizeWindowContainer()` / `restoreWindowContainer()`) and the room Stage's (`minimizeWindowContainer("theater", null)`). Each returns true, and the window's navigator still restores while it's minimized.
+  - **The window's composition survives:** no `window_closed`, no abandoned run. The room's props didn't re-stand (no `room_theater` / `room_replace`).
+  - **Window lifecycle:** minimize gives ON_PAUSE then ON_STOP; restore gives ON_START then ON_RESUME.
+  - **Focus:** while the room is open, minimize moves focus to the room (room ON_FOCUSED), and restore brings it back (room ON_UNFOCUSED, theater ON_FOCUSED).
+  - **Today's effect:** `TheaterViewModel.onLifecycle` turns ON_STOP into a SYSTEM pause, which pauses the clip, the swings, the sounds, Rukul and the music. The game must ignore that pause while it hid the window itself.
+  - **Opening the room** already moves focus the same way (theater ON_UNFOCUSED, room ON_FOCUSED), with no lifecycle change.
+- **F118. `HMDTrackingProvider` (`com.pico.spatial.tracking.hmd`) works in the Mixed room with no permission prompt.**
+  - `start()` returns SUCCESS, the provider reports SUPPORTED and STARTED, and `latestData.hmdPose.position` is in Stage meters.
+  - On the emulator the head stays at (0, 1.645, 0): its camera height at the Stage origin.
+  - `HMDTrackingData.timestamp` is internal in 6.1.9.
+- **F119. Rukul's joint entities exist but don't move with his clips.**
+  - `findEntity` finds `head`, `chest`, `neck.01`, `path` and `Rukul_Rig` on his loaded model.
+  - Their Stage positions were identical over 12 samples in 3 s while he roamed (the roam clip moves `path`).
+  - Skinning doesn't write back to the joint entities, so bolt hits need head and chest points baked per clip in Blender (phase 3, `rukul_hits.py`).
+- **F120. `Activity.spatialContainerStateObservable` is internal in 6.1.9.** The documented way works: the composition local `LocalSpatialContainerStateOwner` (`com.pico.spatial.ui.platform`) `.current.stateObservable.addObserver(SpatialContainerStateObserver)`.
+- **F121. Interactable + Collision (box or sphere `ShapeResource`, `PhysicsMaterialResource()`) + HoverEffect attach to `ModelEntity`s in the room without errors.** The room's occlusion hides the far target behind the bed, as it hides the props (`01_rig_window_open.png`).
+- **F122. An `AttachmentPanel` in the room's SpatialView renders, but tiny.**
+  - Its entity (`attachments.entity(id)`) exists one 100 ms poll after the panel is composed, and parenting it under a room entity places it.
+  - At its Compose size the panel is a few centimetres across at 1.2 m (`01_rig_window_open.png`), so the game's HUD needs an explicit size or scale in the room.
+- **F123. Switching the room SpatialView's modifier doesn't disturb the room.** Neither `size(1.dp)`, no size, nor `fillMaxSize()` moves any room content (it all converts through Stage space) or recreates the view (no `room_gone`).
+- **F98, again:** with its window not in front, the emulator delivered 1 fps to the frame probe, so the frame rate has to be measured on the headset.
+
+### Checks
+- **Build and tests:** `:app:assembleDebug` builds (577.6 MB) and the packaging check passes (194 assets stored, no LFS pointers). `:core:test` (313) and `testDebugUnitTest` (14) pass.
+- **On the emulator:** installed and launched; Rukul's Wrath begun; the room opened (`room_open_result result=allowed`, `space=full_space`); no crash or ANR across all the spike commands.
+- **Evidence** in `docs/evidence/ballista-spike/`:
+  - `01_rig_window_open.png`: the rig with the window open.
+  - `02_window_minimized.png`: the window minimized, the room fully visible with Rukul frozen by the SYSTEM pause.
+  - `03_window_restored.png`: the window back in place.
+  - `04_minimized_via_stage.png`
+  - `05_view_fill.png` and `06_view_none.png`
+  - `07_spike_log.txt`: the log excerpts.
+  - `08_user_gesture_log.txt`: the human's gesture checks (below).
+
+### Not checked yet (needs input the agent can't give)
+The PICO emulator runs as a bare process, so computer use can't see or click its window.
+- **S1:** do taps, press/release and drags reach the targets through the room's 1 dp SpatialView, and through `none` / `fill`? Does the system glow show on gaze? What `kind` does each input report?
+- **S2:** does a still pinch-hold stay pressed until release (`down`, then `up held_ms=`)?
+- **S4:** does the panel's button take a click, and does the panel block the purple target behind it?
+- **S7:** the frame rate on the headset, with the window minimized.
+- **On the headset:** minimize and restore again; the window's anchor while it's hidden; Home while it's hidden.
+
+### The human's gesture checks (emulator, eye-gesture mode, 2026-11-23)
+These come from the log saved before the phase 2 install (`08_user_gesture_log.txt`). The DBG commands sent before them had already rolled out of the log buffer, so the log doesn't show which SpatialView size was on (the room's default is 1 dp unless `view:` was sent). The window was open at the time: its intro clip kept looping.
+- **S1, partly:**
+  - **Inputs:** taps, presses and drags reached all three targets (`spike_box`, `spike_sphere`, `spike_far`) as `kind=GazePinch`.
+  - **Detectors:** all three fired on the same gesture: `down`, then `drag_start` / `drag` / `drag_end` or `tap`, then `up`.
+  - **Drag deltas:** they come in three components, in px and in meters (0.40 mm a px). A 0.2–0.5 s flick moved 0.1–1.1 m.
+  - **Glow:** whether the system glow showed on gaze can't be read from the log.
+- **S2: not shown.** The longest press lasted 435 ms, so the log has no still 2 s hold.
+- **S4, partly:**
+  - **Clicks:** the panel took 6 of them (`spike_panel event=click`).
+  - **Blocking:** not shown. `spike_far` took taps, but they may have come from around the tiny panel (F122).
+
+### Human checklist
+- [ ] **Emulator** (the app is installed with the rig):
+  1. Switch the emulator to eye-gesture mode with its lower-right buttons.
+  2. Start the story, then turn the rig on and hide the window with these commands, in order:
+     - `story fantasy-castle-defense`
+     - `companion aldric`
+     - `begin`
+     - `spike_minigame on`
+     - `spike_minigame minimize`
+  3. Then, on the orange box and the cyan sphere:
+     - hover (does it glow?);
+     - click (tap);
+     - press and hold 2 s;
+     - click-drag.
+  4. Click "Tap me".
+  5. Repeat after `spike_minigame view:fill` and `spike_minigame view:none`.
+  6. Then send `spike_minigame restore` and tell the agent; it reads the `spike_input` and `spike_panel` logs.
+- [ ] **Headset:** the same, with gaze+pinch, the hand ray and, if handy, a controller ray. Also:
+  - `spike_minigame frames` with the window minimized;
+  - press Home while the window is minimized, then come back.
+- [ ] **Decide** whether this spike's docs and evidence get committed (the rig itself is throwaway).
+
+## Ballista mini-game, phase 2: core and plumbing (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Yes, start phase 2", while the human runs phase 1's gesture checks on the emulator. The build there isn't replaced until they report back, and the spike rig stays in the build until then.
+
+### Done
+- **Rukul's flip glitch, fixed.**
+  - **Cause:** `RunEngine` records a pick as it enters FLIP, so `CreatureMoments` laid him down at the flip of the winning shot, then SAFE replayed his fall.
+  - **Fix:** FLIP now shows the act from before the pick.
+  - **Tests:** `CreatureTest`, including one driven through `RunDriver`.
+- **Content: a scene may play a mini-game.**
+  - **Schema:** `Scene.minigame`, a `SceneMinigame(kind, win, lose)` after `hint`; `MinigameKind.BALLISTA` is the only kind.
+  - **`ContentValidator` rules:**
+    - the kind is known;
+    - `win` is one of its scene's safe options and `lose` one of its losing ones;
+    - a BALLISTA needs the story's creature, falling on `win` and breathing fire on `lose`;
+    - at most `ContentLimits.MAX_MINIGAMES_PER_STORY` (1) a story.
+  - **Rukul's Wrath s3** now has `{"kind": "BALLISTA", "win": "s3-a", "lose": "s3-c"}`. It was written through the editor's `content_io` and mirrored with `--sync --mirror`; both copies are byte-identical.
+  - **Editor parity:**
+    - `content_io.py`: the MINIGAME spec, after `hint`;
+    - `validate.py`: `validate_minigames`;
+    - `kotlin_facts.py`: `minigame_kinds` from the enum, and `max_minigames`;
+    - `stories.js`: a read-only note on the scene card, with its validation messages (there's no form);
+    - tests.
+- **Run engine.**
+  - **Pick source:** `ChoiceBy` (USER, TIMEOUT, MINIGAME) on `RunAction.Choose`, logged as `choice_made by=`. A MINIGAME pick is taken only in a game scene, and only as its win or loss; anything else is `run_ignored`.
+  - **No countdown:** a game scene has no Hard countdown.
+  - **Autoplay** gives a game scene's result (the win, or the loss) `by=minigame`, without starting the game.
+  - **Console projection:** `RunUi.minigame` (`MinigameUi`: kind, status, enabled) shows in place of the cards and REVEAL in the scene's PRESENT and CHOOSE while the game is on offer; its button is live only in CHOOSE, unpaused.
+  - **After a game's pick** (`RunState.minigamePicks`), the scene's cards never show, and a loss has no "A losing choice" note.
+- **Creature.**
+  - **New inputs:** `CreatureAct.DIRECTED`, and `CreatureMoments.act(..., game: MinigameCreature)` with NONE, RUNNING, FELLED and SURVIVED.
+  - **RUNNING:** DIRECTED in CHOOSE.
+  - **FELLED:** FALL in CHOOSE (from where the game left him), then DOWN for the rest of the run, so the win's fall isn't replayed.
+  - **SURVIVED:** HOVER in CHOOSE and FLIP, then BREATH, HOVER and ROAM as after a losing card.
+  - **Reduce Motion** leaves DIRECTED to the game.
+  - **`CreatureRenderer`:** DIRECTED hovers where he is until phase 3 gives the game his moves; from DIRECTED back to ROAM he glides back to his path.
+- **The core game** (`core/minigame/`, tunables in `BallistaConfigCore`):
+  - **`MinigameMachine`,** a reducer like the room's:
+    - **Phases:** IDLE, OFFERED, STARTING, RUNNING, ENDING, DONE and FALLBACK.
+    - **Offering:** it's offered at the game's scene unless something blocks it: `disabled`, `reduce_motion`, `no_room` (and phase 3's `loading`).
+    - **Starting:** the press hides the window and stands the pieces, then the game runs.
+    - **Ending:** a result brings the window back, then becomes the scene's pick.
+    - **Every way out brings the window back first:** a stop, the run moving on, the room going, Reduce Motion, an exit.
+    - **Window lifecycle:** the window's own ON_STOP and ON_START are the game's while it hides the window. A window the player brings back by hand pauses the run (USER), and resuming hides it again.
+    - **Room lifecycle:** while the window is hidden, the room's ON_STOP pauses the run (SYSTEM).
+    - **Refused minimize:** a refused or failed minimize brings the cards back for the rest of the run.
+  - **`BallistaGame`,** a pure step function, sub-stepped at 1/120 s:
+    - **Loading and winding:** load and wind in either order; two turns cock it (24 clicks).
+    - **Firing:** the trigger fires only when the ballista is loaded and cocked.
+    - **Flight:** a closed-form bolt flight with swept hit tests, the head before the chest.
+    - **Chest hit:** the bolt glances off (spent), and his next attack comes within 3 s.
+    - **Head hits:** three of them fell him. One while he draws breath chokes that fireball off (`HEAD_HIT_INTERRUPTS`).
+    - **His fireballs** always arrive, bursting 0.6 m short of the eyes; the third ends the game.
+    - **Rukul's movement:** he hovers at three spots and glides only to a neighbouring one.
+    - **Random numbers:** its own generator, seeded from the run's seed and the scene, so the same run plays the same game.
+  - **Pieces:** `Aim`, `Tiller` (inverted, clamped ±34° and −4…20°), `Crank`, `BallistaRig`, `Bolt`, `Flight`, `BallistaStaging` (the ballista 1.4 m ahead of the head, its range pointing at where the window stood) and `MinigameClock` (no time while paused, frames capped at 0.1 s).
+  - **Rukul's pieces:** `RukulBrain`, `RukulTiming` (from `rukul.json`), `HitTrack` and `Fireball`.
+  - **Placeholders until phase 3:** the rig's sizes, and Rukul's hit spheres (around his mouth, from `breath.mouthAtFireM`).
+- **App.**
+  - **`domain/MinigameDirector`:**
+    - **Scope:** one per run of a story with a game scene, owned by the view model.
+    - **Machine:** it feeds the machine the run's moment after every step (`StoryDirector.onStep`), and the window's and the room's lifecycle.
+    - **Effects:** it carries them out: the window through `RoomStageDoor`, the pick and the pauses through the run, and the restore wait.
+    - **Placement:** it reads the head pose once (`platform/HeadPose`, HMD tracking, F118) and the window's pose, and loads Rukul's breath timing.
+    - **Game loop:** it steps the game once a frame (`awaitFrameNanos`) while it's played.
+    - **Logs:** everything as `minigame_*` events.
+  - **`StoryDirector`:**
+    - `choose(id, by)`;
+    - `setMinigame(MinigameView)`: the console status, the creature input, the narration hold (reason `minigame`) and the clip hold;
+    - `paused` and `onStep`.
+  - **Holds while the game hides the window:**
+    - `TheaterSession.holdClip`: the hidden screen's clip waits, and the run's pause and the hold combine.
+    - `RoomSession.holdLayout`: the props don't follow the hidden window's anchor.
+  - **`TheaterViewModel`:**
+    - **Exit paths:** the director goes (bringing the window back) before a run is replaced and before the room closes on leaving.
+    - **Lifecycle:** the window's lifecycle goes to the game first.
+    - **Inputs:** `AdventioRoom` sends the room's ON_START and ON_STOP.
+    - **Events:** `TheaterEvent.StartMinigame`.
+  - **Console:** `StoryConsole` `MinigameRow`, with the note and "Man the ballista"; its strings are in `strings.xml`.
+- **DBG:**
+  - `minigame start|win|lose|stop` (win and lose go through the real end path);
+  - `minigame_enabled on|off`;
+  - `minigame_minimize on|off|fail` (`fail` forces the refusal, to see the fallback);
+  - `minigame_input rack|wind:<turns>|hold:on|off|aim:<yaw>,<pitch>|aim:head|aim:chest|tiller:<dx>,<dy>|fire`;
+  - `minigame_rukul left|middle|right|attack|hold|go`;
+  - `dump_state` adds `minigame=`, `minigame_enabled` and `minigame_minimize`.
+- **Events:**
+  - **Lifecycle:** `minigame_offer`, `minigame_state`, `minigame_rejected`, `minigame_window`, `minigame_lifecycle`, `minigame_fallback`, `minigame_end`.
+  - **Game:** `minigame_place`, `minigame_start`, `minigame_step`, `minigame_wind`, `minigame_fire`, `minigame_hit`, `minigame_miss`, `minigame_rukul`, `minigame_fireball`, `minigame_over`, `minigame_frames`.
+  - **Elsewhere:** `head_pose`, `video_hold`, `room_layout_hold`, `choice_made by=minigame`.
+
+### Decisions folded in (say if you disagree)
+- **The grips:** the same grips wind and aim. Before the ballista is cocked they wind; cocked, the windlass is locked and they swing the carriage. Phase 3 maps the gestures that way.
+- **A head hit while Rukul draws breath chokes that fireball off.** It's tunable, and off makes the game harder.
+- **Rukul's spots sit lower:** 2.0 m, the middle one 2.2 m. At 2.2 and 2.45 m his head needed 19.8° of the carriage's 20°, which left no margin; `hisHead_isReachableFromEverySpot` now keeps 2° of margin on every limit.
+- **A game stopped without a result** (DBG `stop`) plays the scene's narration again from its start.
+
+### Checks
+- **Tests:**
+  - `:core:test`: 371 passed. The 58 new tests are in `MinigameMachineTest` (20), `BallistaGameTest` (13), `BallistaStagingTest` (5), `MinigameRunTest` (8), `MinigameContentTest` (6) and `CreatureTest` (+6).
+  - `testDebugUnitTest`: 14 passed.
+  - The editor suite: 229 OK, and `--check` passes.
+- **Build:** `:app:assembleDebug` builds (578.4 MB), and the packaging check passes (194 assets stored, no LFS pointers).
+- **Lint:** `:app:lintDebug` has no errors. Of its 39 warnings, none is in this change's code.
+- **Design style:** not run. `verify-design-style.sh` comes with `pico-cli setup`, which isn't on this Mac.
+- **Evidence** in `docs/evidence/ballista-phase-2/`:
+  - `01_editor_scene3_note.jpg`: the editor's note on Rukul's Wrath's scene 3, with the story valid.
+  - `02_offer_in_s3.png` to `06_fallback_cards.png`: the emulator checks below.
+  - `07_emulator_checks_log.txt`: their log excerpts.
+
+### On the emulator (2026-11-23)
+Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wrath, Aldric). The log excerpts are in `07_emulator_checks_log.txt`.
+1. **The offer.** s3 offers the game from PRESENT (`minigame_offer offered=true`). The console shows the note and "Man the ballista" in place of the cards (`02_offer_in_s3.png`).
+2. **`minigame start`.**
+   - **The window:** it minimizes (`ok=true hidden=true`), and its ON_STOP is the game's (`minigame_lifecycle action=expected`), with no `run_paused`.
+   - **Holds:** the narration stops (`reason=minigame`), the hidden screen's clip waits (`video_hold`) and the props hold (`room_layout_hold`).
+   - **Rukul:** he hovers (`directed`).
+   - **The game runs:** Rukul glided to the left spot, attacked at 11.5 s, and his fireball left 1.25 s into the breath and burst 1.4 s later (`03_game_running_window_hidden.png`).
+3. **`minigame win`.**
+   - **The fall:** Rukul falls from where he hung (`directed → fall`).
+   - **The window** comes back (`restore ok=true`, with its ON_START 15 ms later, `action=restored`), then `choice_made option=s3-a by=minigame`.
+   - **No replay:** at the flip his act goes `fall → down` with the fall still running, so it finishes and nothing replays (`creature_place at=fall`, the thud).
+   - **After:** the holds lift, s3-a's clip and narration play, and no cards show (`04_win_rukul_down_window_back.png`).
+4. **`minigame lose`.** He goes `directed → hover`, the window comes back, and `choice_made option=s3-c by=minigame`. He hovers through the flip, breathes in DANGER and hovers through LOST. The results show no "A losing choice" note (`05_loss_breath.png`).
+5. **`exit_story` mid-game.** `minigame_end reason=run_moved` and `minigame_window action=restore ok=true`, then `room_stage state=closing` 9 ms later. The app ends at the Title.
+6. **The fallbacks:**
+   - **`minigame_minimize fail`:** `minigame_fallback reason=minimize_failed`, and the cards and REVEAL come back (`06_fallback_cards.png`).
+   - **`minigame_enabled off`:** `offered=false reason=disabled`; turned on again mid-choice, it's offered.
+   - **`reduce_motion on`:** `reason=reduce_motion`; off again, it's offered.
+   - **`room_props off`:** `reason=no_room`, and `minigame start` is refused (`not_offered`).
+7. **A card pick** (`choose s3-a`): no act change at the flip, then `roam → fall` at SAFE.
+- **Also checked:**
+  - **Autoplay:** `autoplay safe` at the offer gives `choice_made option=s3-a by=minigame` at once, without starting the game.
+  - **DBG `minigame stop`:** it brings the window back and puts the game back on offer.
+  - **Stability:** no crash or ANR after F124's fix.
+- **The human pressed "Man the ballista" (21:07).** The press started the game: the window minimized and the game ran for 50 s. Nothing showed, because phase 2 has no ballista, HUD or gestures in the room, and Rukul only hovers. With no way to shoot (`shots=0`), his third (unseen) fireball ended it as a loss; the window came back and s3-c was the pick. To the human it "did nothing". With the emulator's window in front, the game got 53 fps.
+
+### Findings and fixes
+- **F124. `StoryDirector` crashed at a run's start** (an NPE in `project()`).
+  - **Cause:** its first projection (`_ui = MutableStateFlow(project())`) ran before the new `minigame` field was initialized. The JVM tests don't construct `StoryDirector`.
+  - **Fix:** the field is declared first.
+- **F125. HMD tracking's first samples after `start()` are an empty pose at the origin (0, 0, 0),** so the game took the player's eyes to be on the floor.
+  - **Fix:** `HeadPose` now waits for a head at least 0.3 m up (`MinigameConfig.HEAD_MIN_Y_M`), polling up to 30 times, 50 ms apart.
+  - **Result:** the first real pose came 16 polls in, at a height of 1.54 m. The spike read 1.645 m after 500 ms.
+- **A refused minimize left the placement running** (a `minigame_place` after the fallback). `Remove` now stops it.
+- **Rukul falls where the game left him.** Phase 2 doesn't move him to his spots, so he hovered over the player when the game started and, when it was won, landed 0.9 m in front of them. Phase 3's game flies him out to his spots, about 6 m away.
+- **F98, again:** while the emulator's own window wasn't in front, the game got 1–2 frames in 3 s; with it in front, 24 fps for 44 s. Frames are capped at 0.1 s, so on a slow emulator the game runs slow rather than jumping.
+- **Narration after a fallback:** the scene's voice plays again from its start when the cards come back, as planned.
+
+### Human checklist
+- [ ] **For phase 3's input design**, tell the agent:
+  - whether the system glow showed on gaze;
+  - and, from a still 2 s pinch on a target, whether `spike_input` logs `down` then `up held_ms≈2000` (S2, for winding by hold).
+- [ ] **Headset**, when convenient (this build has phase 1's rig and phase 2's plumbing):
+  - the spike's gestures with gaze+pinch, the hand ray and a controller ray;
+  - "Man the ballista" pressed with gaze+pinch, the window hiding, and `minigame win|lose` bringing it back;
+  - Home while it's hidden, then back;
+  - the window brought back by hand mid-game (the run pauses, and Resume hides it again).
+- [ ] **Decide on s3's texts** (the plan's "yours, later" 1). Its situation ends "You'll only get one shot.", and three head hits win. A game loss plays s3-c's outcome, "The bolt ricochets off Rukul's armored chest…", which doesn't tell of his fireball. Rewrite them in the editor; `voice/fantasy-castle-defense/s3.mp3` and `s3-c.mp3` then need recording again.
+- [ ] Nothing is committed: say when, and whether to start phase 3.
+
+## Ballista mini-game, phase 3: the room build (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Start phase 3", after "Clicking on man the ballista did nothing for me": phase 2 had no ballista in the room, so its game ran unseen until his third fireball.
+
+### Done
+- **The asset: `tools/blender/build_ballista.py`.**
+  - **Input and output:** it builds from `design/source/fantasy-castle-defense/ballista.blend`, the human's Tripo model with the arrow removed and the levers and drum separated. It writes `app/src/main/assets/minigame/ballista.glb` (3.4 MB, 69.7k triangles, textures at 2048 px as JPEG) and `ballista.json` (the rig facts), and reloads the source file unchanged.
+  - **The split, by face:** the model is one welded mesh on a fixed frame.
+    - `ballista_stand`: the base beams, the front posts and their braces.
+    - `rear_support`: the rear posts, braces, crossbar and under-lever. The app stretches it upward from the base beams so it stays under the stock's end.
+    - `carriage`: the stock, the bow frame and arms, the claw, the `windlass` (both levers) and the `drum`.
+  - **Movement:** the whole machine turns on `turntable` (a turntable under the front posts), and the carriage tips about the front posts' top.
+  - **Markers:** `muzzle`, `nock_relaxed`, `nock_cocked`, `arm_tip_L/R`, `trigger` and `rear_rest` on the carriage; `grip_L/R` on the windlass.
+  - **No clip:** the `wind` clip isn't exported; the app turns the windlass and the drum itself.
+  - **Frame and scale:** glTF's frame is the range frame: +y up, the muzzle toward −z, +x to the player's right. The scale is 2.2: the hinge stands 0.63 m up, the groove tilts 8.45° at rest, and the arms reach 2.2 m across.
+  - **Checked in Blender:** the GLB, re-imported with the carriage tipped +12° and −6° and the rear support stretched to match, then rendered.
+- **Core.**
+  - **`BallistaInfo` / `BallistaCodec`:** they read `ballista.json`. `BallistaRig.DEFAULT` and `BallistaConfigCore` hold the same figures, and `BallistaFilesTest` checks that they agree, that the GLB has every node and marker, and that the real rig reaches Rukul's head from every spot.
+  - **New geometry for the real rig:**
+    - the hinge stands 1.75 m ahead of the player (the handles are 1.14 m behind it);
+    - Rukul's spots are 6.5 m out;
+    - the pitch runs from 0 to 20°, resting at 8.454°.
+  - **Sounds:** `SoundConfigCore.MINIGAME_SOUNDS` lists eight sounds, `ballista_click|lock|load|twang`, `bolt_head|chest` and `fireball_flight|burst`.
+- **`ecs/minigame/BallistaRenderer`,** owned by `RoomSession`.
+  - **Loading:** it loads the model off the main thread when a story with a ballista scene enters the room.
+  - **Placement:** it stands the model where `BallistaStaging` says and fades it in and out.
+  - **Each frame:** it turns the turntable and the carriage, turns the windlass and the drum, and stretches the rear support.
+  - **Drawn parts:**
+    - the string, from the arm tips to the nock drawn back by the windlass;
+    - the loaded bolt in the groove and the aim guide's dots;
+    - the bolts in flight;
+    - his fireballs (an additive core and shell);
+    - the hits' flashes (warm on the head, cold off the chest).
+  - **Gesture targets** (Interactable + Collision + HoverEffect): the rack (procedural, to the player's right), the levers (a box round each knob, `ShapeResource.offsetByTranslation`) and the trigger (procedural, on the stock's right side).
+  - **Sounds:** the machine's at the windlass, a hit's where it struck, each fireball's on itself, and the burst where the fireball ends. The run's pause holds them.
+- **`CreatureRenderer.direct`:** while his act is DIRECTED, Rukul stands where the game has him each frame. He switches clips (hover, glide, breath) only when the game's clip changes, and the breath brings his fire and roar.
+- **Room.**
+  - **`AdventioRoom`:** the three standard-input detectors are aimed at the ballista's parts. A press is tracked per pointer, since a drag can end off the part. Drag deltas go from px to dp to m, then into the range frame.
+  - **The HUD:** an `AttachmentPanel` while a game is on.
+  - **`BallistaHud`:** in the story's genre theme, on the console's genre panel. It shows the step hint, head hits n / 3, his fire as three pips, a warning while he draws breath, Pause / Resume and Exit story (two taps). A burst tints it once for 0.6 s, never flashing (SP-09).
+  - **`RoomSession`:** it owns the renderer, hangs the HUD on the ballista, and passes on Rukul's directed place.
+- **`MinigameDirector`.**
+  - **Lifecycle:** placing shows the ballista and hangs the HUD; removing fades both. It reads the rig from `ballista.json`.
+  - **Each frame:** it updates the renderer, places Rukul, and publishes the HUD's state.
+  - **Gestures become inputs:**
+    - the rack loads;
+    - a grip held winds until it's cocked;
+    - dragged once cocked, a grip swings the carriage like a tiller;
+    - the trigger fires.
+- **`TheaterViewModel`:** the offer waits for the model (`BLOCK_LOADING`), the ballista preloads with a ballista story, and it exposes the HUD's state and routes the gestures.
+- **The spike rig is gone:** `RoomSpike.kt`, its hooks and DBG `spike_minigame`. Phase 1's findings and evidence stay.
+- **Sounds:** eight `PH_` placeholders (`tools/gen_placeholder_sfx.py`, self-test ok), with volumes in `SoundConfig`.
+
+### Findings
+- **F126. A room attachment panel comes out about 1 mm a dp:** the 400 dp HUD was about 0.4 m wide at scale 1, and at scale 6 it filled half the view (`05_hud_and_rack.png`). F122's "tiny" panel was the spike's small layout, not a small scale.
+- **F127. The ballista loads in 10–20 s on the emulator,** alongside the room's props. The offer waits for it (`minigame_offer reason=loading` until `ballista_loaded`).
+- **F98 and F35, again:** with the emulator's window not in front, the game got about 1 fps. Frames are capped at 0.1 s, so the game ran slow: a 0.4 s bolt took 3 s. The emulator's screenshots lag several seconds, so no screenshot shows a fireball in flight; its launch and burst are in the log.
+- **The head pose varies on the emulator:** 1.20, 1.54 and 1.645 m between runs. It's always read after F125's wait.
+
+### Checks
+- **Tests:**
+  - `:core:test`: 376 passed, including `BallistaFilesTest` (5).
+  - `testDebugUnitTest`: 14 passed.
+  - The editor suite: 229 OK.
+- **Build:** `:app:assembleDebug` builds (582 MB), and the packaging check passes (203 assets stored, no LFS pointers).
+- **Lint:** no errors. Of its 39 warnings, the one from this change is `AdventioRoom`'s gesture Modifier factory, the same pattern as the spike's.
+- **Design style:** not run; the script isn't on this Mac.
+- **On the emulator**, played by DBG (screenshots in `docs/evidence/ballista-phase-3/`):
+  1. **The offer:** the room opens, the ballista loads (all nodes found) and s3 offers the game.
+  2. **`minigame start`:** the window hides, the ballista stands 1.75 m ahead, the HUD hangs on it, and Rukul hovers at the middle spot about 8 m out (`01_game_started.png`).
+  3. **Load and wind:** `minigame_input rack` and `wind:1` load the bolt and half-draw the string, at 12 clicks a turn (`02_loaded_half_wound.png`).
+  4. **Cock and aim:** `wind:1` cocks it at 24 clicks with the lock; `aim:head` tips the carriage up, the guide's dots climb toward him, and the string is drawn back in a V to the claw (`03_cocked_aimed_at_head.png`).
+  5. **Three shots win:** `fire` gives `minigame_hit part=head hits=1`, and two more shots give `hits=3` and `minigame_over result=win`. Rukul falls from his spot, the ballista fades out, the window comes back, and `choice_made option=s3-a by=minigame` (`04_won_window_back.png`).
+  6. **The HUD:** at its final size and place, with the step hints, the hits and his fire's pips (`06_hud_scale1.png`, `08_hud_after_burst.png`).
+  7. **His attacks:** he glides between spots and plays the breath clip with his fire; the fireball leaves 1.25 s into it and bursts 1.4 s later.
+  8. **Three fireballs lose:** after the third burst, the window comes back with s3-c and Rukul beside the player after his breath (`09_lost_breath.png`).
+  - **Memory:** 260 MB total PSS in the room after a game, below F47's 321–361 MB.
+  - **Stability:** no crash or ANR.
+
+### The human's check (emulator, 2026-11-23)
+- **"Gestures work on the emulator":** loading at the rack, winding by holding a crank handle, aiming by dragging a handle and firing at the trigger, with gaze + pinch in the emulator's eye-gesture mode.
+
+### Not checked yet
+- **On the headset:** the fireball and the hit flashes, the sounds, the frame rate, the HMD pose's frame (Stage meters?), Home mid-game, the window brought back by hand mid-game, and Exit from the HUD.
+- **Deferred to phase 4:** `tools/blender/rukul_hits.py`, the baked head and chest points. The hit spheres are still the config's (around his mouth).
+
+### Human checklist
+- [x] **Emulator** (eye-gesture mode, with the mouse; the human: "Gestures work on the emulator"), on Rukul's Wrath: `story fantasy-castle-defense`, `companion aldric`, `begin`, then play to s3 and press "Man the ballista". Then:
+  1. pinch the bolt rack, to your right, to load;
+  2. pinch and hold a crank handle until it locks (two turns, about 2 s);
+  3. drag a handle to aim (the carriage swings the other way, like a tiller), then pinch the grey trigger on the stock's right side;
+  4. try a full win and a full loss.
+  - Tell the agent whether the targets glow, whether the hold winds, and how the aiming feels.
+- [ ] **Headset:** the same with gaze+pinch, the hand ray and a controller ray. Also:
+  - Home mid-game, then back;
+  - bring the window back by hand mid-game (the run should pause, and Resume hides it again);
+  - Exit story from the HUD (two taps).
+- [ ] **Decide on s3's texts** (still open from phase 2).
+- [x] Commit phases 1 to 3 (the human: "Commit what we currently have before we make more improvements").
+- [ ] Say whether to start phase 4 (tuning, comfort, final sounds, docs).
+
+## Ballista mini-game: the bolts and their rack (branch `sergio/feature/ballista-minigame`, 2026-11-23)
+
+### Human request
+- "Lets start with the arrows, they need to be more out of the way from the ballista, otherwise I can trigger the firing mechanism, also, we need to improve the look of the arrows, use the blender MCP if needed". The human's screenshot showed the rack's box bolts right beside the right handle and the trigger.
+
+### Done
+- **The models: `tools/blender/build_bolts.py`,** built from nothing in Blender 5.2: `blender --background --factory-startup --python tools/blender/build_bolts.py` (F130).
+  - **`bolt.glb`** (222 triangles, 22 KB):
+    - **Parts:** an octagonal shaft, a socketed iron bodkin, an iron nock cap, three leather vanes with a swept fletching cut, and cord bindings behind the socket and at both ends of the vanes.
+    - **Frame:** centered on its origin, its tip toward +z, one vane straight up. Its length is `ballista.json`'s `boltLengthM` (1.47 m).
+  - **`bolt_rack.glb`** (38 KB):
+    - **Parts:** a rack with iron bands holding three bolts tip up (nodes `rack_bolt_0..2`, left to right).
+    - **Frame and size:** its origin on the floor under its middle, its front toward +z; 0.58 × 0.3 m and 1.54 m tall.
+  - **Materials:**
+    - **The wood is the ballista's own:** a 222 × 76 px patch of plank grain cut from `ballista.glb`'s base colour (`WOOD_PATCH`). The shafts get a lighter copy (`SHAFT_TINT`), to be easier to follow in flight.
+    - **The iron** is only half metallic, so it doesn't go black on PICO with nothing to reflect.
+  - **Renders:** in Blender, both models alone and standing with the ballista: from the player's eyes, turned toward the rack, from above and from outside (`blender_*.png`).
+- **The rack's place:** (1.85, 1.2) in the range frame, about 73° to the player's right and 1.9 m away, turned to face them (`BallistaStaging.rack`, `rackYawDeg`). At its old spot beside the handles, (0.7, 0.9), the machine swung through it (F128).
+  - **The floor outline:** `build_ballista.py` now writes the machine's outline into `ballista.json` (`footprint`): a 31-point convex hull of every vertex seen from above, with the carriage tipped from 0 to 20° and the levers turned a whole turn. The GLB came out byte-identical.
+  - **`BallistaFilesTest` keeps the rack clear:**
+    1. **Of the swing:** at every yaw within ±34°, the outline stays at least `RACK_SWING_GAP_M` (0.35 m) from the rack's footprint circle. It's 0.40 m.
+    2. **Of the controls, as seen from the eyes:** eyes 1.15 to 1.85 m up, every aim, the levers at rest (as at every load). A gaze at any part of the rack passes the grips' and the trigger's targets by at least `RACK_VIEW_GAP_DEG` (2°). It's 3.5°.
+    3. **Of the player:** within 80° of straight ahead (`RACK_MAX_TURN_DEG`), clear of where the player stands, and facing them.
+  - **Proof:** at the old spot, tests 1 and 2 both fail.
+  - **The sizes moved:** the targets' sizes (`GRIP_TARGET_M`, `TRIGGER_*`) and the rack's (`RACK_*`) moved to `BallistaConfigCore`, so the tests can read them.
+- **`BallistaRenderer`:**
+  - **Loading:** it loads `bolt.glb` and `bolt_rack.glb` with the ballista. Without all three, the game isn't offered and the cards stay.
+  - **The bolts:** the loaded bolt is the model itself. The bolts in flight are a pool of four copies, enabled and disabled, never destroyed (F109).
+  - **The rack:** one target entity (its whole box) with the model under it, so the hover glow reaches the model. While a bolt is loaded, its place in the rack stands empty, a different place each shot.
+  - **Removed:** the procedural box bolts and box rack.
+- **Upright bolts:** `Flight.upright(dir)` turns a bolt by a yaw, then a pitch, with no roll. The loaded bolt's top vane stands up out of the groove, and a bolt in flight never spins as its course bends (F129).
+- **The HUD's load hint** now reads "Turn to the bolt rack on your right and pinch it to load a bolt."
+
+### Findings
+- **F128. Beside the handles, the rack stood inside the ballista's swing.**
+  - **The swing:** at full yaw, the machine's outline swept over the rack's spot.
+  - **The gaze:** from the eyes, the right grip's target covered the rack, with a 31° overlap.
+  - **The result:** a pinch meant for the rack could land on the controls, as the human found.
+  - **The fix:** a spot that clears both needs about 70° or more to the right. Closer to straight ahead, the right grip, low and near the player, is in the line of sight to the rack's lower part.
+- **F129. A shortest-arc turn rolls a bolt aimed downrange upside down.**
+  - **Cause:** `CreatureStaging.fireTurn` turns +z straight onto the aim. For an aim near −z, that's a half turn about a horizontal axis.
+  - **Effect:** the loaded bolt's top vane went into the groove, and a bolt's roll would jump as its course crossed −z.
+  - **Fix:** `Flight.upright` (yaw, then pitch); `BallistaStagingTest` covers it.
+- **F130. Through the Blender MCP, loading a file mid-script breaks the script.**
+  - **The context:** after `read_homefile` or `open_mainfile`, the rest of the script has no context for operators ("'Context' object has no attribute 'active_object'").
+  - **A new scene doesn't help:** it isn't the context's scene, so a selection export took the open file's ballista along (a 14.5 MB `bolt.glb`).
+  - **The workaround:** the bolt and ballista builds run in background Blender. Through the MCP, load a file only in a call of its own.
+
+### Checks
+- **Tests:**
+  - `:core:test` and `testDebugUnitTest`: 395 passed, including `BallistaFilesTest` (9: the rack's three, and the models' bounds and nodes) and the upright-turn test in `BallistaStagingTest`.
+  - **Mutation check:** with the rack moved back to (0.7, 0.9), the swing test and the gaze test both fail.
+- **Build:** `:app:assembleDebug` builds (582 MB). The packaging check passes: 205 assets checked, none compressed, no LFS pointers. Both new GLBs are stored and tracked by Git LFS.
+- **On the emulator,** played by DBG to s3, then `minigame start` (`docs/evidence/ballista-bolts/`):
+  - **Loading:** `ballista_loaded ... bolts=5 rack_bolts=3`.
+  - **Before loading:** the forward view shows the ballista's controls with no rack among them, and the new hint (`01_forward_unloaded.png`).
+  - **Loaded:** `minigame_input rack` loads. The bolt rests in the groove against the relaxed string, its top vane up (`02_forward_loaded.png`).
+  - **Logs:** no crash or ANR, and no Adventio errors (`03_emulator_log.txt`). The `SpatialPack ConvertPositionTo` errors every 2 s are the room's known ones.
+  - **Rukul:** he attacked as usual.
+- **Seen in passing, not from this change:** `object_sound_missing name=fireball_flight emitter=fireball_2 reason=prepare_failed`. The second fireball flew silent; the first had its sound.
+  - **Likely cause:** destroying the first fireball's entity, or closing its controller, released the shared `AudioResource`, as F109 found for materials.
+
+### Not checked yet
+- **The rack itself on the emulator:** it stands 73° to the right, outside the emulator's fixed view. pico-cli can't turn the view, and the emulator's window can't be driven in the background, so its look, its facing, its glow and loading from it wait for the human.
+- **On the headset:** everything in phase 3's list.
+
+### Human checklist
+- [ ] **Emulator,** on Rukul's Wrath at s3: press "Man the ballista", then turn right (about 73°) to the rack. Check that:
+  1. it faces you, its wood matches the ballista's, and it holds three bolts;
+  2. pinching it (it glows) puts a bolt in the groove and empties its place in the rack;
+  3. after winding, aiming and firing, the bolt flies with its vanes upright;
+  4. swinging the ballista fully both ways, nothing comes near the rack, and a pinch at the rack never fires.
+- [ ] **Say whether the rack's place suits you.** A clean line of sight from you to it needs about 70° or more to your right. Closer to straight ahead, the right crank handle stands in front of its lower part.
+- [ ] **Say whether to fix the second fireball's missing flight sound now** or with phase 4's sounds.
+- [ ] **Headset:** phase 3's list.
+
+## Ballista mini-game: a true aim path, and hits on his real head (branch `sergio/feature/ballista-minigame`, 2026-11-24)
+
+### Human request
+- "The aim path needs some improvements, currently I dont think is accurate and the shots are not hitting the target."
+- Asked how much the path should help, the human picked "Ring, no light-up": the ring shows the hit zone at his range, and the player judges it.
+
+### Done
+- **The cause:** the game counted hits against the config's guessed spheres, and they sat well below his visible head (F131).
+- **The bake: `tools/blender/rukul_hits.py`,** in Blender 5.2: `blender --background --factory-startup --python tools/blender/rukul_hits.py`.
+  - **Input:** it imports `creatures/rukul.glb`, the model the app draws, and classes each vertex by its strongest bone (head: `head`, `snout`, `snout.02`; chest: `chest`, `spine.02`).
+  - **Sampling:** for `hover`, `glide` and `breath`, at every frame (24 fps), it records each part's centroid in his frame (x, y up, z the way he faces, from his pivot).
+  - **Radii and floor:** each part gets one radius per clip, the distance holding 85% of its vertices at its widest frame. It also records his lowest point below the pivot.
+  - **Output:** `app/src/main/assets/creatures/rukul.hits.json` (8 KB).
+
+  | Clip | Head centroid | Chest centroid | Radii (head, chest) | Lowest point |
+  |---|---|---|---|---|
+  | `hover` | (0, 0.50–0.58, 0.64) | (0, 0.17, 0.17) | 0.28, 0.32 m | −1.14 m |
+  | `glide` | (0, 0.16–0.18, 0.85) | (0, 0.05, 0.25) | 0.28, 0.32 m | −0.45 m |
+  | `breath` | y from 0.14 (lunging) to 0.97 (rearing) | | 0.31, 0.36 m | −1.90 m |
+
+- **Core:**
+  - **`HitTrack` is per clip** (`HitClip`): the game takes the clip he plays at its time, round and round a loop, held at the breath's end, blended between frames. A clip without a track (his fall) uses the hover's. `HitTrackCodec` reads the file and refuses one without usable clips.
+  - **The fallback:** `HitTrack.DEFAULT` stands in without the file. Its config figures (`HEAD_*`, `CHEST_*`) are now the baked hover means.
+  - **`MIDDLE_LIFT_M` went from 0.2 to 0.** With his real head, the raised middle spot needed 18.35–18.8° of the carriage's 20°. At 2.0 m, every spot needs at most 17°.
+  - **His height stays:** at the bottom of his bob, his breath reaches 1.7 cm above the floor, so his spots can't come down.
+  - **`BallistaGame.guide(state, setup)` returns an `AimGuide`:** 16 dots (`AIM_GUIDE_DOTS`, was 6), evenly spaced in time along the flight, out to where it reaches his range (his head's distance across the floor from the muzzle).
+  - **The ring (`AimRing`):** there, centered on the flight and facing along it, with his head sphere's radius plus the bolt's. His head inside it means a hit, where he is now. Short of his range (the floor, the bolt's life), the dots stop and there's no ring.
+  - **Near misses:** a bolt keeps its nearest pass to his head sphere's surface, and a miss reports it.
+- **App:**
+  - **`MinigameDirector`:** it loads `creatures/<model>.hits.json` beside his timing; without it, `minigame_hits_missing` and the default. `minigame_place` adds `hits=file|default`, and misses log `minigame_miss bolt nearest_m`.
+  - **`BallistaRenderer`, the dots:** the path's dots keep a constant angular size from the eyes (`GUIDE_DOT_DEG`), so the far ones stay visible.
+  - **`BallistaRenderer`, the ring:** 28 dots (`RING_DOTS`), in the path's colour.
+  - **Why dots, not a torus:** the 6.1 docs don't say which axis `MeshResource.createTorus` lies around, or whether its radii are edges or centerline and tube.
+  - **DBG `minigame_spheres on|off`:** it draws his two hit spheres, see-through, where the game has them (head warm, chest cold). `dump_state` adds `minigame_spheres`.
+  - **The HUD's aim hint:** "Drag a handle until his head is inside the ring, then pinch the trigger."
+
+### Findings
+- **F131. The game's hit spheres sat about 0.5 m below Rukul's head while he hovers.**
+  - **The guess:** the config placed the head at (0, 0.05, 0.85) from his pivot, near his mouth at full fire. That matches only the `glide` clip.
+  - **What his rig does:** hovering (most of the game), his head rides at (0, 0.54, 0.64) and his chest at (0, 0.17, 0.17).
+  - **The result:** a bolt that visibly passed through his head flew over both spheres.
+  - **The constraint:** his joints can't be read at runtime (F119), so the spheres are baked from the skinned mesh per clip and played by the clip's time.
+
+### Checks
+- **Tests:** `:core:test` and `testDebugUnitTest`: 406 passed.
+  - **`HitTrackTest` (6):** the clip and time lookup, the breath held at its end, the hover used for a clip without a track, the spheres turned with him, the default, and the codec refusing broken files.
+  - **`BallistaFilesTest` (12):**
+    - the file covers the game's three clips at the clips' own lengths;
+    - his head is ahead of his chest, and above it while hovering;
+    - his lowest point stays above the floor at every spot;
+    - the config's stand-ins are within 5 cm of the baked hover;
+    - the real rig reaches his baked head all through the hover loop, from eyes 1.15–1.85 m up, with 2° to spare.
+  - **`BallistaGameTest` (15):**
+    - the guide's dots lie on the flight, out to his range;
+    - the ring sits there with his head sphere's radius;
+    - aimed at his head, his head is in the ring and the shot hits;
+    - aimed aside by the ring's angular radius and a degree, his head is out of the ring and the shot misses, reporting how close it passed.
+  - **Mutation check:** with the old middle lift (0.2 m), the reachability test fails ("eyes 1.15, middle: pitch 18.35").
+- **Build:** `:app:assembleDebug` builds. The packaging check passes (205 assets checked, none compressed, no LFS pointers).
+- **Lint:** no errors, and the same 39 older warnings, none in the changed files.
+- **The director's loaders:** `rig()`, `timing()` and the new `hits()` now rethrow a coroutine's cancellation. Before, a game removed while they read files would have gone on to stand the ballista.
+- **On the emulator,** played by DBG to s3, then `minigame start`, `minigame_rukul hold` and `minigame_spheres on` (`docs/evidence/ballista-aim/`):
+  - **The track:** `minigame_place ... hits=file`, and all three spots stand at 2.0 m.
+  - **The spheres sit on him:** hovering at the middle spot (room mesh off, F132), the head sphere holds his head and the chest sphere his chest (`06_spheres_hover.png`).
+  - **The guide:** after `rack`, `wind:2` and `aim:head`, the dotted path climbs from the muzzle to a ring of dots round his head (`07_ring_on_head.png`). `fire` gives `minigame_hit part=head hits=1`.
+  - **A near miss:** the same aim swung 4° aside (`tiller:0.08,0`) puts the ring just beside his head (`08_ring_off_head.png`). `fire` gives `minigame_miss nearest_m=0.10`.
+  - **Stability:** no crash or ANR, and no Adventio errors (`10_*`, `11_emulator_log_run2.txt`).
+  - **The first run** (`01`, `04`, `05`): aimed at him mid-glide and mostly hidden by the apartment's picture; kept for the record.
+- **The breath, on the emulator only:** with its window behind others (F98), the game's clock ran at about 0.09× real time, while PICO plays his clips in real time.
+  - **What it showed:** his breath clip finished while the game's breath was still rearing, so the head sphere sat about 0.3 m above his head (`09_spheres_breath.png`).
+  - **On the headset:** at full frame rate the two clocks agree. Hover and glide barely move his head, so they matched anyway.
+
+### Findings, continued
+- **F132. In the emulator's apartment, the room mesh hides Rukul behind the picture above the bed.**
+  - **What it covers:** with the mesh occluding, only his wingtips and the top of his head sphere showed above the frame, and the aim guide's far end vanished there too (`01`, `05`).
+  - **The labels:** no anchor there is labeled wall art. The occluding anchors are BED, CABINET, CHAIR, LAMP and PLANT, so one of them covers the picture's area.
+  - **The workaround:** DBG `room_mesh off` shows him.
+  - **Open:** whether a real room's labels do the same is unknown.
+- **The fireball's flight sound** (the previous section's `prepare_failed`) didn't come up: the one fireball in these runs launched without it failing.
+
+### Not checked yet
+- **Your own aim:** gaze and pinch, dragging a handle to line the ring up with his head.
+- **On the headset:** everything here; in particular, whether the breath's head stays in step at full frame rate.
+
+### Human checklist
+- [ ] **Emulator:** in the apartment room, send DBG `room_mesh off` first, or he hides behind the picture (F132). At s3, load, wind, then drag a handle until his head is inside the ring and fire. Three head hits win. Say whether the ring sits right and whether hits match what you see.
+- [ ] **If anything looks off:** DBG `minigame_spheres on` draws his hit spheres where the game has them.
+- [ ] **Headset:** phase 3's list.
+- [ ] **Commit** when you're happy.
+
+### The glowing reticle (the human's follow-up)
+- **Request:** "I want the reticle to be improved, the current app only uses a bunch of spheres, but the mockup has a more polished glowing circle." The human sent the app's ring of dots beside the web mockup's glowing ring.
+- **The mockup's ring:** its `ringTex` is a canvas radial gradient on a sprite that faces the camera, drawn additively and tinted #ffe2a0:
+  - clear out to 56% of the radius;
+  - a bright warm-gold ring at 71%;
+  - an orange halo at 80%, fading out at the edge.
+- **The app's, painting:** `ReticleArt` paints the same gradient (`BallistaConfig.RETICLE_STOPS`, `RETICLE_COLORS`) over black at 256 px, off the main thread, into a `TextureResource`.
+- **The app's, drawing:**
+  - **Mesh and material:** a unit square (`MeshResource.createPlane`, which faces ±z) carries the texture, with an additive unlit material that draws both sides, tinted `RETICLE_TINT`.
+  - **Each frame:** it stands at the ring's middle and turns to face the player's eyes (`Flight.upright`). It's scaled so the bright ring lies at the hit zone's radius (`RETICLE_RING_SHARE` 0.714).
+  - **Why over black:** with additive blending, black adds nothing and brightness alone is the glow, with no premultiplied alpha in play.
+- **The path stops at the ring:** `AimGuide.pathOutsideRing(eye, clear)` drops the dots that look inside the ring from the eyes.
+  - **Why angular:** the flight's last stretch comes at the ring from in front, so it looks inside the ring however far in front it stands. A first try that measured 3D distance left those dots in.
+- **The ring of 28 dots is gone.** Without the texture (`ballista_reticle_missing`), the path's dots still show the aim.
+- **Checks:**
+  - **Tests:** 407 unit tests passed. The new path test checks that the kept dots look outside the ring, and that the last stretch, well in front of the ring, is dropped.
+  - **Lint:** the same 39 older warnings. Its one new suggestion, the KTX `createBitmap` that `BookArt` already uses, is taken.
+  - **Packaging:** the check passes.
+  - **On the emulator:** the glowing ring circles his head, his face clear inside it, and the dots stop at its lower edge (`12_reticle_on_head.png`). Swung 4° aside, the ring sits beside his head (`13_reticle_off_head.png`).
+- **Seen in passing:** `pico-cli capture screenshot` won't replace an existing file. It fails with "Screenshot output already exists … Pass --replace to replace it", so a run that reuses a name keeps the old image. Capture with `--replace`, or to a new name.
+
+### The flowing aim path (the human's follow-up)
+- **Request:** "lets make another improvement, animate the dotted path going up to the reticle".
+- **The flow (`BallistaGame.guide`):** point k now stands (k + `lead`) / 16 of the way out to the ring. `lead` runs from 0 to 1 at `AIM_GUIDE_FLOW_HZ` (2) slots a second on the game's clock, so every dot moves on to the next one's place twice a second.
+  - **The pause:** the flow freezes with the run's pause, since the game's clock stops.
+  - **SP-09:** each spot on the path sees a dot pass twice a second, under the 3 Hz limit.
+  - **Reduce Motion:** the game never runs under it, since it isn't offered (D-23).
+- **The fades (`AimGuide.dots(eye, clear, edgeFade)`):** each dot carries a scale.
+  - **At the muzzle:** the dot leaving it grows in over its first slot.
+  - **Without a ring:** the last dot shrinks out over its final slot.
+  - **At the ring:** dots shrink away over `RETICLE_EDGE_FADE` (0.6) of the ring's angular radius outside its edge, and none show inside it. The test is by angle from the eyes, as before.
+  - **The renderer** sizes each dot's angular size by its scale, so dots never pop in or out. `pathOutsideRing` is gone.
+- **Checks:**
+  - **Tests:** 408 unit tests passed.
+    - **The flow:** a quarter of a slot on, every dot has moved out; a whole slot on, they stand in the same places again; a frame with no time doesn't move them.
+    - **The fades:** the first dot's scale is `lead`; none look inside the ring; the last before it shrinks; without a ring the last dot fades out and those between are whole.
+    - **The places:** point k sits at (k + `lead`) / 16 of the flight out to the ring.
+  - **Build:** the APK builds.
+  - **On the emulator:** a 12 s recording (`16_flow.mp4`). With its window behind others, the emulator ran the game's clock at about a tenth of real time (F98), so the flow crawls there; at the headset's frame rate it runs at full speed.
+  - **Frames 3 s apart:** the dots climb toward the reticle, a new dot grows in at the muzzle end (`14_flow_frames_muzzle.png`), and the top dot shrinks as it reaches the ring's edge (`15_flow_frames_ring.png`).
+- **Seen on the emulator:** the aim was set once, so his head bobs through the ring (about ±12 cm: the game's bob and his clip's). The ring marks where the bolt goes, not where he is.
+- **Human checklist:** on the emulator or the headset, watch the path while aiming, and say whether the flow's speed suits you. `AIM_GUIDE_FLOW_HZ` tunes it, up to 3 for SP-09.
+
+### The trigger lever (the human's follow-up)
+- **Request:** "Can we also replace this button with a lever?", with a screenshot of the grey box beside the claw.
+- **The model: `tools/blender/build_trigger.py`** (Blender 5.2, `--background --factory-startup`; it borrows `build_bolts.py`'s wood and mesh helpers). It writes `trigger.glb` (132 triangles, 16 KB), its origin the pivot:
+  - an iron pivot boss along x;
+  - an iron arm standing up, raked 14° back toward the player;
+  - a wooden handle at its top, out to the right, capped with iron.
+- **Its materials:**
+  - **The wood:** the ballista's own patch, untinted like its crank handles.
+  - **The iron:** the ballista's iron, averaged off its texture's riveted plates (sRGB about 0.40, a linear 0.14). `build_bolts.py`'s flat `IRON`, a linear 0.44, shows nearly white beside the ballista's; the bolts still use it.
+- **Why it stands up:** a first version hung down the stock's side, which from the player's eyes left only its boss in sight, under the ballista's right crank handle.
+- **The app:** `BallistaRenderer` loads it with the other models (the game needs all four). The grey box and `TRIGGER_COLOR` are gone.
+  - **Placement:** a pivot holder stands at `ballista.json`'s trigger point (the stock's top right edge, beside the claw), with the model under it.
+  - **Its target:** the box round the lever (`TRIGGER_WIDTH/HEIGHT/DEPTH_M` about `TRIGGER_TARGET_X/Y/Z_M` from the pivot), grown 1.6 times. `BallistaFilesTest` keeps the model inside it.
+  - **The pull:** a shot pulls the handle back toward the player and lets it settle (`TriggerPull.angleDeg`: 32° in 0.08 s, then back over 0.4 s). It runs on the game's clock, so it freezes with the run's pause.
+- **Checks:**
+  - **Tests:** 410 unit tests passed, with the lever inside its target box and the pull's curve (pulled at 0.08 s, halfway back at 0.28 s, at rest at 0.48 s).
+  - **Lint:** the same 39 older warnings.
+  - **Packaging:** the check passes, with `trigger.glb` stored uncompressed and in Git LFS.
+  - **On the emulator:** the lever stands beside the claw, its handle out to the right (`17_trigger_lever.png`). This run's game clock kept real time.
+  - **Recorded at 24 fps,** three shots each swing the lever back and settle it within about half a second (`18_trigger_pull_frames.png`, `19_trigger_pulls.mp4`). A screenshot a second after a shot caught it already back at rest.
+- **Not checked:** pinching the lever by gaze. DBG `fire` skips the gesture; the target is the lever's box, grown 1.6 times.
+
+### Five lives (the human's follow-up)
+- **Request:** "Lets also increase the lived to 5". The player now takes five of Rukul's fireballs before losing: `BallistaConfigCore.BURNS_TO_LOSE` went from 3 to 5. Three head hits still win.
+- **What reads it:** the game's loss and the HUD's fire pips (now five), the director's `dump_state` (`burns=n/5`), the offer's text ("its fifth fireball ends the fight") and two code comments.
+- **The test:** `BallistaGameTest`'s loss test now counts `BURNS_TO_LOSE` fireballs out, bursts and attacks. It pins five, so a change shows up.
+- **Checks:** 410 unit tests passed and the APK builds. On the emulator, a DBG attack's fireball lit the first of five pips, and `dump_state` showed `burns=1/5` (`20_hud_five_lives.png`).
+- **Balance:** at 10–13 s between attacks, a game that ends in a loss now runs about a minute, against about 40 s before. Phase 4's tuning can move `ATTACK_MIN_S`/`ATTACK_MAX_S`.
+
+## Rukul's fire and fireball, as textured Spatial Editor particles (branch `sergio/feature/ballista-minigame`, 2026-11-24)
+
+### Human request
+- "I need you to improve the quality of Rukuls fire and fireball", with two references:
+  - a game-style fireball: white-hot core, flame tongues swept back, sparks, dark smoke trailing, faint speed streaks;
+  - a ball of swirling flame filaments, orange-red with darker gaps.
+- Their decisions:
+  - Spatial Editor particles, not code-drawn sprites;
+  - in the mini-game, a short flare at his mouth spits the fireball;
+  - the burst at your eyes blooms flames out around you and fades in about 0.6 s, with sparks and smoke and no white flash.
+- **Two sessions split the work on this checkout:**
+  - one did the textures, the Editor scenes and the packs (this part);
+  - the other did the app code, the tests and the checks (the part after it).
+
+### Done: the textures
+- **The build:** `tools/blender/build_fire_fx.py` (Blender 5.2, for its numpy; `--background --factory-startup`, about 5 s, seeded) writes into the Editor project's `Sources/Textures/fx/`, in Git LFS through `editor-asset/**/*.png`:
+
+  | File | Frames | Size | What |
+  | --- | --- | --- | --- |
+  | `fire_puff.png` | 4×4, frame 0 top left | 1024² | one flame puff over its life: a hot core swells into domain-warped licks that lift, thin and break into wisps. Warm white, so each emitter's colour over life colours it |
+  | `fire_swirl.png` | 4×4, looping | 1024² | the human's second reference: ridged noise on a turning sphere, twisted into swirls, a hot centre and a ragged rim. Coloured by heat, deep red to white |
+  | `smoke_puff.png` | 4×4 | 512² | a billowing grey puff that thins out; its emitter's colour darkens it |
+  | `spark.png` | 1 | 64² | a bright dot |
+  | `glow.png` | 1 | 128² | a radial falloff (not used yet) |
+
+- **Colour and alpha:** colours are sRGB. The falloff is in alpha only, since PICO's additive blend multiplies colour by alpha (F81). Every texel keeps its colour where its alpha is 0.
+- **Contact sheet:** `docs/evidence/rukul-fire/01_textures.png`.
+- **Import settings:** the Editor wrote a `.picometa` beside each the first time it listed them (RGBA8, max size 1024, mipmaps on).
+
+### Done: the Editor scenes (Spatial Editor 6.1.7, built in its window by desktop control)
+- **Every emitter:** Billboard, Facing Mode Camera Position, Default Unlit. A texture goes in Base Color's texture slot and a flipbook under Texture Animation. Anything not listed is as in the 2026-10-30 recipe ("Rukul in the room").
+- **`rukul_fire`** (retuned). Flame, Sparks and Smoke stay at the origin, turned 90° about x so they fire along +z. The bundle now carries the whole breath; the app hides the baked blobs once it loads.
+
+  | | `Flame` | `Sparks` | `Smoke` |
+  | --- | --- | --- | --- |
+  | Texture | `fire_puff` | `spark` | `smoke_puff` |
+  | Texture Animation | 4×4, Play Once, 32 fps | off | 4×4, Play Once, 14 fps |
+  | Blending | Add (was Transparent) | Add | Transparent |
+  | Sort Order | Unsorted | Unsorted | Decreasing Distance |
+
+- **`fireball`** (new). It holds copies of those three, plus a fourth, under `Root`. The app moves its root along the flight and turns +z along it.
+
+  | | `Body` | `Trail` | `Smoke` | `Sparks` |
+  | --- | --- | --- | --- | --- |
+  | Copied from | Flame | Flame | Smoke | Sparks |
+  | Turned about x | 0° | −90°: fires along −z, behind the ball | −90° | −90° |
+  | Simulation Space | Local (stays with the ball) | World | World | World |
+  | Shape | sphere 0.08 | cone 0.1, spread 25° | cone 0.06, spread 30° | cone 0.05, spread 60° |
+  | Birth rate | 40/s | 140/s | 40/s | 60/s |
+  | Lifetime | 0.35–0.5 s | 0.25–0.4 s | 0.6–0.9 s | 0.3–0.6 s |
+  | Start speed | 0.05–0.15 m/s | 0.3–0.8 m/s | 0.2–0.5 m/s | 1–2.5 m/s |
+  | Start size | 0.30–0.38 m, no size over life | 0.14–0.22 m, Flame's curve | 0.15–0.25 m, Smoke's curve | 0.02–0.045 m |
+  | Angular speed | 70°/s | 90°/s | 40°/s | 0 |
+  | Texture | `fire_swirl`, 4×4, Looping, 12 fps, start frame 0–15 at random | `fire_puff`, Play Once, 48 fps | `smoke_puff`, Play Once, 22 fps | `spark` |
+  | Blending | Add | Add | Transparent, decreasing distance | Add |
+
+- **`fireball_burst`** (new). It holds copies of the fireball's Trail, Sparks and Smoke, under `Root`, turned 90° about x so they fire along +z; the app turns +z away from your eyes.
+
+  | | `Bloom` | `BurstSparks` | `BurstSmoke` |
+  | --- | --- | --- | --- |
+  | Birth rate | 600/s | 400/s | 150/s |
+  | Lifetime | 0.45–0.65 s | 0.4–0.8 s | 0.9–1.3 s |
+  | Start speed | 1.5–3 m/s | 3–6 m/s | 0.5–1.5 m/s |
+  | Start size | 0.25–0.4 m, Flame's curve (×0.4 to ×2.2) | 0.02–0.045 m | 0.3–0.5 m |
+  | Spread | 80° | 85° | 70° |
+  | Texture | `fire_puff`, Play Once, 32 fps | `spark` | `smoke_puff`, Play Once, 15 fps |
+  | Start Color | `FFA45C`: the gradient's near-white start comes out yellow-orange, so no white flash | white | white |
+
+  - They're looping, continuous emitters: Auto Play and Loop on, no bursts.
+  - The app switches `isEmitting` on for `BURST_EMIT_MS` (120 ms): about 72, 48 and 18 particles. Each switch-on spawns a fresh batch.
+- **The Editor's previews** (its viewport runs PICO's runtime; screenshots not kept, the emulator's follow):
+  - **The breath from the side:** a stream of textured puffs, yellow-white at the mouth, turning orange-red and billowing out to about 1.6 m, sparks falling out of it, faint smoke over its end.
+  - **The fireball, standing still:** a spinning ball of swirling flame with flames and sparks round it.
+  - **The bloom at its full rate:** fills the view with orange fire.
+
+### Done: the packs
+- **`creatures/rukul_fire.bundle`:** 3,658 bytes before, 1.70 MB now with its textures.
+- **`minigame/fireball.bundle`:** 3.58 MB, scenes `fireball` and `fireball_burst`. It's in Git LFS through a new `.gitattributes` line, `app/src/main/assets/minigame/*.bundle`.
+- **Commands,** run from the repo root with the Editor closed (F40). Both returned SUCCESS, with the usual `UNMANAGED_EDITOR_PACKAGE` warning.
+  - `R="$PWD"; pico-cli editor pack --project "$R/editor-asset/src/main/res3d/SpatialPackContent" --scene-files "Sources/Scenes/rukul_fire.usda" --target-app-root "$R" --output-path "$R/app/src/main/assets/creatures/rukul_fire.bundle" --sidecar-dir "$R/editor-asset" --bundle-name rukul_fire --format json`
+  - `R="$PWD"; pico-cli editor pack --project "$R/editor-asset/src/main/res3d/SpatialPackContent" --scene-files "Sources/Scenes/fireball.usda,Sources/Scenes/fireball_burst.usda" --target-app-root "$R" --output-path "$R/app/src/main/assets/minigame/fireball.bundle" --sidecar-dir "$R/editor-asset" --bundle-name fireball --format json`
+- **Scene lists:** `editor-asset/rukul_fire.scenes.json` and `editor-asset/fireball.scenes.json`.
+- **Editor-written files, put back:**
+  - `ModelView`;
+  - the `.spatialproject` version, which this Mac's Editor 6.1.7 had set to 6.1.7 over 6.1.9;
+  - `a9_eye.jpg.picometa`, where it had filled in the image's size.
+
+### Findings
+- **F133. The Particle component offers far more than the 2026-10-30 layer used.**
+  - **What it offers** (PICO's 6.1 docs and Editor 6.1.7's Inspector): a texture slot, flipbooks (Texture Animation), Facing Mode, Sort Order, ribbon trails, drag, angular speed, a camera fade, and bursts.
+  - **Automation still sets none of it.** 6.1.7's script API covers entities, transforms, colours, lights and audio, and the MCP's tools have no particle or component calls. So particles are still set in the Editor's window.
+- **F134. Pasting entities copied from another scene puts them at the scene's top level, beside `Root`.**
+  - A scene loaded by name brings only its default prim, so they'd be lost. Drag each onto `Root` with a slow press, move and release; a quick drag only selects.
+  - Until then, the MCP's `get_scene_info` (which lists `Root`'s children) shows none of them.
+- **F135. Driving Editor 6.1.7's window on the Mac:**
+  - It ignores background (accessibility) clicks, so it needs full-screen control.
+  - Its Inspector scrolls a few pixels per wheel event, whatever the amount asked, so it takes many small scrolls.
+  - Dropdown items need a slow press, as in F64.
+  - A drag that starts on the bottom panel's tab bar tears that tab out into its own window.
+  - The MCP's `get_viewport_screenshot` with `look_at` put the camera about 720 m up; the viewport's Camera Presets fields (position, rotation) work instead.
+- **F136. This Mac's Spatial Editor is 6.1.7.** Opening the project rewrote `.spatialproject` from 6.1.9 to 6.1.7 (put back), and the saved scenes say "Spatial Editor V6.1.7". The runtime is unchanged (V6.1.0.0.rls.25).
+
+### Not done in the Editor
+- **No hot core emitter for the breath yet.** Near the mouth the Flame's first frames are small, so for about 30 cm the stream starts as a line of separate puffs (Editor preview). A `Core` emitter (a copy of `Flame`: shorter life, larger at birth) can fill that if it shows on the emulator.
+- **Not set:** the fireball's optional `Streaks` (ribbon speed lines) and every emitter's Camera Fade.
+
+### Done: the app
+- **`ecs/MaterialSlots.kt` (new):** finding a loaded model's materials by name, taken out of `PropDisplays`, which now uses it for its screens and halos.
+- **The baked blobs hide (`CreatureRenderer`):**
+  - Once `rukul_fire` loads, the model's 7 `Rukul_fire_*` materials (`CreatureConfigCore.FIRE_MATERIAL_PREFIX`) are hidden in place, as `PropDisplays` hides a halo: additive, black, fully metallic and clear (`CreatureConfig.BAKED_FIRE_CLEAR`). What each had is kept, so it can be put back.
+  - A slot swap was tried first and dropped: a material swapped out of its slot can't go back (F137).
+  - Without the bundle, nothing is hidden and the baked flame burns alone, as before.
+  - **DBG `creature_fire_baked on|off`:** draws the blobs again beside the layer, for comparing, or hides them. `dump_state`'s `creature` adds `fire=layer|none,baked=hidden|shown`.
+  - **Events:** `creature_fire baked=hidden how=in_place materials of`, `baked=shown reason=dbg|no_layer restored`, `baked=kept reason`.
+- **When the breath burns (`FireWindow`, `:core`):**
+  - **`STREAM`, the story's:** `fireStartS` to `fireFadeS`, as before.
+  - **`FLARE`, the mini-game's spit:** `fireStartS` to `fireFullS` + `CreatureConfigCore.FLARE_TAIL_S` (0.35 s), never past the stream's end. The fireball leaves at `fireFullS`, inside it.
+  - **Readings:** `burn()` checks the window between its last two readings of the clip's time, so a reading that jumps right over the flare still lights it for one reading (F138).
+  - `creature_fire state=on|off` adds `window=stream|flare`.
+- **The flare's aim:**
+  - `MinigameDirector` passes the player's eyes (Stage meters) through `RoomSession.directCreature` to `CreatureRenderer.direct(place, clip, target)`.
+  - When the breath starts, the fire layer turns from his mouth toward that point (`CreatureStaging.aimToward`, then `fireTurn`), where the fireball flies, not along the story's breath aim, 24° down.
+  - The story's breath turns it back along `breath.aim`.
+- **The fireball (`BallistaRenderer`):**
+  - **Loading:** `preload()` also loads `minigame/fireball.bundle`, with `FIREBALL_POOL` (2) copies of `fireball` (one scene load each, under the ballista's holder) and one `fireball_burst` (under the room's root). All start with `isEmitting` off, since their emitters Auto Play.
+  - **A new fireball:**
+    - It takes a free copy, stood at its mouth and turned so +z runs along `to − from` (`Flight.upright`), with its flight sound on a voice entity on the copy.
+    - The copy follows `ball.at(t)` every frame. It starts emitting the frame after it's placed, so no particles streak from where it last stood.
+  - **When it ends:** the copy stops emitting and lingers `FIREBALL_LINGER_MS` (1.2 s) while its world-space trail burns out. A fireball with no free copy falls back to the spheres (`state=pool_empty`).
+  - **The burst:**
+    - On `BallistaEvent.Burst`, the burst scene stands where the ball ended, turned so its cone's +z points from the eye through it (`BallistaStaging.burstTurn`). It emits for `BURST_EMIT_MS` (120 ms).
+    - It hangs under the room's root, so the ballista fading out after a fifth fireball doesn't cut it. The burst sound plays there too.
+  - **A pause:** `setPaused` switches the copies in flight off and back on, and stops the burst (D-23).
+  - **Fallback:** without the bundle, the two spheres stay (`state=missing reason`).
+  - **Events:** `minigame_fireball_fx state=loaded copies particles burst_particles ms`, `on id particles`, `off id`, `burst id at particles`, `pause|resume in_flight`, `pool_empty id`, `missing reason`.
+  - **`dump_state`'s `minigame`:** adds `fx=particles|spheres`.
+- **Config:** `BallistaConfig.FIREBALL_BUNDLE`, `FIREBALL_SCENE`, `FIREBALL_BURST_SCENE`, `FIREBALL_POOL`, `FIREBALL_LINGER_MS`, `BURST_EMIT_MS`; `CreatureConfig.BAKED_FIRE_CLEAR`; `CreatureConfigCore.FLARE_TAIL_S`, `FIRE_MATERIAL_PREFIX`, `FIRE_MATERIALS`.
+
+### Checks
+- **Tests:** `:core:test` 405 and `testDebugUnitTest` 14 pass.
+  - **`FireWindowTest` (6, new):**
+    - the stream's window;
+    - the flare's window, with the fireball leaving inside it;
+    - a reading that jumps over the flare still lights it;
+    - the flare never outlasts the stream;
+    - the flare's aim points from his mouth at the target, at four yaws;
+    - a target straight ahead aims along his facing.
+  - **`BallistaStagingTest`:** the burst's +z runs from the eye through the burst point.
+  - **`CreatureFilesTest`:** the GLB still has the 7 `Rukul_fire_*` materials the app hides.
+  - **`BallistaFilesTest`:** `minigame/fireball.bundle` is the bundle, not an LFS pointer, and its scene list holds `fireball` and `fireball_burst`, each with emitters under `Root`.
+- **Build and lint:** `:app:assembleDebug` builds. `:app:lintDebug` shows the same 39 older warnings, none in the changed files.
+- **Packaging:** `tools/ci/check_apk.py` checked 207 assets: none compressed, no LFS pointers. `pico-cli app bundle verify`: "Verified 5 uncompressed AssetBundle entries".
+- **On the emulator, before** (the APK from before this change, `docs/evidence/rukul-fire/`; its window behind others, so about a frame a second, F98):
+  - **The story breath** (DBG `creature breath`): the baked blobs reach your eyes as a flat, pale yellow wash across the left of the view, and the old Editor layer adds a few white specks (`02_before_breath.jpg`).
+  - **The mini-game** (DBG to s3, `minigame start`, `minigame_rukul attack`): a small pale blob at his mouth, then the two spheres, a yellow core in a pink shell, growing flat to fill the view. Their burst shows nothing (`03_before_fireball.jpg`).
+- **On the emulator, after:**
+  - **The baked blobs:** `creature_fire baked=hidden how=in_place materials=7 swapped=0 of=7`. DBG `creature_fire_baked on` gave `baked=shown reason=dbg restored=7`, and `off` hid all 7 again.
+  - **The story breath:** `creature_fire state=on window=stream`. The one frame inside the 1.5 s fire shows only the layer's sparks round his head, now textured. No frame caught the flame or the smoke (`04_after_breath.jpg`; see "Not checked yet").
+  - **The fireball:**
+    - `minigame_fireball_fx state=loaded copies=2`, then `state=on id=1 particles=4`, `burst id=1 at=-0.000,1.681,0.991 particles=3` (0.76 m in front of the eyes), `off`.
+    - It flies as a ball of swirling flame filaments with flames and sparks round it, growing as it comes (`05_after_fireball.jpg`).
+    - With the game's clock slowed and the particles in real time (F98), its trail spreads round him on the emulator; on the headset the two agree.
+    - The burst's 120 ms fell between frames.
+  - **The flare:** after the fix (F138), `creature_fire state=on window=flare` came before `minigame_fireball id=1 state=out`. Before the fix it never lit there.
+  - **A pause mid-flight:** `minigame_fireball_fx state=pause in_flight=1` with the flight sound paused, then `resume in_flight=1`, and the ball flew on to its burst (`06_after_fireball_paused.jpg`).
+  - **Stability:** no crash or ANR over four runs.
+
+### Findings, continued
+- **F137. A glTF material swapped out of its slot is released: putting it back fails.**
+  - **What happened:** `ModelComponent.materials[i] = clear` hid the baked fire. But `materials[i] = original` afterwards left the clear material in place (the emulator, 2026-11-24).
+  - **Why:** the original's handle goes when it leaves the slot, as an entity's do when it's destroyed (F109).
+  - **The fix:** hide a material in place (blending, colours, metallic, opacity) when it has to come back.
+- **F138. With the emulator's window behind others, a clip's reported time moves about a second per drawn frame (F98).**
+  - **The effect:** the flare's 0.57 s window fell between two readings and never lit, while the story's 1.55 s stream was caught once.
+  - **The fix:** `FireWindow` now checks the interval between readings. That also covers a frame hitch on a headset.
+- **F139. At a frame a second, the emulator shows almost nothing of short-lived particles.**
+  - **The cause:** the breath's flame puffs live 0.45–0.65 s and the burst emits for 0.12 s, all in real time, so they're born and gone between frames.
+  - **What it caught:** the fireball, because the game's clock slows with the frames and kept it in view for many of them.
+  - **What's needed:** judging the breath and the burst needs the emulator's window in front, or the headset.
+
+### Not checked yet
+- **The breath's look,** in the story and in the mini-game's flare: the flame and smoke streaming from his mouth (F139). The Editor's preview shows them (above).
+- **The burst's bloom** round your eyes, its sparks and smoke.
+- **Whether the breath needs the `Core` emitter or Camera Fade** (above, "Not done in the Editor").
+- **On the headset:** all of it.
+
+### Human checklist
+- [ ] **Emulator, with its window in front (F98), or the headset.** Send DBG `room_mesh off` first (F132).
+  - In Rukul's Wrath, pick `s1-c` (or DBG `creature breath`) and watch his breath stream at you.
+  - At s3, play the ballista and let a fireball reach you: the flare at his mouth, the swirling ball and its trail, then the bloom.
+- [ ] **Compare with the old blobs:** DBG `creature_fire_baked on` draws them beside the new layer.
+- [ ] **Decide on the Editor extras:** a hot `Core` for the breath, Camera Fade, the fireball's `Streaks`, a use for `glow.png`. The Editor side is a short follow-up.
+- [ ] **Commit** when you're happy. Nothing is committed.

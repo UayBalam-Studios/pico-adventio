@@ -183,6 +183,35 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(creature(breatheOn=losing[0]), ".creature.breatheOn", "must be a list")
         self.assert_error(self.broken_story(lambda s: s.update(creature="rukul")), ".creature", "must be an object")
 
+    def test_minigames(self):
+        # A scene played as a mini-game (2026-11-23). The Sunlit Grove's s3: s3-a loses, s3-b and s3-c are safe.
+        rukul = {"model": "rukul", "fallOn": ["s3-b"], "breatheOn": ["s3-a"]}
+
+        def game(minigame, creature=rukul, scene=2):
+            def edit(s):
+                if creature is not None:
+                    s["creature"] = creature
+                s["scenes"][scene]["minigame"] = minigame
+            return self.broken_story(edit)
+
+        ballista = {"kind": "BALLISTA", "win": "s3-b", "lose": "s3-a"}
+        self.assertEqual([], game(ballista).errors)
+        self.assert_error(game(dict(ballista, kind="TETRIS")), ".scenes[2].minigame.kind", "must be one of BALLISTA")
+        self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.win", "s3-a is a losing option")
+        self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.lose", "s3-b is a safe option")
+        self.assert_error(game(dict(ballista, win="s1-a")), ".minigame.win", "must be one of this scene's options")
+        self.assert_error(game(ballista, creature=None), ".scenes[2].minigame", "the story has none")
+        self.assert_error(game(ballista, creature=dict(rukul, fallOn=["s3-c"])), ".minigame.win", "creature's fallOn")
+        self.assert_error(game(ballista, creature=dict(rukul, breatheOn=[])), ".minigame.lose", "creature's breatheOn")
+        self.assert_error(game("ballista"), ".scenes[2].minigame", "must be an object")
+
+        def two(s):
+            s["creature"] = {"model": "rukul", "fallOn": ["s3-b", "s1-a"], "breatheOn": ["s3-a", "s1-b"]}
+            s["scenes"][2]["minigame"] = ballista
+            s["scenes"][0]["minigame"] = {"kind": "BALLISTA", "win": "s1-a", "lose": "s1-b"}
+
+        self.assert_error(self.broken_story(two), ".scenes", "2 mini-game scenes (s1, s3); a story has at most 1")
+
     def test_lobby_props(self):
         lobby = helpers.load_json(helpers.FIXTURES / "content" / "lobby.json")
 

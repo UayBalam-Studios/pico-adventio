@@ -1,0 +1,241 @@
+{
+ "about": "The ballista of Rukul's Wrath's mini-game: rig facts for the app, written by tools/blender/build_ballista.py.",
+ "frame": "glTF's: +y up, the muzzle toward -z, +x to the right of a player behind it; meters. root: the hinge's floor point; carriage: from the hinge (the carriage node's origin), at rest; windlass: from its axle.",
+ "scale": 2.2,
+ "hingeHeightM": 0.6336,
+ "restPitchDeg": 8.454,
+ "muzzleGroove": [
+  0.0,
+  0.2988,
+  -0.5004
+ ],
+ "handleBackM": 1.1405,
+ "carriage": {
+  "muzzle": [
+   0.0,
+   0.3691,
+   -0.451
+  ],
+  "nock_relaxed": [
+   0.0,
+   0.3053,
+   -0.022
+  ],
+  "nock_cocked": [
+   -0.0,
+   0.1631,
+   0.935
+  ],
+  "arm_tip_L": [
+   -1.0978,
+   0.2464,
+   -0.0198
+  ],
+  "arm_tip_R": [
+   1.0978,
+   0.2464,
+   -0.0198
+  ],
+  "trigger": [
+   0.1716,
+   0.1584,
+   0.957
+  ],
+  "rear_rest": [
+   -0.0,
+   -0.0682,
+   1.067
+  ],
+  "windlass": [
+   -0.0,
+   -0.0059,
+   1.1405
+  ],
+  "drum": [
+   -0.0,
+   -0.0081,
+   1.1992
+  ]
+ },
+ "grips": {
+  "grip_L": [
+   -0.451,
+   0.2369,
+   0.0585
+  ],
+  "grip_R": [
+   0.451,
+   0.2369,
+   0.0585
+  ]
+ },
+ "rearSupport": {
+  "origin": [
+   -0.0,
+   0.077,
+   1.067
+  ],
+  "restHeightM": 0.4884
+ },
+ "boltLengthM": 1.4672,
+ "nodes": {
+  "yaw": "turntable",
+  "pitch": "carriage",
+  "windlass": "windlass",
+  "drum": "drum",
+  "rearSupport": "rear_support",
+  "levers": [
+   "lever_L",
+   "lever_R"
+  ]
+ },
+ "triangles": {
+  "ballista_stand": 16029,
+  "rear_support": 11368,
+  "carriage_mesh": 39096,
+  "drum": 1116,
+  "lever_L": 1012,
+  "lever_R": 1058
+ },
+ "groove": {
+  "samples": 43,
+  "slope": -0.14863
+ },
+ "split": {
+  "rear_support": 11368,
+  "stand": 16029
+ },
+ "footprint": {
+  "pitchDeg": [
+   0.0,
+   20.0
+  ],
+  "points": [
+   [
+    -1.098,
+    -0.059
+   ],
+   [
+    -1.096,
+    -0.063
+   ],
+   [
+    -1.09,
+    -0.074
+   ],
+   [
+    -1.085,
+    -0.079
+   ],
+   [
+    -0.179,
+    -0.479
+   ],
+   [
+    -0.173,
+    -0.481
+   ],
+   [
+    -0.029,
+    -0.494
+   ],
+   [
+    0.029,
+    -0.494
+   ],
+   [
+    0.176,
+    -0.48
+   ],
+   [
+    0.18,
+    -0.479
+   ],
+   [
+    1.089,
+    -0.078
+   ],
+   [
+    1.092,
+    -0.076
+   ],
+   [
+    1.097,
+    -0.067
+   ],
+   [
+    1.098,
+    -0.052
+   ],
+   [
+    1.098,
+    0.045
+   ],
+   [
+    1.09,
+    0.101
+   ],
+   [
+    1.085,
+    0.133
+   ],
+   [
+    0.475,
+    1.41
+   ],
+   [
+    0.467,
+    1.42
+   ],
+   [
+    0.465,
+    1.422
+   ],
+   [
+    0.254,
+    1.423
+   ],
+   [
+    -0.226,
+    1.424
+   ],
+   [
+    -0.463,
+    1.422
+   ],
+   [
+    -0.468,
+    1.418
+   ],
+   [
+    -0.475,
+    1.407
+   ],
+   [
+    -1.081,
+    0.137
+   ],
+   [
+    -1.083,
+    0.132
+   ],
+   [
+    -1.085,
+    0.121
+   ],
+   [
+    -1.09,
+    0.091
+   ],
+   [
+    -1.097,
+    0.048
+   ],
+   [
+    -1.098,
+    0.038
+   ]
+  ]
+ },
+ "glbBytes": 3434984
+}

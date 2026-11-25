@@ -56,7 +56,10 @@ class RunDriver(
 
     fun press(): RunDriver = apply { act(RunAction.Continue(now)) }
 
-    fun choose(optionId: String): RunDriver = apply { act(RunAction.Choose(optionId, now)) }
+    fun choose(
+        optionId: String,
+        by: ChoiceBy = ChoiceBy.USER,
+    ): RunDriver = apply { act(RunAction.Choose(optionId, now, by)) }
 
     fun ability(): RunDriver = apply { act(RunAction.UseAbility(now)) }
 

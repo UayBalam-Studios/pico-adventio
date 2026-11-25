@@ -34,7 +34,9 @@ PROP = Obj(("asset", None), ("slot", None), ("yawDeg", None), ("room", ROOM))
 # A story's creature (2026-10-29): its model, and the options it falls on and breathes fire on.
 CREATURE = Obj(("model", None), ("fallOn", None), ("breatheOn", None))
 OPTION = Obj(("id", None), ("text", None), ("losing", None), ("outcome", None), ("video", None))
-SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("options", ListOf(OPTION)))
+# A scene played as a mini-game in place of its cards (2026-11-23): the game, and the options its win and loss pick.
+MINIGAME = Obj(("kind", None), ("win", None), ("lose", None))
+SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("minigame", MINIGAME), ("options", ListOf(OPTION)))
 EPILOGUE = Obj(("text", None), ("video", None))
 STORY = Obj(
     ("version", None),
