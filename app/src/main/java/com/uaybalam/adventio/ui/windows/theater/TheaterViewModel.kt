@@ -833,6 +833,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "creature" -> creature(arg)
             "display" -> display(arg)
             "display_fallback" -> displayFallback(arg)
+            "creature_fire_baked" -> creatureFireBaked(arg)
             "book_jump" -> bookJump(arg)
             "book_curl" -> onOff(arg)?.let { on -> session?.setBookCurl(on) }
             "prop_swap" -> propSwap(arg)
@@ -975,6 +976,20 @@ class TheaterViewModel(private val container: AppContainer) {
         }
         session?.setDisplayFallback(on)
         CyLog.evt("display_fallback", "on" to on)
+    }
+
+    /**
+     * DBG `creature_fire_baked on|off` (2026-11-24): the creature's baked fire drawn again beside the Editor's fire layer
+     * (on), or hidden as it is whenever the layer is loaded (off), for comparing the two. Nothing is saved.
+     */
+    private fun creatureFireBaked(arg: String) {
+        val on = onOff(arg)
+        if (on == null) {
+            CyLog.evt("creature_fire_baked_rejected", "arg" to arg)
+            return
+        }
+        session?.setCreatureBakedFire(on)
+        CyLog.evt("creature_fire_baked", "on" to on)
     }
 
     /**

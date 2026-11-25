@@ -73,7 +73,23 @@ object BallistaConfig {
     val DEBUG_CHEST_COLOR = Color4(0.3f, 0.6f, 1f, 1f)
     const val DEBUG_SPHERE_OPACITY = 0.35f
 
-    // ---- Rukul's fireball: an additive core in an additive shell ----
+    // ---- Rukul's fireball as Spatial Editor particles (2026-11-24) ----
+
+    /**
+     * `assets/minigame/fireball.bundle` (Git LFS, packed from the Editor project's scenes of these names): FIREBALL_SCENE,
+     * the ball and its world-space trail, made around its origin moving along +z, and FIREBALL_BURST_SCENE, the bloom
+     * where a fireball ends, a cone along +z. FIREBALL_POOL copies of the ball (at most that many fireballs show as
+     * particles at once; more fall back to the spheres), each lingering FIREBALL_LINGER_MS after its fireball ends while
+     * its trail burns out. The burst emits for BURST_EMIT_MS: a burst made with isEmitting alone.
+     */
+    const val FIREBALL_BUNDLE = "fireball"
+    const val FIREBALL_SCENE = "fireball"
+    const val FIREBALL_BURST_SCENE = "fireball_burst"
+    const val FIREBALL_POOL = 2
+    const val FIREBALL_LINGER_MS = 1200L
+    const val BURST_EMIT_MS = 120L
+
+    // ---- without the bundle, Rukul's fireball is an additive core in an additive shell ----
     const val FIREBALL_CORE_M = 0.13f
     const val FIREBALL_SHELL_M = 0.24f
     val FIREBALL_CORE_COLOR = Color4(1f, 0.78f, 0.35f, 1f)

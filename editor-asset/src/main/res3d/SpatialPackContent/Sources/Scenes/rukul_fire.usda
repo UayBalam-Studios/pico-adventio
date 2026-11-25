@@ -3,7 +3,7 @@
     customLayerData = {
         string Copyright = "Copyright 2022 - 2024 PICO. All rights reserved."
         string RuntimeVersion = "Runtime V6.1.0.0.rls.25"
-        string Version = "Spatial Editor V6.1.9"
+        string Version = "Spatial Editor V6.1.7"
     }
     defaultPrim = "Root"
     metersPerUnit = 1
@@ -15,7 +15,7 @@ def Xform "Root"
     reorder nameChildren = ["Flame", "Sparks", "Smoke"]
     def Xform "Flame"
     {
-        quatf xformOp:orient = (0.70710677, 0.70710677, 0, 0) (
+        quatf xformOp:orient = (0.7071068, 0.7071068, 0, 0) (
             customData = {
                 float3 euler = (90, 0, 0)
             }
@@ -37,9 +37,28 @@ def Xform "Root"
 
                 def SpatialStruct "material"
                 {
-                    token blendingMode = "TRANSPARENT"
+                    token blendingMode = "ADD"
                     token cullingMode = "BACK"
                     uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/fire_puff.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
                 }
 
                 def SpatialStruct "basic"
@@ -109,6 +128,21 @@ def Xform "Root"
                     float strength = 0.35
                 }
 
+                def SpatialStruct "textureAnimation"
+                {
+                    bool animationEnabled = 1
+                    float fps = 32
+                    uint64 info:typeId = 8624155152221077145
+                    token mode = "PLAY_ONCE"
+
+                    def SpatialStruct "atlas"
+                    {
+                        int columnCount = 4
+                        uint64 info:typeId = 1792844208457245083
+                        int rowCount = 4
+                    }
+                }
+
                 def SpatialStruct "collision"
                 {
                     uint64 info:typeId = 1889886362879287278
@@ -135,6 +169,12 @@ def Xform "Root"
                             float value = 1
                         }
                     }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
                 }
 
                 def SpatialStruct "sizeCurve"
@@ -415,7 +455,7 @@ def Xform "Root"
 
     def Xform "Sparks"
     {
-        quatf xformOp:orient = (0.70710677, 0.70710677, 0, 0) (
+        quatf xformOp:orient = (0.7071068, 0.7071068, 0, 0) (
             customData = {
                 float3 euler = (90, 0, 0)
             }
@@ -440,6 +480,25 @@ def Xform "Root"
                     token blendingMode = "ADD"
                     token cullingMode = "BACK"
                     uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/spark.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
                 }
 
                 def SpatialStruct "basic"
@@ -542,6 +601,12 @@ def Xform "Root"
                             float value = 1
                         }
                     }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
                 }
 
                 def SpatialStruct "sizeCurve"
@@ -794,7 +859,7 @@ def Xform "Root"
 
     def Xform "Smoke"
     {
-        quatf xformOp:orient = (0.70710677, 0.70710677, 0, 0) (
+        quatf xformOp:orient = (0.7071068, 0.7071068, 0, 0) (
             customData = {
                 float3 euler = (90, 0, 0)
             }
@@ -819,6 +884,25 @@ def Xform "Root"
                     token blendingMode = "TRANSPARENT"
                     token cullingMode = "BACK"
                     uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/smoke_puff.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
                 }
 
                 def SpatialStruct "basic"
@@ -895,6 +979,21 @@ def Xform "Root"
                     float strength = 0.25
                 }
 
+                def SpatialStruct "textureAnimation"
+                {
+                    bool animationEnabled = 1
+                    float fps = 14
+                    uint64 info:typeId = 8624155152221077145
+                    token mode = "PLAY_ONCE"
+
+                    def SpatialStruct "atlas"
+                    {
+                        int columnCount = 4
+                        uint64 info:typeId = 1792844208457245083
+                        int rowCount = 4
+                    }
+                }
+
                 def SpatialStruct "collision"
                 {
                     uint64 info:typeId = 1889886362879287278
@@ -921,6 +1020,13 @@ def Xform "Root"
                             float value = 1
                         }
                     }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
+                    token sortOrder = "DECREASING_DISTANCE"
                 }
 
                 def SpatialStruct "sizeCurve"

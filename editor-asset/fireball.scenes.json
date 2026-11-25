@@ -1,0 +1,453 @@
+{
+  "activeScenePath": "Sources/Scenes/fireball_burst.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/fireball.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball:Root/Trail",
+          "name": "Trail",
+          "parentPath": "Root",
+          "path": "Root/Trail",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball:Root/Sparks",
+          "name": "Sparks",
+          "parentPath": "Root",
+          "path": "Root/Sparks",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball:Root/Smoke",
+          "name": "Smoke",
+          "parentPath": "Root",
+          "path": "Root/Smoke",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball:Root/Body",
+          "name": "Body",
+          "parentPath": "Root",
+          "path": "Root/Body",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1.000000238418579,
+              1.000000238418579
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 4,
+      "guid": "d605f91a-74d8-4585-bfbb-c26d40acff7f",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball:Root/Trail",
+          "name": "Trail",
+          "path": "Root/Trail",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball:Root/Sparks",
+          "name": "Sparks",
+          "path": "Root/Sparks",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball:Root/Smoke",
+          "name": "Smoke",
+          "path": "Root/Smoke",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              -0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball:Root/Body",
+          "name": "Body",
+          "path": "Root/Body",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1.000000238418579,
+              1.000000238418579
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:fireball",
+      "name": "fireball",
+      "rootCount": 4,
+      "sourcePath": "Sources/Scenes/fireball.usda",
+      "warnings": []
+    },
+    {
+      "bundlePath": "Sources/Scenes/fireball_burst.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball-burst:Root/Bloom",
+          "name": "Bloom",
+          "parentPath": "Root",
+          "path": "Root/Bloom",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball-burst:Root/BurstSparks",
+          "name": "BurstSparks",
+          "parentPath": "Root",
+          "path": "Root/BurstSparks",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:fireball-burst:Root/BurstSmoke",
+          "name": "BurstSmoke",
+          "parentPath": "Root",
+          "path": "Root/BurstSmoke",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 3,
+      "guid": "66cc334d-a1fa-4785-a564-1646ace604a1",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball-burst:Root/Bloom",
+          "name": "Bloom",
+          "path": "Root/Bloom",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball-burst:Root/BurstSparks",
+          "name": "BurstSparks",
+          "path": "Root/BurstSparks",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:fireball-burst:Root/BurstSmoke",
+          "name": "BurstSmoke",
+          "path": "Root/BurstSmoke",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0.7071068286895752,
+              0,
+              0,
+              0.7071068286895752
+            ],
+            "scale": [
+              1,
+              0.9999998807907104,
+              0.9999998807907104
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:fireball-burst",
+      "name": "fireball_burst",
+      "rootCount": 3,
+      "sourcePath": "Sources/Scenes/fireball_burst.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}

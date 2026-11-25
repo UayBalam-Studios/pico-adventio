@@ -76,6 +76,7 @@ class TheaterSession(
     private var swing = SwingState()
     private var display = DisplayState()
     private var displayFallback = false
+    private var bakedFire = false
     private var theme = UiTheme.LOBBY
     private var layout = TheaterLayout.of(container.settingsRepository.settings.value.screenSize)
 
@@ -289,6 +290,7 @@ class TheaterSession(
             room?.setSwing(swing)
             room?.setDisplay(display)
             room?.setDisplayFallback(displayFallback)
+            room?.setCreatureBakedFire(bakedFire)
             this.room = room
         } else if (space == storySpace) {
             return
@@ -396,6 +398,13 @@ class TheaterSession(
         displayFallback = on
         props?.forceDisplayFallback = on
         room?.setDisplayFallback(on)
+    }
+
+    /** DBG `creature_fire_baked` (2026-11-24): the creature's baked fire drawn beside the Editor's fire layer, or hidden. */
+    @MainThread
+    fun setCreatureBakedFire(on: Boolean) {
+        bakedFire = on
+        room?.setCreatureBakedFire(on)
     }
 
     fun pause(reason: String) {

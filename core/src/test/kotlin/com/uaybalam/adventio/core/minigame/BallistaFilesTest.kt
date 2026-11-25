@@ -250,6 +250,27 @@ class BallistaFilesTest {
     }
 
     /** The grips' knobs and the trigger's target at [aim], with the radius round each that covers its box; the levers at rest. */
+    /**
+     * Rukul's fireball as Spatial Editor particles (2026-11-24): `minigame/fireball.bundle` is the packed bundle, not a Git
+     * LFS pointer, and its pack's scene list (editor-asset/fireball.scenes.json) holds both scenes BallistaRenderer loads,
+     * each with emitters under its root.
+     */
+    @Test
+    fun theFireballsParticles_arePacked_withBothScenes() {
+        val bundle = dir.resolve("fireball.bundle")
+        assertTrue("minigame/fireball.bundle", bundle.isFile)
+        val head = bundle.inputStream().use { String(it.readNBytes(LFS_HEAD.length), Charsets.ISO_8859_1) }
+        assertFalse("a Git LFS pointer, not the bundle", head == LFS_HEAD)
+        val sidecar = TestContent.assetsDir.resolve("../../../../editor-asset/fireball.scenes.json").canonicalFile
+        val scenes = Json.parseToJsonElement(sidecar.readText()).jsonObject["scenes"]?.jsonArray.orEmpty().map { it.jsonObject }
+        for (name in listOf("fireball", "fireball_burst")) {
+            val scene = scenes.firstOrNull { it["bundlePath"]?.jsonPrimitive?.content == "Sources/Scenes/$name.usda" }
+            assertNotNull("$name in the pack", scene)
+            val emitters = scene!!["entities"]?.jsonArray.orEmpty().map { it.jsonObject["path"]?.jsonPrimitive?.content.orEmpty() }
+            assertTrue("$name has emitters under Root: $emitters", emitters.count { it.startsWith("Root/") } >= 3)
+        }
+    }
+
     private fun targets(aim: Aim): Map<String, Pair<Vec3, Float>> {
         val tipped = Aim(aim.yawDeg, aim.pitchDeg - info.restPitchDeg)
         val pivot = Vec3(0f, info.hingeHeightM, 0f)
@@ -358,6 +379,9 @@ class BallistaFilesTest {
 
     private companion object {
         const val TOLERANCE = 1e-3f
+
+        /** How a Git LFS pointer file starts, in place of its object when LFS didn't pull it. */
+        const val LFS_HEAD = "version https://git-lfs"
 
         /** The swing and the gaze are checked this finely. */
         const val YAW_STEP_DEG = 0.25f

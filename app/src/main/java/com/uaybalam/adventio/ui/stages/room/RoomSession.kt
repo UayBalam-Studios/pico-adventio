@@ -62,6 +62,7 @@ class RoomSession(
     private var swing = SwingState()
     private var display = DisplayState()
     private var displayFallback = false
+    private var bakedFire = false
     private var creature: CreatureRenderer? = null
     private var creatureModel: String? = null
     private var creatureState = CreatureState()
@@ -127,6 +128,7 @@ class RoomSession(
             }
         creature =
             CreatureRenderer(root, assets, scope, clock, sounds).also {
+                it.setBakedFire(bakedFire)
                 it.show(creatureModel)
                 it.setState(creatureState)
             }
@@ -245,6 +247,13 @@ class RoomSession(
         props?.forceDisplayFallback = on
     }
 
+    /** DBG `creature_fire_baked`: the creature's baked fire drawn beside the Editor's fire layer, or hidden. */
+    @MainThread
+    fun setCreatureBakedFire(on: Boolean) {
+        bakedFire = on
+        creature?.setBakedFire(on)
+    }
+
     /** What the room's world mesh does (DBG `room_mesh`, `room_mesh_labels`). */
     @MainThread
     fun setMesh(next: RoomMeshSettings) {
@@ -283,13 +292,17 @@ class RoomSession(
         ballista?.preload()
     }
 
-    /** Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED). */
+    /**
+     * Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED); his breath flares
+     * toward [target] (Stage meters), where the game's fireball flies.
+     */
     @MainThread
     fun directCreature(
         place: CreaturePlace,
         clip: String,
+        target: Vec3?,
     ) {
-        creature?.direct(place, clip)
+        creature?.direct(place, clip, target)
     }
 
     /**

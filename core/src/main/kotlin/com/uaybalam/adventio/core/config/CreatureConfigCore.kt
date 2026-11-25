@@ -24,6 +24,12 @@ object CreatureConfigCore {
     const val BREATH_SIDE_DEG = 35f
     const val BREATH_REACH_M = 1.5f
 
+    /**
+     * The mini-game's spit (FireWindow.FLARE, the human's pick, 2026-11-24): his fire flares from the breath's start until
+     * this long after its full fire, when the fireball leaves, instead of streaming 1.6 m for over a second at 8 m.
+     */
+    const val FLARE_TAIL_S = 0.35f
+
     /** Reduce Motion: he perches still here, left of the screen and in front of the left pine, turned toward the user. */
     const val PERCH_X_M = -2.3f
     const val PERCH_Y_M = 1.95f
@@ -37,6 +43,14 @@ object CreatureConfigCore {
     const val DOWN_X_M = 2.5f
     const val DOWN_Z_M = 0.8f
     const val DOWN_YAW_DEG = -90f
+
+    /**
+     * The fire breath baked into a creature model (tools/blender/build_rukul.py's FIRE_MATERIALS): its glTF materials are
+     * named with this prefix. The app hides them while the Editor's fire layer carries the breath (2026-11-24);
+     * CreatureFilesTest checks the model still has them.
+     */
+    const val FIRE_MATERIAL_PREFIX = "Rukul_fire_"
+    const val FIRE_MATERIALS = 7
 
     /** The clips every creature model has (named animations in its GLB). */
     val CLIPS = listOf("roam", "hover", "glide", "breath", "fall", "down")

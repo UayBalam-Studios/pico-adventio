@@ -14,6 +14,10 @@ import com.pico.spatial.core.ecs.animation.EaseType
 import com.pico.spatial.core.ecs.animation.TweenAnimation
 import com.pico.spatial.core.ecs.resource.AnimationResource
 import com.pico.spatial.core.ecs.resource.AssetBundle
+import com.pico.spatial.core.ecs.resource.BlendingMode
+import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
@@ -31,6 +35,7 @@ import com.uaybalam.adventio.core.creature.CreatureInfo
 import com.uaybalam.adventio.core.creature.CreaturePlace
 import com.uaybalam.adventio.core.creature.CreatureStaging
 import com.uaybalam.adventio.core.creature.CreatureState
+import com.uaybalam.adventio.core.creature.FireWindow
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.log.CyLog
@@ -53,8 +58,10 @@ import kotlinx.coroutines.withContext
  * back to where he left his loop. [setState] takes the run's act, pause and Reduce Motion (CreatureControl); a pause
  * holds every clip and move. Each time he appears in the room he fades in, as the room's props do (the holder's
  * OpacityControllerComponent covers the model). His fire breath is particles baked into the model; when his folder also
- * has `<model>_fire.bundle` (Spatial Editor particles, 2026-10-30), its scene stands at his mouth turned along the flame,
- * and emits while the breath clip is in its fire and not paused. He sounds from where he is (2026-11-18, ObjectSounds):
+ * has `<model>_fire.bundle` (Spatial Editor particles, 2026-10-30; textured flipbooks since 2026-11-24), its scene stands
+ * at his mouth turned along the flame and emits while the breath clip is in its fire (FireWindow) and not paused, and
+ * the baked fire's materials are hidden, so the Editor layer carries the whole breath. In the mini-game his breath only
+ * flares, aimed where its fireball flies. He sounds from where he is (2026-11-18, ObjectSounds):
  * his wings while he flies, a roar as he glides in to breathe, his fire at his mouth, a thud as he lands from the fall;
  * on his loop the clip carries him, so his voice follows the roam path's sample at the clip's time. Main thread only.
  */
@@ -112,13 +119,29 @@ class CreatureRenderer(
     private var fire: Fire? = null
     private var fireOn = false
 
+    /** How the breath under way burns: the story's stream, or the mini-game's flare. */
+    private var fireWindow = FireWindow.STREAM
+
+    /**
+     * The baked fire (2026-11-24): the model's materials named CreatureConfigCore.FIRE_MATERIAL_PREFIX, hidden while the
+     * Editor layer carries the breath, unless DBG `creature_fire_baked on` asks for them ([bakedShown]).
+     */
+    private class BakedFire(val hidden: List<Hidden>, val swapped: Int)
+
+    /** A baked fire material hidden in place, with what it had to put back. */
+    private class Hidden(val pbr: PhysicallyBasedMaterial, val blending: BlendingMode, val base: Color4, val emissive: Color4, val metallic: Float, val opacity: Float)
+
+    private var baked: BakedFire? = null
+    private var bakedShown = false
+
     /** `dump_state`'s creature: what shows, the clip, moving or frozen, and where the holder stands (Stage meters). */
     val summary: String?
         get() {
             val model = wanted ?: return null
             if (loaded?.model != model) return "$model,loading"
             val at = here()?.let { "%.2f,%.2f,%.2f".format(it.position.x, it.position.y, it.position.z) } ?: "-"
-            return "${shown.name.lowercase()},${clip ?: "-"},${if (state.frozen) "frozen" else "moving"},${if (onPath) "path" else "here"},$at"
+            val flame = "fire=${if (fire != null) "layer" else "none"},baked=${if (baked != null) "hidden" else "shown"}"
+            return "${shown.name.lowercase()},${clip ?: "-"},${if (state.frozen) "frozen" else "moving"},${if (onPath) "path" else "here"},$at,$flame"
         }
 
     /** The story's creature model, or null for none: a new one loads, and none leaves the room. */
@@ -147,12 +170,14 @@ class CreatureRenderer(
     /**
      * While his act is DIRECTED (a scene's mini-game, 2026-11-23): stands him at [place] (Stage meters, his pivot) and plays
      * [clip] (`hover`, `glide` or `breath`), switching only when it changes. The breath plays once from its start, its fire
-     * with it; the game times his fireball by the same clip.
+     * with it, flaring (FireWindow.FLARE) toward [target] (Stage meters), where the game's fireball flies; the game times
+     * the fireball by the same clip.
      */
     @MainThread
     fun direct(
         place: CreaturePlace,
         clip: String,
+        target: Vec3? = null,
     ) {
         val l = loaded ?: return
         if (shown != CreatureAct.DIRECTED || state.reduceMotion) return
@@ -166,7 +191,8 @@ class CreatureRenderer(
         val breath = clip == BREATH
         play(l, clip, once = breath, fadeS = if (breath) CreatureConfig.BREATH_FADE_S else CreatureConfig.CLIP_FADE_S)
         directFire?.cancel()
-        directFire = if (breath) scope.launch { burn(l.info.breath) } else null
+        if (breath) aimFire(target?.let { CreatureStaging.aimToward(place, l.info.breath, it) } ?: l.info.breath.aim)
+        directFire = if (breath) scope.launch { burn(l.info.breath, FireWindow.FLARE) } else null
         if (breath) voice?.once(sound(l, SoundConfigCore.ROAR))
     }
 
@@ -297,19 +323,103 @@ class CreatureRenderer(
         val (x, y, z, w) = CreatureStaging.fireTurn(info.breath.aim)
         transform.quaternion = Quat(x, y, z, w)
         holder.addChild(scene)
-        val particles = descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
+        val particles = MaterialSlots.descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
         particles.forEach { it.isEmitting = false }
         fire = Fire(bundle, scene, particles)
         fireOn = false
         CyLog.evt("creature_fire", "model" to model, "state" to "loaded", "particles" to particles.size)
+        applyBaked()
     }
 
     private fun dropFire() {
+        // The model goes with it (a new model or the renderer's end), and its slots with the model.
+        baked = null
         val f = fire ?: return
         fire = null
         fireOn = false
         f.scene.destroy()
         f.bundle.close()
+    }
+
+    /** DBG `creature_fire_baked on|off` (2026-11-24): the baked fire drawn again beside the Editor layer, for comparing. */
+    @MainThread
+    fun setBakedFire(shown: Boolean) {
+        bakedShown = shown
+        applyBaked()
+    }
+
+    /** The baked fire hides while the Editor layer is loaded, unless [bakedShown]; without the layer it burns alone. */
+    private fun applyBaked() {
+        val l = loaded ?: return
+        val hide = fire != null && !bakedShown
+        val current = baked
+        if (hide && current == null) {
+            baked = hideBaked(l)
+        } else if (!hide && current != null) {
+            restoreBaked(current)
+            baked = null
+            CyLog.evt("creature_fire", "baked" to "shown", "reason" to if (fire == null) "no_layer" else "dbg", "restored" to current.hidden.size, "left_clear" to current.swapped)
+        }
+    }
+
+    /**
+     * Hides each baked fire material in place, as PropDisplays makes a halo draw nothing (F82): additive, black, fully
+     * metallic (so it reflects black) and clear (CreatureConfig.BAKED_FIRE_CLEAR), keeping what it had to put back. A
+     * material swapped out of its slot is released, so it could never go back (2026-11-24, the emulator: putting the
+     * originals back left the clear one in place). A baked material that isn't PBR, which a rebuilt model shouldn't have,
+     * is swapped for a clear unlit one for good.
+     */
+    private fun hideBaked(l: Loaded): BakedFire? {
+        val slots = MaterialSlots.all(l.entity).filter { MaterialSlots.nameOf(it.material).startsWith(CreatureConfigCore.FIRE_MATERIAL_PREFIX) }
+        if (slots.isEmpty()) {
+            CyLog.evt("creature_fire", "baked" to "kept", "reason" to "no_materials", "materials" to MaterialSlots.names(l.entity))
+            return null
+        }
+        val hidden =
+            slots.mapNotNull { it.material as? PhysicallyBasedMaterial }.distinct().mapNotNull { pbr ->
+                runCatching {
+                    Hidden(pbr, pbr.getBlendingMode(), pbr.getBaseColor(), pbr.getEmissiveColor(), pbr.getMetallic(), pbr.getOpacity()).also {
+                        pbr.setBlendingMode(BlendingMode.ADD)
+                        pbr.setBaseColor(CreatureConfig.BAKED_FIRE_CLEAR)
+                        pbr.setEmissiveColor(CreatureConfig.BAKED_FIRE_CLEAR)
+                        pbr.setMetallic(1f)
+                        pbr.setOpacity(0f)
+                    }
+                }.getOrNull()
+            }
+        val others = slots.filter { it.material !is PhysicallyBasedMaterial }
+        val clear = if (others.isEmpty()) null else runCatching { clearMaterial() }.getOrNull()
+        val swapped = if (clear == null) 0 else others.count { runCatching { it.put(clear) }.isSuccess }
+        CyLog.evt("creature_fire", "baked" to if (hidden.isEmpty() && swapped == 0) "kept" else "hidden", "how" to "in_place", "materials" to hidden.size, "swapped" to swapped, "of" to slots.size)
+        return if (hidden.isEmpty() && swapped == 0) null else BakedFire(hidden, swapped)
+    }
+
+    /** Puts back what the hidden materials had; a swapped one stays clear (logged with the `shown` event). */
+    private fun restoreBaked(b: BakedFire) {
+        b.hidden.forEach {
+            runCatching {
+                it.pbr.setBlendingMode(it.blending)
+                it.pbr.setBaseColor(it.base)
+                it.pbr.setEmissiveColor(it.emissive)
+                it.pbr.setMetallic(it.metallic)
+                it.pbr.setOpacity(it.opacity)
+            }
+        }
+    }
+
+    private fun clearMaterial(): UnlitMaterial =
+        UnlitMaterial.create(BlendingMode.ADD).also {
+            it.setBaseColor(CreatureConfig.BAKED_FIRE_CLEAR)
+            it.setOpacity(0f)
+            it.setDepthWrite(false)
+            it.setApplyToneMapping(false)
+        }
+
+    /** Turns the fire layer so its +z runs along [aim] (his own frame), from his mouth at full fire. */
+    private fun aimFire(aim: List<Float>) {
+        val scene = fire?.scene ?: return
+        val (x, y, z, w) = CreatureStaging.fireTurn(aim)
+        transformOf(scene).quaternion = Quat(x, y, z, w)
     }
 
     /** Turns the fire's particles on or off (a running PICO effect can't be frozen, so a pause stops it emitting). */
@@ -319,20 +429,25 @@ class CreatureRenderer(
         if (on == fireOn) return
         fireOn = on
         f.particles.forEach { it.isEmitting = on }
-        CyLog.evt("creature_fire", "state" to if (on) "on" else "off", "particles" to f.particles.size)
+        CyLog.evt("creature_fire", "state" to if (on) "on" else "off", "window" to fireWindow.name.lowercase(), "particles" to f.particles.size)
     }
 
-    /** While the breath clip plays: its particles emit through the clip's fire, from fireStartS to fireFadeS, unless paused. */
-    private suspend fun burn(timing: CreatureBreath) {
+    /** While the breath clip plays: its particles emit through [window] of the clip's fire, unless paused. */
+    private suspend fun burn(
+        timing: CreatureBreath,
+        window: FireWindow,
+    ) {
+        fireWindow = window
+        var last: Float? = null
         while (true) {
             val t = clips.firstOrNull()?.takeIf { it.valid && clip == BREATH }?.getTime() ?: break
-            setFire(!state.frozen && t >= timing.fireStartS && t < timing.fireFadeS)
+            setFire(!state.frozen && window.burning(timing, last ?: t, t))
+            last = t
             delay(CreatureConfig.FIRE_POLL_MS)
         }
         setFire(false)
     }
 
-    private fun descendants(entity: Entity): List<Entity> = listOf(entity) + entity.getChildren().flatMap { descendants(it) }
 
     /** His sound of [kind] (`<model>_<kind>`, SoundConfigCore). */
     private fun sound(
@@ -504,7 +619,8 @@ class CreatureRenderer(
         }
         logPlace("breath")
         play(l, BREATH, once = true, fadeS = CreatureConfig.BREATH_FADE_S)
-        val flame = scope.launch { burn(l.info.breath) }
+        aimFire(l.info.breath.aim)
+        val flame = scope.launch { burn(l.info.breath, FireWindow.STREAM) }
         try {
             awaitClip(l)
         } finally {

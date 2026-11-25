@@ -3573,3 +3573,197 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - **The test:** `BallistaGameTest`'s loss test now counts `BURNS_TO_LOSE` fireballs out, bursts and attacks. It pins five, so a change shows up.
 - **Checks:** 410 unit tests passed and the APK builds. On the emulator, a DBG attack's fireball lit the first of five pips, and `dump_state` showed `burns=1/5` (`20_hud_five_lives.png`).
 - **Balance:** at 10–13 s between attacks, a game that ends in a loss now runs about a minute, against about 40 s before. Phase 4's tuning can move `ATTACK_MIN_S`/`ATTACK_MAX_S`.
+
+## Rukul's fire and fireball, as textured Spatial Editor particles (branch `sergio/feature/ballista-minigame`, 2026-11-24)
+
+### Human request
+- "I need you to improve the quality of Rukuls fire and fireball", with two references:
+  - a game-style fireball: white-hot core, flame tongues swept back, sparks, dark smoke trailing, faint speed streaks;
+  - a ball of swirling flame filaments, orange-red with darker gaps.
+- Their decisions:
+  - Spatial Editor particles, not code-drawn sprites;
+  - in the mini-game, a short flare at his mouth spits the fireball;
+  - the burst at your eyes blooms flames out around you and fades in about 0.6 s, with sparks and smoke and no white flash.
+- **Two sessions split the work on this checkout:**
+  - one did the textures, the Editor scenes and the packs (this part);
+  - the other did the app code, the tests and the checks (the part after it).
+
+### Done: the textures
+- **The build:** `tools/blender/build_fire_fx.py` (Blender 5.2, for its numpy; `--background --factory-startup`, about 5 s, seeded) writes into the Editor project's `Sources/Textures/fx/`, in Git LFS through `editor-asset/**/*.png`:
+
+  | File | Frames | Size | What |
+  | --- | --- | --- | --- |
+  | `fire_puff.png` | 4×4, frame 0 top left | 1024² | one flame puff over its life: a hot core swells into domain-warped licks that lift, thin and break into wisps. Warm white, so each emitter's colour over life colours it |
+  | `fire_swirl.png` | 4×4, looping | 1024² | the human's second reference: ridged noise on a turning sphere, twisted into swirls, a hot centre and a ragged rim. Coloured by heat, deep red to white |
+  | `smoke_puff.png` | 4×4 | 512² | a billowing grey puff that thins out; its emitter's colour darkens it |
+  | `spark.png` | 1 | 64² | a bright dot |
+  | `glow.png` | 1 | 128² | a radial falloff (not used yet) |
+
+- **Colour and alpha:** colours are sRGB. The falloff is in alpha only, since PICO's additive blend multiplies colour by alpha (F81). Every texel keeps its colour where its alpha is 0.
+- **Contact sheet:** `docs/evidence/rukul-fire/01_textures.png`.
+- **Import settings:** the Editor wrote a `.picometa` beside each the first time it listed them (RGBA8, max size 1024, mipmaps on).
+
+### Done: the Editor scenes (Spatial Editor 6.1.7, built in its window by desktop control)
+- **Every emitter:** Billboard, Facing Mode Camera Position, Default Unlit. A texture goes in Base Color's texture slot and a flipbook under Texture Animation. Anything not listed is as in the 2026-10-30 recipe ("Rukul in the room").
+- **`rukul_fire`** (retuned). Flame, Sparks and Smoke stay at the origin, turned 90° about x so they fire along +z. The bundle now carries the whole breath; the app hides the baked blobs once it loads.
+
+  | | `Flame` | `Sparks` | `Smoke` |
+  | --- | --- | --- | --- |
+  | Texture | `fire_puff` | `spark` | `smoke_puff` |
+  | Texture Animation | 4×4, Play Once, 32 fps | off | 4×4, Play Once, 14 fps |
+  | Blending | Add (was Transparent) | Add | Transparent |
+  | Sort Order | Unsorted | Unsorted | Decreasing Distance |
+
+- **`fireball`** (new). It holds copies of those three, plus a fourth, under `Root`. The app moves its root along the flight and turns +z along it.
+
+  | | `Body` | `Trail` | `Smoke` | `Sparks` |
+  | --- | --- | --- | --- | --- |
+  | Copied from | Flame | Flame | Smoke | Sparks |
+  | Turned about x | 0° | −90°: fires along −z, behind the ball | −90° | −90° |
+  | Simulation Space | Local (stays with the ball) | World | World | World |
+  | Shape | sphere 0.08 | cone 0.1, spread 25° | cone 0.06, spread 30° | cone 0.05, spread 60° |
+  | Birth rate | 40/s | 140/s | 40/s | 60/s |
+  | Lifetime | 0.35–0.5 s | 0.25–0.4 s | 0.6–0.9 s | 0.3–0.6 s |
+  | Start speed | 0.05–0.15 m/s | 0.3–0.8 m/s | 0.2–0.5 m/s | 1–2.5 m/s |
+  | Start size | 0.30–0.38 m, no size over life | 0.14–0.22 m, Flame's curve | 0.15–0.25 m, Smoke's curve | 0.02–0.045 m |
+  | Angular speed | 70°/s | 90°/s | 40°/s | 0 |
+  | Texture | `fire_swirl`, 4×4, Looping, 12 fps, start frame 0–15 at random | `fire_puff`, Play Once, 48 fps | `smoke_puff`, Play Once, 22 fps | `spark` |
+  | Blending | Add | Add | Transparent, decreasing distance | Add |
+
+- **`fireball_burst`** (new). It holds copies of the fireball's Trail, Sparks and Smoke, under `Root`, turned 90° about x so they fire along +z; the app turns +z away from your eyes.
+
+  | | `Bloom` | `BurstSparks` | `BurstSmoke` |
+  | --- | --- | --- | --- |
+  | Birth rate | 600/s | 400/s | 150/s |
+  | Lifetime | 0.45–0.65 s | 0.4–0.8 s | 0.9–1.3 s |
+  | Start speed | 1.5–3 m/s | 3–6 m/s | 0.5–1.5 m/s |
+  | Start size | 0.25–0.4 m, Flame's curve (×0.4 to ×2.2) | 0.02–0.045 m | 0.3–0.5 m |
+  | Spread | 80° | 85° | 70° |
+  | Texture | `fire_puff`, Play Once, 32 fps | `spark` | `smoke_puff`, Play Once, 15 fps |
+  | Start Color | `FFA45C`: the gradient's near-white start comes out yellow-orange, so no white flash | white | white |
+
+  - They're looping, continuous emitters: Auto Play and Loop on, no bursts.
+  - The app switches `isEmitting` on for `BURST_EMIT_MS` (120 ms): about 72, 48 and 18 particles. Each switch-on spawns a fresh batch.
+- **The Editor's previews** (its viewport runs PICO's runtime; screenshots not kept, the emulator's follow):
+  - **The breath from the side:** a stream of textured puffs, yellow-white at the mouth, turning orange-red and billowing out to about 1.6 m, sparks falling out of it, faint smoke over its end.
+  - **The fireball, standing still:** a spinning ball of swirling flame with flames and sparks round it.
+  - **The bloom at its full rate:** fills the view with orange fire.
+
+### Done: the packs
+- **`creatures/rukul_fire.bundle`:** 3,658 bytes before, 1.70 MB now with its textures.
+- **`minigame/fireball.bundle`:** 3.58 MB, scenes `fireball` and `fireball_burst`. It's in Git LFS through a new `.gitattributes` line, `app/src/main/assets/minigame/*.bundle`.
+- **Commands,** run from the repo root with the Editor closed (F40). Both returned SUCCESS, with the usual `UNMANAGED_EDITOR_PACKAGE` warning.
+  - `R="$PWD"; pico-cli editor pack --project "$R/editor-asset/src/main/res3d/SpatialPackContent" --scene-files "Sources/Scenes/rukul_fire.usda" --target-app-root "$R" --output-path "$R/app/src/main/assets/creatures/rukul_fire.bundle" --sidecar-dir "$R/editor-asset" --bundle-name rukul_fire --format json`
+  - `R="$PWD"; pico-cli editor pack --project "$R/editor-asset/src/main/res3d/SpatialPackContent" --scene-files "Sources/Scenes/fireball.usda,Sources/Scenes/fireball_burst.usda" --target-app-root "$R" --output-path "$R/app/src/main/assets/minigame/fireball.bundle" --sidecar-dir "$R/editor-asset" --bundle-name fireball --format json`
+- **Scene lists:** `editor-asset/rukul_fire.scenes.json` and `editor-asset/fireball.scenes.json`.
+- **Editor-written files, put back:**
+  - `ModelView`;
+  - the `.spatialproject` version, which this Mac's Editor 6.1.7 had set to 6.1.7 over 6.1.9;
+  - `a9_eye.jpg.picometa`, where it had filled in the image's size.
+
+### Findings
+- **F133. The Particle component offers far more than the 2026-10-30 layer used.**
+  - **What it offers** (PICO's 6.1 docs and Editor 6.1.7's Inspector): a texture slot, flipbooks (Texture Animation), Facing Mode, Sort Order, ribbon trails, drag, angular speed, a camera fade, and bursts.
+  - **Automation still sets none of it.** 6.1.7's script API covers entities, transforms, colours, lights and audio, and the MCP's tools have no particle or component calls. So particles are still set in the Editor's window.
+- **F134. Pasting entities copied from another scene puts them at the scene's top level, beside `Root`.**
+  - A scene loaded by name brings only its default prim, so they'd be lost. Drag each onto `Root` with a slow press, move and release; a quick drag only selects.
+  - Until then, the MCP's `get_scene_info` (which lists `Root`'s children) shows none of them.
+- **F135. Driving Editor 6.1.7's window on the Mac:**
+  - It ignores background (accessibility) clicks, so it needs full-screen control.
+  - Its Inspector scrolls a few pixels per wheel event, whatever the amount asked, so it takes many small scrolls.
+  - Dropdown items need a slow press, as in F64.
+  - A drag that starts on the bottom panel's tab bar tears that tab out into its own window.
+  - The MCP's `get_viewport_screenshot` with `look_at` put the camera about 720 m up; the viewport's Camera Presets fields (position, rotation) work instead.
+- **F136. This Mac's Spatial Editor is 6.1.7.** Opening the project rewrote `.spatialproject` from 6.1.9 to 6.1.7 (put back), and the saved scenes say "Spatial Editor V6.1.7". The runtime is unchanged (V6.1.0.0.rls.25).
+
+### Not done in the Editor
+- **No hot core emitter for the breath yet.** Near the mouth the Flame's first frames are small, so for about 30 cm the stream starts as a line of separate puffs (Editor preview). A `Core` emitter (a copy of `Flame`: shorter life, larger at birth) can fill that if it shows on the emulator.
+- **Not set:** the fireball's optional `Streaks` (ribbon speed lines) and every emitter's Camera Fade.
+
+### Done: the app
+- **`ecs/MaterialSlots.kt` (new):** finding a loaded model's materials by name, taken out of `PropDisplays`, which now uses it for its screens and halos.
+- **The baked blobs hide (`CreatureRenderer`):**
+  - Once `rukul_fire` loads, the model's 7 `Rukul_fire_*` materials (`CreatureConfigCore.FIRE_MATERIAL_PREFIX`) are hidden in place, as `PropDisplays` hides a halo: additive, black, fully metallic and clear (`CreatureConfig.BAKED_FIRE_CLEAR`). What each had is kept, so it can be put back.
+  - A slot swap was tried first and dropped: a material swapped out of its slot can't go back (F137).
+  - Without the bundle, nothing is hidden and the baked flame burns alone, as before.
+  - **DBG `creature_fire_baked on|off`:** draws the blobs again beside the layer, for comparing, or hides them. `dump_state`'s `creature` adds `fire=layer|none,baked=hidden|shown`.
+  - **Events:** `creature_fire baked=hidden how=in_place materials of`, `baked=shown reason=dbg|no_layer restored`, `baked=kept reason`.
+- **When the breath burns (`FireWindow`, `:core`):**
+  - **`STREAM`, the story's:** `fireStartS` to `fireFadeS`, as before.
+  - **`FLARE`, the mini-game's spit:** `fireStartS` to `fireFullS` + `CreatureConfigCore.FLARE_TAIL_S` (0.35 s), never past the stream's end. The fireball leaves at `fireFullS`, inside it.
+  - **Readings:** `burn()` checks the window between its last two readings of the clip's time, so a reading that jumps right over the flare still lights it for one reading (F138).
+  - `creature_fire state=on|off` adds `window=stream|flare`.
+- **The flare's aim:**
+  - `MinigameDirector` passes the player's eyes (Stage meters) through `RoomSession.directCreature` to `CreatureRenderer.direct(place, clip, target)`.
+  - When the breath starts, the fire layer turns from his mouth toward that point (`CreatureStaging.aimToward`, then `fireTurn`), where the fireball flies, not along the story's breath aim, 24° down.
+  - The story's breath turns it back along `breath.aim`.
+- **The fireball (`BallistaRenderer`):**
+  - **Loading:** `preload()` also loads `minigame/fireball.bundle`, with `FIREBALL_POOL` (2) copies of `fireball` (one scene load each, under the ballista's holder) and one `fireball_burst` (under the room's root). All start with `isEmitting` off, since their emitters Auto Play.
+  - **A new fireball:**
+    - It takes a free copy, stood at its mouth and turned so +z runs along `to − from` (`Flight.upright`), with its flight sound on a voice entity on the copy.
+    - The copy follows `ball.at(t)` every frame. It starts emitting the frame after it's placed, so no particles streak from where it last stood.
+  - **When it ends:** the copy stops emitting and lingers `FIREBALL_LINGER_MS` (1.2 s) while its world-space trail burns out. A fireball with no free copy falls back to the spheres (`state=pool_empty`).
+  - **The burst:**
+    - On `BallistaEvent.Burst`, the burst scene stands where the ball ended, turned so its cone's +z points from the eye through it (`BallistaStaging.burstTurn`). It emits for `BURST_EMIT_MS` (120 ms).
+    - It hangs under the room's root, so the ballista fading out after a fifth fireball doesn't cut it. The burst sound plays there too.
+  - **A pause:** `setPaused` switches the copies in flight off and back on, and stops the burst (D-23).
+  - **Fallback:** without the bundle, the two spheres stay (`state=missing reason`).
+  - **Events:** `minigame_fireball_fx state=loaded copies particles burst_particles ms`, `on id particles`, `off id`, `burst id at particles`, `pause|resume in_flight`, `pool_empty id`, `missing reason`.
+  - **`dump_state`'s `minigame`:** adds `fx=particles|spheres`.
+- **Config:** `BallistaConfig.FIREBALL_BUNDLE`, `FIREBALL_SCENE`, `FIREBALL_BURST_SCENE`, `FIREBALL_POOL`, `FIREBALL_LINGER_MS`, `BURST_EMIT_MS`; `CreatureConfig.BAKED_FIRE_CLEAR`; `CreatureConfigCore.FLARE_TAIL_S`, `FIRE_MATERIAL_PREFIX`, `FIRE_MATERIALS`.
+
+### Checks
+- **Tests:** `:core:test` 405 and `testDebugUnitTest` 14 pass.
+  - **`FireWindowTest` (6, new):**
+    - the stream's window;
+    - the flare's window, with the fireball leaving inside it;
+    - a reading that jumps over the flare still lights it;
+    - the flare never outlasts the stream;
+    - the flare's aim points from his mouth at the target, at four yaws;
+    - a target straight ahead aims along his facing.
+  - **`BallistaStagingTest`:** the burst's +z runs from the eye through the burst point.
+  - **`CreatureFilesTest`:** the GLB still has the 7 `Rukul_fire_*` materials the app hides.
+  - **`BallistaFilesTest`:** `minigame/fireball.bundle` is the bundle, not an LFS pointer, and its scene list holds `fireball` and `fireball_burst`, each with emitters under `Root`.
+- **Build and lint:** `:app:assembleDebug` builds. `:app:lintDebug` shows the same 39 older warnings, none in the changed files.
+- **Packaging:** `tools/ci/check_apk.py` checked 207 assets: none compressed, no LFS pointers. `pico-cli app bundle verify`: "Verified 5 uncompressed AssetBundle entries".
+- **On the emulator, before** (the APK from before this change, `docs/evidence/rukul-fire/`; its window behind others, so about a frame a second, F98):
+  - **The story breath** (DBG `creature breath`): the baked blobs reach your eyes as a flat, pale yellow wash across the left of the view, and the old Editor layer adds a few white specks (`02_before_breath.jpg`).
+  - **The mini-game** (DBG to s3, `minigame start`, `minigame_rukul attack`): a small pale blob at his mouth, then the two spheres, a yellow core in a pink shell, growing flat to fill the view. Their burst shows nothing (`03_before_fireball.jpg`).
+- **On the emulator, after:**
+  - **The baked blobs:** `creature_fire baked=hidden how=in_place materials=7 swapped=0 of=7`. DBG `creature_fire_baked on` gave `baked=shown reason=dbg restored=7`, and `off` hid all 7 again.
+  - **The story breath:** `creature_fire state=on window=stream`. The one frame inside the 1.5 s fire shows only the layer's sparks round his head, now textured. No frame caught the flame or the smoke (`04_after_breath.jpg`; see "Not checked yet").
+  - **The fireball:**
+    - `minigame_fireball_fx state=loaded copies=2`, then `state=on id=1 particles=4`, `burst id=1 at=-0.000,1.681,0.991 particles=3` (0.76 m in front of the eyes), `off`.
+    - It flies as a ball of swirling flame filaments with flames and sparks round it, growing as it comes (`05_after_fireball.jpg`).
+    - With the game's clock slowed and the particles in real time (F98), its trail spreads round him on the emulator; on the headset the two agree.
+    - The burst's 120 ms fell between frames.
+  - **The flare:** after the fix (F138), `creature_fire state=on window=flare` came before `minigame_fireball id=1 state=out`. Before the fix it never lit there.
+  - **A pause mid-flight:** `minigame_fireball_fx state=pause in_flight=1` with the flight sound paused, then `resume in_flight=1`, and the ball flew on to its burst (`06_after_fireball_paused.jpg`).
+  - **Stability:** no crash or ANR over four runs.
+
+### Findings, continued
+- **F137. A glTF material swapped out of its slot is released: putting it back fails.**
+  - **What happened:** `ModelComponent.materials[i] = clear` hid the baked fire. But `materials[i] = original` afterwards left the clear material in place (the emulator, 2026-11-24).
+  - **Why:** the original's handle goes when it leaves the slot, as an entity's do when it's destroyed (F109).
+  - **The fix:** hide a material in place (blending, colours, metallic, opacity) when it has to come back.
+- **F138. With the emulator's window behind others, a clip's reported time moves about a second per drawn frame (F98).**
+  - **The effect:** the flare's 0.57 s window fell between two readings and never lit, while the story's 1.55 s stream was caught once.
+  - **The fix:** `FireWindow` now checks the interval between readings. That also covers a frame hitch on a headset.
+- **F139. At a frame a second, the emulator shows almost nothing of short-lived particles.**
+  - **The cause:** the breath's flame puffs live 0.45–0.65 s and the burst emits for 0.12 s, all in real time, so they're born and gone between frames.
+  - **What it caught:** the fireball, because the game's clock slows with the frames and kept it in view for many of them.
+  - **What's needed:** judging the breath and the burst needs the emulator's window in front, or the headset.
+
+### Not checked yet
+- **The breath's look,** in the story and in the mini-game's flare: the flame and smoke streaming from his mouth (F139). The Editor's preview shows them (above).
+- **The burst's bloom** round your eyes, its sparks and smoke.
+- **Whether the breath needs the `Core` emitter or Camera Fade** (above, "Not done in the Editor").
+- **On the headset:** all of it.
+
+### Human checklist
+- [ ] **Emulator, with its window in front (F98), or the headset.** Send DBG `room_mesh off` first (F132).
+  - In Rukul's Wrath, pick `s1-c` (or DBG `creature breath`) and watch his breath stream at you.
+  - At s3, play the ballista and let a fireball reach you: the flare at his mouth, the swirling ball and its trail, then the bloom.
+- [ ] **Compare with the old blobs:** DBG `creature_fire_baked on` draws them beside the new layer.
+- [ ] **Decide on the Editor extras:** a hot `Core` for the breath, Camera Fade, the fireball's `Streaks`, a use for `glow.png`. The Editor side is a short follow-up.
+- [ ] **Commit** when you're happy. Nothing is committed.

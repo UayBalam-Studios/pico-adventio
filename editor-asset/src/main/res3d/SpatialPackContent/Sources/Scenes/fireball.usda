@@ -1,0 +1,1755 @@
+#usda 1.0
+(
+    customLayerData = {
+        string Copyright = "Copyright 2022 - 2024 PICO. All rights reserved."
+        string RuntimeVersion = "Runtime V6.1.0.0.rls.25"
+        string Version = "Spatial Editor V6.1.7"
+    }
+    defaultPrim = "Root"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Root"
+{
+    reorder nameChildren = ["Trail", "Sparks", "Smoke", "Body"]
+    def Xform "Trail"
+    {
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0) (
+            customData = {
+                float3 euler = (90, 0, 0)
+            }
+        )
+        float3 xformOp:scale = (1, 1, 1)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def SpatialComponent "ParticleComponent"
+        {
+            uniform token info:id = "ParticleComponent"
+            uint64 info:typeId = 8238080634362682461
+
+            def SpatialStruct "main"
+            {
+                token descriptionSpace = "LOCAL"
+                uint64 info:typeId = 14317711541678688046
+                int maxParticles = 255
+
+                def SpatialStruct "material"
+                {
+                    token blendingMode = "ADD"
+                    token cullingMode = "BACK"
+                    uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/fire_puff.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
+                }
+
+                def SpatialStruct "basic"
+                {
+                    uint64 info:typeId = 12399279384548294716
+
+                    def SpatialStruct "startSize"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.22
+                        token type = "VARIANT"
+                        float value = 0.14
+                    }
+
+                    def SpatialStruct "startRotation"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 360
+                        token type = "VARIANT"
+                        float value = 0
+                    }
+
+                    def SpatialStruct "startSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.8
+                        token type = "VARIANT"
+                        float value = 0.3
+                    }
+
+                    def SpatialStruct "lifetime"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.4
+                        token type = "VARIANT"
+                        float value = 0.25
+                    }
+                }
+
+                def SpatialStruct "emission"
+                {
+                    uint64 info:typeId = 14544117792911128229
+
+                    def SpatialStruct "birthRate"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 140
+                    }
+                }
+
+                def SpatialStruct "shape"
+                {
+                    token birthLocation = "VOLUME"
+                    uint64 info:typeId = 289016186091072331
+                    token shape = "CONE"
+                    float3 size = (0.1, 0.1, 0.1)
+                    float spreadingAngle = 25
+                }
+
+                def SpatialStruct "rotation"
+                {
+                    uint64 info:typeId = 12809088225558407444
+
+                    def SpatialStruct "angularSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 90
+                    }
+                }
+
+                def SpatialStruct "noise"
+                {
+                    float animationSpeed = 1.5
+                    int frequency = 2
+                    uint64 info:typeId = 1863982297342984
+                    bool modifierEnabled = 1
+                    float scale = 1
+                    float strength = 0.35
+                }
+
+                def SpatialStruct "textureAnimation"
+                {
+                    bool animationEnabled = 1
+                    float fps = 48
+                    uint64 info:typeId = 8624155152221077145
+                    token mode = "PLAY_ONCE"
+
+                    def SpatialStruct "atlas"
+                    {
+                        int columnCount = 4
+                        uint64 info:typeId = 1792844208457245083
+                        int rowCount = 4
+                    }
+                }
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
+                }
+
+                def SpatialStruct "sizeCurve"
+                {
+                    uint64 info:typeId = 12950472852612078270
+                    bool modifierEnabled = 1
+                    bool separateAxes = 0
+
+                    def SpatialStruct "x"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        token type = "CURVE"
+
+                        def SpatialStruct "curve"
+                        {
+                            uint64 info:typeId = 5800504984346734226
+                            float multiplier = 2.2
+
+                            def SpatialStruct "keys0"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.33333334
+                                    float y = 0.4546405
+                                }
+                            }
+
+                            def SpatialStruct "keys1"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.6666667
+                                    float y = 0.72732025
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+                    bool modifierEnabled = 1
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 0.96862745, 0.8)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.06
+                                float3 value = (1, 0.92156863, 0.54901963)
+                            }
+
+                            def SpatialStruct "colorKeys2"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.3
+                                float3 value = (1, 0.61960787, 0.14901961)
+                            }
+
+                            def SpatialStruct "colorKeys3"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.65
+                                float3 value = (0.8509804, 0.21960784, 0.039215688)
+                            }
+
+                            def SpatialStruct "colorKeys4"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (0.2509804, 0.078431375, 0.039215688)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 0
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.06
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys2"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.3
+                                float value = 0.95
+                            }
+
+                            def SpatialStruct "alphaKeys3"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.65
+                                float value = 0.6
+                            }
+
+                            def SpatialStruct "alphaKeys4"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 0
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+
+            def SpatialStruct "sub"
+            {
+                uint64 info:typeId = 14317711541678688046
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 1
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+        }
+    }
+
+    def Xform "Sparks"
+    {
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0) (
+            customData = {
+                float3 euler = (90, 0, 0)
+            }
+        )
+        float3 xformOp:scale = (1, 0.9999999, 0.9999999)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def SpatialComponent "ParticleComponent"
+        {
+            uniform token info:id = "ParticleComponent"
+            uint64 info:typeId = 8238080634362682461
+
+            def SpatialStruct "main"
+            {
+                token descriptionSpace = "LOCAL"
+                uint64 info:typeId = 14317711541678688046
+                int maxParticles = 120
+
+                def SpatialStruct "material"
+                {
+                    token blendingMode = "ADD"
+                    token cullingMode = "BACK"
+                    uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/spark.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
+                }
+
+                def SpatialStruct "basic"
+                {
+                    uint64 info:typeId = 12399279384548294716
+
+                    def SpatialStruct "startSize"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.045
+                        token type = "VARIANT"
+                        float value = 0.02
+                    }
+
+                    def SpatialStruct "startRotation"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 360
+                        token type = "VARIANT"
+                        float value = 0
+                    }
+
+                    def SpatialStruct "startSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 2.5
+                        token type = "VARIANT"
+                        float value = 1
+                    }
+
+                    def SpatialStruct "lifetime"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.6
+                        token type = "VARIANT"
+                        float value = 0.3
+                    }
+                }
+
+                def SpatialStruct "emission"
+                {
+                    uint64 info:typeId = 14544117792911128229
+
+                    def SpatialStruct "birthRate"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 60
+                    }
+                }
+
+                def SpatialStruct "shape"
+                {
+                    token birthLocation = "VOLUME"
+                    uint64 info:typeId = 289016186091072331
+                    token shape = "CONE"
+                    float3 size = (0.05, 0.05, 0.05)
+                    float spreadingAngle = 60
+                }
+
+                def SpatialStruct "motion"
+                {
+                    float3 acceleration = (0, 0, 2.45)
+                    uint64 info:typeId = 5520208337449961340
+                    bool modifierEnabled = 1
+                }
+
+                def SpatialStruct "noise"
+                {
+                    float animationSpeed = 0
+                    int frequency = 3
+                    uint64 info:typeId = 1863982297342984
+                    bool modifierEnabled = 1
+                    float scale = 1
+                    float strength = 0.8
+                }
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
+                }
+
+                def SpatialStruct "sizeCurve"
+                {
+                    uint64 info:typeId = 12950472852612078270
+                    bool modifierEnabled = 0
+                    bool separateAxes = 0
+
+                    def SpatialStruct "x"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        token type = "CURVE"
+
+                        def SpatialStruct "curve"
+                        {
+                            uint64 info:typeId = 5800504984346734226
+                            float multiplier = 2.2
+
+                            def SpatialStruct "keys0"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.33333334
+                                    float y = 0.4546405
+                                }
+                            }
+
+                            def SpatialStruct "keys1"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.6666667
+                                    float y = 0.72732025
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+                    bool modifierEnabled = 1
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 0.9019608, 0.5019608)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.5
+                                float3 value = (1, 0.4509804, 0.101960786)
+                            }
+
+                            def SpatialStruct "colorKeys2"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (0.8, 0.14901961, 0.050980393)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.5
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys2"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 0
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+
+            def SpatialStruct "sub"
+            {
+                uint64 info:typeId = 14317711541678688046
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 1
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+        }
+    }
+
+    def Xform "Smoke"
+    {
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0) (
+            customData = {
+                float3 euler = (90, 0, 0)
+            }
+        )
+        float3 xformOp:scale = (1, 0.9999999, 0.9999999)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def SpatialComponent "ParticleComponent"
+        {
+            uniform token info:id = "ParticleComponent"
+            uint64 info:typeId = 8238080634362682461
+
+            def SpatialStruct "main"
+            {
+                token descriptionSpace = "LOCAL"
+                uint64 info:typeId = 14317711541678688046
+                int maxParticles = 80
+
+                def SpatialStruct "material"
+                {
+                    token blendingMode = "TRANSPARENT"
+                    token cullingMode = "BACK"
+                    uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/smoke_puff.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
+                }
+
+                def SpatialStruct "basic"
+                {
+                    uint64 info:typeId = 12399279384548294716
+
+                    def SpatialStruct "startSize"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.25
+                        token type = "VARIANT"
+                        float value = 0.15
+                    }
+
+                    def SpatialStruct "startRotation"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 360
+                        token type = "VARIANT"
+                        float value = 0
+                    }
+
+                    def SpatialStruct "startSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.5
+                        token type = "VARIANT"
+                        float value = 0.2
+                    }
+
+                    def SpatialStruct "lifetime"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.9
+                        token type = "VARIANT"
+                        float value = 0.6
+                    }
+                }
+
+                def SpatialStruct "emission"
+                {
+                    uint64 info:typeId = 14544117792911128229
+
+                    def SpatialStruct "birthRate"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 40
+                    }
+                }
+
+                def SpatialStruct "shape"
+                {
+                    token birthLocation = "VOLUME"
+                    uint64 info:typeId = 289016186091072331
+                    token shape = "CONE"
+                    float3 size = (0.06, 0.06, 0.06)
+                    float spreadingAngle = 30
+                }
+
+                def SpatialStruct "rotation"
+                {
+                    uint64 info:typeId = 12809088225558407444
+
+                    def SpatialStruct "angularSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 40
+                    }
+                }
+
+                def SpatialStruct "motion"
+                {
+                    float3 acceleration = (0, 0, -0.785)
+                    uint64 info:typeId = 5520208337449961340
+                    bool modifierEnabled = 1
+                }
+
+                def SpatialStruct "noise"
+                {
+                    float animationSpeed = 0
+                    int frequency = 1
+                    uint64 info:typeId = 1863982297342984
+                    bool modifierEnabled = 1
+                    float scale = 1
+                    float strength = 0.25
+                }
+
+                def SpatialStruct "textureAnimation"
+                {
+                    bool animationEnabled = 1
+                    float fps = 22
+                    uint64 info:typeId = 8624155152221077145
+                    token mode = "PLAY_ONCE"
+
+                    def SpatialStruct "atlas"
+                    {
+                        int columnCount = 4
+                        uint64 info:typeId = 1792844208457245083
+                        int rowCount = 4
+                    }
+                }
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
+                    token sortOrder = "DECREASING_DISTANCE"
+                }
+
+                def SpatialStruct "sizeCurve"
+                {
+                    uint64 info:typeId = 12950472852612078270
+                    bool modifierEnabled = 1
+                    bool separateAxes = 0
+
+                    def SpatialStruct "x"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        token type = "CURVE"
+
+                        def SpatialStruct "curve"
+                        {
+                            uint64 info:typeId = 5800504984346734226
+                            float multiplier = 3
+
+                            def SpatialStruct "keys0"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.3356863
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.3356863
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.33333334
+                                    float y = 0.5571242
+                                }
+                            }
+
+                            def SpatialStruct "keys1"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.6666667
+                                    float y = 0.7785621
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+                    bool modifierEnabled = 1
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (0.18039216, 0.14901961, 0.12941177)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (0.2509804, 0.23137255, 0.21960784)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 0
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.3
+                                float value = 0.35
+                            }
+
+                            def SpatialStruct "alphaKeys2"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 0
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+
+            def SpatialStruct "sub"
+            {
+                uint64 info:typeId = 14317711541678688046
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 1
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+        }
+    }
+
+    def Xform "Body"
+    {
+        quatf xformOp:orient = (1, 0, 0, 0) (
+            customData = {
+                float3 euler = (0, 0, 0)
+            }
+        )
+        float3 xformOp:scale = (1, 1.0000002, 1.0000002)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def SpatialComponent "ParticleComponent"
+        {
+            uniform token info:id = "ParticleComponent"
+            uint64 info:typeId = 8238080634362682461
+
+            def SpatialStruct "main"
+            {
+                token descriptionSpace = "LOCAL"
+                uint64 info:typeId = 14317711541678688046
+                int maxParticles = 255
+                token simulationSpace = "LOCAL"
+
+                def SpatialStruct "material"
+                {
+                    token blendingMode = "ADD"
+                    token cullingMode = "BACK"
+                    uint64 info:typeId = 2260151539714121966
+
+                    def SpatialStruct "baseColorMap"
+                    {
+                        uint64 info:typeId = 7015777221540923446
+
+                        def SpatialStruct "texture"
+                        {
+                            bool generateMipmap = 1
+                            uint64 info:typeId = 7057009229666234536
+                            token maxSize = "MAXSIZE_1024"
+                            token mipmapMode = "DEFAULT"
+                            token sourceColorSpace = "SRGB_REC709"
+                            token targetColorSpace = "SRGB_DISPLAY_P3"
+                            token textureFormat = "RGBA8"
+                            asset texturePath = @../Textures/fx/fire_swirl.png@
+                            token textureShape = "TEXTURE_2D"
+                            token textureType = "DEFAULT"
+                        }
+                    }
+                }
+
+                def SpatialStruct "basic"
+                {
+                    uint64 info:typeId = 12399279384548294716
+
+                    def SpatialStruct "startSize"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.38
+                        token type = "VARIANT"
+                        float value = 0.3
+                    }
+
+                    def SpatialStruct "startRotation"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 360
+                        token type = "VARIANT"
+                        float value = 0
+                    }
+
+                    def SpatialStruct "startSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.15
+                        token type = "VARIANT"
+                        float value = 0.05
+                    }
+
+                    def SpatialStruct "lifetime"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float range = 0.5
+                        token type = "VARIANT"
+                        float value = 0.35
+                    }
+                }
+
+                def SpatialStruct "emission"
+                {
+                    uint64 info:typeId = 14544117792911128229
+
+                    def SpatialStruct "birthRate"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 40
+                    }
+                }
+
+                def SpatialStruct "shape"
+                {
+                    token birthLocation = "VOLUME"
+                    uint64 info:typeId = 289016186091072331
+                    token shape = "SPHERE"
+                    float3 size = (0.08, 0.08, 0.08)
+                    float spreadingAngle = 9
+                }
+
+                def SpatialStruct "rotation"
+                {
+                    uint64 info:typeId = 12809088225558407444
+
+                    def SpatialStruct "angularSpeed"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        float value = 70
+                    }
+                }
+
+                def SpatialStruct "noise"
+                {
+                    float animationSpeed = 1.5
+                    int frequency = 2
+                    uint64 info:typeId = 1863982297342984
+                    bool modifierEnabled = 1
+                    float scale = 1
+                    float strength = 0.35
+                }
+
+                def SpatialStruct "textureAnimation"
+                {
+                    bool animationEnabled = 1
+                    float fps = 12
+                    uint64 info:typeId = 8624155152221077145
+                    token mode = "LOOPING"
+
+                    def SpatialStruct "startFrame"
+                    {
+                        uint64 info:typeId = 3262734453547899081
+                        int range = 15
+                        token type = "VARIANT"
+                        int value = 0
+                    }
+
+                    def SpatialStruct "atlas"
+                    {
+                        int columnCount = 4
+                        uint64 info:typeId = 1792844208457245083
+                        int rowCount = 4
+                    }
+                }
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "renderer"
+                {
+                    token facingMode = "CAMERA_POSITION"
+                    uint64 info:typeId = 14295403941869760597
+                }
+
+                def SpatialStruct "sizeCurve"
+                {
+                    uint64 info:typeId = 12950472852612078270
+                    bool modifierEnabled = 0
+                    bool separateAxes = 0
+
+                    def SpatialStruct "x"
+                    {
+                        uint64 info:typeId = 8541522365040381580
+                        token type = "CURVE"
+
+                        def SpatialStruct "curve"
+                        {
+                            uint64 info:typeId = 5800504984346734226
+                            float multiplier = 2.2
+
+                            def SpatialStruct "keys0"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0
+                                    float y = 0.18196076
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.33333334
+                                    float y = 0.4546405
+                                }
+                            }
+
+                            def SpatialStruct "keys1"
+                            {
+                                uint flags = 2
+                                uint64 info:typeId = 4767864605451998354
+
+                                def SpatialStruct "value"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+
+                                def SpatialStruct "left"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 0.6666667
+                                    float y = 0.72732025
+                                }
+
+                                def SpatialStruct "right"
+                                {
+                                    uint64 info:typeId = 8026404162961861934
+                                    float x = 1
+                                    float y = 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+                    bool modifierEnabled = 1
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 0.96862745, 0.8)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.06
+                                float3 value = (1, 0.92156863, 0.54901963)
+                            }
+
+                            def SpatialStruct "colorKeys2"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.3
+                                float3 value = (1, 0.61960787, 0.14901961)
+                            }
+
+                            def SpatialStruct "colorKeys3"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0.65
+                                float3 value = (0.8509804, 0.21960784, 0.039215688)
+                            }
+
+                            def SpatialStruct "colorKeys4"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (0.2509804, 0.078431375, 0.039215688)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 0
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.06
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys2"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.3
+                                float value = 0.95
+                            }
+
+                            def SpatialStruct "alphaKeys3"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0.65
+                                float value = 0.6
+                            }
+
+                            def SpatialStruct "alphaKeys4"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 0
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+
+            def SpatialStruct "sub"
+            {
+                uint64 info:typeId = 14317711541678688046
+
+                def SpatialStruct "collision"
+                {
+                    uint64 info:typeId = 1889886362879287278
+
+                    def SpatialStruct "planes0"
+                    {
+                        uint64 info:typeId = 14678668494774271056
+                        float3 normal = (0, 1, 0)
+                        float3 position = (0, 0, 0)
+
+                        def SpatialStruct "dampen"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 0
+                            token type = "CONSTANT"
+                            float value = 0
+                        }
+
+                        def SpatialStruct "bounce"
+                        {
+                            uint64 info:typeId = 7312890686305071880
+                            float range = 1
+                            token type = "CONSTANT"
+                            float value = 1
+                        }
+                    }
+                }
+
+                def SpatialStruct "colorGradient"
+                {
+                    uint64 info:typeId = 5228354564558978601
+
+                    def SpatialStruct "color"
+                    {
+                        uint64 info:typeId = 17307896503958113856
+                        token type = "GRADIENT"
+
+                        def SpatialStruct "gradient"
+                        {
+                            uint64 info:typeId = 16076115332520085486
+
+                            def SpatialStruct "colorKeys0"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 0
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "colorKeys1"
+                            {
+                                uint64 info:typeId = 13026431045207930091
+                                float time = 1
+                                float3 value = (1, 1, 1)
+                            }
+
+                            def SpatialStruct "alphaKeys0"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 0
+                                float value = 1
+                            }
+
+                            def SpatialStruct "alphaKeys1"
+                            {
+                                uint64 info:typeId = 15367478023624661900
+                                float time = 1
+                                float value = 1
+                            }
+                        }
+                    }
+                }
+
+                def SpatialStruct "splinePath"
+                {
+                    uint64 info:typeId = 10037664398847086560
+                    string splineResource = ""
+                }
+
+                def SpatialStruct "customMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+
+                def SpatialStruct "trailCustomMaterial"
+                {
+                    uint64 info:typeId = 729712756366259562
+                    rel resource = None
+                }
+            }
+        }
+    }
+}
+

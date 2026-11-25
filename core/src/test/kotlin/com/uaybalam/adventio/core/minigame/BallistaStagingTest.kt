@@ -113,6 +113,19 @@ class BallistaStagingTest {
     }
 
     @Test
+    fun aFireballsBurst_bloomsAwayFromTheEyes() {
+        val eye = Vec3(0f, 1.65f, 1.75f)
+        val points = listOf(Vec3(0f, 1.7f, 1.15f), Vec3(0.3f, 1.9f, 1.2f), Vec3(-0.4f, 1.5f, 1.3f), Vec3(0f, 1.65f, 2.35f))
+        for (at in points) {
+            val q = BallistaStaging.burstTurn(eye, at)
+            val away = at - eye
+            // Its cone's axis (+z) runs from the eye through the burst, so every flame moves off away from the player.
+            assertVec(away * (1f / away.length()), turned(q, Vec3(0f, 0f, 1f)), 1e-4f)
+            assertTrue("$at: in front of the eye", turned(q, Vec3(0f, 0f, 1f)).dot(away) > 0f)
+        }
+    }
+
+    @Test
     fun theTriggerPull_snapsBack_thenSettles() {
         assertEquals(0f, TriggerPull.angleDeg(-1f), 0f)
         assertEquals(0f, TriggerPull.angleDeg(0f), 0f)

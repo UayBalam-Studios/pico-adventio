@@ -326,6 +326,15 @@ object BallistaStaging {
     /** The rack's yaw, its front (+z) toward the player's [eye]. */
     fun rackYawDeg(eye: Vec3): Float = facing(rack, eye)
 
+    /**
+     * The turn (x, y, z, w) of a fireball's burst at [at] (2026-11-24): its scene blooms in a cone along +z, which points
+     * from the player's [eye] through [at], so the flames spread out around their view and away from it, never into it.
+     */
+    fun burstTurn(
+        eye: Vec3,
+        at: Vec3,
+    ): List<Float> = Flight.upright(at - eye)
+
     fun spotName(index: Int): String =
         when (index) {
             LEFT -> "left"

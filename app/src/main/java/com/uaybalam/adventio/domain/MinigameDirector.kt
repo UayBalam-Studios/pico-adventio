@@ -424,7 +424,8 @@ class MinigameDirector(
         val placement = range
         if (r != null && placement != null) {
             val pose = BallistaGame.rukul(state, setup)
-            r.directCreature(CreaturePlace(placement.toStage(pose.position), placement.yawToStage(pose.yawDeg)), pose.clip)
+            // His breath flares toward the player's eyes, where its fireball flies (FireWindow.FLARE, 2026-11-24).
+            r.directCreature(CreaturePlace(placement.toStage(pose.position), placement.yawToStage(pose.yawDeg)), pose.clip, placement.toStage(setup.eye))
         }
         if (events.any { it is BallistaEvent.Burst }) flareUntilMs = clock() + MinigameConfig.HUD_FLARE_MS
         publishHud(state)

@@ -166,6 +166,40 @@ data class CreatureBreath(
     val aim: List<Float>,
 )
 
+/**
+ * When a breath's fire burns (2026-11-24). [STREAM], the story's: from fireStartS to fireFadeS, a flame reaching the
+ * user's eyes. [FLARE], the mini-game's spit (the human's pick): from fireStartS to FLARE_TAIL_S after fireFullS, when the
+ * fireball leaves his mouth, never past the stream's own end.
+ */
+enum class FireWindow {
+    STREAM,
+    FLARE,
+    ;
+
+    fun endS(breath: CreatureBreath): Float =
+        when (this) {
+            STREAM -> breath.fireFadeS
+            FLARE -> minOf(breath.fireFadeS, breath.fireFullS + CreatureConfigCore.FLARE_TAIL_S)
+        }
+
+    /** Whether the fire burns [t] seconds into the breath clip. */
+    fun burning(
+        breath: CreatureBreath,
+        t: Float,
+    ): Boolean = burning(breath, t, t)
+
+    /**
+     * Whether the fire burned at any time from [from] to [to] seconds into the clip, the last two times it was read: a
+     * clip read only now and then (a frame hitch; the emulator in the background draws about a frame a second, F98) can
+     * jump right over the flare's half second, which still lights for one reading.
+     */
+    fun burning(
+        breath: CreatureBreath,
+        from: Float,
+        to: Float,
+    ): Boolean = to >= breath.fireStartS && minOf(from, to) < endS(breath)
+}
+
 /** One moment of the roam loop: where his pivot is and which way he heads, in the room frame. */
 data class RoamSample(val position: Vec3, val yawDeg: Float)
 
@@ -271,6 +305,21 @@ object CreatureStaging {
         val half = acos(z.coerceIn(-1f, 1f)) / 2f
         val s = sin(half) / across
         return listOf(ax * s, ay * s, 0f, cos(half))
+    }
+
+    /**
+     * The aim, in his own frame, from his mouth at full fire toward [target] (Stage meters) while his holder stands at
+     * [place]: the mini-game's flare points where its fireball flies (2026-11-24), not along the story's breath aim.
+     */
+    fun aimToward(
+        place: CreaturePlace,
+        breath: CreatureBreath,
+        target: Vec3,
+    ): List<Float> {
+        val mouth = turn(vec(breath.mouthAtFireM), place.yawDeg)
+        val toTarget = Vec3(target.x - place.position.x - mouth.x, target.y - place.position.y - mouth.y, target.z - place.position.z - mouth.z)
+        val local = turn(toTarget, -place.yawDeg)
+        return listOf(local.x, local.y, local.z)
     }
 
     /** Reduce Motion's perch. */

@@ -47,13 +47,32 @@ class CreatureFilesTest {
         }
     }
 
+    /**
+     * The flame baked into a model: the app hides its materials by name while the Editor's fire layer carries the breath
+     * (2026-11-24), so a rebuilt model must keep them, or the blobs would burn beside the layer.
+     */
+    @Test
+    fun everyModel_keepsItsBakedFireMaterials_forTheAppToHide() {
+        for (model in models) {
+            val named = glbMaterialNames(dir.resolve("$model.glb")).filter { it.startsWith(CreatureConfigCore.FIRE_MATERIAL_PREFIX) }
+            assertEquals(model, CreatureConfigCore.FIRE_MATERIALS, named.size)
+        }
+    }
+
     /** The names of a GLB's animations, from its JSON chunk (glTF 2.0 binary: a 12-byte header, then the JSON chunk). */
-    private fun glbAnimationNames(file: File): List<String> {
+    private fun glbAnimationNames(file: File): List<String> = glbNames(file, "animations")
+
+    private fun glbMaterialNames(file: File): List<String> = glbNames(file, "materials")
+
+    private fun glbNames(
+        file: File,
+        key: String,
+    ): List<String> {
         val bytes = file.readBytes()
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val length = buffer.getInt(12)
         val gltf = Json.parseToJsonElement(String(bytes, 20, length, Charsets.UTF_8)).jsonObject
-        return gltf["animations"]?.jsonArray.orEmpty().map { it.jsonObject["name"]?.jsonPrimitive?.content.orEmpty() }
+        return gltf[key]?.jsonArray.orEmpty().map { it.jsonObject["name"]?.jsonPrimitive?.content.orEmpty() }
     }
 
     private companion object {

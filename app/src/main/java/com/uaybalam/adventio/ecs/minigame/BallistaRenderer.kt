@@ -8,7 +8,9 @@ import com.pico.spatial.core.ecs.HoverEffectComponent
 import com.pico.spatial.core.ecs.InteractableComponent
 import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
+import com.pico.spatial.core.ecs.ParticleComponent
 import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.MeshResource
@@ -30,11 +32,13 @@ import com.uaybalam.adventio.core.minigame.BallistaInfo
 import com.uaybalam.adventio.core.minigame.BallistaSetup
 import com.uaybalam.adventio.core.minigame.BallistaStaging
 import com.uaybalam.adventio.core.minigame.BallistaState
+import com.uaybalam.adventio.core.minigame.Fireball
 import com.uaybalam.adventio.core.minigame.Flight
 import com.uaybalam.adventio.core.minigame.HitPart
 import com.uaybalam.adventio.core.minigame.TriggerPull
 import com.uaybalam.adventio.core.minigame.RangePlacement
 import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.ecs.MaterialSlots
 import com.uaybalam.adventio.ecs.ObjectSounds
 import com.uaybalam.adventio.ecs.SoundEmitter
 import com.uaybalam.adventio.log.CyLog
@@ -42,6 +46,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +67,10 @@ enum class BallistaPart { RACK, GRIP, TRIGGER }
  * whole ballista in and out. Every frame [update] turns the turntable (yaw) and the carriage (pitch), turns the windlass
  * and the drum as it winds, stretches the rear support under the stock's end, and draws the string, the loaded bolt (its
  * rack shows a gap meanwhile), the aim guide, the bolts in flight (a pool of copies, never destroyed: F109), Rukul's
- * fireballs and the hits' flashes. The rack, standing clear of the machine's swing (BallistaConfigCore.RACK_*), the crank
+ * fireballs and the hits' flashes. A fireball is Spatial Editor particles when `minigame/fireball.bundle` loads
+ * (2026-11-24): a pooled copy of its scene `fireball` follows it, trailing flames, smoke and sparks in world space, and
+ * its scene `fireball_burst` blooms where it ends, away from the player's eyes; without the bundle two glowing spheres
+ * stand in. The rack, standing clear of the machine's swing (BallistaConfigCore.RACK_*), the crank
  * grips and the trigger are gesture targets (Interactable + Collision + HoverEffect, F121); [partOf] says which one an
  * entity is. The game is offered only once all three models have loaded. Main thread only.
  */
@@ -120,6 +128,24 @@ class BallistaRenderer(
     private val fireballVoices = mutableMapOf<Int, SoundEmitter>()
     private var soundsPaused = false
 
+    /**
+     * A copy of the fireball's (or its burst's) Editor scene: its particles, a voice entity on it, and the fireball it
+     * follows ([ball], null while free). Taken, it starts emitting the frame after it stands at the mouth ([armed]), so no
+     * particles streak from where it last was; let go, it lingers until [freeAtMs] while its trail burns out.
+     */
+    private class FireballFx(val scene: Entity, val particles: List<ParticleComponent>, val voiceEntity: Entity) {
+        var ball: Int? = null
+        var armed = false
+        var freeAtMs = 0L
+        var voice: SoundEmitter? = null
+    }
+
+    /** `minigame/fireball.bundle`, open while its scenes live; its pooled ball copies and its one burst. */
+    private var fxBundle: AssetBundle? = null
+    private val fxCopies = mutableListOf<FireballFx>()
+    private var fxBurst: FireballFx? = null
+    private var burstJob: Job? = null
+
     /** The model has loaded; the game can be offered. */
     val ready: Boolean get() = nodes != null
 
@@ -130,7 +156,7 @@ class BallistaRenderer(
     val anchor: Entity get() = holder
 
     val summary: String
-        get() = "${if (ready) "ready" else if (loadJob?.isActive == true) "loading" else "none"},${if (inRoom) "shown" else "hidden"},flying=${flying.size},fireballs=${fireballs.size}"
+        get() = "${if (ready) "ready" else if (loadJob?.isActive == true) "loading" else "none"},${if (inRoom) "shown" else "hidden"},flying=${flying.size},fireballs=${fireballs.size + fxCopies.count { it.ball != null }},fx=${if (fxBurst != null) "particles" else "spheres"}"
 
     /** Loads the models and the ballista's facts off the main thread, once. */
     @MainThread
@@ -174,6 +200,7 @@ class BallistaRenderer(
                 nodes = Nodes(model, turntable, carriage, model.findEntity(n.windlass), model.findEntity(n.drum), model.findEntity(n.rearSupport), levers)
                 holder.addChild(model)
                 build(facts, carriage, levers, boltModel, rackModel, triggerModel, glow)
+                loadFx()
                 CyLog.evt(
                     "ballista_loaded",
                     "ms" to clock() - started,
@@ -291,6 +318,7 @@ class BallistaRenderer(
         }
 
         events.forEach(::sound)
+        events.forEach { event -> if (event is BallistaEvent.Burst) burstFx(event.id, setup.eye) }
         drawFlights(state, facts)
         drawFireballs(state)
         events.forEach { event -> if (event is BallistaEvent.Hit) spark(event.at, event.part) }
@@ -302,7 +330,12 @@ class BallistaRenderer(
     fun setPaused(on: Boolean) {
         if (on == soundsPaused) return
         soundsPaused = on
-        (listOfNotNull(machine, impact, burst) + fireballVoices.values).forEach { it.pause(on) }
+        (listOfNotNull(machine, impact, burst) + fireballVoices.values + fxCopies.mapNotNull { it.voice }).forEach { it.pause(on) }
+        // A running PICO effect can't be frozen: a pause stops the fireballs emitting (D-23), and they go on after it.
+        val inFlight = fxCopies.filter { it.ball != null && it.armed }
+        inFlight.forEach { emit(it, !on) }
+        if (on) fxBurst?.let { emit(it, false) }
+        if (fxBurst != null) CyLog.evt("minigame_fireball_fx", "state" to if (on) "pause" else "resume", "in_flight" to inFlight.size)
     }
 
     private fun sound(event: BallistaEvent) {
@@ -316,7 +349,7 @@ class BallistaRenderer(
                 impact?.once(if (event.part == HitPart.HEAD) SoundConfigCore.BOLT_HEAD else SoundConfigCore.BOLT_CHEST)
             }
             is BallistaEvent.Burst -> {
-                fireballs[event.id]?.first?.let { transformOf(burstEntity).position = transformOf(it).position }
+                (fxCopies.firstOrNull { it.ball == event.id }?.scene ?: fireballs[event.id]?.first)?.let { transformOf(burstEntity).position = transformOf(it).position }
                 burst?.once(SoundConfigCore.FIREBALL_BURST)
             }
             else -> Unit
@@ -343,11 +376,21 @@ class BallistaRenderer(
         fireballVoices.clear()
         loadJob?.cancel()
         fadeJob?.cancel()
+        burstJob?.cancel()
+        fxCopies.forEach { it.voice?.release() }
         if (inRoom) root.removeChild(holder)
         inRoom = false
-        // Built, these hang under the holder and go with it.
+        // Built, these hang under the holder and go with it; the burst hangs under the room's root.
         if (nodes == null) listOf(rack, impactEntity, burstEntity).forEach { it.destroy() }
         holder.destroy()
+        fxBurst?.let {
+            root.removeChild(it.scene)
+            it.scene.destroy()
+        }
+        fxCopies.clear()
+        fxBurst = null
+        fxBundle?.close()
+        fxBundle = null
         nodes = null
     }
 
@@ -505,6 +548,8 @@ class BallistaRenderer(
 
     private fun drawFireballs(state: BallistaState) {
         val live = state.fireballs.associateBy { it.id }
+        val now = clock()
+        fxCopies.filter { it.ball != null && it.ball !in live }.forEach { endFx(it, now) }
         fireballs.keys.filter { it !in live }.forEach { id ->
             fireballVoices.remove(id)?.release()
             fireballs.remove(id)?.let { (core, shell) ->
@@ -514,6 +559,17 @@ class BallistaRenderer(
         }
         val pulse = 1f + BallistaConfig.FIREBALL_PULSE * sin(2f * PI.toFloat() * BallistaConfig.FIREBALL_PULSE_HZ * state.timeS)
         for (ball in state.fireballs) {
+            val existing = fxCopies.firstOrNull { it.ball == ball.id }
+            val copy = existing ?: if (ball.id !in fireballs) takeFx(ball) else null
+            if (copy != null) {
+                transformOf(copy.scene).position = v(ball.at(state.timeS))
+                // It emits from the frame after it stood at the mouth, so no particles streak from where it last was.
+                if (existing != null && !copy.armed) {
+                    copy.armed = true
+                    emit(copy, !soundsPaused)
+                }
+                continue
+            }
             val (core, shell) =
                 fireballs.getOrPut(ball.id) {
                     val c = ModelEntity(MeshResource.createSphere(BallistaConfig.FIREBALL_CORE_M), unlit(BallistaConfig.FIREBALL_CORE_COLOR, BlendingMode.ADD))
@@ -530,6 +586,122 @@ class BallistaRenderer(
             transformOf(shell).position = at
             transformOf(shell).scaleVector = Vector3(pulse, pulse, pulse)
         }
+    }
+
+    /** The fireball's Editor particles (2026-11-24), when the folder has their bundle; without them the spheres stand in. */
+    private suspend fun loadFx() {
+        val started = clock()
+        val file = BallistaConfig.FIREBALL_BUNDLE + BUNDLE_SUFFIX
+        val listed = runCatching { withContext(Dispatchers.IO) { assets.list(BallistaConfig.FOLDER).orEmpty().toSet() } }.getOrDefault(emptySet())
+        if (file !in listed) {
+            CyLog.evt("minigame_fireball_fx", "state" to "missing", "reason" to "no_bundle")
+            return
+        }
+        val bundle =
+            runCatching { withContext(Dispatchers.IO) { AssetBundle.load("asset://${BallistaConfig.FOLDER}/$file") } }
+                .getOrElse {
+                    if (it is CancellationException) throw it
+                    CyLog.evt("minigame_fireball_fx", "state" to "missing", "reason" to it.javaClass.simpleName)
+                    return
+                }
+        // The scenes load to the end, so the bundle never closes under a load; one load per copy, as a scene can't be copied.
+        val copies = withContext(NonCancellable) { List(BallistaConfig.FIREBALL_POOL) { runCatching { Entity.loadSuspend(BallistaConfig.FIREBALL_SCENE, bundle) }.getOrNull() } }
+        val burstScene = withContext(NonCancellable) { runCatching { Entity.loadSuspend(BallistaConfig.FIREBALL_BURST_SCENE, bundle) }.getOrNull() }
+        if (disposed || copies.any { it == null } || burstScene == null) {
+            copies.forEach { it?.destroy() }
+            burstScene?.destroy()
+            bundle.close()
+            CyLog.evt("minigame_fireball_fx", "state" to "missing", "reason" to if (disposed) "disposed" else "no_scene", "copies" to copies.count { it != null }, "burst" to (burstScene != null))
+            return
+        }
+        fxBundle = bundle
+        copies.filterNotNull().forEachIndexed { i, scene ->
+            holder.addChild(scene)
+            fxCopies += fx(scene, "ballista_fireball_voice_$i")
+        }
+        root.addChild(burstScene)
+        val burst = fx(burstScene, "ballista_fireball_burst_voice")
+        fxBurst = burst
+        CyLog.evt("minigame_fireball_fx", "state" to "loaded", "copies" to fxCopies.size, "particles" to fxCopies.first().particles.size, "burst_particles" to burst.particles.size, "ms" to clock() - started)
+    }
+
+    /** A loaded scene's particles, switched off until a fireball takes it, and a voice entity on it. */
+    private fun fx(
+        scene: Entity,
+        voiceName: String,
+    ): FireballFx {
+        val particles = MaterialSlots.descendants(scene).mapNotNull { it.components.get<ParticleComponent>() }
+        particles.forEach { it.isEmitting = false }
+        val voice = Entity().also { it.setName(voiceName) }
+        scene.addChild(voice)
+        return FireballFx(scene, particles, voice)
+    }
+
+    private fun emit(
+        fx: FireballFx,
+        on: Boolean,
+    ) {
+        fx.particles.forEach { it.isEmitting = on }
+    }
+
+    /** A free copy for [ball]: at its mouth, turned along its flight (+z), its flight sound on it. Null when none is free. */
+    private fun takeFx(ball: Fireball): FireballFx? {
+        if (fxCopies.isEmpty()) return null
+        val now = clock()
+        val copy = fxCopies.firstOrNull { it.ball == null && now >= it.freeAtMs }
+        if (copy == null) {
+            CyLog.evt("minigame_fireball_fx", "state" to "pool_empty", "id" to ball.id)
+            return null
+        }
+        copy.ball = ball.id
+        copy.armed = false
+        val t = transformOf(copy.scene)
+        t.position = v(ball.from)
+        t.quaternion = turn(ball.to - ball.from)
+        copy.voice = sounds.emitter(copy.voiceEntity, "fireball_${ball.id}").also { it.pause(soundsPaused); it.loop(SoundConfigCore.FIREBALL_FLIGHT, true) }
+        CyLog.evt("minigame_fireball_fx", "state" to "on", "id" to ball.id, "particles" to copy.particles.size)
+        return copy
+    }
+
+    /** [copy]'s fireball has ended: it stops emitting and lingers while its trail burns out ([now] 0: free at once). */
+    private fun endFx(
+        copy: FireballFx,
+        now: Long,
+    ) {
+        val id = copy.ball ?: return
+        emit(copy, false)
+        copy.voice?.release()
+        copy.voice = null
+        copy.ball = null
+        copy.armed = false
+        copy.freeAtMs = if (now == 0L) 0L else now + BallistaConfig.FIREBALL_LINGER_MS
+        CyLog.evt("minigame_fireball_fx", "state" to "off", "id" to id)
+    }
+
+    /**
+     * Fireball [id]'s burst where it ended, just short of the player's [eye]: the burst scene stands there under the room's
+     * root (so the ballista's fade-out after a last fireball doesn't cut it), its cone turned away from the eye
+     * (BallistaStaging.burstTurn), and emits for BURST_EMIT_MS.
+     */
+    private fun burstFx(
+        id: Int,
+        eye: Vec3,
+    ) {
+        val burst = fxBurst ?: return
+        val from = fxCopies.firstOrNull { it.ball == id }?.scene ?: fireballs[id]?.first ?: return
+        val at = transformOf(from).position
+        val (x, y, z, w) = BallistaStaging.burstTurn(eye, Vec3(at.x, at.y, at.z))
+        val t = transformOf(burst.scene)
+        t.position = root.convertPositionFrom(at, holder)
+        t.quaternion = root.convertRotationFrom(Quat(x, y, z, w), holder)
+        burstJob?.cancel()
+        emit(burst, !soundsPaused)
+        CyLog.evt("minigame_fireball_fx", "state" to "burst", "id" to id, "at" to fmt(Vec3(at.x, at.y, at.z)), "particles" to burst.particles.size)
+        burstJob =
+            scope.launch {
+                delay(BallistaConfig.BURST_EMIT_MS)
+                emit(burst, false)
+            }
     }
 
     private fun spark(
@@ -560,6 +732,9 @@ class BallistaRenderer(
     private fun clearFlights() {
         flying.values.forEach(::idle)
         flying.clear()
+        fxCopies.forEach { endFx(it, 0L) }
+        burstJob?.cancel()
+        fxBurst?.let { emit(it, false) }
         fireballVoices.values.forEach { it.release() }
         fireballVoices.clear()
         fireballs.values.forEach { (core, shell) ->
@@ -682,6 +857,7 @@ class BallistaRenderer(
         const val TRIGGER_NAME = "ballista_trigger"
         const val FULL_TURN_DEG = 360f
         const val MIN_SEGMENT_M = 1e-4f
+        const val BUNDLE_SUFFIX = ".bundle"
         val RECURSIVE = Entity.CloneOptions(recursive = true)
     }
 }
