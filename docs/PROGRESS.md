@@ -3566,3 +3566,10 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
   - **On the emulator:** the lever stands beside the claw, its handle out to the right (`17_trigger_lever.png`). This run's game clock kept real time.
   - **Recorded at 24 fps,** three shots each swing the lever back and settle it within about half a second (`18_trigger_pull_frames.png`, `19_trigger_pulls.mp4`). A screenshot a second after a shot caught it already back at rest.
 - **Not checked:** pinching the lever by gaze. DBG `fire` skips the gesture; the target is the lever's box, grown 1.6 times.
+
+### Five lives (the human's follow-up)
+- **Request:** "Lets also increase the lived to 5". The player now takes five of Rukul's fireballs before losing: `BallistaConfigCore.BURNS_TO_LOSE` went from 3 to 5. Three head hits still win.
+- **What reads it:** the game's loss and the HUD's fire pips (now five), the director's `dump_state` (`burns=n/5`), the offer's text ("its fifth fireball ends the fight") and two code comments.
+- **The test:** `BallistaGameTest`'s loss test now counts `BURNS_TO_LOSE` fireballs out, bursts and attacks. It pins five, so a change shows up.
+- **Checks:** 410 unit tests passed and the APK builds. On the emulator, a DBG attack's fireball lit the first of five pips, and `dump_state` showed `burns=1/5` (`20_hud_five_lives.png`).
+- **Balance:** at 10–13 s between attacks, a game that ends in a loss now runs about a minute, against about 40 s before. Phase 4's tuning can move `ATTACK_MIN_S`/`ATTACK_MAX_S`.

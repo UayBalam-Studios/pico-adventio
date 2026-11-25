@@ -115,15 +115,16 @@ class BallistaGameTest {
     }
 
     @Test
-    fun hisThirdFireball_endsIt_andEveryOneArrives() {
-        runUntil(3 * (BallistaConfigCore.ATTACK_MAX_S + BallistaConfigCore.BREATH_CLIP_S) + 5f) { state.result != null }
+    fun hisLastFireball_endsIt_andEveryOneArrives() {
+        val lives = BallistaConfigCore.BURNS_TO_LOSE
+        assertEquals("five lives (the human's call)", 5, lives)
+        runUntil(lives * (BallistaConfigCore.ATTACK_MAX_S + BallistaConfigCore.BREATH_CLIP_S) + 5f) { state.result != null }
         assertEquals(MinigameResult.LOSE, state.result)
-        assertEquals(3, all<BallistaEvent.FireballOut>().size)
-        assertEquals(listOf(1, 2, 3), all<BallistaEvent.Burst>().map { it.burns })
+        assertEquals(lives, all<BallistaEvent.FireballOut>().size)
+        assertEquals((1..lives).toList(), all<BallistaEvent.Burst>().map { it.burns })
         assertEquals(BallistaEvent.Over(MinigameResult.LOSE), events.last())
         // Each one left at the breath's full fire, and burst FIREBALL_FLIGHT_S later.
-        val attacks = all<BallistaEvent.Attack>().size
-        assertEquals(3, attacks)
+        assertEquals(lives, all<BallistaEvent.Attack>().size)
     }
 
     @Test

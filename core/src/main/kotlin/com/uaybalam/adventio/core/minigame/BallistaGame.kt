@@ -219,7 +219,7 @@ data class AimRing(val center: Vec3, val along: Vec3, val radius: Float)
 /**
  * The ballista game (2026-11-23), a pure step function: `step(state, inputs, dt) -> (state, events)`. Inputs apply at the
  * frame's start, then time runs on in slices of SUBSTEP_S, so a fast bolt can't pass through him between frames. Three
- * head hits win; his third fireball, which always arrives, loses. Its random numbers are its own, seeded from the run's
+ * head hits win; his fifth fireball (BURNS_TO_LOSE), which always arrives, loses. Its random numbers are its own, seeded from the run's
  * seed and the scene, so the same run plays the same game.
  */
 object BallistaGame {

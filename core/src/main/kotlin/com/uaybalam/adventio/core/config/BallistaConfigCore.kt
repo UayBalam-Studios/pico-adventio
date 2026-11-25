@@ -180,9 +180,9 @@ object BallistaConfigCore {
     /** A head hit while he draws breath, before the fireball leaves, chokes it off (a reward for a quick shot). */
     const val HEAD_HIT_INTERRUPTS = true
 
-    /** Three head hits fell him; his third fireball ends the game. */
+    /** Three head hits fell him; his fifth fireball ends the game (the player's five lives, the human's call, 2026-11-24: was three). */
     const val HEAD_HITS_TO_WIN = 3
-    const val BURNS_TO_LOSE = 3
+    const val BURNS_TO_LOSE = 5
 
     /**
      * His hit spheres while he hovers, in his own frame (x, y up, z the way he faces) from his pivot: the means of the

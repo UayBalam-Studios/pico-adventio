@@ -73,7 +73,7 @@ data class SceneMinigame(val kind: String, val win: String, val lose: String) {
 
 /** The mini-games a scene can play. */
 enum class MinigameKind {
-    /** Shoot the story's creature down with a ballista: three head hits win, his third fireball loses. */
+    /** Shoot the story's creature down with a ballista: three head hits win, his fifth fireball loses. */
     BALLISTA,
 }
 

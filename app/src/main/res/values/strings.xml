@@ -142,7 +142,7 @@
     <string name="rescue_line">Or so you thought — %1$s came to your rescue with %2$s.</string>
     <!-- A scene's mini-game in place of its cards (2026-11-23): the ballista. -->
     <string name="minigame_ballista_start">Man the ballista</string>
-    <string name="minigame_ballista_offer">Load a bolt, wind the windlass, then aim by the handles and fire. Three hits to the head bring the dragon down; its third fireball ends the fight.</string>
+    <string name="minigame_ballista_offer">Load a bolt, wind the windlass, then aim by the handles and fire. Three hits to the head bring the dragon down; its fifth fireball ends the fight.</string>
     <string name="minigame_preparing">Readying the ballista…</string>
     <string name="minigame_running">You\'re at the ballista. The window waits until the fight is over.</string>
     <string name="minigame_ending">The fight is over.</string>
