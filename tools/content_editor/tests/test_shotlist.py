@@ -1,3 +1,4 @@
+import copy
 import csv
 import io
 import re
@@ -47,6 +48,16 @@ class ShotlistTest(unittest.TestCase):
         grove = [i.split("/")[1] for i in ids if i.startswith("fantasy-sunlit-grove/")]
         self.assertEqual(["intro", "s1", "s1-a", "s1-b", "s1-c", "s2", "s2-a", "s2-b", "s2-c", "s3", "s3-a", "s3-b", "s3-c", "epilogue"], grove)
         self.assertEqual(347, max(len(row.brief) for row in self.rows))
+
+    def test_a_prelude_has_its_row_after_the_intro(self):
+        # A story's prelude (2026-11-25): its clip follows the intro's, framed and timed like it.
+        story = copy.deepcopy(next(s for s in self.stories if s["id"] == "fantasy-sunlit-grove"))
+        story["prelude"] = {"text": "The siege has begun.", "video": "a dragon circles the castle at sunset"}
+        rows = shotlist.rows_for([story], self.genres)
+        self.assertEqual(["intro", "prelude", "s1"], [row.name for row in rows][:3])
+        row = rows[1]
+        self.assertEqual(("PRELUDE", "prelude.video"), (row.beat, row.action_path))
+        self.assertIn("A dragon circles the castle at sunset.", row.brief)
 
     def test_a_two_choice_scene_has_one_row_less(self):
         # core's flexible fixture: s1 keeps s1-b (losing) and s1-c, and s2 has two losing cards (2026-10-20).

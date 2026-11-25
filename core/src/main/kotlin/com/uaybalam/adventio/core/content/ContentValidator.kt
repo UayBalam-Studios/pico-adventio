@@ -15,7 +15,7 @@ data class ValidationError(val id: String, val field: String, val message: Strin
  */
 object ContentValidator {
     private val SCENE_IDS = (1..ContentLimits.SCENES_PER_STORY).map { "s$it" }
-    private val MOMENTS = listOf(ClipIds.INTRO) + SCENE_IDS + ClipIds.EPILOGUE
+    private val MOMENTS = listOf(ClipIds.INTRO, ClipIds.PRELUDE) + SCENE_IDS + ClipIds.EPILOGUE
     private val OPTION_LETTERS = ('a' until 'a' + ContentLimits.MAX_OPTIONS_PER_SCENE).toList()
     private const val LOBBY_ID = "lobby"
     private val ACCENT = Regex("^#[0-9A-Fa-f]{6}$")
@@ -146,7 +146,12 @@ object ContentValidator {
                     add(ValidationError(id, "props[$j].room", "a prop without a slot stands only in the room, so it needs a room spot"))
                 }
             }
-            addAll(swingDuring(id, story.swingDuring))
+            addAll(swingDuring(story))
+            story.prelude?.let { prelude ->
+                if (prelude.text.isBlank()) add(ValidationError(id, "prelude.text", "empty: a story without a prelude leaves the key out"))
+                if (prelude.video.isBlank()) add(ValidationError(id, "prelude.video", "empty shot brief"))
+                length(id, "prelude.video", prelude.video, ContentLimits.PRELUDE_VIDEO)
+            }
             story.music?.let { music ->
                 if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
             }
@@ -237,10 +242,16 @@ object ContentValidator {
             }
         }
 
-    /** When the story's swinging props move (2026-10-22): each moment once, from intro, the scene ids and epilogue. */
-    private fun swingDuring(id: String, moments: List<String>): List<ValidationError> =
+    /**
+     * When the story's swinging props move (2026-10-22): each moment once, from intro, prelude (only in a story with one,
+     * 2026-11-25), the scene ids and epilogue.
+     */
+    private fun swingDuring(story: Story): List<ValidationError> =
         buildList {
+            val id = story.id
+            val moments = story.swingDuring
             moments.filter { it !in MOMENTS }.forEach { add(ValidationError(id, "swingDuring", "unknown moment $it, expected one of ${MOMENTS.joinToString()}")) }
+            if (story.prelude == null && ClipIds.PRELUDE in moments) add(ValidationError(id, "swingDuring", "moment ${ClipIds.PRELUDE} needs the story's prelude"))
             duplicates(moments).forEach { add(ValidationError(id, "swingDuring", "moment $it is listed twice")) }
         }
 

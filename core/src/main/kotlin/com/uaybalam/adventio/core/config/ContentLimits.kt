@@ -9,6 +9,7 @@ object ContentLimits {
     const val ANCHOR = 140
     const val SETTING_VIDEO = 170
     const val SETTING_AUDIO = 140
+    const val PRELUDE_VIDEO = 170
     const val SITUATION = 300
     const val SCENE_VIDEO = 170
     const val HINT = 130

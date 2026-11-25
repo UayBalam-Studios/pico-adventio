@@ -5,9 +5,10 @@ import com.uaybalam.adventio.core.content.ClipIds
 
 /**
  * The story beats that cue a clip (FR-06, FR-15). The rescue (RESCUE) cues none: its clip is descoped
- * (2026-10-19), so the danger clip holds. There's no companion entrance beat any more (2026-10-20).
+ * (2026-10-19), so the danger clip holds. There's no companion entrance beat any more (2026-10-20). PRELUDE is a
+ * story's prelude, between its intro and scene 1 (2026-11-25).
  */
-enum class BeatKind { SETTING, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE }
+enum class BeatKind { SETTING, PRELUDE, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE }
 
 /** A beat of the run; [scene] is 0-based, [optionId] is set for SAFE, DANGER and LOSS. */
 data class Beat(val kind: BeatKind, val scene: Int? = null, val optionId: String? = null)
@@ -20,6 +21,7 @@ object Director {
     fun cue(beat: Beat, storyId: String): ClipCue =
         when (beat.kind) {
             BeatKind.SETTING -> ClipCue(ClipIds.storyClip(storyId, ClipIds.INTRO), loop = true)
+            BeatKind.PRELUDE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.PRELUDE), loop = true)
             BeatKind.SCENARIO -> ClipCue(ClipIds.storyClip(storyId, "s${requireNotNull(beat.scene) + 1}"), loop = true)
             BeatKind.SAFE -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = true)
             BeatKind.DANGER -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = false)

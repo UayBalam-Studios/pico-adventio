@@ -23,6 +23,8 @@ const FIELD_LABELS = {
   "setting.anchor": "Anchor brief",
   "setting.video": "Intro clip brief",
   "setting.audio": "Ambience note",
+  "prelude.text": "Prelude",
+  "prelude.video": "Prelude clip brief",
   situation: "Situation",
   hint: "Hint",
   video: "Clip brief",
@@ -285,6 +287,7 @@ function editor(entry) {
         textField({ label: "Ambience note (clip audio is never played)", path: `${base}.setting.audio`, obj: s.setting, key: "audio", max: limits["setting.audio"], multiline: true }),
       ),
     ),
+    preludeCard(s, base, limits),
     musicCard(s, base),
     propsCard(s, base, { kind: "story", storyId: entry.origin }),
     roomCard(s, base),
@@ -300,6 +303,50 @@ function editor(entry) {
     ),
   );
   return out;
+}
+
+/**
+ * A story's prelude (2026-11-25): an optional beat between the intro and scene 1, with its own text (no limit, like the
+ * introduction) and clip. Adding one gives the shot list a `prelude` clip; removing it also drops its swing moment.
+ */
+function preludeCard(s, base, limits) {
+  const card = h("section", { class: "card prelude-card" }, h("h2", { text: "Prelude" }));
+  if (!s.prelude) {
+    card.append(
+      h("p", { class: "field-hint", text: "An optional beat after the intro and before scene 1, with its own text and clip." }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        text: "+ Add a prelude",
+        onclick: () => {
+          s.prelude = { text: "", video: "" };
+          markStructure();
+        },
+      }),
+    );
+    return card;
+  }
+  card.append(
+    textField({ label: "Prelude (after the intro, before scene 1)", path: `${base}.prelude.text`, obj: s.prelude, key: "text", multiline: true }),
+    briefDetails(
+      "Shot brief for the prelude clip",
+      textField({ label: "Prelude clip action", path: `${base}.prelude.video`, obj: s.prelude, key: "video", max: limits["prelude.video"], multiline: true, brief: true }),
+    ),
+    h("button", {
+      type: "button",
+      class: "btn small danger",
+      text: "Remove the prelude",
+      onclick: () => {
+        delete s.prelude;
+        if (Array.isArray(s.swingDuring)) {
+          s.swingDuring = s.swingDuring.filter((m) => m !== state.facts.prelude);
+          if (!s.swingDuring.length) delete s.swingDuring;
+        }
+        markStructure();
+      },
+    }),
+  );
+  return card;
 }
 
 const MUSIC_TYPES = ".mp3,audio/mpeg";
@@ -567,9 +614,12 @@ export function propsCard(s, base, screen) {
  * `swingDuring`, and left out when none is ticked. A prop swings when the Props tab gives it a swing.
  */
 function swingDuring(s, base) {
-  const moments = state.facts.moments;
-  const label = (moment, i) => (i === 0 ? "Intro" : i === moments.length - 1 ? "Epilogue" : `Scene ${i}`);
-  const boxes = moments.map((moment, i) => {
+  const facts = state.facts;
+  // The prelude's moment shows only in a story with a prelude (2026-11-25).
+  const moments = facts.moments.filter((m) => m !== facts.prelude || s.prelude);
+  const label = (moment) =>
+    moment === facts.intro ? "Intro" : moment === facts.prelude ? "Prelude" : moment === facts.epilogue ? "Epilogue" : `Scene ${moment.replace(/^s/, "")}`;
+  const boxes = moments.map((moment) => {
     const box = h("input", { type: "checkbox", checked: (s.swingDuring || []).includes(moment) });
     box.addEventListener("change", () => {
       const chosen = new Set(Array.isArray(s.swingDuring) ? s.swingDuring : []);
@@ -580,7 +630,7 @@ function swingDuring(s, base) {
       else delete s.swingDuring;
       markEdited();
     });
-    return h("label", { class: "swing-moment" }, box, label(moment, i));
+    return h("label", { class: "swing-moment" }, box, label(moment));
   });
   const error = h("div", { class: "field-error" });
   const warn = h("div", { class: "field-warn" });

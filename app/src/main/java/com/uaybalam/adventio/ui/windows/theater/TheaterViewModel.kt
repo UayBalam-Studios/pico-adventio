@@ -438,7 +438,7 @@ class TheaterViewModel(private val container: AppContainer) {
                         },
                     stories =
                         bundle.stories.map { story ->
-                            val thumbnail = if (mediaReady) clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO)).thumbnail else null
+                            val thumbnail = if (mediaReady) cardThumbnail(story) else null
                             StoryCardUi(story, thumbnail, won = story.id in progress.completed)
                         },
                     storiesTotal = bundle.stories.size,
@@ -460,6 +460,17 @@ class TheaterViewModel(private val container: AppContainer) {
             defaultsApplied = true
             applyLastPicks(progress, catalog)
         }
+    }
+
+    /**
+     * A story card's picture: its intro clip's thumbnail, or, while the intro has only a PH_ still, its prelude's final
+     * one (2026-11-25: Rukul's Wrath's old intro clip became its prelude's).
+     */
+    private fun cardThumbnail(story: Story): String? {
+        val intro = clips.resolve(ClipIds.storyClip(story.id, ClipIds.INTRO))
+        if (!intro.placeholder || story.prelude == null) return intro.thumbnail
+        val prelude = clips.resolve(ClipIds.storyClip(story.id, ClipIds.PRELUDE))
+        return if (prelude.thumbnail != null && !prelude.placeholder) prelude.thumbnail else intro.thumbnail
     }
 
     /**

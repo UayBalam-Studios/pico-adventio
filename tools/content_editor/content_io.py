@@ -38,6 +38,8 @@ OPTION = Obj(("id", None), ("text", None), ("losing", None), ("outcome", None), 
 MINIGAME = Obj(("kind", None), ("win", None), ("lose", None))
 SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("minigame", MINIGAME), ("options", ListOf(OPTION)))
 EPILOGUE = Obj(("text", None), ("video", None))
+# A story's prelude (2026-11-25): a beat between the intro and scene 1, its text and its clip's shot brief.
+PRELUDE = Obj(("text", None), ("video", None))
 STORY = Obj(
     ("version", None),
     ("draft", None),
@@ -47,6 +49,7 @@ STORY = Obj(
     ("title", None),
     ("logline", None),
     ("setting", SETTING),
+    ("prelude", PRELUDE),
     ("props", ListOf(PROP)),
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.

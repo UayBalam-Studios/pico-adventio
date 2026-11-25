@@ -88,6 +88,7 @@ object RunUiProjection {
         val narration =
             when (phase) {
                 RunPhase.Idle, RunPhase.Intro, is RunPhase.Abandoned -> story.setting.intro
+                RunPhase.Prelude -> story.prelude?.text.orEmpty()
                 is RunPhase.Present, is RunPhase.Choose, is RunPhase.Flip -> sceneData?.situation.orEmpty()
                 is RunPhase.Safe, is RunPhase.Danger, is RunPhase.Lost -> chosenOption?.outcome.orEmpty()
                 is RunPhase.Rescue -> companion.ability.rescueLine.orEmpty()

@@ -5,7 +5,7 @@ import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.run.RunPhase
 
 /**
- * When a story's swinging props move (2026-10-22): the story lists moments (`intro`, scene ids, `epilogue`) and each
+ * When a story's swinging props move (2026-10-22): the story lists moments (`intro`, `prelude`, scene ids, `epilogue`) and each
  * run phase belongs to one of them. The results (Won, Lost) and anything outside a run belong to none, so the props
  * come to rest as a run ends, a loss's fade to black included.
  */
@@ -13,6 +13,7 @@ object SwingMoments {
     fun of(phase: RunPhase, story: Story): String? =
         when (phase) {
             RunPhase.Intro -> ClipIds.INTRO
+            RunPhase.Prelude -> ClipIds.PRELUDE
             RunPhase.Epilogue -> ClipIds.EPILOGUE
             is RunPhase.Lost -> null
             else -> phase.scene?.let { story.scenes.getOrNull(it)?.id }

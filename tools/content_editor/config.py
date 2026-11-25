@@ -99,6 +99,7 @@ SOFT_MAX_STORIES_PER_GENRE = 3
 # for 10 s and any length from the PRD's old one up to 10 s passes.
 BEAT_TIMING = {
     "SETTING": (True, 8, 10),
+    "PRELUDE": (True, 8, 10),
     "SCENARIO": (True, 6, 10),
     "SAFE": (True, 6, 10),
     "DANGER": (False, 4, 10),

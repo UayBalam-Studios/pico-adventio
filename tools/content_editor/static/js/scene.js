@@ -589,14 +589,11 @@ function swinging() {
   return out;
 }
 
-/** "Intro, Scene 2" from a story's swingDuring. */
+/** "Intro, Prelude, Scene 2" from a story's swingDuring. */
 function momentsText(moments) {
-  const all = mount.facts.moments || [];
+  const f = mount.facts;
   return moments
-    .map((m) => {
-      const i = all.indexOf(m);
-      return i === 0 ? "Intro" : i === all.length - 1 ? "Epilogue" : i > 0 ? `Scene ${i}` : m;
-    })
+    .map((m) => (m === f.intro ? "Intro" : m === f.prelude ? "Prelude" : m === f.epilogue ? "Epilogue" : /^s\d+$/.test(m) ? `Scene ${m.slice(1)}` : m))
     .join(", ");
 }
 

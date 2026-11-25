@@ -7,8 +7,8 @@ import com.uaybalam.adventio.core.run.RunPhase
 
 /**
  * Voice narration (the human's decisions, 2026-10-27; a deviation from PRD D-02, D-27 and AUD-03): the console text of
- * a beat can have a voice track named like the beat's clip (`intro`, a scene id for its situation, an option id for its
- * outcome, `epilogue`). A track starts when its text appears, plays once, and stops when the player moves on: Continue,
+ * a beat can have a voice track named like the beat's clip (`intro`, `prelude` in a story with one, a scene id for its
+ * situation, an option id for its outcome, `epilogue`). A track starts when its text appears, plays once, and stops when the player moves on: Continue,
  * or a card pick for a scene. A losing outcome keeps its voice from DANGER into LOST, where the same text stays; the
  * rescue line, the flip and the results have none.
  */
@@ -16,6 +16,7 @@ object NarrationBeats {
     fun of(phase: RunPhase, story: Story): String? =
         when (phase) {
             RunPhase.Intro -> ClipIds.INTRO
+            RunPhase.Prelude -> ClipIds.PRELUDE
             is RunPhase.Present, is RunPhase.Choose -> phase.scene?.let { story.scenes.getOrNull(it)?.id }
             is RunPhase.Safe -> phase.optionId
             is RunPhase.Danger -> phase.optionId

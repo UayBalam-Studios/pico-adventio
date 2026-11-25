@@ -44,7 +44,7 @@ object RunEngine {
     /** The minimum time in a phase before Continue applies, or null when Continue never applies there. */
     fun minContinueMs(phase: RunPhase): Long? =
         when (phase) {
-            RunPhase.Intro -> RunConfig.INTRO_MIN_MS
+            RunPhase.Intro, RunPhase.Prelude -> RunConfig.INTRO_MIN_MS
             is RunPhase.Safe, is RunPhase.Rescue -> RunConfig.BEAT_MIN_MS
             RunPhase.Epilogue -> RunConfig.EPILOGUE_MIN_MS
             else -> null
@@ -107,7 +107,7 @@ private class Reduction(var state: RunState) {
                     now,
                 )
             is RunPhase.Danger -> resolveDanger(phase, now)
-            // Intro, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes.
+            // Intro, Prelude, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes.
             else -> state = state.copy(deadlineAtMs = null)
         }
     }
@@ -117,8 +117,8 @@ private class Reduction(var state: RunState) {
         val min = RunEngine.minContinueMs(phase) ?: return false
         if (now - state.phaseAtMs < min) return false
         when (phase) {
-            // The companion's entrance beat was removed (2026-10-20): the intro leads straight to scene 1.
-            RunPhase.Intro -> enter(RunPhase.Present(0), now)
+            RunPhase.Intro -> afterIntro(now)
+            RunPhase.Prelude -> enter(RunPhase.Present(0), now)
             is RunPhase.Safe -> next(phase.scene, now)
             is RunPhase.Rescue -> next(phase.scene, now)
             RunPhase.Epilogue -> enter(RunPhase.Won, now)
@@ -241,6 +241,13 @@ private class Reduction(var state: RunState) {
         enter(if (saved) RunPhase.Rescue(phase.scene) else RunPhase.Lost(phase.scene, phase.optionId, gambleFailed = true), now)
     }
 
+    /**
+     * Out of the intro: to the story's prelude, or straight to scene 1 (the companion's entrance beat was removed,
+     * 2026-10-20). A story's opening mini-game will play here, before the prelude (the human's decision, 2026-11-25:
+     * Rukul's Wrath's gate game, built later; a loss there will work like a losing pick).
+     */
+    private fun afterIntro(now: Long) = enter(if (state.script.prelude) RunPhase.Prelude else RunPhase.Present(0), now)
+
     private fun next(scene: Int, now: Long) = enter(if (scene + 1 < state.script.scenes.size) RunPhase.Present(scene + 1) else RunPhase.Epilogue, now)
 
     /**
@@ -253,6 +260,8 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to phase.label, "scene" to phase.scene)
         when (phase) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
+            // Like the intro, the prelude comes before PRESENT(0), so it's never saved: Resume starts at a scene.
+            RunPhase.Prelude -> cueWithDeadline(Beat(BeatKind.PRELUDE), now + RunConfig.INTRO_MIN_MS)
             is RunPhase.Present -> {
                 state = state.copy(sceneStart = SceneStart(phase.scene, state.charges, state.revealed, state.rngDraws - state.orderDraws))
                 effects += RunEffect.Cue(Beat(BeatKind.SCENARIO, phase.scene))

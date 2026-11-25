@@ -17,6 +17,10 @@ import kotlinx.serialization.Serializable
  * [music] names the story's score (2026-10-28): `assets/music/<music>.mp3`, which loops under the whole run. Stories
  * may share a score; a story without one plays none.
  * [creature] is a creature that flies around the room while the story plays (2026-10-29): Rukul in Rukul's Wrath.
+ *
+ * [prelude] is an optional beat between the intro and the first scene (the human's decision, 2026-11-25: Rukul's Wrath
+ * opens with the scouts' warning, then the prelude shows the siege arriving). A story without one goes from its intro
+ * straight to scene 1.
  */
 @Serializable
 data class Story(
@@ -26,6 +30,7 @@ data class Story(
     val title: String,
     val logline: String,
     val setting: Setting,
+    val prelude: Prelude? = null,
     val props: List<PropRef> = emptyList(),
     val swingDuring: List<String> = emptyList(),
     val music: String? = null,
@@ -45,6 +50,10 @@ data class Story(
 
 @Serializable
 data class Setting(val intro: String, val anchor: String, val video: String, val audio: String)
+
+/** The prelude's console [text] and its clip's shot brief, [video] (clip `prelude`, ClipIds.PRELUDE). */
+@Serializable
+data class Prelude(val text: String, val video: String)
 
 /**
  * A scene shows 2 or 3 options, at least one safe and one losing (2026-10-20). A scene with a [minigame] (2026-11-23)

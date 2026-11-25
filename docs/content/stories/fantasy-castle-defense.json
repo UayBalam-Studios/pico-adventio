@@ -1,16 +1,20 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props.",
+  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's.",
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
   "difficulty": "NORMAL",
   "title": "Rukul's Wrath",
   "logline": "A dragon of legend and a goblin army are coming for your castle, and you're the guard on the wall.",
   "setting": {
-    "intro": "You're a royal guard walking the walls of Highcrest Castle at sunset when the sky turns red. Rukul, the crimson dragon of legend, is flying straight for the castle, and behind it a goblin army pours out of the forest, beating drums and waving ragged banners. The alarm bells ring. The kingdom is counting on you.",
+    "intro": "You're a royal guard making your rounds at Highcrest Castle when you notice the scout party arriving in the distance. You meet them at the castle gates, but they come with a warning: Rukul is back, and it has an army of goblins at its side! You sound the alarm. Highcrest must get ready for a siege!",
     "anchor": "a grey stone castle with tall towers and fluttering banners on a green hill, under a glowing red sunset sky",
-    "video": "a great red dragon circles in the sunset sky above the castle as a goblin army marches out of the dark forest below",
+    "video": "scouts on horseback gallop up to the castle gates at dusk, where a royal guard runs out to meet them",
     "audio": "Alarm bells, distant goblin drums, banners snapping in the wind and the deep, slow beat of enormous dragon wings."
+  },
+  "prelude": {
+    "text": "From the walls, you watch the sunset turn the sky blood red. Out of it comes Rukul, the crimson dragon of legend, flying straight for Highcrest, while below, the goblin army pours out of the forest, beating drums and waving ragged banners. The siege has begun, and the kingdom is counting on you.",
+    "video": "a great red dragon circles in the sunset sky above the castle as a goblin army marches out of the dark forest below"
   },
   "props": [
     {
@@ -76,6 +80,7 @@
   ],
   "swingDuring": [
     "intro",
+    "prelude",
     "s1",
     "s2",
     "s3",

@@ -36,7 +36,16 @@ sealed interface RunPhase {
         override val label = "INTRO"
     }
 
-    // No COMPANION phase: the intro's Continue goes straight to scene 1 (the entrance beat was removed, 2026-10-20).
+    // No COMPANION phase: the intro's Continue goes straight to scene 1 (the entrance beat was removed, 2026-10-20), or to
+    // the prelude in a story with one.
+
+    /**
+     * A story's prelude (2026-11-25): a beat between the intro and scene 1, played like the intro (its clip looped,
+     * Continue after the intro's minimum, never saved).
+     */
+    data object Prelude : RunPhase {
+        override val label = "PRELUDE"
+    }
 
     data class Present(override val scene: Int) : RunPhase {
         override val label = "PRESENT"
@@ -184,6 +193,8 @@ data class RunScript(
     val hints: Boolean,
     val decisionMs: Long?,
     val gambleWinChance: Double,
+    /** The story has a prelude (2026-11-25): the intro's Continue leads to it, and its Continue to scene 1. */
+    val prelude: Boolean = false,
 ) {
     companion object {
         /** [story] has passed FR-21, so its difficulty is a known one. */
@@ -204,6 +215,7 @@ data class RunScript(
                 hints = AbilityRules.hintsShown(difficulty),
                 decisionMs = RunConfig.decisionMs(difficulty),
                 gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
+                prelude = story.prelude != null,
             )
         }
     }

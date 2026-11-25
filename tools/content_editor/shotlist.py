@@ -23,6 +23,8 @@ import config  # noqa: E402
 
 CAMERAS = {
     "SETTING": "slow aerial establishing shot",
+    # A story's prelude (2026-11-25), between its intro and scene 1: framed like the intro.
+    "PRELUDE": "slow aerial establishing shot",
     "SCENARIO": "steady first-person view",
     "SAFE": "steady first-person view moving forward",
     "DANGER": "slow first-person push-in",
@@ -144,6 +146,8 @@ def story_rows(story, style):
         )
 
     add("intro", "SETTING", "setting.video", _s(setting.get("video")))
+    if "prelude" in story:
+        add("prelude", "PRELUDE", "prelude.video", _s(_dict(story.get("prelude")).get("video")))
     for k, scene in enumerate(_list(story.get("scenes"))):
         scene = _dict(scene)
         add(_s(scene.get("id")), "SCENARIO", f"scenes[{k}].video", _s(scene.get("video")))

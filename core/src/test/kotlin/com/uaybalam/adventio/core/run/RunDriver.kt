@@ -79,10 +79,11 @@ class RunDriver(
         press()
     }
 
-    /** From INTRO to CHOOSE(0). */
+    /** From INTRO (through the prelude, in a story with one) to CHOOSE(0). */
     fun toFirstChoice(): RunDriver = apply {
         if (state.phase == RunPhase.Idle) start()
-        proceed() // INTRO → PRESENT(0)
+        proceed() // INTRO → PRESENT(0), or the prelude
+        if (state.phase == RunPhase.Prelude) proceed() // PRELUDE → PRESENT(0)
         elapse() // PRESENT(0) → CHOOSE(0)
     }
 

@@ -5,7 +5,7 @@
   (2026-10-22).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
   pattern a prop effect's name must match (2026-10-26).
-- ClipIds.kt: the intro's and the epilogue's names, which with the scene ids are a story's swing moments.
+- ClipIds.kt: the intro's, the prelude's and the epilogue's names, which with the scene ids are a story's swing moments.
 - TheaterConfigCore.kt: the TheaterSlot names, sides and kinds, the slot rules, the window's size and depth, the console,
   and the screen sizes with their default (2026-11-07). `theater_for` lays a size out as TheaterLayout.kt does: the
   screen and console centered, the props' ground line and the slots' dx; `theater` holds the default size's.
@@ -36,6 +36,7 @@ STORY_LIMITS = {
     "setting.anchor": "ANCHOR",
     "setting.video": "SETTING_VIDEO",
     "setting.audio": "SETTING_AUDIO",
+    "prelude.video": "PRELUDE_VIDEO",
     "scene.situation": "SITUATION",
     "scene.video": "SCENE_VIDEO",
     "scene.hint": "HINT",
@@ -91,6 +92,8 @@ class Facts:
     # A story's score: the name of `music/<name>.mp3` (ContentValidator.MUSIC_NAME, 2026-10-28).
     music_pattern: str = ""
     intro: str = ""
+    # A story's prelude beat (2026-11-25), between its intro and scene 1.
+    prelude: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
@@ -115,7 +118,7 @@ class Facts:
     @property
     def moments(self):
         """When a story's swinging props may move, in order (ContentValidator.MOMENTS)."""
-        return [self.intro, *self.scene_ids, self.epilogue]
+        return [self.intro, self.prelude, *self.scene_ids, self.epilogue]
 
     @property
     def option_letters(self):
@@ -142,6 +145,9 @@ class Facts:
             "effectPattern": self.effect_pattern,
             "musicPattern": self.music_pattern,
             "moments": self.moments,
+            "intro": self.intro,
+            "prelude": self.prelude,
+            "epilogue": self.epilogue,
             "slots": self.slots,
             "kinds": self.kinds,
             "nonRescueKinds": self.non_rescue_kinds,
@@ -397,6 +403,7 @@ def load(root):
 
     clip_ids_text = _read(root, config.CLIP_IDS_KT)
     facts.intro = _string_const(clip_ids_text, "INTRO", config.CLIP_IDS_KT)
+    facts.prelude = _string_const(clip_ids_text, "PRELUDE", config.CLIP_IDS_KT)
     facts.epilogue = _string_const(clip_ids_text, "EPILOGUE", config.CLIP_IDS_KT)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)

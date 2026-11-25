@@ -158,7 +158,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
 
     validate_props(report, base, s.get("props", []), catalog_ids, facts, facts.max_story_props)
     validate_room_spots(report, base, s.get("props", []), facts)
-    validate_swing_during(report, base, s.get("swingDuring", []), facts)
+    validate_swing_during(report, base, s.get("swingDuring", []), facts, has_prelude="prelude" in s)
     validate_music(report, base, s.get("music"), facts, music_ids)
     validate_creature(report, base, s.get("creature"), s.get("scenes"))
     validate_minigames(report, base, s.get("scenes"), s.get("creature"), facts)
@@ -200,6 +200,11 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
                 safe += 1
         if options and (losing == 0 or safe == 0) and losing + safe == len(options):
             report.error(f"{spath}.options", f"every scene needs a safe card and a losing card ({losing} of {len(options)} lose)")
+    # A story's prelude (2026-11-25): optional; its text has no limit, like the introduction's.
+    if "prelude" in s:
+        prelude = _object(report, f"{base}.prelude", s.get("prelude"))
+        for key in ("text", "video"):
+            _text(report, f"{base}.prelude.{key}", prelude.get(key), limits.get(f"prelude.{key}"))
     epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
     for key in ("text", "video"):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
@@ -285,9 +290,9 @@ def validate_room_spots(report, base, props, facts):
             report.error(f"{path}.z", f"must stay ahead of you: at most {max_forward:g} m in front of the screen")
 
 
-def validate_swing_during(report, base, moments, facts):
+def validate_swing_during(report, base, moments, facts, has_prelude=False):
     """When a story's swinging props move (2026-10-22; the app's ContentValidator.swingDuring): each moment once, from
-    intro, the scene ids and epilogue."""
+    intro, prelude (only in a story with one, 2026-11-25), the scene ids and epilogue."""
     path = f"{base}.swingDuring"
     if not isinstance(moments, list):
         report.error(path, "must be a list of moments")
@@ -295,6 +300,8 @@ def validate_swing_during(report, base, moments, facts):
     for moment in moments:
         if moment not in facts.moments:
             report.error(path, f"unknown moment {moment!r}: use {', '.join(facts.moments)}")
+        elif moment == facts.prelude and not has_prelude:
+            report.error(path, f"{moment} needs the story's prelude")
     for dup in sorted(_duplicates(m for m in moments if isinstance(m, str))):
         report.error(path, f"{dup} is listed twice")
 

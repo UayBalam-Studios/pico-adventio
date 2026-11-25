@@ -23,6 +23,12 @@ class ContentIoTest(unittest.TestCase):
         data = path.read_bytes()
         self.assertEqual(data, content_io.dumps(content_io.normalize(content_io.loads(data, path.name), content_io.STORY)))
 
+    def test_a_prelude_follows_the_setting(self):
+        # A story's prelude (2026-11-25): after the setting, before the props, as in the app's Story; text, then brief.
+        out = content_io.normalize({"props": [], "prelude": {"video": "v", "text": "t"}, "setting": {}, "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "setting", "prelude", "props"], list(out))
+        self.assertEqual(["text", "video"], list(out["prelude"]))
+
     def test_swing_during_follows_the_props(self):
         # When a story's swinging props move (2026-10-22): after props, before the scenes.
         out = content_io.normalize({"scenes": [], "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)

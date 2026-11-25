@@ -152,6 +152,15 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["intro", "intro"])), ".swingDuring", "intro is listed twice")
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring="intro")), ".swingDuring", "must be a list")
 
+    def test_prelude(self):
+        # A story's prelude (2026-11-25): optional; its text has no limit and its brief the app's PRELUDE_VIDEO.
+        prelude = {"text": "x" * 2000, "video": "a dragon circles the castle at sunset"}
+        self.assertEqual([], self.broken_story(lambda s: s.update(prelude=dict(prelude), swingDuring=["intro", "prelude"])).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(prelude=dict(prelude, text=" "))), ".prelude.text", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(prelude=dict(prelude, video="v" * 171))), ".prelude.video", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(prelude="soon")), ".prelude", "must be an object")
+        self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["prelude"])), ".swingDuring", "prelude needs the story's prelude")
+
     def test_music(self):
         # A story's score (2026-10-28): the app's MUSIC_NAME, and with the scores on disk given, one of them.
         self.assertEqual([], self.broken_story(lambda s: s.update(music="stone_against_sky")).errors)

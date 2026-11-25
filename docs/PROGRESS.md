@@ -3767,3 +3767,76 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] **Compare with the old blobs:** DBG `creature_fire_baked on` draws them beside the new layer.
 - [ ] **Decide on the Editor extras:** a hot `Core` for the breath, Camera Fade, the fireball's `Streaks`, a use for `glow.png`. The Editor side is a short follow-up.
 - [ ] **Commit** when you're happy. Nothing is committed.
+
+## Rukul's Wrath: a new intro and a prelude (branch `sergio/feature/ballista-minigame`, 2026-11-25)
+
+### Human request
+- "I want you to help me extend the length of my current story", with their diagram of the new order:
+  > Intro (new) → Mini Game 1 → Scenario 1 Prelude → Scenario 1 → 2 → 3 → Mini Game 2 → Outro
+  - The diagram's note on the prelude: "Modify so we're not repeating whats said in the intro".
+- **Their draft of the new intro:** a royal guard on rounds at Highcrest sees the scout party arrive and meets them at the gates. Their warning is that Rukul is back with a goblin army. The guard sounds the alarm and the castle must get ready for a siege. After it comes the first mini-game, then the prelude, which is the original intro.
+- **Their decisions:**
+  - **Mini Game 1** is the Gatehouse Lockdown game they're prototyping in the "Gate Mini Game" session, built later. Until it's in the app, the intro goes straight on to the prelude.
+  - **When it's built, a loss ends the story like a losing pick:** the companion can rescue you once, otherwise the story ends at the gate.
+  - **Mini Game 2** is the ballista, still Scene 3's decision.
+  - **The current intro video** moves to the prelude.
+
+### Done
+- **The texts** (in both copies, through the content editor's save API):
+  - **The intro,** the human's draft with its typos fixed and Rukul as "it", as in the rest of the story:
+    > You're a royal guard making your rounds at Highcrest Castle when you notice the scout party arriving in the distance. You meet them at the castle gates, but they come with a warning: Rukul is back, and it has an army of goblins at its side! You sound the alarm. Highcrest must get ready for a siege!
+  - **The prelude,** the old intro without what the new one now says (the guard on the walls, the alarm):
+    > From the walls, you watch the sunset turn the sky blood red. Out of it comes Rukul, the crimson dragon of legend, flying straight for Highcrest, while below, the goblin army pours out of the forest, beating drums and waving ragged banners. The siege has begun, and the kingdom is counting on you.
+  - **The shot briefs:** the intro's new one ("scouts on horseback gallop up to the castle gates at dusk, where a royal guard runs out to meet them") and the prelude's (the old intro's, which matches the clip it took over).
+  - **Also:** `swingDuring` gains `prelude`, and the draft note records which parts are whose.
+- **Content model (`:core`):**
+  - an optional `Story.prelude` (`Prelude(text, video)`);
+  - `ContentValidator`: the text and the brief not blank, the brief at most `PRELUDE_VIDEO` (170), and the `prelude` swing moment only in a story with a prelude;
+  - `ClipIds.PRELUDE`, listed after the intro.
+- **Run flow:**
+  - **The phase:** `RunPhase.Prelude` and `BeatKind.PRELUDE` (clip `<story>/prelude`, looped).
+  - **The step out of the intro:** `RunEngine.afterIntro` goes to the prelude when `RunScript.prelude` says the story has one, else to scene 1 as before.
+  - **Like the intro:** Continue after `INTRO_MIN_MS`, never saved, so Resume still starts at a scene.
+  - **The mappers:** `RunUi` shows the prelude's text, `NarrationBeats` plays track `prelude`, `SwingMoments` gives moment `prelude`, and `Autoplay` presses Continue there.
+  - **The lobby:** the story card shows the prelude's thumbnail while the intro has only a `PH_` still (`TheaterViewModel.cardThumbnail`).
+- **Content editor:**
+  - `content_io` places `prelude` after `setting`, and `validate.py` mirrors the rules.
+  - `kotlin_facts` reads `PRELUDE` and `PRELUDE_VIDEO` and sends the page the intro's, prelude's and epilogue's names.
+  - The shot list gains a `prelude` row, framed and timed like the intro (`PRELUDE` in `CAMERAS` and `BEAT_TIMING`).
+  - **Stories tab:** a Prelude card (add, edit, remove; removing also drops its swing moment). The swing ticks and the 3D preview's note name each moment.
+- **Media:**
+  - The old intro clip moved to `video/fantasy-castle-defense/prelude.{mp4,jpg}`, in Git LFS.
+  - The new intro is pending: a labeled `PH_intro.jpg`, plus its line in `pending-clips.txt`.
+  - `voice/fantasy-castle-defense/intro.mp3`, which read the old intro, is gone. The intro and the prelude are silent until recorded; the old track is in git history.
+- **The gate slot:** nothing plays there yet. The rules for when Gatehouse Lockdown is built are in CLAUDE.md: between the intro and the prelude; a win goes on; a loss works like a losing pick.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 428 pass (`:core` 414, 9 of them new: `PreludeTest`'s 7 and two validator tests; `:app` 14). Lint: 0 errors, the same 39 warnings | — |
+| Editor | 232 unit tests pass (3 new, plus the moment lists updated). `serve.py --check` passes. The Stories tab shows the new intro, the Prelude card and a Prelude swing tick, and its preview reads "they swing during Intro, Prelude, Scene 1, …" | — |
+| Clips | `tools/clips.py check --story fantasy-castle-defense` passes: 12 clips, 11 final and the intro's still; 10 of 12 beats voiced. `check_apk.py`: no compressed bundle and no LFS pointer | — |
+| Emulator | **The intro:** its new text over the placeholder still, with Continue. **The prelude:** the old intro's video, the prelude's text under "Introduction · Normal", and the bell towers swinging on. The log runs INTRO → PRELUDE → PRESENT, with `clip_cued beat=PRELUDE clip=fantasy-castle-defense/prelude` and `narration_missing track=intro` and `track=prelude`. `autoplay safe` played on to WON, Scene 3 picked by the ballista's result, with no crash. The room was refused this time (`room_open_result result=not_allowed`, while another app shared the emulator), so the props stood around the window | 01_intro.png, 02_prelude.png, 03_emulator_log.txt |
+
+### Findings
+- **F140. A labeled `PH_` still on this Mac needs Blender.** `tools/gen_placeholder_stills.ps1` needs Windows' PowerShell, and Homebrew's ffmpeg here has no `drawtext`. So `PH_intro.jpg` was rendered by a short background-Blender script: Workbench, flat white text on the genre accent at 60%, with the "PH" tag and the beat line, 640×360, JPEG quality 85.
+- **F141. The editor's page keeps the content it loaded.** After a save through its API, a hash change in the browser doesn't reload it. Reload the page, or a Save from it is refused as stale (its fingerprint check).
+
+### Deviations
+- **PRD:**
+  - FR-06's phase table and FR-15's beat table gain PRELUDE;
+  - D-04's clip count per story: Rukul's Wrath has 12;
+  - §6.2's schema gains `prelude`;
+  - §6.5's inventory gains the prelude row.
+- **How the content was written:** through the editor's save API rather than its page, since the page can't edit the draft note. Same validation, normalization and two-copy write.
+
+### Not checked yet
+- Resume on the emulator: `PreludeTest` pins that the prelude is never saved, so Resume starts at a scene.
+- The Prelude card's add and remove buttons in the page: the content went in through the API.
+- The room this run (refused, as above).
+
+### Human checklist
+- [ ] Read the new intro and the prelude: they're in the Stories tab, and in Done above.
+- [ ] Supply the new intro's clip (the scouts arriving at the gates) through the Clips tab; it replaces `PH_intro.jpg`.
+- [ ] Record narration for the intro and the prelude (Clips tab).
+- [ ] When Gatehouse Lockdown is built, write its loss outcome and clip brief; its rules are above and in CLAUDE.md.

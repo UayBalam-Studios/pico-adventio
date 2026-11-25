@@ -1,0 +1,36 @@
+11-25 12:49:27.285   361   361 I Adventio: EVT run_started run=f4488479-82cc-4a8c-8b37-7d097f2cac38 story=fantasy-castle-defense companion=aldric difficulty=NORMAL seed=1803293447
+11-25 12:49:27.285   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=IDLE to=INTRO scene=-
+11-25 12:49:27.285   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SETTING clip=fantasy-castle-defense/intro loop=true
+11-25 12:49:27.287   361   361 I Adventio: EVT prop_swing_moment run=f4488479-82cc-4a8c-8b37-7d097f2cac38 moment=intro on=true
+11-25 12:49:27.288   361   361 I Adventio: EVT narration_missing story=fantasy-castle-defense track=intro
+11-25 12:49:28.020   361   361 I Adventio: EVT room_open_result result=not_allowed forced=false ms=763 space=full_space hands=visible
+11-25 12:49:36.956   361   361 I Adventio: EVT prop_swing_rig asset=bell_tower slot=LEFT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.00 moved=0.0000
+11-25 12:49:36.965   361   361 I Adventio: EVT prop_swing_rig asset=bell_tower slot=RIGHT_FLANK part=tripo_part_3 pivot=0.001,0.808,0.090 degrees=15.00 period_s=3.00 offset_s=0.45 moved=0.0000
+11-25 12:49:38.991   361   361 I Adventio: EVT prop_swing state=start count=2 reduce_motion=false paused=false
+11-25 12:49:59.865   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=INTRO to=PRELUDE scene=-
+11-25 12:49:59.865   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=PRELUDE clip=fantasy-castle-defense/prelude loop=true
+11-25 12:49:59.865   361   361 I Adventio: EVT narration_missing story=fantasy-castle-defense track=prelude
+11-25 12:50:36.855   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=PRELUDE to=PRESENT scene=0
+11-25 12:50:36.855   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SCENARIO clip=fantasy-castle-defense/s1 loop=true
+11-25 12:50:39.355   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=PRESENT to=CHOOSE scene=0
+11-25 12:50:40.355   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=CHOOSE to=FLIP scene=0
+11-25 12:50:41.256   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=FLIP to=SAFE scene=0
+11-25 12:50:41.256   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SAFE clip=fantasy-castle-defense/s1-a loop=true
+11-25 12:50:43.756   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=SAFE to=PRESENT scene=1
+11-25 12:50:43.756   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SCENARIO clip=fantasy-castle-defense/s2 loop=true
+11-25 12:50:46.256   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=PRESENT to=CHOOSE scene=1
+11-25 12:50:47.256   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=CHOOSE to=FLIP scene=1
+11-25 12:50:48.157   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=FLIP to=SAFE scene=1
+11-25 12:50:48.157   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SAFE clip=fantasy-castle-defense/s2-b loop=true
+11-25 12:50:50.657   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=SAFE to=PRESENT scene=2
+11-25 12:50:50.657   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SCENARIO clip=fantasy-castle-defense/s3 loop=true
+11-25 12:50:53.157   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=PRESENT to=CHOOSE scene=2
+11-25 12:50:54.157   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=CHOOSE to=FLIP scene=2
+11-25 12:50:55.057   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=FLIP to=SAFE scene=2
+11-25 12:50:55.057   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=SAFE clip=fantasy-castle-defense/s3-a loop=true
+11-25 12:50:57.557   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=SAFE to=EPILOGUE scene=-
+11-25 12:50:57.557   361   361 I Adventio: EVT clip_cued run=f4488479-82cc-4a8c-8b37-7d097f2cac38 beat=EPILOGUE clip=fantasy-castle-defense/epilogue loop=true
+11-25 12:51:01.557   361   361 I Adventio: EVT run_phase run=f4488479-82cc-4a8c-8b37-7d097f2cac38 from=EPILOGUE to=WON scene=-
+11-25 12:51:01.557   361   361 I Adventio: EVT run_won run=f4488479-82cc-4a8c-8b37-7d097f2cac38 story=fantasy-castle-defense ms=94273
+11-25 12:51:01.557   361   361 I Adventio: EVT prop_swing_moment run=f4488479-82cc-4a8c-8b37-7d097f2cac38 moment=- on=false
+11-25 12:51:01.558   361   361 I Adventio: EVT prop_swing state=settle count=2 reduce_motion=false paused=false
