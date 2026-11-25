@@ -154,6 +154,32 @@
     <string name="minigame_hud_wind">Pinch and hold a crank handle to wind it.</string>
     <string name="minigame_hud_aim">Drag a handle until his head is inside the ring, then pinch the trigger.</string>
     <string name="minigame_hud_attack">He\'s drawing breath!</string>
+    <!-- Gatehouse Lockdown's HUD in the room (2026-11-25). -->
+    <string name="gate_hud_title">Bar the gate</string>
+    <string name="gate_hud_time">%1$d:%2$02d</string>
+    <string name="gate_step_done_mark">✓</string>
+    <string name="gate_step_wind">Wind the gate shut</string>
+    <string name="gate_step_top_bolt">Slide the top bolt</string>
+    <string name="gate_step_pad_upper">Lock the upper padlock</string>
+    <string name="gate_step_crank">Crank the drawbar across</string>
+    <string name="gate_step_pad_lower">Lock the lower padlock</string>
+    <string name="gate_step_floor">Drop the floor bolts</string>
+    <string name="gate_hint_wind">Turn to the windlass on your left. Pinch and hold it to wind both leaves shut.</string>
+    <string name="gate_hint_top_bolt">Pinch the iron bolt near the top of the gate to slide it home.</string>
+    <string name="gate_hint_pad_upper">Pinch the upper padlock. Keys appear: pick the one whose bow shows the moon on the lock.</string>
+    <string name="gate_hint_crank">Pinch and hold the crank on the left leaf to drive the drawbar across.</string>
+    <string name="gate_hint_pad_lower">Pinch the lower padlock, then pick the key whose bow shows the star on the lock.</string>
+    <string name="gate_hint_floor">Pinch each floor bolt to drop it into its socket. Dropped: %1$d of %2$d.</string>
+    <string name="gate_hint_tray">Pick the key whose bow shows the symbol on the lock.</string>
+    <plurals name="gate_notice_wrong_key">
+        <item quantity="one">Wrong key! The goblins gain %1$d second.</item>
+        <item quantity="other">Wrong key! The goblins gain %1$d seconds.</item>
+    </plurals>
+    <string name="gate_notice_not_yet">Not yet: the glowing part comes first.</string>
+    <string name="gate_notice_done">That one is already done.</string>
+    <string name="gate_notice_hold">Pinch and hold it to turn it.</string>
+    <string name="gate_result_win">The gate is barred!</string>
+    <string name="gate_result_lose">The gate fell. The goblins are through.</string>
     <string name="paused">Paused</string>
     <string name="paused_caption">Video and timer are frozen. Restart and Exit need a second tap.</string>
     <string name="resume">Resume</string>

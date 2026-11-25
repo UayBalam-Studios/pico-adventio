@@ -3840,3 +3840,90 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] Supply the new intro's clip (the scouts arriving at the gates) through the Clips tab; it replaces `PH_intro.jpg`.
 - [ ] Record narration for the intro and the prelude (Clips tab).
 - [ ] When Gatehouse Lockdown is built, write its loss outcome and clip brief; its rules are above and in CLAUDE.md.
+
+## Gatehouse Lockdown, phase 1: a playable gate in the room (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- "Now lets start adding the mini game": Rukul's Wrath's Mini Game 1, Gatehouse Lockdown, from their prototype (claude.ai/artifact/5Y9m2URRWXxAAjjUj6Ggkd, the "Gate Mini Game" session) and their model `castle_gate_interactive.blend`.
+- **The game:** bar the gate in six steps, in order, with the part to use next glowing:
+  1. wind the windlass until both leaves close;
+  2. slide the top bolt;
+  3. lock the upper padlock with the key whose bow shows its symbol (the Moon), from a tray of four;
+  4. crank the drawbar across;
+  5. lock the lower padlock (the Star);
+  6. drop both floor bolts.
+- **Their decisions:**
+  - a countdown of about 90 s before the goblin army reaches the gate, its drums growing louder; a wrong key costs 5 s; time out and the gate falls;
+  - pinch and hold turns the windlass and the crank at a steady speed (gaze and pinch only);
+  - when the game can't run (Reduce Motion, or no Full Space room), the story will skip to the prelude (phase 2);
+  - **phase 1** is a playable gate in the room, started by a debug command; wiring it into the story is phase 2.
+
+### Done
+- **The asset (`tools/blender/build_gate.py`, Blender 5.2 in the background):** it reads `design/source/fantasy-castle-defense/castle_gate.blend` (their model, copied in) and writes `minigame/gate.glb`, `windlass.glb`, `gate_keys.glb` and `gate.json`, plus `docs/evidence/gate/01_build.jpg`.
+  - **Triangles:** 159,126 down to 68,385 (gate 45,562, windlass 18,599, keys 4,224). The Tripo meshes are decimated (collapse): the arch and jambs to 0.3, the windlass to 0.2–0.3, the planks and handles to 0.6, the leaves' frames to 0.5 (F145). The code-built lock parts keep every face.
+  - **Textures:** the 46 Tripo textures go into two 2048² atlases without a bake (F146), 96% and 99% full. The code-built parts keep their two 512² tiled textures. That's about 48 MB of GPU memory with mipmaps, against about 175 MB. The models are 3.2, 1.6 and 0.26 MB.
+  - **The rest:** every node keeps its name, pivot and parent, at scale 1 in meters: the gate 3 m wide and 2.76 m tall, the windlass 1.6 m long, a key 0.155 m in the tray.
+  - **`gate.json`:** the nodes the app moves; the prototype's travels and angles in meters; the keyholes; each part's beacon spot and gesture box; and what the models cover on the floor.
+- **The rules (`:core`, `minigame/gate/`):**
+  - **`GateGame`,** a pure step function like the ballista's:
+    - the six steps in order; `Hold` turns the windlass (0.5 turns/s, 2 turns) or the crank (0.6 turns/s, 2 turns) with a ratchet click every 1/12 turn;
+    - `Pinch` slides the top bolt, closes a padlock's hasp (then the tray opens) or drops a floor bolt; `PickKey` locks with the right key, or costs 5 s and shakes;
+    - the 90 s countdown; every event at its own moment within a frame (a motion ending, a spin filling, the time running out), so a bolt dropping a hair before the time still wins;
+    - after the result only the clock runs (the breach, the end's hold).
+  - **`GatePoses`:** every node's offset from its rest at any moment: the prototype's START and its tweens; the tray (keys rising, bobbing, a wrong one shaking); the right key's flight (in bow out, a quarter turn, the latch, out and fading); the breach.
+  - **Also:** `GateStaging` (where the gate, the windlass, the tray and the drums stand) and `GateCodec` (`gate.json`), with the figures in `GateConfigCore`.
+- **The app:**
+  - **`GateRenderer`:**
+    - loads the three models off the main thread and stands them under one holder in the room, fading in and out;
+    - copies the pose onto the nodes every frame;
+    - shows the keys in the tray, and puts the reticle's ember ring (no depth test) over the part to use next, pulsing at 0.5 Hz;
+    - makes each part and key a gesture target;
+    - plays the sounds where they happen.
+  - **`GateDirector`:** the lifecycle is `MinigameMachine`'s, as the ballista's is. Its events are renamed `gate_*`, its moment is CHOOSE while a start is asked for, and Reduce Motion or no room blocks it. It:
+    - minimizes the window, reads the head pose and stands the gate;
+    - steps the game every frame and holds the end for 2.5 s;
+    - fades the gate and brings the window back.
+  - **`GateHud`,** a panel low on the player's right: the countdown (red from 15 s), the six steps as a ledger, the active step's hint with a meter for the spins, a notice (a wrong key's cost, a part not yet), the end's word, and Pause and Exit story.
+  - **Gestures,** through the room's detectors:
+    - a press holds the windlass or the crank, and its release lets go;
+    - a press pinches any other part or picks a key;
+    - a tap does the same unless a press came first.
+  - **Sounds:** the `gate_*` placeholders (`gen_placeholder_sfx.py`): the ticks at the windlass and the crank; clicks, clunks, latches, the thud and the chime at the gate; the buzz at the tray; and the drums, a loop that comes from 12 m to 3.5 m behind the gate as the time runs out.
+- **DBG:** `gate start|stop|win|lose`; `gate_input wind:hold|wind:release|wind:<turns>|crank:…|top|pad_u|pad_l|floor_l|floor_r|key:<symbol>`. `dump_state` adds `gate=` and `gate_model=`.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 460 pass (`:core` 446, 32 of them new: `GateGameTest` 18, `GatePosesTest` 8, `GateFilesTest` 6; `:app` 14). `ObjectSoundPlanTest` lists the gate's sounds. Lint: 0 errors, the same 39 warnings | — |
+| Asset | The contact sheet: the source on top; the built gate, lock and windlass in the middle; the start pose (leaves open toward the player) and the four keys at the bottom | 01_build.jpg |
+| Packaging and editor | `check_apk.py`: the new `.glb` and `.wav` files stored, no LFS pointer. `gen_placeholder_sfx.py --self-test` passes. The content editor's `--check` passes, and its unit tests pass | — |
+| Emulator: start | `gate start` with Rukul's Wrath's room open: `gate_offer reason=loading`, `gate_loaded`, then the window minimizes and `gate_place` stands the gate 2.8 m ahead toward where the window stood, between the bell towers. The windlass is to the left, and the leaves start open toward the player. 02, 03 and 06 come from the first run, before the HUD moved in from the right edge | 02_start.jpg |
+| Emulator: steps | Played through `gate_input`. The leaves shut and the ring moves to the top bolt. The tray opens around the padlock: two keys each side, the lock between them (F144). A wrong key shakes and the HUD says "Wrong key! The goblins gain 5 seconds." The upper padlock locks, and the ring moves to the crank | 03_wound.jpg, 04_tray.jpg, 05_wrong_key.jpg, 06_upper_locked.jpg |
+| Emulator: win | At full speed (59 fps), recorded: barred at 29.6 s with 55.4 s left and one wrong key, then the 2.5 s hold. The gate fades, `gate_window action=restore ok=true`, the theater window comes back, and `gate_result result=win`. Every sound played at its place (the log counts them) | 07_barred.jpg, 09_emulator_win_log.txt, 11_play.mp4 |
+| Emulator: loss | 15 wrong keys ran the countdown out (`gate_over result=lose left_s=0.00 wrong=15`). The leaves burst open, the HUD reads 0:00 in red with "The gate fell. The goblins are through.", and the window comes back with `gate_result result=lose` | 08_fallen.jpg, 10_emulator_loss_log.txt |
+| Emulator: pause, stop, Reduce Motion | With the final APK: DBG `pause` froze the game (`t=8.40` and `left=76.60` in two dumps 4 s apart) and `resume` let it go on. `gate stop` ended it without a result (`gate_end result=none reason=user`) and brought the window back. With `reduce_motion on`, `gate start` was refused (`gate_offer offered=false reason=reduce_motion`). The wrong-key notice still reads "Wrong key! The goblins gain 5 seconds." (now a plurals resource) | — |
+
+### Findings
+- **F142. The room needs the emulator to itself.** GlobeHop, left open on the shared emulator, held its Full Space, and the room was refused (`room_open_result result=not_allowed`, as in the prelude's run). `pico-cli app stop com.uaybalam.globehop` freed it.
+- **F143. The emulator's background frame rate slows the game tenfold.** With its window behind others (F98) it gave about 1 frame a second. Each frame counts at most `MAX_FRAME_S` (0.1 s), so the game ran at a tenth of real time (`gate_frames fps_real=1.01 game_per_real=0.10`), and the models took 31–37 s to load. In front, it ran at 59 fps, and they loaded in 1.5 s. `gate_frames` gives both figures now.
+- **F144. The prototype's tray hid the lock.** Four keys in a row in front of the eyes put a bow over the padlock's symbol from the player's eye. The tray now stands on the line from the eyes to the keyhole, at the lock's height, with a gap between the middle keys (`GateStaging.trayCenter`, `traySlot`; `GatePosesTest` checks both locks).
+- **F145. Tripo's riveted bands tear when decimated hard.** At a ratio of 0.25 the leaves' frames turned their iron bands' edges to spikes. At 0.5 they hold.
+- **F146. An atlas without a bake.** Tripo gives each part one texture with its UVs in 0..1. So each texture shrinks into a power-of-two tile aligned to its size, and its UVs move into the tile. Mipmaps don't mix two tiles until a tile is one texel, and the colours stay exact. The code-built parts' textures tile (UVs up to ±22), so they keep their own materials.
+
+### Deviations
+- **From the plan:** the windlass's atlas is 2048², not 1024², since at 1024 its parts would lose half their resolution again. The windlass stands 1.95 m left and 1.3 m in front of the gate, clear of the left leaf's swing and the jamb (`GateFilesTest`).
+- **From the prototype:** no camera moves (the player stays put); the beacons sit in the room, not over a screen; holding replaces dragging; the tray is placed as in F144.
+- **Sounds:** eight more positional sounds, placeholders until final ones arrive (`PH_gate_*.wav`).
+
+### Not checked yet
+- **Gaze and pinch on the emulator:** its input can't be driven from here, so every step went through `gate_input`.
+- **The player bringing the window back by hand mid-game:** `MinigameMachine`'s tests cover it (the run pauses, USER).
+- **The story's own flow:** Rukul roams during the game, and the intro waits under the minimized window. Phase 2 gives the game the run's gate slot.
+- **The headset:** the gate's size and distance, the drums' rise, the HUD's place.
+
+### Human checklist
+- [ ] Play it with gaze and pinch on the emulator or the headset. Begin Rukul's Wrath, then send `gate start` (CLAUDE.md, DBG). Hold the windlass and the crank; pinch the bolt, the padlocks, the keys and the floor bolts.
+- [ ] Judge the gate's distance (2.8 m), the windlass's place (left), the tray and the HUD (low right), and the turning speeds.
+- [ ] Judge the 90 s countdown: a clean game took 30 s here.
+- [ ] Listen to the placeholder sounds and the drums closing in, and supply the final `gate_*` sounds when ready.
+- [ ] For phase 2, decide whether Rukul hides while the gate is played (he hasn't arrived yet in the story), and write the gate's loss outcome and clip brief.

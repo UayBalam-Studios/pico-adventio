@@ -32,13 +32,15 @@ CREATURE_KINDS = ["wings", "roar", "fire", "thud"]
 PROP_SOUNDS = ["swing_bell", "fireflies", "a9_hum", "a9_power_down"]
 # The ballista mini-game (2026-11-23; SoundConfigCore.MINIGAME_SOUNDS).
 MINIGAME_SOUNDS = ["ballista_click", "ballista_lock", "ballista_load", "ballista_twang", "bolt_head", "bolt_chest", "fireball_flight", "fireball_burst"]
+# Gatehouse Lockdown, the gate mini-game (2026-11-25; SoundConfigCore.GATE_SOUNDS).
+GATE_SOUNDS = ["gate_tick", "gate_click", "gate_clunk", "gate_latch", "gate_buzz", "gate_thud", "gate_chime", "gate_drums"]
 
 # Loops start and end near silence, or repeat whole cycles, so they repeat without a click.
-LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum", "fireball_flight"}
+LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum", "fireball_flight", "gate_drums"}
 
 
 def names():
-    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS
+    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS + GATE_SOUNDS
 
 
 def seconds(n):
@@ -263,6 +265,93 @@ def burst(rng):
     return out
 
 
+def gate_tick(rng):
+    """The windlass's or the crank's ratchet: a dry wooden click."""
+    return tick(rng, 0.3, 1500.0)
+
+
+def gate_click(rng):
+    """A small iron click: the top bolt starting, a key going in, a floor bolt lifting."""
+    return tick(rng, 0.3, 3200.0)
+
+
+def gate_clunk(rng):
+    """Iron home: a heavy knock with a short ring (the drawbar, a bolt, a hasp)."""
+    n = seconds(0.5)
+    grit = lowpass(noise(rng, n), 2500)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        knock = math.sin(2 * math.pi * 120 * t) * math.exp(-t / 0.07)
+        ring = 0.35 * math.sin(2 * math.pi * 860 * t) * math.exp(-t / 0.09) + 0.2 * math.sin(2 * math.pi * 1290 * t) * math.exp(-t / 0.06)
+        out.append(knock + ring + grit[i] * 1.2 * math.exp(-t / 0.01))
+    return out
+
+
+def gate_latch(rng):
+    """A padlock's shackle snapping shut: two quick bright clicks."""
+    out = tick(rng, 0.32, 4200.0)
+    second = tick(rng, 0.1, 2600.0)
+    off = seconds(0.045)
+    for i, v in enumerate(second):
+        out[off + i] += 0.8 * v
+    return out
+
+
+def gate_buzz(rng):
+    """A wrong key: a low, rough buzz that stops short."""
+    n = seconds(0.4)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        wave = 1.0 if math.sin(2 * math.pi * 110 * t) >= 0 else -1.0
+        env = min(1.0, t / 0.01) * (1.0 if t < 0.32 else max(0.0, 1 - (t - 0.32) / 0.08))
+        out.append(0.5 * wave * env + 0.3 * math.sin(2 * math.pi * 55 * t) * env)
+    return lowpass(out, 1800)
+
+
+def gate_thud(rng):
+    """The leaves banging shut (or bursting open): a deep wooden boom."""
+    n = seconds(0.9)
+    wood = lowpass(noise(rng, n), 900)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        boom = math.sin(2 * math.pi * (58 - 18 * min(1.0, t / 0.5)) * t) * math.exp(-t / 0.28)
+        out.append(boom + wood[i] * 1.5 * math.exp(-t / 0.06))
+    return out
+
+
+def gate_chime(rng):
+    """The gate barred: three bright bell notes rising."""
+    n = seconds(1.6)
+    out = [0.0] * n
+    for k, (f, at) in enumerate([(784.0, 0.0), (988.0, 0.18), (1175.0, 0.36)]):
+        start = seconds(at)
+        for i in range(start, n):
+            t = (i - start) / RATE
+            out[i] += sum(a * math.sin(2 * math.pi * f * r * t) for r, a in [(1.0, 1.0), (2.0, 0.35), (3.0, 0.15)]) * math.exp(-t / 0.5) * (1.0 - 0.15 * k)
+    return out
+
+
+def gate_drums(rng):
+    """The goblin army's war drums (a loop): a low four-beat pattern, two seconds long, silent at its ends."""
+    n = seconds(2.0)
+    out = [0.0] * n
+    hits = [(0.05, 1.0, 62.0), (0.55, 0.6, 70.0), (1.05, 0.9, 62.0), (1.3, 0.5, 74.0), (1.55, 0.7, 66.0)]
+    skin = lowpass(noise(rng, n), 700)
+    for at, gain, f in hits:
+        start = seconds(at)
+        for i in range(start, min(n, start + seconds(0.42))):
+            t = (i - start) / RATE
+            out[i] += gain * (math.sin(2 * math.pi * f * t) * math.exp(-t / 0.16) + skin[i] * 0.8 * math.exp(-t / 0.03))
+    fade = seconds(0.04)
+    for i in range(fade):
+        out[i] *= i / fade
+        out[n - 1 - i] *= i / fade
+    return out
+
+
 MAKERS = {
     "wings": wings,
     "roar": roar,
@@ -280,6 +369,14 @@ MAKERS = {
     "bolt_chest": clang,
     "fireball_flight": roar_loop,
     "fireball_burst": burst,
+    "gate_tick": gate_tick,
+    "gate_click": gate_click,
+    "gate_clunk": gate_clunk,
+    "gate_latch": gate_latch,
+    "gate_buzz": gate_buzz,
+    "gate_thud": gate_thud,
+    "gate_chime": gate_chime,
+    "gate_drums": gate_drums,
 }
 
 

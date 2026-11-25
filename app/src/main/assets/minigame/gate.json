@@ -1,0 +1,583 @@
+{
+ "about": "The castle gate of Rukul's Wrath's first mini-game (Gatehouse Lockdown): facts for the app, written by tools/blender/build_gate.py.",
+ "frame": "glTF's: +y up, the gate's lock side toward +z (the player), +x to the player's right; meters. keyholes: in the gate's frame, the bodies at rest; beacons and targets: in their node's frame, every node at rest (no turn).",
+ "scale": {
+  "gate": 3.0,
+  "windlass": 1.6,
+  "keys": 2.0
+ },
+ "files": {
+  "gate": "gate.glb",
+  "windlass": "windlass.glb",
+  "keys": "gate_keys.glb"
+ },
+ "nodes": {
+  "gate": "Gate",
+  "leafL": "LeafL",
+  "leafR": "LeafR",
+  "topBolt": "TopBolt_Bar",
+  "drawbar": "Drawbar",
+  "crank": "CrankPivot",
+  "haspU": "PadU_HaspPivot",
+  "haspL": "PadL_HaspPivot",
+  "lockU": "PadU_Lock",
+  "lockL": "PadL_Lock",
+  "bodyU": "PadU_Body",
+  "bodyL": "PadL_Body",
+  "floorL": "FloorBolt_L",
+  "floorR": "FloorBolt_R",
+  "windlass": "Windlass",
+  "drum": "Drum",
+  "keys": "Keys",
+  "keyNodes": {
+   "Sun": "Key_Sun",
+   "Moon": "Key_Moon",
+   "Star": "Key_Star",
+   "Crown": "Key_Crown"
+  }
+ },
+ "travel": {
+  "leafOpenDeg": 78.0,
+  "haspOpenDeg": -165.0,
+  "boltTurnDeg": 90.0,
+  "topBoltM": 0.18,
+  "drawbarM": 0.69,
+  "floorRaiseM": 0.18,
+  "latchDropM": 0.024,
+  "lockLiftM": [
+   0.0,
+   0.042,
+   0.114
+  ],
+  "floorLiftM": 0.024,
+  "keyFrontM": 0.075,
+  "keyInM": 0.012,
+  "keyOutM": 0.1,
+  "keyLockScale": 1.5
+ },
+ "keyholes": {
+  "upper": [
+   0.051,
+   1.3365,
+   0.0735
+  ],
+  "lower": [
+   0.051,
+   0.2715,
+   0.0735
+  ]
+ },
+ "beacons": {
+  "windlass": {
+   "node": "Drum",
+   "at": [
+    0.0,
+    0.0,
+    -0.672
+   ],
+   "sizeM": 0.42
+  },
+  "topBolt": {
+   "node": "TopBolt_Bar",
+   "at": [
+    -0.081,
+    0.0,
+    0.078
+   ],
+   "sizeM": 0.12
+  },
+  "padU": {
+   "node": "PadU_Body",
+   "at": [
+    0.0,
+    -0.135,
+    0.036
+   ],
+   "sizeM": 0.2
+  },
+  "crank": {
+   "node": "Crank_Arm",
+   "at": [
+    0.108,
+    0.0,
+    0.15
+   ],
+   "sizeM": 0.14
+  },
+  "padL": {
+   "node": "PadL_Body",
+   "at": [
+    0.0,
+    -0.135,
+    0.036
+   ],
+   "sizeM": 0.2
+  },
+  "floorL": {
+   "node": "FloorBolt_L",
+   "at": [
+    0.0,
+    0.42,
+    0.072
+   ],
+   "sizeM": 0.12
+  },
+  "floorR": {
+   "node": "FloorBolt_R",
+   "at": [
+    0.0,
+    0.42,
+    0.072
+   ],
+   "sizeM": 0.12
+  }
+ },
+ "targets": {
+  "windlass": {
+   "node": "Windlass",
+   "center": [
+    0.0002,
+    0.4903,
+    0.0001
+   ],
+   "size": [
+    0.9747,
+    0.9805,
+    1.6008
+   ]
+  },
+  "topBolt": {
+   "node": "TopBolt_Bar",
+   "center": [
+    0.0,
+    0.0,
+    0.0353
+   ],
+   "size": [
+    0.36,
+    0.0384,
+    0.1078
+   ]
+  },
+  "padU": {
+   "node": "PadU_Lock",
+   "center": [
+    -0.0645,
+    -0.075,
+    -0.0083
+   ],
+   "size": [
+    0.261,
+    0.234,
+    0.0854
+   ]
+  },
+  "crank": {
+   "node": "CrankPivot",
+   "center": [
+    0.0,
+    0.0,
+    0.0878
+   ],
+   "size": [
+    0.2515,
+    0.2515,
+    0.1396
+   ]
+  },
+  "padL": {
+   "node": "PadL_Lock",
+   "center": [
+    -0.0645,
+    -0.075,
+    -0.0083
+   ],
+   "size": [
+    0.261,
+    0.234,
+    0.0854
+   ]
+  },
+  "floorL": {
+   "node": "FloorBolt_L",
+   "center": [
+    0.0,
+    0.1743,
+    0.0333
+   ],
+   "size": [
+    0.0372,
+    0.5286,
+    0.1026
+   ]
+  },
+  "floorR": {
+   "node": "FloorBolt_R",
+   "center": [
+    0.0,
+    0.1743,
+    0.0333
+   ],
+   "size": [
+    0.0372,
+    0.5286,
+    0.1026
+   ]
+  },
+  "keySun": {
+   "node": "Key_Sun",
+   "center": [
+    0.0,
+    0.0773,
+    -0.0
+   ],
+   "size": [
+    0.0671,
+    0.1546,
+    0.0144
+   ]
+  },
+  "keyMoon": {
+   "node": "Key_Moon",
+   "center": [
+    0.0,
+    0.0773,
+    -0.0
+   ],
+   "size": [
+    0.0671,
+    0.1546,
+    0.0144
+   ]
+  },
+  "keyStar": {
+   "node": "Key_Star",
+   "center": [
+    0.0,
+    0.0773,
+    -0.0
+   ],
+   "size": [
+    0.0671,
+    0.1546,
+    0.0144
+   ]
+  },
+  "keyCrown": {
+   "node": "Key_Crown",
+   "center": [
+    0.0,
+    0.0773,
+    -0.0
+   ],
+   "size": [
+    0.0671,
+    0.1546,
+    0.0144
+   ]
+  }
+ },
+ "floor": {
+  "gate": {
+   "xM": [
+    -1.5046,
+    1.5034
+   ],
+   "zM": [
+    -0.3844,
+    0.3774
+   ],
+   "heightM": 2.757
+  },
+  "leafReachM": {
+   "left": 1.281,
+   "right": 1.2
+  },
+  "hingesX": {
+   "left": -1.185,
+   "right": 1.185
+  },
+  "windlass": {
+   "xM": [
+    -0.4871,
+    0.4875
+   ],
+   "zM": [
+    -0.8003,
+    0.8005
+   ],
+   "heightM": 0.9806
+  },
+  "drum": [
+   0.0024,
+   0.5968,
+   -0.0
+  ]
+ },
+ "triangles": {
+  "source": 159126,
+  "gate": 45562,
+  "windlass": 18599,
+  "keys": 4224,
+  "decimated": {
+   "Arch_L": [
+    4667,
+    1400
+   ],
+   "Arch_R": [
+    4657,
+    1397
+   ],
+   "Arch_top": [
+    6407,
+    1922
+   ],
+   "Drum_part_0": [
+    9058,
+    1811
+   ],
+   "Drum_part_1": [
+    8488,
+    1697
+   ],
+   "Drum_part_10": [
+    1808,
+    542
+   ],
+   "Drum_part_12": [
+    1720,
+    516
+   ],
+   "Drum_part_15": [
+    1849,
+    554
+   ],
+   "Drum_part_16": [
+    8656,
+    1731
+   ],
+   "Drum_part_17": [
+    2476,
+    742
+   ],
+   "Drum_part_18": [
+    984,
+    295
+   ],
+   "Drum_part_19": [
+    428,
+    128
+   ],
+   "Drum_part_20": [
+    373,
+    111
+   ],
+   "Drum_part_21": [
+    349,
+    104
+   ],
+   "Drum_part_7": [
+    2139,
+    641
+   ],
+   "Hinge_L_low": [
+    224,
+    134
+   ],
+   "Hinge_L_up": [
+    303,
+    181
+   ],
+   "Hinges_R": [
+    1179,
+    706
+   ],
+   "Jamb_L": [
+    6774,
+    2032
+   ],
+   "Jamb_R": [
+    6922,
+    2076
+   ],
+   "LeafL_c_handles_low": [
+    503,
+    301
+   ],
+   "LeafL_c_handles_up": [
+    627,
+    376
+   ],
+   "LeafL_frame": [
+    12894,
+    6447
+   ],
+   "LeafL_planks_a": [
+    545,
+    326
+   ],
+   "LeafL_planks_b": [
+    1940,
+    1164
+   ],
+   "LeafL_planks_c": [
+    759,
+    455
+   ],
+   "LeafL_planks_d": [
+    1885,
+    1131
+   ],
+   "LeafR_c_handles_low": [
+    799,
+    479
+   ],
+   "LeafR_c_handles_up": [
+    936,
+    560
+   ],
+   "LeafR_frame": [
+    12102,
+    6051
+   ],
+   "LeafR_iron_a": [
+    483,
+    288
+   ],
+   "LeafR_iron_c": [
+    651,
+    390
+   ],
+   "LeafR_planks_a": [
+    579,
+    347
+   ],
+   "LeafR_planks_b": [
+    885,
+    531
+   ],
+   "LeafR_planks_c": [
+    510,
+    306
+   ],
+   "LeafR_planks_d": [
+    797,
+    478
+   ],
+   "WindlassFrame_part_11": [
+    1564,
+    469
+   ],
+   "WindlassFrame_part_13": [
+    2960,
+    888
+   ],
+   "WindlassFrame_part_14": [
+    1343,
+    401
+   ],
+   "WindlassFrame_part_2": [
+    5297,
+    1588
+   ],
+   "WindlassFrame_part_3": [
+    5583,
+    1674
+   ],
+   "WindlassFrame_part_4": [
+    3924,
+    1177
+   ],
+   "WindlassFrame_part_5": [
+    5338,
+    1601
+   ],
+   "WindlassFrame_part_6": [
+    2704,
+    811
+   ],
+   "WindlassFrame_part_8": [
+    1854,
+    555
+   ],
+   "WindlassFrame_part_9": [
+    1883,
+    563
+   ]
+  }
+ },
+ "textures": {
+  "source": 49,
+  "gateAtlas": {
+   "textures": 24,
+   "used": 0.961,
+   "tiles": {
+    "castle_doors_tripo_part_0_basecolor.jpg": 1024,
+    "castle_doors_tripo_part_10_basecolor.jpg": 128,
+    "castle_doors_tripo_part_11_basecolor.jpg": 512,
+    "castle_doors_tripo_part_12_basecolor.jpg": 256,
+    "castle_doors_tripo_part_13_basecolor.jpg": 256,
+    "castle_doors_tripo_part_14_basecolor.jpg": 256,
+    "castle_doors_tripo_part_15_basecolor.jpg": 256,
+    "castle_doors_tripo_part_16_basecolor.jpg": 256,
+    "castle_doors_tripo_part_17_basecolor.jpg": 256,
+    "castle_doors_tripo_part_18_basecolor.jpg": 256,
+    "castle_doors_tripo_part_19_basecolor.jpg": 256,
+    "castle_doors_tripo_part_1_basecolor.jpg": 512,
+    "castle_doors_tripo_part_20_basecolor.jpg": 256,
+    "castle_doors_tripo_part_21_basecolor.jpg": 256,
+    "castle_doors_tripo_part_22_basecolor.jpg": 256,
+    "castle_doors_tripo_part_23_basecolor.jpg": 128,
+    "castle_doors_tripo_part_2_basecolor.jpg": 512,
+    "castle_doors_tripo_part_3_basecolor.jpg": 512,
+    "castle_doors_tripo_part_4_basecolor.jpg": 512,
+    "castle_doors_tripo_part_5_basecolor.jpg": 512,
+    "castle_doors_tripo_part_6_basecolor.jpg": 512,
+    "castle_doors_tripo_part_7_basecolor.jpg": 512,
+    "castle_doors_tripo_part_8_basecolor.jpg": 256,
+    "castle_doors_tripo_part_9_basecolor.jpg": 256
+   },
+   "pbr": {
+    "Metallic": 0.0,
+    "Roughness": 0.9
+   }
+  },
+  "windlassAtlas": {
+   "textures": 22,
+   "used": 0.991,
+   "tiles": {
+    "door_lock_mechanism_tripo_part_0_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_10_basecolor.jpg": 128,
+    "door_lock_mechanism_tripo_part_11_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_12_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_13_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_14_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_15_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_16_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_17_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_18_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_19_basecolor.jpg": 64,
+    "door_lock_mechanism_tripo_part_1_basecolor.jpg": 1024,
+    "door_lock_mechanism_tripo_part_20_basecolor.jpg": 64,
+    "door_lock_mechanism_tripo_part_21_basecolor.jpg": 64,
+    "door_lock_mechanism_tripo_part_2_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_3_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_4_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_5_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_6_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_7_basecolor.jpg": 256,
+    "door_lock_mechanism_tripo_part_8_basecolor.jpg": 512,
+    "door_lock_mechanism_tripo_part_9_basecolor.jpg": 512
+   },
+   "pbr": {
+    "Metallic": 0.0,
+    "Roughness": 0.9
+   }
+  }
+ },
+ "glbBytes": {
+  "gate": 3237668,
+  "windlass": 1632756,
+  "keys": 262776
+ }
+}

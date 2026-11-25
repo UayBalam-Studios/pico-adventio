@@ -50,6 +50,10 @@ import com.uaybalam.adventio.domain.BallistaHudUi
 import com.uaybalam.adventio.domain.MinigameDirector
 import com.uaybalam.adventio.ecs.minigame.BallistaPart
 import com.uaybalam.adventio.domain.MinigameInputs
+import com.uaybalam.adventio.domain.GateDirector
+import com.uaybalam.adventio.domain.GateHudUi
+import com.uaybalam.adventio.domain.GateInputs
+import com.uaybalam.adventio.ecs.minigame.GateHit
 import com.uaybalam.adventio.domain.MinimizeMode
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.log.CyLog
@@ -127,6 +131,17 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /** The ballista's HUD while a game is on (the room composes its attachment panel from it). */
     val minigameHud: StateFlow<BallistaHudUi?> = _minigameHud.asStateFlow()
+
+    /**
+     * Gatehouse Lockdown (2026-11-25, phase 1): started by DBG `gate start` while a story's room is open, outside the
+     * story's flow (phase 2 gives it the run's gate slot). Like the ballista's game it hides the window while it's played
+     * and brings it back before any way out.
+     */
+    private var gate: GateDirector? = null
+    private val _gateHud = MutableStateFlow<GateHudUi?>(null)
+
+    /** The gate's HUD while its game is on (the room composes its attachment panel from it). */
+    val gateHud: StateFlow<GateHudUi?> = _gateHud.asStateFlow()
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -248,7 +263,9 @@ class TheaterViewModel(private val container: AppContainer) {
         this.room = room
         room.setMesh(roomMesh)
         room.onBallistaReady = { minigame?.refresh() }
+        room.onGateReady = { gate?.refresh() }
         if (minigame != null) room.preloadBallista()
+        if (gate != null) room.preloadGate()
         CyLog.evt("room_ready", "space" to door.spaceState())
         reduceRoom(RoomInput.Ready)
     }
@@ -305,6 +322,7 @@ class TheaterViewModel(private val container: AppContainer) {
     private fun routeProps() {
         session?.route(roomStage.space, room, roomSettings)
         minigame?.refresh()
+        gate?.refresh()
     }
 
     fun onWindowShown() {
@@ -325,6 +343,7 @@ class TheaterViewModel(private val container: AppContainer) {
      */
     fun onLifecycle(foreground: Boolean) {
         CyLog.evt("lifecycle", "container" to "theater", "state" to if (foreground) "foreground" else "background")
+        if (gate?.onWindow(foreground) == true) return
         if (minigame?.onWindow(foreground) == true) return
         val run = director ?: return
         if (run.finished) return
@@ -339,8 +358,17 @@ class TheaterViewModel(private val container: AppContainer) {
         minigame?.onGesture(part, gesture)
     }
 
+    /** A gesture on one of the gate's parts or keys in the room. */
+    fun onGateGesture(
+        hit: GateHit,
+        gesture: BallistaGesture,
+    ) {
+        gate?.onGesture(hit, gesture)
+    }
+
     /** The room Stage's ON_START and ON_STOP (2026-11-23): while a mini-game hides the window, they pause and resume the run. */
     fun onRoomLifecycle(foreground: Boolean) {
+        gate?.onRoom(foreground)
         minigame?.onRoom(foreground)
     }
 
@@ -616,6 +644,9 @@ class TheaterViewModel(private val container: AppContainer) {
         // A game under way brings the window back before its run goes.
         minigame?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
         minigame = null
+        gate?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
+        gate = null
+        _gateHud.value = null
         directorJob?.cancel()
         director?.dispose()
         val setup =
@@ -644,6 +675,11 @@ class TheaterViewModel(private val container: AppContainer) {
         director = run
         minigame = minigameFor(run)
         if (minigame != null) room?.preloadBallista()
+        // The run's every step reaches its mini-games: the ballista's scene, and the gate (DBG, phase 1).
+        run.onStep = {
+            minigame?.refresh()
+            gate?.refresh()
+        }
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
         exitArm.reset()
@@ -698,7 +734,6 @@ class TheaterViewModel(private val container: AppContainer) {
                 hud = _minigameHud,
                 showSpheres = { minigameSpheres },
             )
-        run.onStep = director::refresh
         return director
     }
 
@@ -743,6 +778,9 @@ class TheaterViewModel(private val container: AppContainer) {
         minigame?.dispose(MinigameMachine.STOP_EXIT)
         minigame = null
         _minigameHud.value = null
+        gate?.dispose(MinigameMachine.STOP_EXIT)
+        gate = null
+        _gateHud.value = null
         directorJob?.cancel()
         director?.dispose()
         director = null
@@ -862,6 +900,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "minigame_input" -> minigameInput(arg)
             "minigame_rukul" -> minigameRukul(arg)
             "minigame_spheres" -> onOff(arg)?.let(::setMinigameSpheres)
+            "gate" -> gateCommand(arg)
+            "gate_input" -> gateInput(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -1151,6 +1191,57 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    /**
+     * DBG `gate start|stop|win|lose` (Gatehouse Lockdown, 2026-11-25, phase 1): start plays the gate in the open room (a
+     * new game each time, once the last one is over); win and lose end it the way playing it would.
+     */
+    private fun gateCommand(arg: String) {
+        when (arg.lowercase()) {
+            "start" -> {
+                val old = gate
+                if (old != null && old.active) return CyLog.evt("gate_rejected", "action" to "start", "reason" to "running")
+                old?.dispose(MinigameMachine.STOP_USER)
+                room?.preloadGate()
+                gate = newGate().also { it.start() }
+            }
+            "win" -> gate?.end(MinigameResult.WIN) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
+            "lose" -> gate?.end(MinigameResult.LOSE) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
+            "stop" -> gate?.stop(MinigameMachine.STOP_USER) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
+            else -> CyLog.evt("gate_rejected", "action" to arg, "reason" to "bad_arg")
+        }
+    }
+
+    /** DBG `gate_input wind:hold|wind:release|wind:<turns>|crank:hold|crank:release|crank:<turns>|top|pad_u|pad_l|floor_l|floor_r|key:<symbol>`. */
+    private fun gateInput(arg: String) {
+        val game = gate ?: return CyLog.evt("gate_rejected", "action" to "input", "reason" to "no_game")
+        if (GateInputs.parse(arg)?.let(game::input) == null) CyLog.evt("gate_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
+    }
+
+    /** A gate game for the run that's on (its pause, its seed), in the open room. */
+    private fun newGate(): GateDirector =
+        GateDirector(
+            run = { director },
+            scope = scope,
+            clock = clock,
+            door = door,
+            blocked = ::gateBlock,
+            minimizeMode = { minimizeMode },
+            windowPose = { room?.lastPose },
+            holdLayout = { on -> room?.holdLayout(on) },
+            room = { room },
+            hud = _gateHud,
+            seed = { director?.setup?.seed ?: forcedSeed ?: container.newSeed() },
+        )
+
+    /** What keeps the gate's game from starting now: Reduce Motion (D-23), no room to play it in, or its models still loading. */
+    private fun gateBlock(): String? =
+        when {
+            _state.value.settings.reduceMotion -> MinigameMachine.BLOCK_REDUCE_MOTION
+            roomStage.space != StoryPropsSpace.ROOM || room == null -> MinigameMachine.BLOCK_NO_ROOM
+            room?.gate?.ready != true -> MinigameMachine.BLOCK_LOADING
+            else -> null
+        }
+
     private fun roomHands(arg: String) {
         val hands = UpperLimbRenderMode.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
         if (hands == null) {
@@ -1269,6 +1360,8 @@ class TheaterViewModel(private val container: AppContainer) {
             "minigame_enabled" to minigameEnabled,
             "minigame_spheres" to minigameSpheres,
             "minigame_minimize" to minimizeMode.name.lowercase(),
+            "gate" to (gate?.summary ?: NO_MINIGAME),
+            "gate_model" to room?.gate?.summary,
         )
     }
 
