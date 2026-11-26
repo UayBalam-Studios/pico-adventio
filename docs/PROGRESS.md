@@ -4067,3 +4067,44 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] On the headset (debug build, `pico-cli` connected): begin Rukul's Wrath, Continue, then "Bar the gate".
 - [ ] Tune with `gate_tune` (CLAUDE.md, DBG), then `gate stop` and `gate start` to play the new values: the distance, the countdown, the turning speeds, the HUD's place and size, and the gesture boxes.
 - [ ] Once the values feel right, send me what `gate_tune show` logs (or `dump_state`'s `gate_tune=`), and they go into `GateConfigCore`.
+
+## Gatehouse Lockdown: the leaves' open edges capped (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- A headset screenshot from beside the open gate: "use the Blender MCP to add a missing face to the door. Currently, when you open it, you can see the inside of the door."
+- On the first try (faces stitched onto the frame's edge): "it looks really bad, why can't it be a single piece of geometry with a texture?", about the leaves' edges.
+- On the second (one flat plate per leaf): "Better, now move those faces closer to the door to avoid these gaps."
+
+### Done
+- **The cause (F148):** each leaf's frame (`LeafL_frame`, `LeafR_frame`, Tripo meshes in `castle_gate.blend`) is an iron front wall and back wall about 0.04 model units (12 cm in the app) apart, the planks between them. Each wall is a thin shell whose edge rounds over into a lip that stands out furthest at its inner rim. Tripo left the frame open between the two rims along the leaf's free edge and its arched top, and on the right leaf down its hinge edge too. The game starts with the leaves 78° open toward the player, so each free edge faces them, and the gate's materials are double-sided: the walls' insides showed through a slot the leaf's full height.
+- **The fix:** `tools/blender/cap_gate_leaf_edges.py`, run in the human's Blender through the Blender MCP, then saved. It adds one piece per leaf, `LeafL_edge` and `LeafR_edge`: a ribbon across the gap from rim to rim, along the whole opening.
+  - **Rows:** one at every vertex of either rim, walking both rims together, each straight across to the other rim's nearest point. Where one rim runs ahead, its rows share the other's last point as triangles. Left: 254 quads and 6 triangles; right: 310 quads and 18 triangles.
+  - **The join:** both long sides run through every rim vertex, tucked 0.0006 units (1.8 mm in the app) straight in behind the rims, so the walls' lips overlap them and no line of sight gets past the join.
+  - **Look:** the gate's own iron, `gate_iron` (the lock parts' tiling texture), at their texel density, laid along the ribbon. Shaded smooth, crisp only where it turns more than 30° (the corner where the free edge meets the top).
+  - **In the build:** each piece hangs on its leaf like the frame, so it swings with it. It isn't a Tripo part, so `build_gate.py` exports it whole, with no decimation or atlas: `gate.glb` gains 1,152 triangles (46,714) and 49 KB. The frame stays as Tripo made it.
+  - **Again:** running the script again rebuilds the pieces from the frames' openings.
+- **The tries before, replaced** (F149):
+  - **Stitched faces:** 264 and 331 triangles stitched onto the frames' ragged edge vertices, coloured from the frames' own texture, showed the edge's wobble as facets and the borrowed colours as streaks. The model went back to the original.
+  - **A flat plate:** one per leaf, just outside the opening's furthest point. It stood up to 6 mm (model) off the lips as they round over toward the faces, which left a wedge open along each side.
+- **The source:** the repo's `castle_gate.blend` has the pieces. The human's copy in Downloads (`castle_gate_interactive.blend`) doesn't, so a new copy of the model needs the script first (CLAUDE.md, Tools).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Rays square-on | Shot at each leaf's free edge and arched top, inside the gap between the walls. Original: none of 2,088 free-edge rays and 3 of 702 top rays stopped at the edge. Final: all of them, in the source and in the built `gate.glb` | 27_leaf_edges_checks.txt |
+| Rays at the joins | Slanted rays (10° to 85°) from outside each wall's corner along the free edges, aimed 3 mm past the rim (288 per join). Original and flat plate: rays got into the gap or straight through (the plate: 4 to 43 per join, up to 34 mm deep or through). Final: none gets more than 3 mm past a rim, in the source and in `gate.glb`; what's left stops on the frame's own surfaces right behind the rim | 27_leaf_edges_checks.txt |
+| Renders | Blender, the open leaves drawn on both sides as the app draws them: the player's view, the left free edge, its top corner and the right leaf's arched top, original and final; and the slanted joins, flat plate and final | 26_leaf_edges_renders.jpg, 28_leaf_edge_joins.jpg |
+| The build | `gate.json` changed only in its triangle counts and size. `gate.glb` has `LeafL_edge` and `LeafR_edge` under their leaves, one `gate_iron` primitive each; the windlass and the keys came out the same | 27_leaf_edges_checks.txt |
+| Unit tests | `:core:test` run again after the rebuild: 473 pass, `GateFilesTest` included. `:app` 14 pass. `check_apk.py` passes, and the APK carries the new `gate.glb` | — |
+| Emulator | Rukul's Wrath as Rook, Continue, `gate start`: from the player's spot both free edges are continuous iron bands, the riveted rims along their sides (left: phase 1's screenshot from the same spot). No FATAL or ANR | 25_leaf_edges_emulator.jpg, 27_leaf_edges_checks.txt |
+
+### Findings
+- **F148. Tripo left the leaves' frames open where they meet.** Shut, a leaf's free edge presses on the other leaf and its top sits under the arch, so the model looked whole. But the game opens the leaves toward the player first, and double-sided materials draw the walls' insides through the gap. A moving part's hidden faces need checking in the pose the player sees.
+- **F149. Close a Tripo gap with a separate clean piece on its rims, tucked just behind them.** Faces stitched to Tripo's ragged edge show every wobble as a facet, and its atlas has no texture for a face it never modelled. A flat plate outside the edge leaves a wedge along each side, because the walls' lips round over toward their faces. A ribbon of regular rows from rim to rim, its sides through every rim vertex and tucked straight in behind them, lets the lips overlap it, with a tiling material. Check the join with slanted rays, not only square-on: a ribbon standing 0.3 mm outside the rims passed every square-on ray and still showed a hairline slit at a slant.
+
+### Not checked yet
+- **The headset:** your view from beside the open gate, where you saw the gaps.
+
+### Human checklist
+- [ ] On the headset: begin Rukul's Wrath, Continue, "Bar the gate", and look at both leaves' free edges and tops from beside the open gate.
+- [ ] If the edges should be the lighter worn iron of the bolts (`gate_iron_worn`), it's one name in the script (`MATERIAL`).

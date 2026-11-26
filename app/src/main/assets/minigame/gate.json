@@ -315,8 +315,8 @@
   ]
  },
  "triangles": {
-  "source": 159126,
-  "gate": 45562,
+  "source": 160278,
+  "gate": 46714,
   "windlass": 18599,
   "keys": 4224,
   "decimated": {
@@ -576,7 +576,7 @@
   }
  },
  "glbBytes": {
-  "gate": 3237668,
+  "gate": 3287348,
   "windlass": 1632756,
   "keys": 262776
  }
