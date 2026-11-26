@@ -226,9 +226,12 @@ class GateGameTest {
     }
 }
 
-/** Drives a game frame by frame, keeping every event. */
-internal class GateDriver(seed: Long = 7L) {
-    var state = GateGame.start(seed)
+/** Drives a game by [rules] frame by frame, keeping every event. */
+internal class GateDriver(
+    seed: Long = 7L,
+    rules: GateRules = GateRules.DEFAULT,
+) {
+    var state = GateGame.start(seed, rules)
     val events = mutableListOf<GateEvent>()
     private var seen = 0
 
@@ -259,7 +262,7 @@ internal class GateDriver(seed: Long = 7L) {
         return new
     }
 
-    fun wind(): GateDriver = input(GateInput.Hold(GatePart.WINDLASS, true)).run(GateConfigCore.WIND_TURNS / GateConfigCore.WIND_TURNS_PER_S + GateConfigCore.SHUT_S + 0.05f)
+    fun wind(): GateDriver = input(GateInput.Hold(GatePart.WINDLASS, true)).run(state.rules.windTurns / state.rules.windTurnsPerS + GateConfigCore.SHUT_S + 0.05f)
 
     fun slideBolt(): GateDriver = input(GateInput.Pinch(GatePart.TOP_BOLT)).run(GateConfigCore.BOLT_SLIDE_S + 0.05f)
 
@@ -267,7 +270,7 @@ internal class GateDriver(seed: Long = 7L) {
 
     fun lock(lock: GatePart): GateDriver = openTray(lock).input(GateInput.PickKey(GateKeys.of(lock))).run(GateMotion.INSERT_KEY.seconds + 0.05f)
 
-    fun crank(): GateDriver = input(GateInput.Hold(GatePart.CRANK, true)).run(GateConfigCore.CRANK_TURNS / GateConfigCore.CRANK_TURNS_PER_S + GateConfigCore.BAR_HOME_S + 0.05f)
+    fun crank(): GateDriver = input(GateInput.Hold(GatePart.CRANK, true)).run(state.rules.crankTurns / state.rules.crankTurnsPerS + GateConfigCore.BAR_HOME_S + 0.05f)
 
     fun toFloor(): GateDriver = wind().slideBolt().lock(GatePart.PAD_UPPER).crank().lock(GatePart.PAD_LOWER)
 

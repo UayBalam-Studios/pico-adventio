@@ -34,6 +34,8 @@ import com.uaybalam.adventio.core.minigame.gate.GatePose
 import com.uaybalam.adventio.core.minigame.gate.GatePoses
 import com.uaybalam.adventio.core.minigame.gate.GateSetup
 import com.uaybalam.adventio.core.minigame.gate.GateStaging
+import com.uaybalam.adventio.core.minigame.gate.GateTarget
+import com.uaybalam.adventio.core.minigame.gate.GateTuning
 import com.uaybalam.adventio.core.minigame.gate.GateState
 import com.uaybalam.adventio.core.minigame.gate.KeySymbol
 import com.uaybalam.adventio.core.minigame.gate.Quat4
@@ -67,6 +69,7 @@ sealed interface GateHit {
  * over each part to use next, and plays the events' sounds where they happen: the iron at the gate, the ratchets at the
  * windlass and the crank, a wrong key at the tray, and the goblins' drums coming closer behind the gate. Each part and key
  * is a gesture target (Interactable + Collision + HoverEffect on its node, F121); [hitOf] says which one an entity is.
+ * [show] stands each game with its GateTuning (phase 3): the windlass's spot, the targets' growth and the drums' range.
  * The game is offered only once the three models have loaded. Main thread only.
  */
 class GateRenderer(
@@ -78,6 +81,9 @@ class GateRenderer(
 ) {
     /** A node the poses move, and its rest (its own transform in the model). */
     private class Node(val entity: Entity, val rest: Vector3, val restTurn: Quat4)
+
+    /** A gesture target: the entity carrying it, gate.json's box round its meshes, and whether it's a key's. */
+    private class Aim(val entity: Entity, val box: GateTarget, val key: Boolean)
 
     private class Nodes(
         val leafL: Node,
@@ -104,6 +110,13 @@ class GateRenderer(
     private var info: GateInfo? = null
     private var nodes: Nodes? = null
     private val hits = mutableMapOf<String, GateHit>()
+    private val aims = mutableListOf<Aim>()
+
+    /** The growth the targets carry now (TARGET_GROW, TARGET_MIN_M, KEY_TARGET_MIN_M, or DBG gate_tune's). */
+    private var aimSizes: Triple<Float, Float, Float>? = null
+
+    /** The tuning the gate stands with now ([show]). */
+    private var tuning = GateTuning.DEFAULT
     private val beacons = mutableMapOf<GatePart, Entity>()
     private var beaconMaterial: UnlitMaterial? = null
     private var loadJob: Job? = null
@@ -254,15 +267,22 @@ class GateRenderer(
         )
     }
 
-    /** Stands the gate where [placement] says, at the game's start, and fades it in. */
+    /** Stands the gate where [placement] says, at the game's start, with the windlass, the targets and the drums as [tuned]; and fades it in. */
     @MainThread
-    fun show(placement: RangePlacement) {
+    fun show(
+        placement: RangePlacement,
+        tuned: GateTuning = GateTuning.DEFAULT,
+    ) {
         if (!ready) return
+        tuning = tuned
         val t = transformOf(holder)
         t.position = root.convertPositionFrom(Vector3(placement.origin.x, placement.origin.y, placement.origin.z), null)
         t.quaternion = root.convertRotationFrom(EulerAngles(0f, placement.yawToStage(0f), 0f).toQuat(), null)
-        val start = GateGame.start(0L)
-        apply(GatePoses.of(start, GateSetup(placement.eye, info?.rig ?: return)), placement.eye)
+        transformOf(windlassHolder).position = v(tuned.windlass)
+        aim(tuned)
+        transformOf(drumsEntity).position = v(GateStaging.drums(0f, tuned.drumsFarM, tuned.drumsNearM))
+        val start = GateGame.start(0L, tuned.rules)
+        apply(GatePoses.of(start, GateSetup(placement.eye, info?.rig ?: return, tuned.trayAheadM)), placement.eye)
         if (!inRoom) {
             holder.components.set(OpacityControllerComponent(0f))
             root.addChild(holder)
@@ -297,8 +317,8 @@ class GateRenderer(
         // The drums come on with the game and close in as its time runs out; they stop once it's over.
         val playing = state.result == null
         drums?.loop(SoundConfigCore.GATE_DRUMS, playing)
-        if (playing) transformOf(drumsEntity).position = v(GateStaging.drums(1f - state.leftS / GateConfigCore.TIME_S))
-        state.tray?.let { tray -> transformOf(trayVoiceEntity).position = v(GateStaging.trayCenter(setup.eye, setup.rig.keyhole(tray.lock), setup.rig.keyHeightM)) }
+        if (playing) transformOf(drumsEntity).position = v(GateStaging.drums(1f - state.leftS / state.rules.timeS, tuning.drumsFarM, tuning.drumsNearM))
+        state.tray?.let { tray -> transformOf(trayVoiceEntity).position = v(GateStaging.trayCenter(setup.eye, setup.rig.keyhole(tray.lock), setup.rig.keyHeightM, setup.trayAheadM)) }
     }
 
     /** Holds every sound with the run's pause, or lets them go on. */
@@ -343,8 +363,7 @@ class GateRenderer(
         holder.addChild(gate)
         holder.addChild(windlassHolder)
         windlassHolder.addChild(windlass)
-        val at = GateStaging.windlass
-        transformOf(windlassHolder).position = v(at)
+        transformOf(windlassHolder).position = v(GateStaging.windlass())
         transformOf(windlassHolder).quaternion = EulerAngles(0f, GateStaging.WINDLASS_YAW_DEG, 0f).toQuat()
         holder.addChild(keys)
         n.keys.values.forEach { key ->
@@ -356,15 +375,16 @@ class GateRenderer(
         for (part in GatePart.entries) {
             val box = facts.target(part) ?: continue
             val entity = gate.findEntity(box.node) ?: windlass.findEntity(box.node) ?: continue
-            target(entity, box.grown(GateConfigCore.TARGET_GROW, GateConfigCore.TARGET_MIN_M), box.center)
+            aims += Aim(entity, box, key = false)
             hits[box.node] = GateHit.Part(part)
         }
         for (key in KeySymbol.entries) {
             val box = facts.keyTarget(key) ?: continue
             val entity = n.keys[key]?.entity ?: continue
-            target(entity, box.grown(GateConfigCore.TARGET_GROW, GateConfigCore.KEY_TARGET_MIN_M), box.center)
+            aims += Aim(entity, box, key = true)
             hits[box.node] = GateHit.Key(key)
         }
+        aim(GateTuning.DEFAULT)
 
         // The beacons: a unit square (facing +z) carrying the ring, one per part, scaled and turned to the eyes each frame.
         if (ring != null) {
@@ -400,16 +420,30 @@ class GateRenderer(
         drums = sounds.emitter(drumsEntity, "gate_drums")
     }
 
+    /**
+     * Gives every target its box grown as [tuned] says, unless it already carries that growth: the first time with its
+     * Interactable and HoverEffect, later only a new CollisionComponent (logged `gate_aim` when it isn't the config's).
+     */
+    private fun aim(tuned: GateTuning) {
+        val sizes = Triple(tuned.targetGrow, tuned.targetMinM, tuned.keyTargetMinM)
+        if (sizes == aimSizes) return
+        val first = aimSizes == null
+        aimSizes = sizes
+        for (a in aims) target(a.entity, a.box.grown(tuned.targetGrow, if (a.key) tuned.keyTargetMinM else tuned.targetMinM), a.box.center, first)
+        if (!first) CyLog.evt("gate_aim", "grow" to tuned.targetGrow, "min_m" to tuned.targetMinM, "key_min_m" to tuned.keyTargetMinM, "targets" to aims.size)
+    }
+
     private fun target(
         entity: Entity,
         size: Vec3,
         center: List<Float>,
+        first: Boolean,
     ) {
         val ok =
             runCatching {
-                entity.components.set(InteractableComponent())
+                if (first) entity.components.set(InteractableComponent())
                 entity.components.set(CollisionComponent(listOf(ShapeResource.createBox(v(size)).offsetByTranslation(Vector3(center[0], center[1], center[2]))), PhysicsMaterialResource()))
-                entity.components.set(HoverEffectComponent())
+                if (first) entity.components.set(HoverEffectComponent())
             }
         if (ok.isFailure) CyLog.evt("gate_target_failed", "name" to entity.getName(), "error" to ok.exceptionOrNull()?.javaClass?.simpleName)
     }

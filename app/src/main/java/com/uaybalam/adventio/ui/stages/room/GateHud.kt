@@ -22,7 +22,6 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.GateConfig
-import com.uaybalam.adventio.core.config.GateConfigCore
 import com.uaybalam.adventio.core.minigame.MinigameResult
 import com.uaybalam.adventio.core.minigame.gate.GateStep
 import com.uaybalam.adventio.core.theme.UiTheme
@@ -45,7 +44,7 @@ object GateHudPanel {
 
 /**
  * Gatehouse Lockdown's HUD (2026-11-25), to the player's right in the room, in the story's genre theme: the countdown
- * (in the warning colour for its last GateConfigCore.HURRY_S), the six steps as a ledger with the one to do glowing and its
+ * (in the warning colour for its last GateConfigCore.HURRY_S, or DBG gate_tune's `hurry`), the six steps as a ledger with the one to do glowing and its
  * hint (a meter for the windlass and the crank, the bolts set for the floor), a passing notice (a wrong key's cost, a part
  * not yet), the end's word, and Pause / Resume and Exit story (Exit takes a second tap, as in the pause menu). Nothing
  * flashes (PRD SP-09).
@@ -163,7 +162,7 @@ private fun noticeText(ui: GateHudUi): String? =
     when {
         ui.result == MinigameResult.WIN -> stringResource(R.string.gate_result_win)
         ui.result == MinigameResult.LOSE -> stringResource(R.string.gate_result_lose)
-        ui.notice == GateNotice.WRONG_KEY -> GateConfigCore.WRONG_KEY_PENALTY_S.toInt().let { pluralStringResource(R.plurals.gate_notice_wrong_key, it, it) }
+        ui.notice == GateNotice.WRONG_KEY -> pluralStringResource(R.plurals.gate_notice_wrong_key, ui.penaltyS, ui.penaltyS)
         ui.notice == GateNotice.NOT_YET -> stringResource(R.string.gate_notice_not_yet)
         ui.notice == GateNotice.DONE -> stringResource(R.string.gate_notice_done)
         ui.notice == GateNotice.HOLD -> stringResource(R.string.gate_notice_hold)

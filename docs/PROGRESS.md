@@ -4022,3 +4022,48 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] Review Claude's draft texts in the content editor's Gate card (Stories tab: the offer, the outcome and the clip brief). Reload the page first (F141).
 - [ ] Supply the gate's loss clip (goblins pouring through the half-barred gate) through the Clips tab. It replaces `PH_gate.jpg`. Optionally record a `gate` voice track for the loss.
 - [ ] Phase 3: tune the gate on the headset (its distance, the countdown, the turning speeds).
+
+## Gatehouse Lockdown, phase 3: live tuning (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- Phase 3 tunes the gate on the headset, starting from the human's playtest. Asked how to start it, they chose "Add live tuning": a debug command that changes the gate's figures without a rebuild, so a headset session can try values.
+
+### Done
+- **`GateTuning` (`:core`, `minigame/gate/GateTuning.kt`):** 20 knobs, each GateConfigCore's figure by default.
+  - **The countdown:** `time`, `penalty` (a wrong key's cost) and `hurry` (when the countdown turns red).
+  - **Turning:** `wind_turns`, `crank_turns`, `wind_speed` and `crank_speed`.
+  - **Where things stand:** `ahead` (the gate's distance), `windlass_x`, `windlass_z`, `tray_ahead`, `hud_x`, `hud_y`, `hud_z` and `hud_scale`.
+  - **The gesture boxes:** `target_grow`, `target_min` and `key_target_min`.
+  - **The drums:** `drums_far` and `drums_near`.
+- **`GateTunings.parse`:**
+  - `key=value[,key=value…]` sets knobs all or nothing; `reset` brings back the config; `show` changes nothing.
+  - Each knob's range is in `GateConfigCore.TUNE_RANGES`. `ahead` starts at 2.1 m, where the open leaves still clear the player by 0.6 m; `GateFilesTest` checks the nearest too.
+- **The game's rules:** `GateRules` (the countdown, a wrong key's cost, the turns and speeds) travel in `GateState.rules`, so a game keeps the rules it started with (`GateGame.start(seed, rules)`). The poses turn the drum and the crank by the game's turns.
+- **Staging:** `GateStaging.place(…, aheadM)`, `windlass(x, z)`, `trayCenter` and `traySlot(…, aheadM)`, `drums(…, far, near)`, and `GateSetup.trayAheadM`. The HUD's spot and scale moved from `GateConfig` to `GateConfigCore` (`HUD_X_M`, `HUD_Y_M`, `HUD_Z_M`, `HUD_SCALE`).
+- **The app:**
+  - **`GateDirector`** takes the tuning when it places a game (`gate_place … hud= tuned=`), plays by its rules (`gate_start time_s= tuned=`), and turns the countdown red from its `hurry`.
+  - **`GateRenderer.show(placement, tuning)`** moves the windlass, regrows the gesture boxes when their sizes change (a new CollisionComponent each, `gate_aim`) and sets the drums' range.
+  - **The HUD's wrong-key notice** reads the game's cost (`GateHudUi.penaltyS`).
+- **DBG `gate_tune`** (`TheaterViewModel`, not saved): it logs `gate_tune changed tuned all applies=next_game`, or `gate_tune_rejected arg reason key`. `dump_state` adds `gate_tune=`.
+- **Also:** the view model's comment on the gate still described phase 1. Fixed.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 487 pass (`:core` 473, 7 new in `GateTuningTest`, and `GateFilesTest` checks the nearest `ahead`; `:app` 14). Lint: 0 errors, the same 39 warnings. `check_apk.py` passes | — |
+| Emulator: the command | `show` listed the 20 values. `bogus=1`, `ahead=1.5` and `drums_near=30` were refused, each with its reason, and changed nothing. A set of 12 knobs applied | 24_tuning_log.txt |
+| Emulator: a tuned game | `gate_place` stood the gate 3.4 m ahead, the windlass at (−2.3, 1.6) in the yard, the tray 0.7 m from the eyes and the HUD 1.4 m up. `gate_aim grow=1.60 targets=11`, `gate_start time_s=45.00`, and the HUD hung at 1.25×. A wrong key cost 10 s: 41.06 s were left at the top bolt, 5.25 s were played, then 25.82 s were left | 23_tuned_gate.jpg, 24_tuning_log.txt |
+| Emulator: the loop | After `gate_tune hud_scale=1.5,time=120` a game had both. Then `gate stop`, `gate_tune reset` and `gate start`: attempt 2 ran 90 s with the HUD at 1×, `tuned=-`, and the gesture boxes back at 1.3 | 24_tuning_log.txt |
+| No crash | No FATAL, ANR or `gate_target_failed`, and the app ran on | — |
+
+### Findings
+- **F147. A DBG broadcast can reach the app seconds after it's sent.** In one run `gate_input wind:2` was logged 16 s after `pico-cli shell` sent it, so a timed check (a wrong key's cost before the 45 s ran out) missed. Time such a check from the app's own `debug_cmd` line and the game's `at_s` and `left_s`, not from when the command went out.
+
+### Not checked yet
+- **Gaze and pinch on the regrown boxes:** the emulator's input can't be driven from here.
+- **The headset:** that's your session.
+
+### Human checklist
+- [ ] On the headset (debug build, `pico-cli` connected): begin Rukul's Wrath, Continue, then "Bar the gate".
+- [ ] Tune with `gate_tune` (CLAUDE.md, DBG), then `gate stop` and `gate start` to play the new values: the distance, the countdown, the turning speeds, the HUD's place and size, and the gesture boxes.
+- [ ] Once the values feel right, send me what `gate_tune show` logs (or `dump_state`'s `gate_tune=`), and they go into `GateConfigCore`.

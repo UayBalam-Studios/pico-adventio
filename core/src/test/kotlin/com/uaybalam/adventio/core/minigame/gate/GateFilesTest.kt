@@ -113,9 +113,13 @@ class GateFilesTest {
     fun theOpenLeavesAndTheWindlass_stayClearOfThePlayer() {
         val player = Vec3(0f, 0f, GateConfigCore.GATE_AHEAD_M)
         val open = Math.toRadians(GateConfigCore.LEAF_OPEN_DEG.toDouble()).toFloat()
-        for (side in listOf("left", "right")) {
-            val reach = info.floor.leafReachM.getValue(side) + LEAF_THICKNESS_M
-            assertTrue("the $side leaf reaches ${reach * sin(open)} m toward the player", player.z - reach * sin(open) >= PLAYER_CLEAR_M)
+        // As the gate stands, and as near as DBG gate_tune's `ahead` lets it stand (phase 3).
+        val nearest = requireNotNull(GateConfigCore.TUNE_RANGES["ahead"]).start
+        for (ahead in listOf(GateConfigCore.GATE_AHEAD_M, nearest)) {
+            for (side in listOf("left", "right")) {
+                val reach = info.floor.leafReachM.getValue(side) + LEAF_THICKNESS_M
+                assertTrue("the $side leaf reaches ${reach * sin(open)} m toward the player $ahead m away", ahead - reach * sin(open) >= PLAYER_CLEAR_M)
+            }
         }
         for (c in windlassCorners()) {
             val d = sqrt((c.x - player.x) * (c.x - player.x) + (c.z - player.z) * (c.z - player.z))
@@ -132,7 +136,7 @@ class GateFilesTest {
         val yaw = Math.toRadians(GateStaging.WINDLASS_YAW_DEG.toDouble())
         val c = cos(yaw).toFloat()
         val s = sin(yaw).toFloat()
-        val at = GateStaging.windlass
+        val at = GateStaging.windlass()
         return listOf(w.xM[0] to w.zM[0], w.xM[0] to w.zM[1], w.xM[1] to w.zM[0], w.xM[1] to w.zM[1]).map { (x, z) ->
             Vec3(at.x + x * c + z * s, 0f, at.z - x * s + z * c)
         }

@@ -141,10 +141,50 @@ object GateConfigCore {
     const val DRUMS_NEAR_M = 3.5f
     const val DRUMS_HEIGHT_M = 1.2f
 
+    /**
+     * The HUD, an attachment panel low on the player's right, turned toward them and clear of the floor bolts, and its
+     * entity's scale (a room panel comes out about 1 mm a dp, BallistaConfig.HUD_SCALE). Here rather than in GateConfig so
+     * DBG `gate_tune` can move it (phase 3).
+     */
+    const val HUD_X_M = 0.6f
+    const val HUD_Y_M = 1.2f
+    const val HUD_Z_M = 1.55f
+    const val HUD_SCALE = 1f
+
     // ---- the gesture targets: each part's box from gate.json, grown and never thinner than a minimum ----
     const val TARGET_GROW = 1.3f
     const val TARGET_MIN_M = 0.18f
     const val KEY_TARGET_MIN_M = 0.08f
+
+    // ---- DBG gate_tune (phase 3, 2026-11-25): the range each knob of GateTunings takes; a value outside it is refused ----
+
+    /**
+     * Knob key to its range. `ahead` starts where the open leaves still clear the player by 0.6 m (GateFilesTest); the
+     * windlass and the HUD can be put anywhere in reach, and only the defaults are checked against the gate.
+     */
+    val TUNE_RANGES: Map<String, ClosedFloatingPointRange<Float>> =
+        mapOf(
+            "time" to 10f..600f,
+            "penalty" to 0f..60f,
+            "hurry" to 0f..120f,
+            "wind_turns" to 0.25f..10f,
+            "crank_turns" to 0.25f..10f,
+            "wind_speed" to 0.05f..5f,
+            "crank_speed" to 0.05f..5f,
+            "ahead" to 2.1f..8f,
+            "windlass_x" to -5f..5f,
+            "windlass_z" to 0f..5f,
+            "tray_ahead" to 0.25f..1.5f,
+            "hud_x" to -4f..4f,
+            "hud_y" to 0.2f..3f,
+            "hud_z" to -1f..5f,
+            "hud_scale" to 0.25f..4f,
+            "target_grow" to 1f..4f,
+            "target_min" to 0.02f..0.8f,
+            "key_target_min" to 0.02f..0.4f,
+            "drums_far" to 1f..40f,
+            "drums_near" to 0.5f..40f,
+        )
 
     // ---- the frame clock and the game's random numbers ----
 

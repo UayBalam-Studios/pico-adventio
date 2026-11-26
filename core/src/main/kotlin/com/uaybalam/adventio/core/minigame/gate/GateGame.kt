@@ -123,7 +123,7 @@ sealed interface GateEvent {
  * [stepIndex] the step to do (GateStep.entries.size once barred) and [progress] a spin step's share turned; [holding] the
  * part held; [motion] the motion playing; [tray] the key tray while open; [floorSet] the floor bolts dropped. After the
  * [result] (at [endedAtS]) the clock goes on, for the last motions and the end's hold. [breachFrom] is how open the leaves
- * stood when the gate fell.
+ * stood when the gate fell. [rules] are the ones it started with.
  */
 data class GateState(
     val timeS: Float = 0f,
@@ -140,6 +140,7 @@ data class GateState(
     val breachFrom: Float = 1f,
     val rngState: Long,
     val rngDraws: Int,
+    val rules: GateRules = GateRules.DEFAULT,
 ) {
     /** The step to do, or null once the gate is barred. */
     val step: GateStep? get() = GateStep.entries.getOrNull(stepIndex)
@@ -169,6 +170,29 @@ data class GateState(
 data class GateFrame(val state: GateState, val events: List<GateEvent>)
 
 /**
+ * The rules a game is played by: the countdown, a wrong key's cost, and how many turns the windlass and the crank take
+ * and how fast holding turns them. GateConfigCore's by default; DBG `gate_tune` changes them for the next game
+ * (GateTuning, phase 3), and a game keeps the rules it started with ([GateState.rules]).
+ */
+data class GateRules(
+    val timeS: Float = GateConfigCore.TIME_S,
+    val wrongKeyPenaltyS: Float = GateConfigCore.WRONG_KEY_PENALTY_S,
+    val windTurns: Float = GateConfigCore.WIND_TURNS,
+    val crankTurns: Float = GateConfigCore.CRANK_TURNS,
+    val windTurnsPerS: Float = GateConfigCore.WIND_TURNS_PER_S,
+    val crankTurnsPerS: Float = GateConfigCore.CRANK_TURNS_PER_S,
+) {
+    /** How many turns a spin step takes, and how fast holding turns it. */
+    fun turns(step: GateStep): Float = if (step == GateStep.WIND) windTurns else crankTurns
+
+    fun turnsPerS(step: GateStep): Float = if (step == GateStep.WIND) windTurnsPerS else crankTurnsPerS
+
+    companion object {
+        val DEFAULT = GateRules()
+    }
+}
+
+/**
  * Gatehouse Lockdown (2026-11-25), a pure step function: `step(state, inputs, dt) -> (state, events)`. Inputs apply at the
  * frame's start, then time runs on: the countdown, the part being turned, and the motion playing, each event at its own
  * moment (a motion that ends, a spin that's full, the time running out), in order. The six steps in order bar the gate
@@ -176,9 +200,13 @@ data class GateFrame(val state: GateState, val events: List<GateEvent>)
  * its own, seeded from the run's seed, so the same run lays the same trays.
  */
 object GateGame {
-    fun start(seed: Long): GateState {
+    /** A new game by [rules] (its countdown full), its random numbers seeded from the run's [seed]. */
+    fun start(
+        seed: Long,
+        rules: GateRules = GateRules.DEFAULT,
+    ): GateState {
         val rng = Rng.seeded(seed xor GateConfigCore.SEED_SALT)
-        return GateState(rngState = rng.state, rngDraws = rng.draws)
+        return GateState(leftS = rules.timeS, rngState = rng.state, rngDraws = rng.draws, rules = rules)
     }
 
     /** [dtS] is clamped to MAX_FRAME_S. Once over, only the clock moves (no inputs, no events). */
@@ -195,16 +223,12 @@ object GateGame {
         return GateFrame(run.state, run.events)
     }
 
-    /** How many turns a spin step takes, and how fast holding turns it. */
-    fun turns(step: GateStep): Float = if (step == GateStep.WIND) GateConfigCore.WIND_TURNS else GateConfigCore.CRANK_TURNS
-
-    fun turnsPerS(step: GateStep): Float = if (step == GateStep.WIND) GateConfigCore.WIND_TURNS_PER_S else GateConfigCore.CRANK_TURNS_PER_S
-
-    /** The ratchet clicks a spin step has made at [progress]. */
+    /** The ratchet clicks a spin step has made at [progress], by [rules]. */
     fun ticks(
         step: GateStep,
         progress: Float,
-    ): Int = floor(progress * turns(step) * GateConfigCore.TICKS_PER_TURN + TICK_EPSILON).toInt()
+        rules: GateRules = GateRules.DEFAULT,
+    ): Int = floor(progress * rules.turns(step) * GateConfigCore.TICKS_PER_TURN + TICK_EPSILON).toInt()
 
     /** Float sums land a hair under a whole click; this keeps 2.0 turns at 24 clicks. */
     private const val TICK_EPSILON = 1e-4f
@@ -245,7 +269,7 @@ private class GateStepper(var state: GateState) {
                     step == null || !step.spin || input.part !in step.parts -> reject(input, if (step == null) "over" else order(input.part), input.part)
                     s.busy -> reject(input, "busy", input.part)
                     else -> {
-                        turn(step, input.turns / GateGame.turns(step))
+                        turn(step, input.turns / s.rules.turns(step))
                         if (state.progress >= 1f) spun(state.timeS)
                     }
                 }
@@ -264,7 +288,7 @@ private class GateStepper(var state: GateState) {
                 begin(GateMotion.INSERT_KEY, tray.lock, s.timeS, input.key)
             }
             else -> {
-                val left = (s.leftS - GateConfigCore.WRONG_KEY_PENALTY_S).coerceAtLeast(0f)
+                val left = (s.leftS - s.rules.wrongKeyPenaltyS).coerceAtLeast(0f)
                 state = s.copy(leftS = left, wrongKeys = s.wrongKeys + 1)
                 events += GateEvent.WrongKey(input.key, tray.lock, left)
                 begin(GateMotion.WRONG_KEY, tray.lock, s.timeS, input.key)
@@ -305,7 +329,7 @@ private class GateStepper(var state: GateState) {
         state = state.copy(leftS = (state.leftS - dt).coerceAtLeast(0f))
         val step = state.step
         if (step != null && step.spin && state.holding in step.parts && state.motion == null) {
-            turn(step, dt * GateGame.turnsPerS(step) / GateGame.turns(step))
+            turn(step, dt * state.rules.turnsPerS(step) / state.rules.turns(step))
         }
         val motion = state.motion ?: return
         val a = t0 - motion.atS
@@ -333,7 +357,7 @@ private class GateStepper(var state: GateState) {
         val after = (before + share).coerceAtMost(1f)
         state = state.copy(progress = after)
         val part = step.parts.first()
-        for (tick in GateGame.ticks(step, before) + 1..GateGame.ticks(step, after)) events += GateEvent.Tick(part, tick)
+        for (tick in GateGame.ticks(step, before, state.rules) + 1..GateGame.ticks(step, after, state.rules)) events += GateEvent.Tick(part, tick)
     }
 
     /** When the part held fills its step, at the speed it turns; null while nothing turns. */
@@ -341,7 +365,7 @@ private class GateStepper(var state: GateState) {
         val s = state
         val step = s.step ?: return null
         if (!step.spin || s.holding !in step.parts || s.motion != null) return null
-        return t + (1f - s.progress) * GateGame.turns(step) / GateGame.turnsPerS(step)
+        return t + (1f - s.progress) * s.rules.turns(step) / s.rules.turnsPerS(step)
     }
 
     /** A spin step is full: the hold lets go, and the leaves bang shut or the drawbar clunks home. */

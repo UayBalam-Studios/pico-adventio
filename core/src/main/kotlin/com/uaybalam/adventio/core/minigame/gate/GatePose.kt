@@ -139,8 +139,8 @@ object GatePoses {
         return GatePose(
             leafLDeg = -rig.leafOpenDeg * open,
             leafRDeg = rig.leafOpenDeg * open,
-            drumDeg = GateConfigCore.DRUM_SIGN * state.wound * GateConfigCore.WIND_TURNS * FULL_TURN,
-            crankDeg = GateConfigCore.CRANK_SIGN * state.cranked * GateConfigCore.CRANK_TURNS * FULL_TURN,
+            drumDeg = GateConfigCore.DRUM_SIGN * state.wound * state.rules.windTurns * FULL_TURN,
+            crankDeg = GateConfigCore.CRANK_SIGN * state.cranked * state.rules.crankTurns * FULL_TURN,
             topBoltM = rig.topBoltM * topBolt(state),
             drawbarM = rig.drawbarM * crank,
             haspUDeg = haspU,
@@ -287,7 +287,7 @@ object GatePoses {
         risen: Float,
         atS: Float,
     ): KeyPose {
-        val home = GateStaging.traySlot(setup.eye, setup.rig.keyhole(tray.lock), slot, setup.rig.keyHeightM)
+        val home = GateStaging.traySlot(setup.eye, setup.rig.keyhole(tray.lock), slot, setup.rig.keyHeightM, setup.trayAheadM)
         val bob = GateConfigCore.TRAY_BOB_M * sin(atS * GateConfigCore.TRAY_BOB_RATE + slot * GateConfigCore.TRAY_BOB_PHASE)
         val at = Vec3(home.x, home.y - (1f - risen) * GateConfigCore.TRAY_RISE_M + bob, home.z)
         val wobble = Quat4.yaw(GateConfigCore.TRAY_WOBBLE_DEG * sin(atS * GateConfigCore.TRAY_WOBBLE_RATE + slot))

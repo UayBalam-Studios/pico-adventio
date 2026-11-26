@@ -1,0 +1,76 @@
+DBG gate_tune on the emulator (2026-11-25, debug build; phase 3's live tuning). "Adventio EVT" lines, trimmed. The first
+block was copied from the session's output, since the log buffer had rolled past it (F13); the rest is the buffer.
+
+== show, three refusals, then a tuned set ==
+11-25 17:21:12.145 gate_tune changed=- tuned=- all=time=90,penalty=5,hurry=15,wind_turns=2,crank_turns=2,wind_speed=0.5,crank_speed=0.6,ahead=2.8,windlass_x=-1.95,windlass_z=1.3,tray_ahead=0.55,hud_x=0.6,hud_y=1.2,hud_z=1.55,hud_scale=1,target_grow=1.3,target_min=0.18,key_target_min=0.08,drums_far=12,drums_near=3.5 applies=next_game
+11-25 17:21:13.543 gate_tune_rejected arg=bogus=1 reason=unknown_key key=bogus
+11-25 17:21:13.915 gate_tune_rejected arg=ahead=1.5 reason=out_of_range key=ahead
+11-25 17:21:14.298 gate_tune_rejected arg=drums_near=30 reason=near_beyond_far key=drums_near
+11-25 17:21:15.684 gate_tune changed=time|penalty|wind_speed|ahead|windlass_x|windlass_z|tray_ahead|hud_y|hud_scale|target_grow|drums_far|drums_near tuned=time=45,penalty=10,wind_speed=1,ahead=3.4,windlass_x=-2.3,windlass_z=1.6,tray_ahead=0.7,hud_y=1.4,hud_scale=1.25,target_grow=1.6,drums_far=16,drums_near=4 applies=next_game
+
+== the tuned game: Rukul's Wrath as Rook, "Bar the gate" ==
+11-25 17:21:49.878 run_phase from=INTRO to=GATE scene=-
+11-25 17:21:50.814 gate_place origin=-0.000,0.000,-3.400 facing_deg=0.00 eye=0.000,1.667,3.400 head=hmd window=window windlass=-2.300,0.000,-1.800 tray=0.011,1.521,-0.696 hud=0.600,1.400,-1.850 tuned=time=45,penalty=10,…
+11-25 17:21:50.819 gate_aim grow=1.60 min_m=0.18 key_min_m=0.08 targets=11
+11-25 17:21:50.824 gate_start seed=759165307 attempt=1 time_s=45.00 tuned=time=45,penalty=10,wind_speed=1,ahead=3.4,windlass_x=-2.3,windlass_z=1.6,tray_ahead=0.7,hud_y=1.4,hud_scale=1.25,target_grow=1.6,drums_far=16,drums_near=4
+11-25 17:21:50.979 minigame_hud state=hung polls=1 scale=1.25
+(The DBG inputs reached the app about 16 s late here, so this game timed out; the restarted one below shows the penalty.)
+
+== the buffer from here ==
+11-25 17:22:13.323 27340 27340 debug_cmd cmd=gate_input arg=wind:2
+11-25 17:22:13.639 27340 27340 gate_step step=wind at_s=22.78 left_s=22.22
+11-25 17:22:14.266 27340 27340 debug_cmd cmd=gate_input arg=top
+11-25 17:22:14.822 27340 27340 gate_step step=top_bolt at_s=23.98 left_s=21.02
+11-25 17:22:16.716 27340 27340 debug_cmd cmd=gate_input arg=pad_u
+11-25 17:22:17.889 27340 27340 gate_tray lock=pad_upper order=sun|moon|crown|star
+11-25 17:22:34.252 27340 27340 debug_cmd cmd=gate_input arg=key:sun
+11-25 17:22:34.256 27340 27340 gate_key key=sun lock=pad_upper right=false left_s=0.00
+11-25 17:22:36.756 27340 27340 gate_end result=lose reason=time ms=46007
+11-25 17:22:36.772 27340 27340 gate_ended run=48117f2e-e285-4060-a3d2-c208cdcb4afe outcome=lose
+11-25 17:22:36.772 27340 27340 run_phase run=48117f2e-e285-4060-a3d2-c208cdcb4afe from=GATE to=DANGER scene=-
+11-25 17:22:40.272 27340 27340 run_phase run=48117f2e-e285-4060-a3d2-c208cdcb4afe from=DANGER to=RESCUE scene=-
+11-25 17:23:07.389 27340 27340 run_phase run=762206cb-716b-4a7c-bd65-91165cd4e235 from=IDLE to=INTRO scene=-
+11-25 17:23:14.481 27340 27340 run_phase run=762206cb-716b-4a7c-bd65-91165cd4e235 from=INTRO to=GATE scene=-
+11-25 17:23:14.481 27340 27340 gate_offer offered=true reason=- moment=choose
+11-25 17:23:15.522 27340 27340 debug_cmd cmd=gate arg=start
+11-25 17:23:15.575 27340 27340 gate_place origin=-0.000,0.000,-3.400 facing_deg=0.00 eye=0.000,1.667,3.400 head=hmd window=window windlass=-2.300,0.000,-1.800 tray=0.011,1.521,-0.696 hud=0.600,1.400,-1.850 tuned=time=45,penalty=10,wind_speed=1,ahead=3.4,windlass_x=-2.3,windlass_z=1.6,tray_ahead=0.7,hud_y=1.4,hud_scale=1.25,target_grow=1.6,drums_far=16,drums_near=4
+11-25 17:23:15.580 27340 27340 gate_start run=762206cb-716b-4a7c-bd65-91165cd4e235 seed=1713455754 attempt=1 time_s=45.00 tuned=time=45,penalty=10,wind_speed=1,ahead=3.4,windlass_x=-2.3,windlass_z=1.6,tray_ahead=0.7,hud_y=1.4,hud_scale=1.25,target_grow=1.6,drums_far=16,drums_near=4
+11-25 17:23:15.681 27340 27340 minigame_hud state=hung polls=1 scale=1.25
+11-25 17:23:16.596 27340 27340 debug_cmd cmd=gate_input arg=wind:2
+11-25 17:23:17.222 27340 27340 gate_step step=wind at_s=1.30 left_s=43.70
+11-25 17:23:19.295 27340 27340 debug_cmd cmd=gate_input arg=top
+11-25 17:23:19.855 27340 27340 gate_step step=top_bolt at_s=3.94 left_s=41.06
+11-25 17:23:20.357 27340 27340 debug_cmd cmd=gate_input arg=pad_u
+11-25 17:23:21.539 27340 27340 gate_tray lock=pad_upper order=moon|star|sun|crown
+11-25 17:23:25.098 27340 27340 debug_cmd cmd=gate_input arg=key:sun
+11-25 17:23:25.105 27340 27340 gate_key key=sun lock=pad_upper right=false left_s=25.82
+11-25 17:23:42.547 27340 27340 debug_cmd cmd=gate_input arg=key:crown
+11-25 17:23:42.556 27340 27340 gate_key key=crown lock=pad_upper right=false left_s=0.00
+11-25 17:23:45.065 27340 27340 gate_end result=lose reason=time ms=29542
+11-25 17:23:45.085 27340 27340 gate_ended run=762206cb-716b-4a7c-bd65-91165cd4e235 outcome=lose
+11-25 17:23:45.085 27340 27340 run_phase run=762206cb-716b-4a7c-bd65-91165cd4e235 from=GATE to=DANGER scene=-
+11-25 17:23:48.584 27340 27340 run_phase run=762206cb-716b-4a7c-bd65-91165cd4e235 from=DANGER to=RESCUE scene=-
+11-25 17:24:09.570 27340 27340 debug_cmd cmd=gate_tune arg=reset
+11-25 17:24:09.572 27340 27340 gate_tune changed=time|penalty|wind_speed|ahead|windlass_x|windlass_z|tray_ahead|hud_y|hud_scale|target_grow|drums_far|drums_near tuned=- all=time=90,penalty=5,hurry=15,wind_turns=2,crank_turns=2,wind_speed=0.5,crank_speed=0.6,ahead=2.8,windlass_x=-1.95,windlass_z=1.3,tray_ahead=0.55,hud_x=0.6,hud_y=1.2,hud_z=1.55,hud_scale=1,target_grow=1.3,target_min=0.18,key_target_min=0.08,drums_far=12,drums_near=3.5 applies=next_game
+11-25 17:24:10.990 27340 27340 debug_cmd cmd=gate_tune arg=hud_scale=1.5,time=120
+11-25 17:24:10.991 27340 27340 gate_tune changed=time|hud_scale tuned=time=120,hud_scale=1.5 all=time=120,penalty=5,hurry=15,wind_turns=2,crank_turns=2,wind_speed=0.5,crank_speed=0.6,ahead=2.8,windlass_x=-1.95,windlass_z=1.3,tray_ahead=0.55,hud_x=0.6,hud_y=1.2,hud_z=1.55,hud_scale=1.5,target_grow=1.3,target_min=0.18,key_target_min=0.08,drums_far=12,drums_near=3.5 applies=next_game
+11-25 17:24:12.365 27340 27340 run_phase run=fd6c1b4b-db6a-42d9-9226-c0f88b4890af from=IDLE to=INTRO scene=-
+11-25 17:24:19.411 27340 27340 run_phase run=fd6c1b4b-db6a-42d9-9226-c0f88b4890af from=INTRO to=GATE scene=-
+11-25 17:24:19.411 27340 27340 gate_offer offered=true reason=- moment=choose
+11-25 17:24:20.465 27340 27340 debug_cmd cmd=gate arg=start
+11-25 17:24:20.518 27340 27340 gate_place origin=-0.000,0.000,-2.800 facing_deg=0.00 eye=0.000,1.667,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.010,1.524,-0.546 hud=0.600,1.200,-1.250 tuned=time=120,hud_scale=1.5
+11-25 17:24:20.522 27340 27340 gate_aim grow=1.30 min_m=0.18 key_min_m=0.08 targets=11
+11-25 17:24:20.528 27340 27340 gate_start run=fd6c1b4b-db6a-42d9-9226-c0f88b4890af seed=1897424637 attempt=1 time_s=120.00 tuned=time=120,hud_scale=1.5
+11-25 17:24:20.630 27340 27340 minigame_hud state=hung polls=1 scale=1.50
+11-25 17:24:24.498 27340 27340 debug_cmd cmd=gate arg=stop
+11-25 17:24:24.499 27340 27340 gate_end result=none reason=user ms=4033
+11-25 17:24:24.511 27340 27340 gate_offer offered=true reason=- moment=choose
+11-25 17:24:25.775 27340 27340 debug_cmd cmd=gate_tune arg=reset
+11-25 17:24:25.776 27340 27340 gate_tune changed=time|hud_scale tuned=- all=time=90,penalty=5,hurry=15,wind_turns=2,crank_turns=2,wind_speed=0.5,crank_speed=0.6,ahead=2.8,windlass_x=-1.95,windlass_z=1.3,tray_ahead=0.55,hud_x=0.6,hud_y=1.2,hud_z=1.55,hud_scale=1,target_grow=1.3,target_min=0.18,key_target_min=0.08,drums_far=12,drums_near=3.5 applies=next_game
+11-25 17:24:27.168 27340 27340 debug_cmd cmd=gate arg=start
+11-25 17:24:27.247 27340 27340 gate_place origin=-0.000,0.000,-2.800 facing_deg=0.00 eye=0.000,1.667,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.010,1.524,-0.546 hud=0.600,1.200,-1.250 tuned=-
+11-25 17:24:27.259 27340 27340 gate_start run=fd6c1b4b-db6a-42d9-9226-c0f88b4890af seed=1897424637 attempt=2 time_s=90.00 tuned=-
+11-25 17:24:27.370 27340 27340 minigame_hud state=hung polls=1 scale=1.00
+11-25 17:24:31.946 27340 27340 debug_cmd cmd=gate arg=stop
+11-25 17:24:31.947 27340 27340 gate_end result=none reason=user ms=4778
+11-25 17:24:31.968 27340 27340 gate_offer offered=true reason=- moment=choose

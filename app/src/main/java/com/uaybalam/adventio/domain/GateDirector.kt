@@ -28,6 +28,8 @@ import com.uaybalam.adventio.core.minigame.gate.GateRig
 import com.uaybalam.adventio.core.minigame.gate.GateSetup
 import com.uaybalam.adventio.core.minigame.gate.GateStaging
 import com.uaybalam.adventio.core.minigame.gate.GateState
+import com.uaybalam.adventio.core.minigame.gate.GateTuning
+import com.uaybalam.adventio.core.minigame.gate.GateTunings
 import com.uaybalam.adventio.core.minigame.gate.GateStep
 import com.uaybalam.adventio.core.minigame.gate.KeySymbol
 import com.uaybalam.adventio.core.props.RoomPlanner
@@ -49,6 +51,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** What the gate's HUD says now, beside a step: a wrong key's cost, a part not yet (or done), or to hold a part. */
 enum class GateNotice { WRONG_KEY, NOT_YET, DONE, HOLD }
@@ -56,7 +59,7 @@ enum class GateNotice { WRONG_KEY, NOT_YET, DONE, HOLD }
 /**
  * The gate's HUD (2026-11-25): the step to do (GateStep.entries' index; their count once barred), a spin step's share
  * turned, the floor bolts set, the whole seconds left and whether that's the warning's, whether the key tray is open, a
- * passing notice, the result, and whether the run is paused.
+ * passing notice and a wrong key's cost in whole seconds (the game's rules), the result, and whether the run is paused.
  */
 data class GateHudUi(
     val step: Int,
@@ -66,6 +69,7 @@ data class GateHudUi(
     val hurry: Boolean,
     val trayOpen: Boolean,
     val notice: GateNotice?,
+    val penaltyS: Int,
     val result: MinigameResult?,
     val paused: Boolean,
 )
@@ -83,7 +87,8 @@ data class GateBlock(val reason: String, val final: Boolean)
  * (Reduce Motion, D-23; no room; models that won't load) or a refused minimize. A passing block (the room still opening,
  * the models still loading) shows "Readying the gate…" and waits up to READY_WAIT_MS. It steps the gate game once a frame
  * while it's played, turns the room's gestures into its inputs, and logs as `gate_*` (the machine's `minigame_*` events
- * renamed). Main thread only.
+ * renamed). Each game is placed and played with the [tuning] of the moment it's placed (GateTuning: GateConfigCore's
+ * figures, or DBG `gate_tune`'s, phase 3). Main thread only.
  */
 class GateDirector(
     private val run: StoryDirector,
@@ -96,6 +101,7 @@ class GateDirector(
     private val holdLayout: (Boolean) -> Unit,
     private val room: () -> RoomSession?,
     private val hud: MutableStateFlow<GateHudUi?>,
+    private val tuning: () -> GateTuning = { GateTuning.DEFAULT },
 ) {
     private var life = MinigameLife()
     private var holdsWindow = false
@@ -110,6 +116,9 @@ class GateDirector(
     private var frameJob: Job? = null
     private var setup: GateSetup? = null
     private var placement: RangePlacement? = null
+
+    /** The tuning the game in hand was placed with, and plays by. */
+    private var played = GateTuning.DEFAULT
     private var game: GateState? = null
     private val pending = ArrayDeque<GateInput>()
     private var notice: GateNotice? = null
@@ -353,11 +362,13 @@ class GateDirector(
             scope.launch {
                 val head = HeadPose.read()
                 val window = windowPose() ?: RoomPlanner.fallbackPose(NO_POSE)
-                val at = GateStaging.place(window, head)
+                val t = tuning()
+                played = t
+                val at = GateStaging.place(window, head, t.aheadM)
                 val r = room()
                 val rig = r?.gate?.facts?.rig ?: GateRig.DEFAULT
                 placement = at
-                setup = GateSetup(at.eye, rig)
+                setup = GateSetup(at.eye, rig, t.trayAheadM)
                 CyLog.evt(
                     "gate_place",
                     "origin" to fmt(at.origin),
@@ -365,32 +376,37 @@ class GateDirector(
                     "eye" to fmt(at.eye),
                     "head" to at.head,
                     "window" to window.source,
-                    "windlass" to fmt(at.toStage(GateStaging.windlass)),
-                    "tray" to fmt(at.toStage(GateStaging.trayCenter(at.eye, rig.upperKeyhole, rig.keyHeightM))),
+                    "windlass" to fmt(at.toStage(t.windlass)),
+                    "tray" to fmt(at.toStage(GateStaging.trayCenter(at.eye, rig.upperKeyhole, rig.keyHeightM, t.trayAheadM))),
+                    "hud" to fmt(at.toStage(t.hud)),
+                    "tuned" to GateTunings.describe(t, onlyTuned = true),
                 )
                 r?.let {
-                    it.gate?.show(at)
-                    it.hangHud(GateHudPanel.PANEL_ID, Vector3(GateConfig.HUD_X_M, GateConfig.HUD_Y_M, GateConfig.HUD_Z_M), hudYaw(at.eye), GateConfig.HUD_SCALE, it.gate?.anchor)
+                    it.gate?.show(at, t)
+                    it.hangHud(GateHudPanel.PANEL_ID, Vector3(t.hudXM, t.hudYM, t.hudZM), hudYaw(at.eye, t.hud), t.hudScale, it.gate?.anchor)
                 }
                 feed(MinigameInput.Placed)
             }
     }
 
-    /** The HUD's yaw in the yard frame, its face (+z) toward the eyes. */
-    private fun hudYaw(eye: Vec3): Float = Math.toDegrees(kotlin.math.atan2((eye.x - GateConfig.HUD_X_M).toDouble(), (eye.z - GateConfig.HUD_Z_M).toDouble())).toFloat()
+    /** The HUD's yaw in the yard frame at [at], its face (+z) toward the eyes. */
+    private fun hudYaw(
+        eye: Vec3,
+        at: Vec3,
+    ): Float = Math.toDegrees(kotlin.math.atan2((eye.x - at.x).toDouble(), (eye.z - at.z).toDouble())).toFloat()
 
     /** The game's clock: one step a frame while it's played, none while the run is paused; the end held, then over. */
     private fun begin() {
         val setup = setup ?: return
         val seed = run.setup.seed
-        game = GateGame.start(seed)
+        game = GateGame.start(seed, played.rules)
         notice = null
         noticeUntilS = 0f
         pending.clear()
         frames = 0
         framesS = 0f
         firstFrameNanos = 0L
-        CyLog.evt("gate_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to GateConfigCore.TIME_S)
+        CyLog.evt("gate_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to played.timeS, "tuned" to GateTunings.describe(played, onlyTuned = true))
         frameJob?.cancel()
         frameJob =
             scope.launch {
@@ -437,9 +453,10 @@ class GateDirector(
                 progress = floor(state.progress / GateConfig.HUD_METER_STEP) * GateConfig.HUD_METER_STEP,
                 boltsSet = state.floorSet.size,
                 leftS = ceil(state.leftS).toInt(),
-                hurry = state.leftS <= GateConfigCore.HURRY_S,
+                hurry = state.leftS <= played.hurryS,
                 trayOpen = state.tray != null,
                 notice = notice,
+                penaltyS = state.rules.wrongKeyPenaltyS.roundToInt(),
                 result = state.result,
                 paused = life.context.paused,
             )

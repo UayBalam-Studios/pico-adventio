@@ -31,13 +31,7 @@ object GateConfig {
     const val GATE_VOICE_Y_M = 1.0f
     const val GATE_VOICE_Z_M = 0.15f
 
-    // ---- the HUD: an attachment panel low on the player's right, turned toward them, clear of the floor bolts ----
-    const val HUD_X_M = 0.6f
-    const val HUD_Y_M = 1.2f
-    const val HUD_Z_M = 1.55f
-
-    /** The HUD's panel entity's scale (a room panel comes out about 1 mm a dp, BallistaConfig.HUD_SCALE). */
-    const val HUD_SCALE = 1f
+    // ---- the HUD: where it stands and its scale are GateConfigCore's (HUD_X_M…, HUD_SCALE), for DBG gate_tune ----
 
     /** The HUD's Compose layout. */
     const val HUD_WIDTH_DP = 500

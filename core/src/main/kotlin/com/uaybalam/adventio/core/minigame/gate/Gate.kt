@@ -247,21 +247,22 @@ object GateCodec {
     fun info(text: String): GateInfo = json.decodeFromString(GateInfo.serializer(), text)
 }
 
-/** The facts a game is played with: the player's eyes (yard frame) and the gate's rig. */
-data class GateSetup(val eye: Vec3, val rig: GateRig = GateRig.DEFAULT)
+/** The facts a game is played with: the player's eyes (yard frame), the gate's rig, and how far ahead the key tray opens. */
+data class GateSetup(val eye: Vec3, val rig: GateRig = GateRig.DEFAULT, val trayAheadM: Float = GateConfigCore.TRAY_AHEAD_M)
 
 object GateStaging {
     const val HEAD_HMD = "hmd"
     const val HEAD_ORIGIN = "origin"
 
     /**
-     * The gate on the floor GATE_AHEAD_M ahead of the player's [head] (Stage meters; null: the Stage's origin at the
-     * window's height), facing them, toward where the [window] stood. Too close to the window, along the window's facing
-     * instead. The yard's origin is the gate's floor middle; its back axis points at the player.
+     * The gate on the floor [aheadM] (GATE_AHEAD_M) ahead of the player's [head] (Stage meters; null: the Stage's origin
+     * at the window's height), facing them, toward where the [window] stood. Too close to the window, along the window's
+     * facing instead. The yard's origin is the gate's floor middle; its back axis points at the player.
      */
     fun place(
         window: TheaterPose,
         head: Vec3?,
+        aheadM: Float = GateConfigCore.GATE_AHEAD_M,
     ): RangePlacement {
         val eye = head ?: Vec3(0f, GateConfigCore.FALLBACK_EYE_HEIGHT_M, 0f)
         val toWindow = Vec3(window.center.x - eye.x, 0f, window.center.z - eye.z)
@@ -276,26 +277,31 @@ object GateStaging {
             }
         val back = Vec3(-ahead.x, 0f, -ahead.z)
         val right = Vec3(-ahead.z, 0f, ahead.x)
-        val origin = Vec3(eye.x + ahead.x * GateConfigCore.GATE_AHEAD_M, 0f, eye.z + ahead.z * GateConfigCore.GATE_AHEAD_M)
-        return RangePlacement(origin, right, back, Vec3(0f, eye.y, GateConfigCore.GATE_AHEAD_M), if (head != null) HEAD_HMD else HEAD_ORIGIN)
+        val origin = Vec3(eye.x + ahead.x * aheadM, 0f, eye.z + ahead.z * aheadM)
+        return RangePlacement(origin, right, back, Vec3(0f, eye.y, aheadM), if (head != null) HEAD_HMD else HEAD_ORIGIN)
     }
 
-    /** The windlass's floor point, to the player's left, and its yaw (180: its spokes toward the player). */
-    val windlass: Vec3 = Vec3(GateConfigCore.WINDLASS_X_M, 0f, GateConfigCore.WINDLASS_Z_M)
+    /** The windlass's floor point (WINDLASS_X_M and WINDLASS_Z_M: to the player's left), and its yaw (180: its spokes toward the player). */
+    fun windlass(
+        xM: Float = GateConfigCore.WINDLASS_X_M,
+        zM: Float = GateConfigCore.WINDLASS_Z_M,
+    ): Vec3 = Vec3(xM, 0f, zM)
+
     const val WINDLASS_YAW_DEG = GateConfigCore.WINDLASS_YAW_DEG
 
     /**
-     * The key tray's middle for a padlock whose keyhole is at [keyhole]: TRAY_AHEAD_M from the [eye] along the line to it,
-     * lowered by half a key's height ([keyHeightM]) so the keys, standing on their tips, straddle that line.
+     * The key tray's middle for a padlock whose keyhole is at [keyhole]: [aheadM] (TRAY_AHEAD_M) from the [eye] along the
+     * line to it, lowered by half a key's height ([keyHeightM]) so the keys, standing on their tips, straddle that line.
      */
     fun trayCenter(
         eye: Vec3,
         keyhole: Vec3,
         keyHeightM: Float = GateConfigCore.KEY_HEIGHT_M,
+        aheadM: Float = GateConfigCore.TRAY_AHEAD_M,
     ): Vec3 {
         val d = Vec3(keyhole.x - eye.x, keyhole.y - eye.y, keyhole.z - eye.z)
         val l = sqrt(d.x * d.x + d.y * d.y + d.z * d.z).coerceAtLeast(MIN_LENGTH)
-        val k = GateConfigCore.TRAY_AHEAD_M / l
+        val k = aheadM / l
         return Vec3(eye.x + d.x * k, eye.y + d.y * k - keyHeightM / 2f, eye.z + d.z * k)
     }
 
@@ -308,18 +314,23 @@ object GateStaging {
         keyhole: Vec3,
         slot: Int,
         keyHeightM: Float = GateConfigCore.KEY_HEIGHT_M,
+        aheadM: Float = GateConfigCore.TRAY_AHEAD_M,
     ): Vec3 {
-        val c = trayCenter(eye, keyhole, keyHeightM)
+        val c = trayCenter(eye, keyhole, keyHeightM, aheadM)
         val half = KeySymbol.entries.size / 2
         val side = if (slot < half) -1f else 1f
         val rank = if (slot < half) half - 1 - slot else slot - half
         return Vec3(c.x + side * (GateConfigCore.TRAY_GAP_M / 2f + (rank + 0.5f) * GateConfigCore.TRAY_SPACING_M), c.y, c.z)
     }
 
-    /** The goblins' drums behind the gate, from DRUMS_FAR_M away to DRUMS_NEAR_M as [closing] runs from 0 to 1. */
-    fun drums(closing: Float): Vec3 {
+    /** The goblins' drums behind the gate, from [farM] (DRUMS_FAR_M) away to [nearM] (DRUMS_NEAR_M) as [closing] runs from 0 to 1. */
+    fun drums(
+        closing: Float,
+        farM: Float = GateConfigCore.DRUMS_FAR_M,
+        nearM: Float = GateConfigCore.DRUMS_NEAR_M,
+    ): Vec3 {
         val u = closing.coerceIn(0f, 1f)
-        return Vec3(0f, GateConfigCore.DRUMS_HEIGHT_M, -(GateConfigCore.DRUMS_FAR_M + (GateConfigCore.DRUMS_NEAR_M - GateConfigCore.DRUMS_FAR_M) * u))
+        return Vec3(0f, GateConfigCore.DRUMS_HEIGHT_M, -(farM + (nearM - farM) * u))
     }
 
     private const val MIN_LENGTH = 1e-6f

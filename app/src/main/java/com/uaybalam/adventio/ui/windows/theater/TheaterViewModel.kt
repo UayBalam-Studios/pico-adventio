@@ -46,6 +46,9 @@ import com.uaybalam.adventio.config.MinigameConfig
 import com.uaybalam.adventio.core.minigame.HitPart
 import com.uaybalam.adventio.core.minigame.MinigameMachine
 import com.uaybalam.adventio.core.minigame.MinigameResult
+import com.uaybalam.adventio.core.minigame.gate.GateTune
+import com.uaybalam.adventio.core.minigame.gate.GateTuning
+import com.uaybalam.adventio.core.minigame.gate.GateTunings
 import com.uaybalam.adventio.domain.BallistaGesture
 import com.uaybalam.adventio.domain.BallistaHudUi
 import com.uaybalam.adventio.domain.MinigameDirector
@@ -135,12 +138,15 @@ class TheaterViewModel(private val container: AppContainer) {
     val minigameHud: StateFlow<BallistaHudUi?> = _minigameHud.asStateFlow()
 
     /**
-     * Gatehouse Lockdown (2026-11-25, phase 1): started by DBG `gate start` while a story's room is open, outside the
-     * story's flow (phase 2 gives it the run's gate slot). Like the ballista's game it hides the window while it's played
-     * and brings it back before any way out.
+     * Gatehouse Lockdown (2026-11-25): the run's gate, for a story with one (phase 2), offered while the run waits in GATE
+     * and started by "Bar the gate". Like the ballista's game it hides the window while it's played and brings it back
+     * before any way out.
      */
     private var gate: GateDirector? = null
     private val _gateHud = MutableStateFlow<GateHudUi?>(null)
+
+    /** DBG `gate_tune`'s figures for the gate's next game (phase 3; not saved): GateConfigCore's until tuned. */
+    private var gateTuning = GateTuning.DEFAULT
 
     /** The gate's HUD while its game is on (the room composes its attachment panel from it). */
     val gateHud: StateFlow<GateHudUi?> = _gateHud.asStateFlow()
@@ -908,6 +914,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "minigame_spheres" -> onOff(arg)?.let(::setMinigameSpheres)
             "gate" -> gateCommand(arg)
             "gate_input" -> gateInput(arg)
+            "gate_tune" -> gateTune(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -1218,6 +1225,27 @@ class TheaterViewModel(private val container: AppContainer) {
         if (GateInputs.parse(arg)?.let(game::input) == null) CyLog.evt("gate_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
     }
 
+    /**
+     * DBG `gate_tune key=value[,key=value…]|reset|show` (phase 3, 2026-11-25): the gate's figures for its next game
+     * (GateTuning's knobs; not saved). A game keeps what it was placed with, so `gate stop` then `gate start` plays the new
+     * ones. It logs `gate_tune changed tuned all`, or `gate_tune_rejected arg reason key` (nothing changed).
+     */
+    private fun gateTune(arg: String) {
+        when (val tune = GateTunings.parse(gateTuning, arg)) {
+            is GateTune.Applied -> {
+                gateTuning = tune.tuning
+                CyLog.evt(
+                    "gate_tune",
+                    "changed" to tune.changed.joinToString("|").ifEmpty { GateTunings.NONE },
+                    "tuned" to GateTunings.describe(gateTuning, onlyTuned = true),
+                    "all" to GateTunings.describe(gateTuning),
+                    "applies" to "next_game",
+                )
+            }
+            is GateTune.Refused -> CyLog.evt("gate_tune_rejected", "arg" to arg, "reason" to tune.reason, "key" to tune.key)
+        }
+    }
+
     /** The run's gate, when its story has one (2026-11-25); like the ballista's director, it follows the run's every step. */
     private fun gateFor(run: StoryDirector): GateDirector? {
         if (run.story.gate == null) return null
@@ -1232,6 +1260,7 @@ class TheaterViewModel(private val container: AppContainer) {
             holdLayout = { on -> room?.holdLayout(on) },
             room = { room },
             hud = _gateHud,
+            tuning = { gateTuning },
         )
     }
 
@@ -1370,6 +1399,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "minigame_minimize" to minimizeMode.name.lowercase(),
             "gate" to (gate?.summary ?: NO_MINIGAME),
             "gate_model" to room?.gate?.summary,
+            "gate_tune" to GateTunings.describe(gateTuning, onlyTuned = true),
         )
     }
 
