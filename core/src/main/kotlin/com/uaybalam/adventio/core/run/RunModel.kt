@@ -37,7 +37,15 @@ sealed interface RunPhase {
     }
 
     // No COMPANION phase: the intro's Continue goes straight to scene 1 (the entrance beat was removed, 2026-10-20), or to
-    // the prelude in a story with one.
+    // the story's gate or its prelude when it has them.
+
+    /**
+     * A story's gate (2026-11-25): the run waits here, after the intro, while the gate's mini-game is offered and played.
+     * Its result ([RunAction.GateEnded]) goes on to the story (the prelude, else scene 1), or plays a loss from DANGER.
+     */
+    data object Gate : RunPhase {
+        override val label = "GATE"
+    }
 
     /**
      * A story's prelude (2026-11-25): a beat between the intro and scene 1, played like the intro (its clip looped,
@@ -63,11 +71,13 @@ sealed interface RunPhase {
         override val label = "SAFE"
     }
 
-    data class Danger(override val scene: Int, val optionId: String) : RunPhase {
+    /** A losing pick's outcome; [scene] is null for the gate's loss (2026-11-25), which comes before scene 1. */
+    data class Danger(override val scene: Int?, val optionId: String) : RunPhase {
         override val label = "DANGER"
     }
 
-    data class Rescue(override val scene: Int) : RunPhase {
+    /** The companion's rescue; [scene] is null after the gate's loss, and Continue then goes on to the story. */
+    data class Rescue(override val scene: Int?) : RunPhase {
         override val label = "RESCUE"
     }
 
@@ -79,8 +89,8 @@ sealed interface RunPhase {
         override val label = "WON"
     }
 
-    /** [gambleFailed]: a GAMBLE rescue was rolled and lost, so the console adds the fail line. */
-    data class Lost(override val scene: Int, val optionId: String, val gambleFailed: Boolean) : RunPhase {
+    /** [gambleFailed]: a GAMBLE rescue was rolled and lost, so the console adds the fail line. [scene] is null at the gate. */
+    data class Lost(override val scene: Int?, val optionId: String, val gambleFailed: Boolean) : RunPhase {
         override val label = "LOST"
     }
 
@@ -115,6 +125,11 @@ sealed interface RunAction {
         override val label = "ability"
     }
 
+    /** The story's gate is over (2026-11-25): won, lost, or [GateOutcome.SKIPPED] when it couldn't run. Only in GATE. */
+    data class GateEnded(val outcome: GateOutcome, override val nowMs: Long) : RunAction {
+        override val label = "gate"
+    }
+
     data class Pause(val reason: PauseReason, override val nowMs: Long) : RunAction {
         override val label = "pause"
     }
@@ -136,6 +151,9 @@ sealed interface RunAction {
         }
     }
 }
+
+/** How the story's gate ended (2026-11-25): SKIPPED when it couldn't run (Reduce Motion, no room, a refused window). */
+enum class GateOutcome { WIN, LOSE, SKIPPED }
 
 /**
  * Where a pick came from (`choice_made by=`): a card, the Hard countdown running out (FR-09), or a scene's mini-game
@@ -195,6 +213,8 @@ data class RunScript(
     val gambleWinChance: Double,
     /** The story has a prelude (2026-11-25): the intro's Continue leads to it, and its Continue to scene 1. */
     val prelude: Boolean = false,
+    /** The story has a gate (2026-11-25): the intro's Continue leads to it, and its result to the prelude (or scene 1). */
+    val gate: Boolean = false,
 ) {
     companion object {
         /** [story] has passed FR-21, so its difficulty is a known one. */
@@ -216,6 +236,7 @@ data class RunScript(
                 decisionMs = RunConfig.decisionMs(difficulty),
                 gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
                 prelude = story.prelude != null,
+                gate = story.gate != null,
             )
         }
     }

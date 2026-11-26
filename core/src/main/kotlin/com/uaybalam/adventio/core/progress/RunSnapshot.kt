@@ -61,6 +61,9 @@ object SnapshotPolicy {
     /** A scene draws at most one Hard-timeout pick and one GAMBLE roll (FR-05 step 2). */
     private const val MAX_DRAWS_PER_SCENE = 2
 
+    /** A story's gate (2026-11-25) draws at most one GAMBLE roll, when its loss is rescued, before scene 1. */
+    private const val MAX_GATE_DRAWS = 1
+
     /**
      * Null when [snapshot] can be resumed; otherwise the `snapshot_cleared` reason. A snapshot is too old more
      * than RESUME_MAX_AGE_MS after it was saved, or more than that before (the clock was changed since). Its
@@ -76,7 +79,7 @@ object SnapshotPolicy {
             snapshot.scene in story.scenes.indices &&
                 snapshot.chargesLeft in 0..AbilityRules.charges(snapshot.difficulty) &&
                 snapshot.revealedScenes.all { it in 0 until snapshot.scene } &&
-                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene &&
+                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene + (if (story.gate != null) MAX_GATE_DRAWS else 0) &&
                 companion.ability.abilityKind != null
         return if (fits) null else INVALID
     }

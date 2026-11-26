@@ -35,6 +35,7 @@ import com.uaybalam.adventio.core.run.ConfirmArm
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
+import com.uaybalam.adventio.core.run.RunPhase
 import com.uaybalam.adventio.core.run.RunSetup
 import com.uaybalam.adventio.core.settings.Settings
 import com.uaybalam.adventio.core.theme.UiTheme
@@ -50,6 +51,7 @@ import com.uaybalam.adventio.domain.BallistaHudUi
 import com.uaybalam.adventio.domain.MinigameDirector
 import com.uaybalam.adventio.ecs.minigame.BallistaPart
 import com.uaybalam.adventio.domain.MinigameInputs
+import com.uaybalam.adventio.domain.GateBlock
 import com.uaybalam.adventio.domain.GateDirector
 import com.uaybalam.adventio.domain.GateHudUi
 import com.uaybalam.adventio.domain.GateInputs
@@ -195,6 +197,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 director?.setNarration(saved.narration)
                 director?.setMusic(saved.music)
                 minigame?.refresh()
+                gate?.refresh()
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -389,7 +392,8 @@ class TheaterViewModel(private val container: AppContainer) {
             TheaterEvent.BeginStory -> beginStory()
             TheaterEvent.ContinueRun -> director?.continueRun()
             is TheaterEvent.ChooseOption -> director?.choose(event.optionId)
-            TheaterEvent.StartMinigame -> minigame?.start()
+            // "Man the ballista" in its scene, "Bar the gate" while the run waits on the story's gate (2026-11-25).
+            TheaterEvent.StartMinigame -> if (director?.phase == RunPhase.Gate) gate?.start() else minigame?.start()
             TheaterEvent.UseAbility -> director?.useAbility()
             TheaterEvent.PauseRun -> director?.pause(PauseReason.USER)
             TheaterEvent.ResumeRun -> {
@@ -675,6 +679,8 @@ class TheaterViewModel(private val container: AppContainer) {
         director = run
         minigame = minigameFor(run)
         if (minigame != null) room?.preloadBallista()
+        gate = gateFor(run)
+        if (gate != null) room?.preloadGate()
         // The run's every step reaches its mini-games: the ballista's scene, and the gate (DBG, phase 1).
         run.onStep = {
             minigame?.refresh()
@@ -1192,18 +1198,13 @@ class TheaterViewModel(private val container: AppContainer) {
     }
 
     /**
-     * DBG `gate start|stop|win|lose` (Gatehouse Lockdown, 2026-11-25, phase 1): start plays the gate in the open room (a
-     * new game each time, once the last one is over); win and lose end it the way playing it would.
+     * DBG `gate start|stop|win|lose` (Gatehouse Lockdown, 2026-11-25): start presses "Bar the gate" while the run waits on
+     * the story's gate; win and lose end the game the way playing it would; stop ends it without a result (it's offered
+     * again).
      */
     private fun gateCommand(arg: String) {
         when (arg.lowercase()) {
-            "start" -> {
-                val old = gate
-                if (old != null && old.active) return CyLog.evt("gate_rejected", "action" to "start", "reason" to "running")
-                old?.dispose(MinigameMachine.STOP_USER)
-                room?.preloadGate()
-                gate = newGate().also { it.start() }
-            }
+            "start" -> gate?.start() ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
             "win" -> gate?.end(MinigameResult.WIN) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
             "lose" -> gate?.end(MinigameResult.LOSE) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
             "stop" -> gate?.stop(MinigameMachine.STOP_USER) ?: CyLog.evt("gate_rejected", "action" to arg, "reason" to "no_game")
@@ -1217,10 +1218,11 @@ class TheaterViewModel(private val container: AppContainer) {
         if (GateInputs.parse(arg)?.let(game::input) == null) CyLog.evt("gate_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
     }
 
-    /** A gate game for the run that's on (its pause, its seed), in the open room. */
-    private fun newGate(): GateDirector =
-        GateDirector(
-            run = { director },
+    /** The run's gate, when its story has one (2026-11-25); like the ballista's director, it follows the run's every step. */
+    private fun gateFor(run: StoryDirector): GateDirector? {
+        if (run.story.gate == null) return null
+        return GateDirector(
+            run = run,
             scope = scope,
             clock = clock,
             door = door,
@@ -1230,15 +1232,21 @@ class TheaterViewModel(private val container: AppContainer) {
             holdLayout = { on -> room?.holdLayout(on) },
             room = { room },
             hud = _gateHud,
-            seed = { director?.setup?.seed ?: forcedSeed ?: container.newSeed() },
         )
+    }
 
-    /** What keeps the gate's game from starting now: Reduce Motion (D-23), no room to play it in, or its models still loading. */
-    private fun gateBlock(): String? =
+    /**
+     * What keeps the gate's game from starting now. For good, so the story goes on without it: Reduce Motion (D-23), no
+     * room to play it in, or models that wouldn't load. For a moment, so it waits: the room still opening, or the models
+     * still loading.
+     */
+    private fun gateBlock(): GateBlock? =
         when {
-            _state.value.settings.reduceMotion -> MinigameMachine.BLOCK_REDUCE_MOTION
-            roomStage.space != StoryPropsSpace.ROOM || room == null -> MinigameMachine.BLOCK_NO_ROOM
-            room?.gate?.ready != true -> MinigameMachine.BLOCK_LOADING
+            _state.value.settings.reduceMotion -> GateBlock(MinigameMachine.BLOCK_REDUCE_MOTION, final = true)
+            roomStage.space == StoryPropsSpace.HOLD -> GateBlock(BLOCK_ROOM_OPENING, final = false)
+            roomStage.space != StoryPropsSpace.ROOM || room == null -> GateBlock(MinigameMachine.BLOCK_NO_ROOM, final = true)
+            room?.gate?.failed == true -> GateBlock(BLOCK_UNAVAILABLE, final = true)
+            room?.gate?.ready != true -> GateBlock(MinigameMachine.BLOCK_LOADING, final = false)
             else -> null
         }
 
@@ -1410,6 +1418,10 @@ private const val AUTOPLAY_OFF = "off"
 
 /** A game stopped by Restart, Play again or Try again; `dump_state` for a story without one. */
 private const val STOP_RESTART = "restart"
+
+// The gate's own block reasons (2026-11-25): the room still opening (it waits), its models failed to load (it's skipped).
+private const val BLOCK_ROOM_OPENING = "room_opening"
+private const val BLOCK_UNAVAILABLE = "unavailable"
 private const val NO_MINIGAME = "none"
 
 /** DBG `swing_during story` and `swing_during none`. */

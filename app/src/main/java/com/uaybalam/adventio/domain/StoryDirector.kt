@@ -23,6 +23,7 @@ import com.uaybalam.adventio.core.run.Autoplay
 import com.uaybalam.adventio.core.run.AutoplayMode
 import com.uaybalam.adventio.core.run.AutoplayMove
 import com.uaybalam.adventio.core.run.ChoiceBy
+import com.uaybalam.adventio.core.run.GateOutcome
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunEffect
@@ -87,6 +88,12 @@ class StoryDirector(
 
     /** The scene's mini-game as MinigameDirector last said; declared before [_ui], whose first projection reads it. */
     private var minigame = MinigameView()
+
+    /**
+     * The story's gate as GateDirector last said (2026-11-25), its own slot: it holds the window and shows the console's
+     * row as the scene's game does, but never directs the creature, and its result is the run's gate action, not a pick.
+     */
+    private var gate = MinigameView()
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()
 
@@ -125,7 +132,7 @@ class StoryDirector(
         session.swing(swinging)
         session.display(displayOn)
         session.creature(creatureAct)
-        session.holdClip(minigame.holdsWindow)
+        session.holdClip(minigame.holdsWindow || gate.holdsWindow)
     }
 
     fun detach(session: TheaterSession) {
@@ -156,6 +163,9 @@ class StoryDirector(
     fun optionAt(position: Int): String? = state.phase.scene?.let { state.order.getOrNull(it)?.getOrNull(position - 1) }
 
     fun useAbility() = dispatch(RunAction.UseAbility(clock()))
+
+    /** The story's gate is over (GateDirector, 2026-11-25): won, lost, or skipped when it couldn't run. */
+    fun gateEnded(outcome: GateOutcome) = dispatch(RunAction.GateEnded(outcome, clock()))
 
     fun pause(reason: PauseReason) = dispatch(RunAction.Pause(reason, clock()))
 
@@ -200,15 +210,30 @@ class StoryDirector(
         val before = minigame
         val heldBefore = narrationHeld()
         minigame = next
-        if (next.holdsWindow != before.holdsWindow) session?.holdClip(next.holdsWindow)
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(next.holdsWindow || gate.holdsWindow)
         updateCreature()
         val held = narrationHeld()
         if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
         publish()
     }
 
-    /** The narration waits while the game is played, and after its result until that result is the scene's pick. */
-    private fun narrationHeld(): Boolean = minigame.holdsNarration || (minigame.result != null && state.phase is RunPhase.Choose)
+    /**
+     * Where the story's gate stands (GateDirector, 2026-11-25): the console's row while the run waits on it, and whether
+     * it holds the window (the hidden screen's clip waits, and while it's played the narration does).
+     */
+    fun setGate(next: MinigameView) {
+        if (next == gate) return
+        val before = gate
+        val heldBefore = narrationHeld()
+        gate = next
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(minigame.holdsWindow || next.holdsWindow)
+        val held = narrationHeld()
+        if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
+        publish()
+    }
+
+    /** The narration waits while a game is played, and after a scene game's result until that result is the scene's pick. */
+    private fun narrationHeld(): Boolean = minigame.holdsNarration || gate.holdsNarration || (minigame.result != null && state.phase is RunPhase.Choose)
 
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
@@ -343,6 +368,7 @@ class StoryDirector(
             when (move) {
                 is AutoplayMove.Choose -> choose(move.optionId, move.by)
                 is AutoplayMove.Continue -> continueRun()
+                is AutoplayMove.Gate -> gateEnded(move.outcome)
             }
         }
     }
@@ -379,7 +405,7 @@ class StoryDirector(
         }
     }
 
-    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock(), minigame.status)
+    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status)
 }
 
 private const val RUN_IGNORED = "run_ignored"

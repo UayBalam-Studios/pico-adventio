@@ -81,7 +81,7 @@ class RoomSession(
     var ballista: BallistaRenderer? = null
         private set
 
-    /** Called once the gate has loaded (the gate's game can start then). */
+    /** Called once the gate has loaded, or failed to (its game can start then, or the story goes on without it). */
     var onGateReady: (() -> Unit)? = null
 
     /** Gatehouse Lockdown's gate, windlass and keys (2026-11-25), loaded when its game is asked for. */
@@ -142,7 +142,11 @@ class RoomSession(
             }
         occluder = RoomOccluder(root, assets, scope, clock).also { o -> mesh?.let(o::set) }
         ballista = BallistaRenderer(root, assets, scope, clock, sounds).also { it.onReady = { onBallistaReady?.invoke() } }
-        gate = GateRenderer(root, assets, scope, clock, sounds).also { it.onReady = { onGateReady?.invoke() } }
+        gate =
+            GateRenderer(root, assets, scope, clock, sounds).also {
+                it.onReady = { onGateReady?.invoke() }
+                it.onFailed = { onGateReady?.invoke() }
+            }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))

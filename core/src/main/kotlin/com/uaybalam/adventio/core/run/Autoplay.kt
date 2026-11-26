@@ -18,13 +18,16 @@ sealed interface AutoplayMove {
     data class Choose(val optionId: String, override val atMs: Long, val by: ChoiceBy = ChoiceBy.USER) : AutoplayMove
 
     data class Continue(override val atMs: Long) : AutoplayMove
+
+    /** The story's gate's result (2026-11-25), given without playing it. */
+    data class Gate(val outcome: GateOutcome, override val atMs: Long) : AutoplayMove
 }
 
 /**
  * Debug autoplay (PRD Phase 4 task 5), pure. In CHOOSE it picks the first safe card in the shown order (or the first
  * losing one) [chooseDelayMs] after the cards are enabled; in a mini-game scene (2026-11-23) it never starts the game but
- * gives its result, the win (or the loss); in a phase that waits for Continue it presses Continue as soon as that is
- * allowed. PRESENT, FLIP and DANGER move on by themselves, and a paused or finished run does nothing.
+ * gives its result, the win (or the loss), and so it does at the story's gate (2026-11-25); in a phase that waits for
+ * Continue it presses Continue as soon as that is allowed. PRESENT, FLIP and DANGER move on by themselves, and a paused or finished run does nothing.
  */
 object Autoplay {
     fun next(state: RunState, mode: AutoplayMode, chooseDelayMs: Long): AutoplayMove? {
@@ -39,6 +42,7 @@ object Autoplay {
                     AutoplayMove.Choose(state.order[phase.scene].first { state.isLosing(phase.scene, it) == (mode == AutoplayMode.LOSING) }, at)
                 }
             }
+            RunPhase.Gate -> AutoplayMove.Gate(if (mode == AutoplayMode.LOSING) GateOutcome.LOSE else GateOutcome.WIN, state.phaseAtMs + chooseDelayMs)
             else -> RunEngine.minContinueMs(phase)?.let { AutoplayMove.Continue(state.phaseAtMs + it) }
         }
     }

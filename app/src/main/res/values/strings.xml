@@ -146,6 +146,12 @@
     <string name="minigame_preparing">Readying the ballista…</string>
     <string name="minigame_running">You\'re at the ballista. The window waits until the fight is over.</string>
     <string name="minigame_ending">The fight is over.</string>
+    <!-- The story's gate in the console while the run waits on it (2026-11-25). -->
+    <string name="minigame_gate_start">Bar the gate</string>
+    <string name="minigame_gate_offer">Six steps, in order, before the drums reach the gate. The window waits while you\'re there.</string>
+    <string name="minigame_gate_preparing">Readying the gate…</string>
+    <string name="minigame_gate_running">You\'re at the gate. The window waits until it\'s barred, or broken.</string>
+    <string name="minigame_gate_ending">The drums fall silent.</string>
     <!-- The ballista's HUD in the room (2026-11-23). -->
     <string name="minigame_hud_title">The ballista</string>
     <string name="minigame_hud_hits">Head hits %1$d / %2$d</string>

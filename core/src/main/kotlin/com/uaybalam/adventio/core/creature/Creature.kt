@@ -1,6 +1,7 @@
 package com.uaybalam.adventio.core.creature
 
 import com.uaybalam.adventio.core.config.CreatureConfigCore
+import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.StoryCreature
 import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.TheaterPose
@@ -68,6 +69,9 @@ object CreatureMoments {
      * A scene's mini-game ([game], 2026-11-23) moves him while the run waits on it in CHOOSE. Felled, he falls from where
      * the game left him and lies there for the rest of the run, so the win's own fall isn't played again; surviving, he
      * hovers there through the flip, then breathes his fire as a losing pick's creature does.
+     *
+     * Before the moment he [StoryCreature.arrives] at (2026-11-25), he isn't there: in Rukul's Wrath he arrives in the
+     * prelude, so the intro, the gate and a gate loss have none.
      */
     fun act(
         phase: RunPhase,
@@ -76,6 +80,7 @@ object CreatureMoments {
         game: MinigameCreature = MinigameCreature.NONE,
     ): CreatureAct {
         if (creature == null || phase is RunPhase.Abandoned) return CreatureAct.NONE
+        if (stage(phase) < arrivalStage(creature.arrives)) return CreatureAct.NONE
         when (game) {
             MinigameCreature.NONE -> Unit
             MinigameCreature.RUNNING -> if (phase is RunPhase.Choose) return CreatureAct.DIRECTED
@@ -91,6 +96,27 @@ object CreatureMoments {
             else -> idle
         }
     }
+
+    /** Where [phase] stands in the story: the intro, the gate and a gate loss first, then the prelude, then each scene, then the end. */
+    private fun stage(phase: RunPhase): Int =
+        when (phase) {
+            is RunPhase.Prelude -> PRELUDE_STAGE
+            is RunPhase.Epilogue, is RunPhase.Won -> Int.MAX_VALUE
+            else -> phase.scene?.let { FIRST_SCENE_STAGE + it } ?: INTRO_STAGE
+        }
+
+    /** The stage a creature arriving at moment [arrives] first shows in: `intro`, `prelude`, or scene `s<n>`. */
+    fun arrivalStage(arrives: String): Int =
+        when (arrives) {
+            ClipIds.INTRO -> INTRO_STAGE
+            ClipIds.PRELUDE -> PRELUDE_STAGE
+            else -> arrives.removePrefix(SCENE_PREFIX).toIntOrNull()?.let { FIRST_SCENE_STAGE + it - 1 } ?: INTRO_STAGE
+        }
+
+    private const val INTRO_STAGE = 0
+    private const val PRELUDE_STAGE = 1
+    private const val FIRST_SCENE_STAGE = 2
+    private const val SCENE_PREFIX = "s"
 }
 
 /**

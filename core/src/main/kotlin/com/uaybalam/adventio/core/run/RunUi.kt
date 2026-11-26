@@ -30,8 +30,9 @@ data class TimerUi(val remainingMs: Long, val warning: Boolean)
 enum class RunOutcome { WON, LOST }
 
 /**
- * A mini-game scene's console row (2026-11-23), in place of its cards while the game is on offer: the game, where it
- * stands, and whether its button takes a press (in CHOOSE, unpaused, offered).
+ * A mini-game's console row: a scene's (2026-11-23), in place of its cards while the game is on offer, or the story's gate
+ * (2026-11-25) while the run waits on it. The game, where it stands, and whether its button takes a press (the run
+ * waiting on it, unpaused, offered).
  */
 data class MinigameUi(val kind: MinigameKind, val status: MinigameStatus, val enabled: Boolean)
 
@@ -61,7 +62,10 @@ data class RunUi(
     val paused: Boolean,
     val userPaused: Boolean,
     val outcome: RunOutcome?,
-    /** The scene's mini-game row, while the game is on offer in PRESENT and CHOOSE; the cards and REVEAL don't show then. */
+    /**
+     * The mini-game row: a scene's while its game is on offer in PRESENT and CHOOSE (the cards and REVEAL don't show then),
+     * or the gate's in GATE.
+     */
     val minigame: MinigameUi? = null,
 )
 
@@ -69,7 +73,8 @@ data class RunUi(
 object RunUiProjection {
     /**
      * [minigame] is where the current scene's mini-game stands (the app's MinigameDirector), or null when it isn't on
-     * offer: then the scene shows its cards as any other does (2026-11-23).
+     * offer: then the scene shows its cards as any other does (2026-11-23). [gate] is where the story's gate stands (the
+     * app's GateDirector, 2026-11-25), shown while the run waits on it in GATE.
      */
     fun project(
         state: RunState,
@@ -77,10 +82,11 @@ object RunUiProjection {
         companion: Companion,
         nowMs: Long,
         minigame: MinigameStatus? = null,
+        gate: MinigameStatus? = null,
     ): RunUi {
         val phase = state.phase
         val scene = phase.scene
-        val game = minigameUi(state, minigame)
+        val game = minigameUi(state, minigame) ?: gateUi(state, gate)
         val sceneData = scene?.let { story.scene(it) }
         val chosenOption = scene?.let { state.chosen[it] }?.let { story.option(it) }
         val effectiveNow = state.pausedAtMs ?: nowMs
@@ -88,9 +94,12 @@ object RunUiProjection {
         val narration =
             when (phase) {
                 RunPhase.Idle, RunPhase.Intro, is RunPhase.Abandoned -> story.setting.intro
+                RunPhase.Gate -> story.gate?.offer.orEmpty()
                 RunPhase.Prelude -> story.prelude?.text.orEmpty()
                 is RunPhase.Present, is RunPhase.Choose, is RunPhase.Flip -> sceneData?.situation.orEmpty()
-                is RunPhase.Safe, is RunPhase.Danger, is RunPhase.Lost -> chosenOption?.outcome.orEmpty()
+                is RunPhase.Safe -> chosenOption?.outcome.orEmpty()
+                is RunPhase.Danger -> outcome(story, phase.scene, phase.optionId)
+                is RunPhase.Lost -> outcome(story, phase.scene, phase.optionId)
                 is RunPhase.Rescue -> companion.ability.rescueLine.orEmpty()
                 RunPhase.Epilogue, RunPhase.Won -> story.epilogue.text
             }
@@ -103,8 +112,8 @@ object RunUiProjection {
             narration = narration,
             rescue = if (phase is RunPhase.Rescue) RescueUi(companion.name, companion.ability.name) else null,
             hint = if (showHint) sceneData?.hint else null,
-            // A mini-game's loss wasn't a card the player chose, so it has no "A losing choice" note.
-            losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && !byGame) chosenOption?.text else null,
+            // A mini-game's loss wasn't a card the player chose, so it has no "A losing choice" note (nor has the gate's).
+            losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && scene != null && !byGame) chosenOption?.text else null,
             failLine = if ((phase as? RunPhase.Lost)?.gambleFailed == true) companion.ability.failLine else null,
             cards = if (game != null || byGame) emptyList() else cards(state, story),
             continueVisible = minContinue != null,
@@ -144,6 +153,22 @@ object RunUiProjection {
         val kind = state.script.scenes[phase.scene ?: return null].minigame?.game ?: return null
         return MinigameUi(kind, status, enabled = phase is RunPhase.Choose && !state.paused && status == MinigameStatus.OFFERED)
     }
+
+    /** The gate's row (2026-11-25): while the run waits on it in GATE ([status] given), its button live when offered. */
+    private fun gateUi(
+        state: RunState,
+        status: MinigameStatus?,
+    ): MinigameUi? {
+        if (status == null || state.phase != RunPhase.Gate) return null
+        return MinigameUi(MinigameKind.GATE, status, enabled = !state.paused && status == MinigameStatus.OFFERED)
+    }
+
+    /** A loss's outcome text: the losing option's, or the gate's ([scene] null, 2026-11-25). */
+    private fun outcome(
+        story: Story,
+        scene: Int?,
+        optionId: String,
+    ): String = if (scene == null) story.gate?.outcome.orEmpty() else story.option(optionId)?.outcome.orEmpty()
 
     private fun cards(state: RunState, story: Story): List<CardUi> {
         val phase = state.phase

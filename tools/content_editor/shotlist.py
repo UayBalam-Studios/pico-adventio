@@ -146,6 +146,9 @@ def story_rows(story, style):
         )
 
     add("intro", "SETTING", "setting.video", _s(setting.get("video")))
+    # A story's gate (2026-11-25): its loss plays like a losing pick's outcome, framed and timed as DANGER.
+    if "gate" in story:
+        add("gate", "DANGER", "gate.video", _s(_dict(story.get("gate")).get("video")))
     if "prelude" in story:
         add("prelude", "PRELUDE", "prelude.video", _s(_dict(story.get("prelude")).get("video")))
     for k, scene in enumerate(_list(story.get("scenes"))):

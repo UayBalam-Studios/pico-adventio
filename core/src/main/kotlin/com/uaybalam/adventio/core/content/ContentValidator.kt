@@ -152,6 +152,7 @@ object ContentValidator {
                 if (prelude.video.isBlank()) add(ValidationError(id, "prelude.video", "empty shot brief"))
                 length(id, "prelude.video", prelude.video, ContentLimits.PRELUDE_VIDEO)
             }
+            story.gate?.let { addAll(gate(id, it)) }
             story.music?.let { music ->
                 if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
             }
@@ -256,8 +257,27 @@ object ContentValidator {
         }
 
     /**
+     * A story's gate (2026-11-25): the GATE game, with its offer, its loss's outcome and that clip's shot brief, none of
+     * them blank (a story without a gate leaves the key out).
+     */
+    private fun gate(
+        id: String,
+        gate: StoryGate,
+    ): List<ValidationError> =
+        buildList {
+            if (gate.game != MinigameKind.GATE) add(ValidationError(id, "gate.kind", "${gate.kind}: a story's opening game is the ${MinigameKind.GATE}"))
+            if (gate.offer.isBlank()) add(ValidationError(id, "gate.offer", "empty: a story without a gate leaves the key out"))
+            if (gate.outcome.isBlank()) add(ValidationError(id, "gate.outcome", "empty: the console's text when the gate falls"))
+            if (gate.video.isBlank()) add(ValidationError(id, "gate.video", "empty shot brief"))
+            length(id, "gate.offer", gate.offer, ContentLimits.GATE_OFFER)
+            length(id, "gate.outcome", gate.outcome, ContentLimits.GATE_OUTCOME)
+            length(id, "gate.video", gate.video, ContentLimits.GATE_VIDEO)
+        }
+
+    /**
      * A story's creature (2026-10-29): a model name like an effect's, falling only on the story's safe options and
-     * breathing fire only on its losing ones, each option listed once.
+     * breathing fire only on its losing ones, each option listed once. It arrives at a moment the story has (2026-11-25):
+     * `intro`, `prelude` (only in a story with one) or a scene's id.
      */
     private fun creature(
         story: Story,
@@ -268,6 +288,8 @@ object ContentValidator {
             if (!EFFECT_NAME.matches(creature.model)) {
                 add(ValidationError(id, "creature.model", "${creature.model}: expected a lower-case name of letters, digits and underscores"))
             }
+            val arrivals = listOf(ClipIds.INTRO) + listOfNotNull(story.prelude?.let { ClipIds.PRELUDE }) + story.scenes.map { it.id }
+            if (creature.arrives !in arrivals) add(ValidationError(id, "creature.arrives", "${creature.arrives}: expected one of ${arrivals.joinToString()}"))
             for ((field, ids, losing) in listOf(Triple("creature.fallOn", creature.fallOn, false), Triple("creature.breatheOn", creature.breatheOn, true))) {
                 duplicates(ids).forEach { add(ValidationError(id, field, "option $it is listed twice")) }
                 ids.forEach { optionId ->
@@ -297,6 +319,7 @@ object ContentValidator {
                 val game = scene.minigame ?: continue
                 val field = "${scene.id}.minigame"
                 if (game.game == null) add(ValidationError(id, "$field.kind", "unknown mini-game ${game.kind}, expected one of ${MinigameKind.entries.joinToString()}"))
+                if (game.game == MinigameKind.GATE) add(ValidationError(id, "$field.kind", "the ${MinigameKind.GATE} is a story's opening game (its gate), never a scene's"))
                 for ((key, optionId, losing) in listOf(Triple("win", game.win, false), Triple("lose", game.lose, true))) {
                     val option = scene.options.firstOrNull { it.id == optionId }
                     when {

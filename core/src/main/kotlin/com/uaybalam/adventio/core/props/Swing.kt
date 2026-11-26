@@ -7,12 +7,13 @@ import com.uaybalam.adventio.core.run.RunPhase
 /**
  * When a story's swinging props move (2026-10-22): the story lists moments (`intro`, `prelude`, scene ids, `epilogue`) and each
  * run phase belongs to one of them. The results (Won, Lost) and anything outside a run belong to none, so the props
- * come to rest as a run ends, a loss's fade to black included.
+ * come to rest as a run ends, a loss's fade to black included. The gate (2026-11-25) belongs to the intro, whose alarm
+ * its bells keep ringing; a gate loss's DANGER and RESCUE belong to none.
  */
 object SwingMoments {
     fun of(phase: RunPhase, story: Story): String? =
         when (phase) {
-            RunPhase.Intro -> ClipIds.INTRO
+            RunPhase.Intro, RunPhase.Gate -> ClipIds.INTRO
             RunPhase.Prelude -> ClipIds.PRELUDE
             RunPhase.Epilogue -> ClipIds.EPILOGUE
             is RunPhase.Lost -> null

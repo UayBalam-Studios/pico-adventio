@@ -10,6 +10,12 @@ object ContentLimits {
     const val SETTING_VIDEO = 170
     const val SETTING_AUDIO = 140
     const val PRELUDE_VIDEO = 170
+
+    /** A story's gate (2026-11-25): its offer shares the console with the game's row, its outcome is an option's. */
+    const val GATE_OFFER = 300
+    const val GATE_OUTCOME = 260
+    const val GATE_VIDEO = 170
+
     const val SITUATION = 300
     const val SCENE_VIDEO = 170
     const val HINT = 130

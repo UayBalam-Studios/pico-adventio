@@ -19,9 +19,11 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(["a", "b", "c"], facts.option_letters)
         self.assertEqual(["s2-a", "s2-b", "s2-c"], facts.option_ids("s2"))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (facts.difficulties, facts.default_difficulty))
-        # The mini-games a scene can play, one scene a story (2026-11-23).
-        self.assertEqual((["BALLISTA"], 1), (facts.minigame_kinds, facts.max_minigames))
-        self.assertEqual((["BALLISTA"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        # The mini-games: a scene's, one scene a story (2026-11-23), and a story's gate (2026-11-25), whose loss clip is `gate`.
+        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.minigame_kinds, facts.max_minigames))
+        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        self.assertEqual(("gate", "gate"), (facts.gate, facts.to_json()["gate"]))
+        self.assertEqual((300, 260, 170), tuple(facts.story_limits[f"gate.{k}"] for k in ("offer", "outcome", "video")))
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
         self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
         self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))

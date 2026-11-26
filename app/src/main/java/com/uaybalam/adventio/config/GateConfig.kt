@@ -61,6 +61,12 @@ object GateConfig {
     /** A notice (a wrong key, a part not yet) stays this long on the game's clock (it holds through a pause): shown once, never flashing (PRD SP-09). */
     const val NOTICE_S = 1.8f
 
+    /**
+     * While the run waits in GATE behind a passing block (the room still opening, the models still loading), the gate waits
+     * this long, then the story goes on without it. The emulator in the background loaded the models in 37 s (F143).
+     */
+    const val READY_WAIT_MS = 60_000L
+
     /** A press on a part already did what a tap would: a tap this soon after it is the same pinch. */
     const val TAP_AFTER_PRESS_MS = 700L
 

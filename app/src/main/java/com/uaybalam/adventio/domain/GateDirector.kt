@@ -16,6 +16,10 @@ import com.uaybalam.adventio.core.minigame.MinigameMachine
 import com.uaybalam.adventio.core.minigame.MinigamePhase
 import com.uaybalam.adventio.core.minigame.MinigameResult
 import com.uaybalam.adventio.core.minigame.RangePlacement
+import com.uaybalam.adventio.core.run.RunPhase
+import com.uaybalam.adventio.core.run.GateOutcome
+import com.uaybalam.adventio.core.minigame.MinigameView
+import com.uaybalam.adventio.core.minigame.MinigameStatus
 import com.uaybalam.adventio.core.minigame.gate.GateEvent
 import com.uaybalam.adventio.core.minigame.gate.GateGame
 import com.uaybalam.adventio.core.minigame.gate.GateInput
@@ -66,35 +70,41 @@ data class GateHudUi(
     val paused: Boolean,
 )
 
+/** Why the gate can't start now: [final] blocks skip it (the story goes on to the prelude); passing ones wait. */
+data class GateBlock(val reason: String, val final: Boolean)
+
 /**
- * Runs Gatehouse Lockdown (2026-11-25, phase 1: started by DBG `gate start`, outside the story's flow). Its lifecycle is
- * [MinigameMachine]'s, as the ballista's is: started, it minimizes the window (PICO allows that only while a Stage is
- * open), stands the gate and runs; over, it holds the end for END_HOLD_S, then fades the gate and brings the window back.
- * Every way out brings the window back first. Its context's moment is CHOOSE while a start is asked for (phase 2 makes it
- * the run's gate slot), its pause the run's, if a run is on, and Reduce Motion or no room blocks it (D-23: it isn't
- * offered). It steps the gate game once a frame while it's played, turns the room's gestures into its inputs, and logs as
- * `gate_*` (the machine's `minigame_*` events renamed). Main thread only.
+ * Runs the story's gate, Gatehouse Lockdown (2026-11-25), for one run: the view model makes one with each run of a story
+ * with a gate, and [dispose] brings the window back first. Its lifecycle is [MinigameMachine]'s, as the ballista's is:
+ * offered while the run waits in GATE, started by "Bar the gate" ([start]), it minimizes the window (PICO allows that
+ * only while a Stage is open), stands the gate and runs; over, it holds the end for END_HOLD_S, then fades the gate and
+ * brings the window back, and its result goes to the run ([StoryDirector.gateEnded]): a win on to the story, a loss to
+ * DANGER. When it can't run, the story goes on without it ([GateOutcome.SKIPPED], logged `gate_skipped`): a final block
+ * (Reduce Motion, D-23; no room; models that won't load) or a refused minimize. A passing block (the room still opening,
+ * the models still loading) shows "Readying the gate…" and waits up to READY_WAIT_MS. It steps the gate game once a frame
+ * while it's played, turns the room's gestures into its inputs, and logs as `gate_*` (the machine's `minigame_*` events
+ * renamed). Main thread only.
  */
 class GateDirector(
-    private val run: () -> StoryDirector?,
+    private val run: StoryDirector,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
     private val door: RoomStageDoor,
-    private val blocked: () -> String?,
+    private val blocked: () -> GateBlock?,
     private val minimizeMode: () -> MinimizeMode,
     private val windowPose: () -> TheaterPose?,
     private val holdLayout: (Boolean) -> Unit,
     private val room: () -> RoomSession?,
     private val hud: MutableStateFlow<GateHudUi?>,
-    private val seed: () -> Long,
 ) {
     private var life = MinigameLife()
     private var holdsWindow = false
+    private var published = MinigameView()
     private val inputs = ArrayDeque<MinigameInput>()
     private var reducing = false
     private var disposed = false
-    private var armed = false
-    private var wantStart = false
+    private var skipped = false
+    private var waitJob: Job? = null
     private var restoreJob: Job? = null
     private var placeJob: Job? = null
     private var frameJob: Job? = null
@@ -119,7 +129,7 @@ class GateDirector(
     /** `dump_state`'s `gate=`: its phase, the step, the share turned, the time left, the wrong keys and the result. */
     val summary: String
         get() {
-            val head = "${life.phase.name.lowercase()},hidden=${life.windowHidden}"
+            val head = "${life.phase.name.lowercase()},hidden=${life.windowHidden}${if (skipped) ",skipped" else ""}"
             val play =
                 game?.let {
                     ",${it.step?.label ?: "barred"},${fmt(it.progress)},left=${fmt(it.leftS)},bolts=${it.floorSet.size},wrong=${it.wrongKeys}," +
@@ -128,30 +138,18 @@ class GateDirector(
             return head + play.orEmpty()
         }
 
-    /** Asks for a game (DBG `gate start`): it starts as soon as it's on offer (the models loaded, nothing blocking). */
-    fun start() {
-        armed = true
-        wantStart = true
-        refresh()
-    }
+    /** "Bar the gate" (or DBG `gate start`): starts the game while it's on offer. */
+    fun start() = feed(MinigameInput.Start)
 
     /** DBG `gate win|lose`: ends the game the way playing it would. */
     fun end(result: MinigameResult) = feed(MinigameInput.Ended(result, REASON_DBG))
 
-    fun stop(reason: String) {
-        wantStart = false
-        feed(MinigameInput.Stop(reason))
-        armed = false
-        refresh()
-    }
+    fun stop(reason: String) = feed(MinigameInput.Stop(reason))
 
-    /** The run's pause, the room or what blocks the game changed. */
+    /** The run's moment or pause, the room, the settings or the models changed: the game follows, or the story goes on without it. */
     fun refresh() {
         feed(MinigameInput.Context(context()))
-        if (wantStart && life.phase == MinigamePhase.OFFERED) {
-            wantStart = false
-            feed(MinigameInput.Start)
-        }
+        settleBlock()
     }
 
     /** The theater window's ON_START or ON_STOP; true when it was the game's (the app's own SYSTEM pause doesn't apply). */
@@ -215,6 +213,7 @@ class GateDirector(
         if (disposed) return
         stop(reason)
         disposed = true
+        waitJob?.cancel()
         frameJob?.cancel()
         placeJob?.cancel()
         restoreJob?.cancel()
@@ -222,7 +221,54 @@ class GateDirector(
         hud.value = null
     }
 
-    private fun context(): MinigameContext = MinigameContext(if (armed) GameMoment.CHOOSE else GameMoment.NONE, run()?.paused == true, blocked())
+    private fun context(): MinigameContext = MinigameContext(if (run.phase == RunPhase.Gate) GameMoment.CHOOSE else GameMoment.NONE, run.paused, blocked()?.reason)
+
+    /**
+     * While the run waits in GATE and the game isn't under way: a final block, or a refused minimize, skips it; a passing
+     * block waits, up to READY_WAIT_MS. The console shows "Readying the gate…" meanwhile ([publish]).
+     */
+    private fun settleBlock() {
+        if (disposed || skipped || run.phase != RunPhase.Gate) {
+            waitJob?.cancel()
+            publish()
+            return
+        }
+        val block = blocked()
+        when {
+            life.phase == MinigamePhase.FALLBACK -> skip(MinigameMachine.STOP_MINIMIZE_FAILED)
+            life.phase != MinigamePhase.IDLE || block == null -> waitJob?.cancel()
+            block.final -> skip(block.reason)
+            waitJob?.isActive != true ->
+                waitJob =
+                    scope.launch {
+                        delay(GateConfig.READY_WAIT_MS)
+                        if (!skipped && run.phase == RunPhase.Gate && life.phase == MinigamePhase.IDLE) skip(REASON_TIMEOUT)
+                    }
+        }
+        publish()
+    }
+
+    /** The story goes on without the gate. */
+    private fun skip(reason: String) {
+        if (skipped) return
+        skipped = true
+        waitJob?.cancel()
+        CyLog.evt("gate_skipped", "run" to run.setup.runId, "reason" to reason)
+        run.gateEnded(GateOutcome.SKIPPED)
+    }
+
+    /**
+     * What the run shows of the gate: its view, with "Readying the gate…" (PREPARING) while the run waits on it behind a
+     * passing block. Its creature and its result never reach the run's creature (StoryDirector keeps the gate apart).
+     */
+    private fun publish() {
+        val view = life.view
+        val waiting = !skipped && run.phase == RunPhase.Gate && life.phase == MinigamePhase.IDLE && blocked()?.final == false
+        val shown = if (view.status == null && waiting) view.copy(status = MinigameStatus.PREPARING) else view
+        if (shown == published) return
+        published = shown
+        run.setGate(shown)
+    }
 
     /** Whether the game takes [input] (as the machine would say now), then feeds it. */
     private fun feedHandled(input: MinigameInput): Boolean {
@@ -248,6 +294,8 @@ class GateDirector(
                     holdsWindow = holds
                     holdLayout(holds)
                 }
+                // The run hears where the gate stands before its result goes to it.
+                publish()
                 step.effects.forEach(::execute)
             }
         } finally {
@@ -267,13 +315,12 @@ class GateDirector(
                 room()?.gate?.hide()
                 hud.value = null
             }
-            // Phase 1 plays the gate outside the story: its result is logged, and phase 2 hands it to the run.
             is MinigameEffect.Pick -> {
-                armed = false
-                CyLog.evt("gate_result", "result" to effect.result.name.lowercase(), "run" to run()?.setup?.runId)
+                CyLog.evt("gate_result", "result" to effect.result.name.lowercase(), "run" to run.setup.runId)
+                run.gateEnded(if (effect.result == MinigameResult.WIN) GateOutcome.WIN else GateOutcome.LOSE)
             }
-            is MinigameEffect.PauseRun -> run()?.pause(effect.reason)
-            is MinigameEffect.ResumeRun -> run()?.resume(effect.reason)
+            is MinigameEffect.PauseRun -> run.pause(effect.reason)
+            is MinigameEffect.ResumeRun -> run.resume(effect.reason)
             is MinigameEffect.ExpireRestore -> {
                 restoreJob?.cancel()
                 restoreJob =
@@ -335,7 +382,7 @@ class GateDirector(
     /** The game's clock: one step a frame while it's played, none while the run is paused; the end held, then over. */
     private fun begin() {
         val setup = setup ?: return
-        val seed = seed()
+        val seed = run.setup.seed
         game = GateGame.start(seed)
         notice = null
         noticeUntilS = 0f
@@ -343,7 +390,7 @@ class GateDirector(
         frames = 0
         framesS = 0f
         firstFrameNanos = 0L
-        CyLog.evt("gate_start", "run" to run()?.setup?.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to GateConfigCore.TIME_S)
+        CyLog.evt("gate_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to GateConfigCore.TIME_S)
         frameJob?.cancel()
         frameJob =
             scope.launch {
@@ -459,6 +506,7 @@ class GateDirector(
         const val REASON_DBG = "dbg"
         const val REASON_BARRED = "barred"
         const val REASON_TIME = "time"
+        const val REASON_TIMEOUT = "timeout"
         const val MACHINE_PREFIX = "minigame_"
         const val NANOS_PER_S = 1e9f
         const val GATE_PREFIX = "gate_"

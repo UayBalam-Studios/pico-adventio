@@ -59,6 +59,17 @@ class ShotlistTest(unittest.TestCase):
         self.assertEqual(("PRELUDE", "prelude.video"), (row.beat, row.action_path))
         self.assertIn("A dragon circles the castle at sunset.", row.brief)
 
+    def test_a_gate_has_its_row_after_the_intro(self):
+        # A story's gate (2026-11-25): its loss's clip follows the intro's, framed and timed like a losing choice's.
+        story = copy.deepcopy(next(s for s in self.stories if s["id"] == "fantasy-sunlit-grove"))
+        story["gate"] = {"kind": "GATE", "offer": "Bar it!", "outcome": "The goblins pour in.", "video": "the castle gate bursts open at dusk"}
+        story["prelude"] = {"text": "The siege has begun.", "video": "a dragon circles the castle at sunset"}
+        rows = shotlist.rows_for([story], self.genres)
+        self.assertEqual(["intro", "gate", "prelude", "s1"], [row.name for row in rows][:4])
+        row = rows[1]
+        self.assertEqual(("DANGER", "gate.video", "fantasy-sunlit-grove/gate"), (row.beat, row.action_path, row.clip_id))
+        self.assertIn("The castle gate bursts open at dusk.", row.brief)
+
     def test_a_two_choice_scene_has_one_row_less(self):
         # core's flexible fixture: s1 keeps s1-b (losing) and s1-c, and s2 has two losing cards (2026-10-20).
         flexible = helpers.load_json(helpers.FIXTURES / "variants" / "fantasy-flexible.json")

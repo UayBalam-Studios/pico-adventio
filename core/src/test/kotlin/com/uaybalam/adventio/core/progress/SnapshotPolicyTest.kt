@@ -3,6 +3,7 @@ package com.uaybalam.adventio.core.progress
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.ContentBundle
 import com.uaybalam.adventio.core.content.Fixtures
+import com.uaybalam.adventio.core.content.StoryGate
 import com.uaybalam.adventio.core.run.Difficulty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,5 +67,16 @@ class SnapshotPolicyTest {
             snapshot.copy(rngDraws = 3),
         ).forEach { assertEquals(it.toString(), SnapshotPolicy.INVALID, check(it)) }
         assertNull(check(snapshot.copy(scene = 2, rngDraws = 4, revealedScenes = setOf(0, 1))))
+    }
+
+    /** A story's gate (2026-11-25) may draw one GAMBLE roll before scene 1, so its saved runs may carry one more draw. */
+    @Test
+    fun aGatesRoll_fitsTheRules() {
+        val gated = Fixtures.sunlitGrove.copy(gate = StoryGate("GATE", "Bar it!", "They pour in.", "the gate bursts open"))
+        val withGate = ContentBundle(Fixtures.genres, Fixtures.companions, listOf(gated), Fixtures.catalog)
+        val atScene1 = snapshot.copy(scene = 0, revealedScenes = emptySet(), rngDraws = 1)
+        assertEquals(SnapshotPolicy.INVALID, check(atScene1))
+        assertNull(SnapshotPolicy.check(atScene1, savedAt, withGate))
+        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene1.copy(rngDraws = 2), savedAt, withGate))
     }
 }

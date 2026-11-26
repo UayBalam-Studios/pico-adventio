@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.BeatKind
 import com.uaybalam.adventio.core.log.Evt
@@ -37,6 +38,7 @@ object RunEngine {
             is RunAction.Continue -> step.guarded(action) { continueRun(action.nowMs) }
             is RunAction.Choose -> step.guarded(action) { choose(action.optionId, action.nowMs, action.by) }
             is RunAction.UseAbility -> step.guarded(action) { useAbility() }
+            is RunAction.GateEnded -> step.guarded(action) { gateEnded(action.outcome, action.nowMs) }
         }
         return RunStep(step.state, step.effects)
     }
@@ -107,7 +109,7 @@ private class Reduction(var state: RunState) {
                     now,
                 )
             is RunPhase.Danger -> resolveDanger(phase, now)
-            // Intro, Prelude, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes.
+            // Intro, Prelude, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes. (The gate has no deadline.)
             else -> state = state.copy(deadlineAtMs = null)
         }
     }
@@ -146,6 +148,21 @@ private class Reduction(var state: RunState) {
             "by" to by.name.lowercase(),
         )
         enter(RunPhase.Flip(scene, optionId), now)
+        return true
+    }
+
+    /**
+     * The story's gate is over (2026-11-25), only while the run waits on it: a win, or a game that couldn't run, goes on to
+     * the story; a loss plays as a losing pick's does, from DANGER (there are no cards, so no FLIP): the companion's rescue
+     * and the rest, with the gate's outcome, its clip and its voice under the id `gate`.
+     */
+    fun gateEnded(outcome: GateOutcome, now: Long): Boolean {
+        if (state.phase != RunPhase.Gate) return false
+        log("gate_ended", "run" to run, "outcome" to outcome.name.lowercase())
+        when (outcome) {
+            GateOutcome.WIN, GateOutcome.SKIPPED -> enter(storyStart(), now)
+            GateOutcome.LOSE -> enter(RunPhase.Danger(null, ClipIds.GATE), now)
+        }
         return true
     }
 
@@ -242,13 +259,24 @@ private class Reduction(var state: RunState) {
     }
 
     /**
-     * Out of the intro: to the story's prelude, or straight to scene 1 (the companion's entrance beat was removed,
-     * 2026-10-20). A story's opening mini-game will play here, before the prelude (the human's decision, 2026-11-25:
-     * Rukul's Wrath's gate game, built later; a loss there will work like a losing pick).
+     * Out of the intro (the companion's entrance beat was removed, 2026-10-20): to the story's gate when it has one
+     * (2026-11-25), else on to the story.
      */
-    private fun afterIntro(now: Long) = enter(if (state.script.prelude) RunPhase.Prelude else RunPhase.Present(0), now)
+    private fun afterIntro(now: Long) = enter(if (state.script.gate) RunPhase.Gate else storyStart(), now)
 
-    private fun next(scene: Int, now: Long) = enter(if (scene + 1 < state.script.scenes.size) RunPhase.Present(scene + 1) else RunPhase.Epilogue, now)
+    /** Where the story itself starts: its prelude, or scene 1. */
+    private fun storyStart(): RunPhase = if (state.script.prelude) RunPhase.Prelude else RunPhase.Present(0)
+
+    /** After [scene] (null: the gate's rescue), the next scene, or the epilogue after the last. */
+    private fun next(scene: Int?, now: Long) =
+        enter(
+            when {
+                scene == null -> storyStart()
+                scene + 1 < state.script.scenes.size -> RunPhase.Present(scene + 1)
+                else -> RunPhase.Epilogue
+            },
+            now,
+        )
 
     /**
      * A phase change: logs `run_phase` and applies the new phase's beat, events and next deadline. From PRESENT(0)
@@ -260,6 +288,8 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to phase.label, "scene" to phase.scene)
         when (phase) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
+            // The gate (2026-11-25) waits on its game: no cue (the intro's clip goes on), no deadline, no Continue.
+            RunPhase.Gate -> Unit
             // Like the intro, the prelude comes before PRESENT(0), so it's never saved: Resume starts at a scene.
             RunPhase.Prelude -> cueWithDeadline(Beat(BeatKind.PRELUDE), now + RunConfig.INTRO_MIN_MS)
             is RunPhase.Present -> {

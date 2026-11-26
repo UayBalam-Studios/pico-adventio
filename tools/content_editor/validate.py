@@ -37,6 +37,10 @@ class Report:
         return {"errors": self.errors, "warnings": self.warnings, "briefs": self.briefs}
 
 
+# The game a story's gate plays (MinigameKind.GATE, 2026-11-25): never a scene's.
+GATE_KIND = "GATE"
+
+
 def _is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -160,7 +164,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts, has_prelude="prelude" in s)
     validate_music(report, base, s.get("music"), facts, music_ids)
-    validate_creature(report, base, s.get("creature"), s.get("scenes"))
+    validate_creature(report, base, s.get("creature"), s.get("scenes"), has_prelude="prelude" in s, facts=facts)
     validate_minigames(report, base, s.get("scenes"), s.get("creature"), facts)
 
     scenes = s.get("scenes")
@@ -200,6 +204,9 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
                 safe += 1
         if options and (losing == 0 or safe == 0) and losing + safe == len(options):
             report.error(f"{spath}.options", f"every scene needs a safe card and a losing card ({losing} of {len(options)} lose)")
+    # A story's gate (2026-11-25): optional; its opening mini-game, before the prelude.
+    if "gate" in s:
+        validate_gate(report, base, s.get("gate"), facts)
     # A story's prelude (2026-11-25): optional; its text has no limit, like the introduction's.
     if "prelude" in s:
         prelude = _object(report, f"{base}.prelude", s.get("prelude"))
@@ -208,6 +215,17 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
     for key in ("text", "video"):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
+
+
+def validate_gate(report, base, gate, facts):
+    """A story's gate (2026-11-25; the app's ContentValidator.gate): the GATE game, with the console's offer, its loss's
+    outcome and that clip's shot brief, none of them blank (a story without a gate leaves the key out)."""
+    path = f"{base}.gate"
+    g = _object(report, path, gate)
+    if g.get("kind") != GATE_KIND:
+        report.error(f"{path}.kind", f"a story's opening game is the {GATE_KIND}")
+    for key in ("offer", "outcome", "video"):
+        _text(report, f"{path}.{key}", g.get(key), facts.story_limits.get(f"gate.{key}"))
 
 
 def validate_briefs(report, stories, genres):
@@ -318,9 +336,10 @@ def validate_music(report, base, music, facts, music_ids):
         report.error(path, f"there's no {music}{config.MUSIC_EXT} in {config.MUSIC_DIR}: add it in the Music card, or pick another")
 
 
-def validate_creature(report, base, creature, scenes):
+def validate_creature(report, base, creature, scenes, has_prelude=False, facts=None):
     """A story's creature (2026-10-29; the app's ContentValidator.creature): a lower-case model name, falling only on
-    the story's safe options and breathing fire only on its losing ones, each listed once."""
+    the story's safe options and breathing fire only on its losing ones, each listed once. It arrives at a moment the
+    story has (2026-11-25): the intro (the default), the prelude (only in a story with one) or a scene."""
     if creature is None:
         return
     path = f"{base}.creature"
@@ -328,6 +347,13 @@ def validate_creature(report, base, creature, scenes):
     model = c.get("model")
     if not isinstance(model, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", model):
         report.error(f"{path}.model", "must be a lower-case name of letters, digits and underscores")
+    if "arrives" in c:
+        intro = facts.intro if facts else "intro"
+        prelude = facts.prelude if facts else "prelude"
+        scene_ids = [sc.get("id") for sc in scenes if isinstance(sc, dict)] if isinstance(scenes, list) else []
+        arrivals = [intro, *([prelude] if has_prelude else []), *scene_ids]
+        if c.get("arrives") not in arrivals:
+            report.error(f"{path}.arrives", f"must be one of {', '.join(str(a) for a in arrivals)}")
     losing = {}
     for scene in scenes if isinstance(scenes, list) else []:
         for option in scene.get("options", []) if isinstance(scene, dict) else []:
@@ -364,6 +390,8 @@ def validate_minigames(report, base, scenes, creature, facts):
         kind = game.get("kind")
         if kind not in facts.minigame_kinds:
             report.error(f"{path}.kind", f"must be one of {', '.join(facts.minigame_kinds)}")
+        elif kind == GATE_KIND:
+            report.error(f"{path}.kind", f"the {GATE_KIND} is a story's opening game (its gate), never a scene's")
         options = {o["id"]: bool(o.get("losing")) for o in scene.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
         for key, wants_losing in (("win", False), ("lose", True)):
             option_id = game.get(key)

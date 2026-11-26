@@ -131,6 +131,13 @@ class GateRenderer(
     /** Called once the models have loaded. */
     var onReady: (() -> Unit)? = null
 
+    /** A model or the facts wouldn't load (logged `gate_missing`): the gate can't be played this time. */
+    var failed = false
+        private set
+
+    /** Called when loading failed (the story then goes on without the gate). */
+    var onFailed: (() -> Unit)? = null
+
     /** The holder, which the HUD's panel hangs on. */
     val anchor: Entity get() = holder
 
@@ -138,12 +145,12 @@ class GateRenderer(
     val facts: GateInfo? get() = info
 
     val summary: String
-        get() = "${if (ready) "ready" else if (loadJob?.isActive == true) "loading" else "none"},${if (inRoom) "shown" else "hidden"},beacons=${beacons.values.count { it.enabled }}"
+        get() = "${if (ready) "ready" else if (loadJob?.isActive == true) "loading" else if (failed) "failed" else "none"},${if (inRoom) "shown" else "hidden"},beacons=${beacons.values.count { it.enabled }}"
 
     /** Loads the facts and the models off the main thread, once. */
     @MainThread
     fun preload() {
-        if (nodes != null || loadJob?.isActive == true || disposed) return
+        if (nodes != null || loadJob?.isActive == true || disposed || failed) return
         val started = clock()
         loadJob =
             scope.launch {
@@ -152,11 +159,13 @@ class GateRenderer(
                         .getOrElse {
                             if (it is CancellationException) throw it
                             CyLog.evt("gate_missing", "file" to GateConfig.FACTS, "reason" to it.javaClass.simpleName)
+                            fail()
                             return@launch
                         }
                 val loaded = listOf(facts.files.gate, facts.files.windlass, facts.files.keys).map { loadModel(it) }
                 if (disposed || loaded.any { it == null }) {
                     loaded.forEach { it?.destroy() }
+                    if (!disposed) fail()
                     return@launch
                 }
                 val (gate, windlass, keys) = loaded.map { it!! }
@@ -171,6 +180,7 @@ class GateRenderer(
                 val found = find(facts, gate, windlass, keys)
                 if (found == null) {
                     listOf(gate, windlass, keys).forEach { it.destroy() }
+                    fail()
                     return@launch
                 }
                 info = facts
@@ -179,6 +189,11 @@ class GateRenderer(
                 CyLog.evt("gate_loaded", "ms" to clock() - started, "targets" to hits.size, "beacons" to beacons.size, "ring" to (ring != null))
                 onReady?.invoke()
             }
+    }
+
+    private fun fail() {
+        failed = true
+        onFailed?.invoke()
     }
 
     /** `minigame/<file>`, or null (logged) when it won't load. */

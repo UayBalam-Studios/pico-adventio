@@ -5,7 +5,8 @@
   (2026-10-22).
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
   pattern a prop effect's name must match (2026-10-26).
-- ClipIds.kt: the intro's, the prelude's and the epilogue's names, which with the scene ids are a story's swing moments.
+- ClipIds.kt: the intro's, the prelude's and the epilogue's names, which with the scene ids are a story's swing moments,
+  and the gate's loss clip's name (2026-11-25).
 - TheaterConfigCore.kt: the TheaterSlot names, sides and kinds, the slot rules, the window's size and depth, the console,
   and the screen sizes with their default (2026-11-07). `theater_for` lays a size out as TheaterLayout.kt does: the
   screen and console centered, the props' ground line and the slots' dx; `theater` holds the default size's.
@@ -37,6 +38,9 @@ STORY_LIMITS = {
     "setting.video": "SETTING_VIDEO",
     "setting.audio": "SETTING_AUDIO",
     "prelude.video": "PRELUDE_VIDEO",
+    "gate.offer": "GATE_OFFER",
+    "gate.outcome": "GATE_OUTCOME",
+    "gate.video": "GATE_VIDEO",
     "scene.situation": "SITUATION",
     "scene.video": "SCENE_VIDEO",
     "scene.hint": "HINT",
@@ -94,6 +98,8 @@ class Facts:
     intro: str = ""
     # A story's prelude beat (2026-11-25), between its intro and scene 1.
     prelude: str = ""
+    # A story's gate (2026-11-25): its loss's clip name, between the intro and the prelude.
+    gate: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
@@ -147,6 +153,7 @@ class Facts:
             "moments": self.moments,
             "intro": self.intro,
             "prelude": self.prelude,
+            "gate": self.gate,
             "epilogue": self.epilogue,
             "slots": self.slots,
             "kinds": self.kinds,
@@ -404,6 +411,7 @@ def load(root):
     clip_ids_text = _read(root, config.CLIP_IDS_KT)
     facts.intro = _string_const(clip_ids_text, "INTRO", config.CLIP_IDS_KT)
     facts.prelude = _string_const(clip_ids_text, "PRELUDE", config.CLIP_IDS_KT)
+    facts.gate = _string_const(clip_ids_text, "GATE", config.CLIP_IDS_KT)
     facts.epilogue = _string_const(clip_ids_text, "EPILOGUE", config.CLIP_IDS_KT)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)

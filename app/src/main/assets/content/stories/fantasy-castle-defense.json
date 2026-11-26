@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's.",
+  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's. 2026-11-25: the gate (its offer, its loss's outcome and its clip brief) is Claude's draft; Rukul now arrives in the prelude (creature.arrives, the human's decision).",
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
   "difficulty": "NORMAL",
@@ -11,6 +11,12 @@
     "anchor": "a grey stone castle with tall towers and fluttering banners on a green hill, under a glowing red sunset sky",
     "video": "scouts on horseback gallop up to the castle gates at dusk, where a royal guard runs out to meet them",
     "audio": "Alarm bells, distant goblin drums, banners snapping in the wind and the deep, slow beat of enormous dragon wings."
+  },
+  "gate": {
+    "kind": "GATE",
+    "offer": "The scouts' warning rings in your ears as you race to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Wind it shut, bolt it, lock it and bar it, before the army reaches the walls!",
+    "outcome": "The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard, howling. Highcrest's first defense is broken before the siege has even begun.",
+    "video": "goblins shove the half-barred castle gate open at dusk and pour into the torchlit courtyard"
   },
   "prelude": {
     "text": "From the walls, you watch the sunset turn the sky blood red. Out of it comes Rukul, the crimson dragon of legend, flying straight for Highcrest, while below, the goblin army pours out of the forest, beating drums and waving ragged banners. The siege has begun, and the kingdom is counting on you.",
@@ -89,6 +95,7 @@
   "music": "stone_against_sky",
   "creature": {
     "model": "rukul",
+    "arrives": "prelude",
     "fallOn": [
       "s3-a"
     ],

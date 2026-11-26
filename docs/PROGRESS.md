@@ -3927,3 +3927,98 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] Judge the 90 s countdown: a clean game took 30 s here.
 - [ ] Listen to the placeholder sounds and the drums closing in, and supply the final `gate_*` sounds when ready.
 - [ ] For phase 2, decide whether Rukul hides while the gate is played (he hasn't arrived yet in the story), and write the gate's loss outcome and clip brief.
+
+## Gatehouse Lockdown, phase 2: the gate's slot in the story (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- "Lets move on to the next phase": the gate takes its place in Rukul's Wrath.
+- **Their earlier decisions** (the story extension and phase 1):
+  - the gate plays between the intro and the prelude, and a win goes on to the prelude;
+  - a loss works like a losing pick: the companion's one rescue (then the prelude), otherwise the story ends at the gate;
+  - when it can't run (Reduce Motion, no Full Space room), the story skips to the prelude.
+- **Their answers today:**
+  - a "Bar the gate" button on the console starts it, like the ballista's;
+  - Rukul appears from the prelude on, since he hasn't arrived yet at the gate;
+  - Claude drafts the loss text and the clip brief, and they review them.
+
+### Done
+- **Content (`:core`):**
+  - **The gate block:** an optional story-level `"gate": {"kind": "GATE", "offer", "outcome", "video"}` after `setting` (`StoryGate`).
+    - `offer` is the console's text while the gate waits;
+    - `outcome` is the text when it falls (DANGER, then the results);
+    - `video` is the brief of the loss clip `<story>/gate` (`ClipIds.GATE`, listed after the intro).
+  - **`ContentValidator`:** the kind is GATE (`MinigameKind.GATE`), the texts aren't blank, and the limits are `GATE_OFFER` 300, `GATE_OUTCOME` 260 and `GATE_VIDEO` 170. The GATE is never a scene's mini-game.
+  - **`creature.arrives`** (default `intro`): the moment a story's creature first shows, which must be the intro, the prelude (in a story with one) or a scene id. `CreatureMoments` gives none before it.
+- **The run:**
+  - **`RunPhase.Gate`** comes after the intro when the story has a gate (`RunScript.gate`). It has no clip of its own (the intro's keeps looping), no deadline and no Continue, and it's never saved.
+  - **`RunAction.GateEnded(WIN | LOSE | SKIPPED)`** counts only in GATE and not while paused (logged `gate_ended`). WIN and SKIPPED go on to the prelude, or scene 1. LOSE enters `Danger(null, "gate")` straight away: there's no card to flip.
+  - **The losing chain is reused as it is:** `Danger`, `Rescue` and `Lost` take `scene: Int?`, null meaning the gate. So the gate's loss has DANGER's 3.5 s, GUARD and GAMBLE with their charges and the fail line, the LOSS beat and `run_lost`. A rescue's Continue goes on to the prelude.
+  - **Resume:** a GAMBLE roll at the gate is one more random draw before scene 1, so `SnapshotPolicy` allows `MAX_GATE_DRAWS` (1) more in a story with a gate. Without it, scene 1's save would be refused on Resume.
+  - **The mappers:**
+    - `RunUi` shows the offer and the console's gate row (`MinigameUi` gains its kind), and the outcome in DANGER and in the results, with no losing-card note;
+    - `NarrationBeats` plays track `gate` on a loss, once it's recorded; the offer has no voice;
+    - `SwingMoments` keeps the intro's moment, so the alarm bells ring on while you bar the gate;
+    - `Autoplay` gives the gate's win (safe) or loss (losing) a second after it's offered, without playing it.
+- **The app:**
+  - **`GateDirector`** is made per run for a story with a gate (`TheaterViewModel.gateFor`). It offers the game while the run waits in GATE, and its result goes to the run as `GateEnded`. "Bar the gate" (`TheaterEvent.StartMinigame` during GATE) starts it.
+  - **`StoryDirector`** has a slot of its own for the gate (`setGate`). It holds the clip while the window is hidden, feeds the console's row and holds the narration. It never directs the creature: the ballista's slot would have laid Rukul down after a gate win.
+  - **Skips (`GateBlock`):**
+    - Reduce Motion, no room (the props around the window), models that failed to load (`GateRenderer.failed`) or a refused minimize skip at once (`gate_skipped reason=`);
+    - the room still opening, or the models still loading, show "Readying the gate…" with the button off, for up to `READY_WAIT_MS` (60 s), then skip (`reason=timeout`);
+    - a settings change refreshes it.
+  - **The console's row** (`StoryConsole.MinigameRow`) reads by kind: "Bar the gate"; "Six steps, in order, before the drums reach the gate. The window waits while you're there."; "Readying the gate…"; "You're at the gate. The window waits until it's barred, or broken."; "The drums fall silent."
+  - **DBG:** `gate start` now presses "Bar the gate", so it works only while the run waits at the gate. `gate win|lose|stop` and `gate_input` work as before.
+- **Content editor:**
+  - `content_io` places `gate` after `setting` and `arrives` after the creature's `model`; `validate.py` mirrors the rules; `kotlin_facts` reads the limits and the kind.
+  - The shot list gains a `gate` row after the intro, framed and timed like a DANGER beat (plays once, 4–10 s).
+  - **Stories tab:** a Gate card after Setting (add, edit, remove), like the Prelude card. `creature.arrives` has no form, like the rest of the creature block.
+- **Rukul's Wrath** (both copies, through the editor's save API):
+  - **`creature.arrives`:** `prelude`.
+  - **The gate block,** Claude's draft, recorded in the draft note:
+    - **The offer:**
+      > The scouts' warning rings in your ears as you race to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Wind it shut, bolt it, lock it and bar it, before the army reaches the walls!
+    - **The outcome:**
+      > The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard, howling. Highcrest's first defense is broken before the siege has even begun.
+    - **The brief:** "goblins shove the half-barred castle gate open at dusk and pour into the torchlit courtyard".
+- **Media:**
+  - a labeled `PH_gate.jpg` (Blender, F140) stands in until the loss clip arrives;
+  - `pending-clips.txt` lists `fantasy-castle-defense/gate`;
+  - the shot list has 77 rows, 13 of them Rukul's Wrath's.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 480 pass (`:core` 466, 20 of them new: `GateRunTest` 12, `GateContentTest` 6, one each in `CreatureTest` and `SnapshotPolicyTest`; `:app` 14). Lint: 0 errors, the same 39 warnings | — |
+| Editor | 236 unit tests pass (4 new). `serve.py --check` passes. The Stories tab shows the Gate card between Setting and Prelude, with the draft texts and their counters (238/300, 218/260). The Clips tab lists the gate's tile: a placeholder still, DANGER, plays once, 4–10 s | — |
+| Clips and packaging | `tools/clips.py check --story fantasy-castle-defense` passes: 13 clips, 11 final, and the intro and the gate on stills. `check_apk.py`: no compressed bundle, no LFS pointer | — |
+| Emulator: the way in | Rook. The intro has no Rukul. After Continue, `run_phase from=INTRO to=GATE` and `creature=none`. While the models loaded the button waited (`gate_offer offered=false reason=loading`), then the console showed the offer and "Bar the gate" | 12_gate_offer.jpg |
+| Emulator: a win | `gate start` minimized the window and stood the gate. The six steps were played through `gate_input`, with the emulator at 1 fps (F143). On `gate_over result=win` and the hold, the window came back: `gate_ended outcome=win`, then `run_phase from=GATE to=PRELUDE`. The prelude's clip and text played, and Rukul faded in and roamed (`creature_moment from=none to=roam`) | 13_win_prelude.jpg, 22_emulator_runs_log.txt |
+| Emulator: losses | **Rook:** DANGER with the gate's outcome over its placeholder still (`clip_cued beat=DANGER clip=fantasy-castle-defense/gate`). Then `rescue kind=GUARD result=saved`, and RESCUE with 0 saves left; Continue went on to the prelude and Rukul. **Aldric:** DANGER, then LOST ("Your story ends here", the outcome, the results' buttons); REVEAL unspent. **Mara, seed 4:** `rescue kind=GAMBLE result=failed`, with LOST's fail line. **Mara, seed 1:** `result=saved`, then the prelude | 14_rook_loss_danger.jpg, 15_rook_rescue.jpg, 16_aldric_lost_results.jpg, 17_mara_gamble_failed.jpg |
+| Emulator: Resume | After Mara's saved roll, scene 1's save read `"chargesLeft":0` and `"rngDraws":1`. After DBG `kill_now` and a relaunch, `restore` brought it back (`snapshot_restored scene=0`, `run_phase from=IDLE to=PRESENT`), with Rukul roaming at once | 22_emulator_runs_log.txt |
+| Emulator: skips | With `reduce_motion on`: `gate_skipped reason=reduce_motion`, then GATE → PRELUDE in the same millisecond, Rukul perched still. With the room refused (`room_fail not_allowed`; the props around the window): `gate_skipped reason=no_room`, then the prelude | 18_skip_reduce_motion.jpg, 19_skip_no_room.jpg |
+| Emulator: the whole opening, recorded | The intro, the offer, the window hiding and the gate in the room with its HUD, then (DBG `gate win`) the window back with the prelude and Rukul flying | 20_opening.mp4, 21_opening_sheet.jpg |
+| Emulator: autoplay | `autoplay safe` from the intro: GATE, `gate_ended outcome=win` a second later, the offer withdrawn (`gate_state from=offered to=idle reason=left_scene`), then the prelude, three scenes (Rukul falling on `s3-a`) and WON in 34 s. No crash or ANR all session | 22_emulator_runs_log.txt |
+| Memory | TOTAL PSS 359,009 KB on the results after that run: the room, Rukul and the gate's models loaded (debug build) | — |
+
+### Deviations
+- **PRD:**
+  - FR-06's phase table gains GATE;
+  - FR-15's beats: a gate loss plays DANGER and LOSS on the clip `<story>/gate`;
+  - D-04's clip count per story: Rukul's Wrath has 13;
+  - §6.2's schema gains `gate` and `creature.arrives`;
+  - §6.5's inventory gains the gate row.
+- **Phase 1's start-anywhere DBG `gate start` is gone:** the gate plays only where the run waits for it.
+- **How the content was written:** through the editor's save API, as for the prelude, since the page can't edit the draft note.
+
+### Not checked yet
+- **Gaze and pinch on the emulator:** its input can't be driven from here, so every step and the button went through DBG.
+- **The wait's timeout:** the 60 s skip (`reason=timeout`) and a refused minimize weren't triggered; the room opened and the models loaded each time.
+- **The player bringing the window back by hand mid-game:** `MinigameMachine`'s tests cover it (the run pauses, USER), not tried in the story.
+- **The headset.**
+
+### Human checklist
+- [ ] Play the opening with gaze and pinch (the emulator's window in front, or the headset): begin Rukul's Wrath, press "Bar the gate" after the intro, bar it, and the prelude follows with Rukul.
+- [ ] Let the time run out with each companion: Rook is rescued, Aldric's story ends at the gate, and Mara rolls.
+- [ ] Review Claude's draft texts in the content editor's Gate card (Stories tab: the offer, the outcome and the clip brief). Reload the page first (F141).
+- [ ] Supply the gate's loss clip (goblins pouring through the half-barred gate) through the Clips tab. It replaces `PH_gate.jpg`. Optionally record a `gate` voice track for the loss.
+- [ ] Phase 3: tune the gate on the headset (its distance, the countdown, the turning speeds).
