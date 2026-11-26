@@ -16,7 +16,7 @@
     "kind": "GATE",
     "offer": "With the alarm bells clanging behind you, you sprint to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Close the gate before the army reaches the walls!",
     "offerVideo": "running across the torchlit courtyard toward the wide-open castle gate at dusk, alarm bells swinging in the towers above",
-    "outcome": "The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard, howling. Highcrest's first defense is broken before the siege has even begun.",
+    "outcome": "The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard. Highcrest's first defense is broken before the siege has even begun.",
     "video": "goblins shove the half-barred castle gate open at dusk and pour into the torchlit courtyard"
   },
   "prelude": {

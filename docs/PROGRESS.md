@@ -4161,11 +4161,14 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 ### Findings
 - **F150. A voice tied to a phase that a mini-game ends needs holding until the game's result reaches the run.** The gate's machine settles (status null, result set) and publishes that just before its pick reaches the run, so for one step the run is still in GATE with nothing holding the narration, and the offer's track would start again. `NarrationHold` keeps it held while a result waits in GATE, as it already did for a scene game's result in CHOOSE.
 
+### Later the same day: the recordings
+- The human added the voice tracks for the gate's offer (`gate-offer`, 11.7 s), the gate's loss (`gate`, 13.2 s) and the prelude, and cut "howling" from the gate's loss text. `tools/clips.py check --story fantasy-castle-defense`: voices on 14 of 14 beats, no errors; the editor's `--check` passes. The rebuilt APK carries them and opened on the emulator without a crash.
+
 ### Not checked yet
-- **The real clip and voice:** none exist yet. The emulator played a stand-in track.
+- **The real clip:** the offer's video isn't supplied yet; its labeled still shows meanwhile.
 - **The headset:** hearing the offer read over the alarm bells, and "Bar the gate" cutting it off.
 
 ### Human checklist
 - [ ] In the content editor's Stories tab, read the offer clip's brief in the Gate card (my draft) and change it if you like; the shot list follows.
-- [ ] Generate the offer's voice in ElevenLabs (the tagged text from this session) and add it with "Add voice…" on the `gate-offer` tile in the Clips tab.
+- [x] Generate the offer's voice in ElevenLabs (the tagged text from this session) and add it with "Add voice…" on the `gate-offer` tile in the Clips tab.
 - [ ] Supply the offer's clip when it's ready (Add video… on the same tile).
