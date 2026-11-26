@@ -218,13 +218,14 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
 
 
 def validate_gate(report, base, gate, facts):
-    """A story's gate (2026-11-25; the app's ContentValidator.gate): the GATE game, with the console's offer, its loss's
-    outcome and that clip's shot brief, none of them blank (a story without a gate leaves the key out)."""
+    """A story's gate (2026-11-25; the app's ContentValidator.gate): the GATE game, with the console's offer and its own
+    clip's shot brief, its loss's outcome and that clip's shot brief, none of them blank (a story without a gate leaves
+    the key out)."""
     path = f"{base}.gate"
     g = _object(report, path, gate)
     if g.get("kind") != GATE_KIND:
         report.error(f"{path}.kind", f"a story's opening game is the {GATE_KIND}")
-    for key in ("offer", "outcome", "video"):
+    for key in ("offer", "offerVideo", "outcome", "video"):
         _text(report, f"{path}.{key}", g.get(key), facts.story_limits.get(f"gate.{key}"))
 
 

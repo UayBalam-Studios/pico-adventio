@@ -27,6 +27,7 @@ const FIELD_LABELS = {
   "prelude.video": "Prelude clip brief",
   "gate.kind": "Gate game",
   "gate.offer": "Gate offer",
+  "gate.offerVideo": "Gate offer clip brief",
   "gate.outcome": "Gate loss outcome",
   "gate.video": "Gate loss clip brief",
   situation: "Situation",
@@ -316,8 +317,8 @@ function editor(entry) {
  */
 /**
  * The story's gate (2026-11-25): an optional opening mini-game after the intro and before the prelude, Gatehouse Lockdown.
- * The console shows its offer with "Bar the gate"; a win goes on to the story, and a loss plays its outcome and its clip
- * (`gate`) like a losing choice's, with the companion's one rescue.
+ * The console shows its offer with "Bar the gate" over its own clip (`gate-offer`, looping like a scene's); a win goes on
+ * to the story, and a loss plays its outcome and its clip (`gate`) like a losing choice's, with the companion's one rescue.
  */
 function gateCard(s, base, limits) {
   const card = h("section", { class: "card gate-card" }, h("h2", { text: "Gate" }));
@@ -329,7 +330,7 @@ function gateCard(s, base, limits) {
         class: "btn small",
         text: "+ Add the gate",
         onclick: () => {
-          s.gate = { kind: "GATE", offer: "", outcome: "", video: "" };
+          s.gate = { kind: "GATE", offer: "", offerVideo: "", outcome: "", video: "" };
           markStructure();
         },
       }),
@@ -338,6 +339,10 @@ function gateCard(s, base, limits) {
   }
   card.append(
     textField({ label: "Offer (the console's text with \u201cBar the gate\u201d)", path: `${base}.gate.offer`, obj: s.gate, key: "offer", max: limits["gate.offer"], multiline: true }),
+    briefDetails(
+      "Shot brief for the gate's offer clip",
+      textField({ label: "Gate offer clip action", path: `${base}.gate.offerVideo`, obj: s.gate, key: "offerVideo", max: limits["gate.offerVideo"], multiline: true, brief: true }),
+    ),
     textField({ label: "Outcome when the gate falls (like a losing choice's)", path: `${base}.gate.outcome`, obj: s.gate, key: "outcome", max: limits["gate.outcome"], multiline: true }),
     briefDetails(
       "Shot brief for the gate's loss clip",

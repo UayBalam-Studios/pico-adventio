@@ -257,8 +257,8 @@ object ContentValidator {
         }
 
     /**
-     * A story's gate (2026-11-25): the GATE game, with its offer, its loss's outcome and that clip's shot brief, none of
-     * them blank (a story without a gate leaves the key out).
+     * A story's gate (2026-11-25): the GATE game, with its offer and that clip's shot brief, its loss's outcome and that
+     * clip's shot brief, none of them blank (a story without a gate leaves the key out).
      */
     private fun gate(
         id: String,
@@ -267,9 +267,11 @@ object ContentValidator {
         buildList {
             if (gate.game != MinigameKind.GATE) add(ValidationError(id, "gate.kind", "${gate.kind}: a story's opening game is the ${MinigameKind.GATE}"))
             if (gate.offer.isBlank()) add(ValidationError(id, "gate.offer", "empty: a story without a gate leaves the key out"))
+            if (gate.offerVideo.isBlank()) add(ValidationError(id, "gate.offerVideo", "empty shot brief"))
             if (gate.outcome.isBlank()) add(ValidationError(id, "gate.outcome", "empty: the console's text when the gate falls"))
             if (gate.video.isBlank()) add(ValidationError(id, "gate.video", "empty shot brief"))
             length(id, "gate.offer", gate.offer, ContentLimits.GATE_OFFER)
+            length(id, "gate.offerVideo", gate.offerVideo, ContentLimits.GATE_OFFER_VIDEO)
             length(id, "gate.outcome", gate.outcome, ContentLimits.GATE_OUTCOME)
             length(id, "gate.video", gate.video, ContentLimits.GATE_VIDEO)
         }

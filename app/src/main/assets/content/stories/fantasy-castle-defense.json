@@ -1,20 +1,21 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's. 2026-11-25: the gate (its offer, its loss's outcome and its clip brief) is Claude's draft; Rukul now arrives in the prelude (creature.arrives, the human's decision).",
+  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's. 2026-11-25: the gate (its offer, its loss's outcome and its clip brief) is Claude's draft; Rukul now arrives in the prelude (creature.arrives, the human's decision). Later on 2026-11-25: Claude made the intro longer and more descriptive at the human's request, keeping their lines. Later still: the intro's second sentence and the gate offer's closing line are the human's; the offer's opening line and the brief of its own clip (gate.offerVideo, clip gate-offer, the human's request) are Claude's drafts.",
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
   "difficulty": "NORMAL",
   "title": "Rukul's Wrath",
   "logline": "A dragon of legend and a goblin army are coming for your castle, and you're the guard on the wall.",
   "setting": {
-    "intro": "You're a royal guard making your rounds at Highcrest Castle when you notice the scout party arriving in the distance. You meet them at the castle gates, but they come with a warning: Rukul is back, and it has an army of goblins at its side! You sound the alarm. Highcrest must get ready for a siege!",
+    "intro": "You're a royal guard making your rounds on the walls of Highcrest Castle when you notice the scout party arriving in the distance. This isn't good. Their arrival is way before their due date. You meet them in the castle courtyard as the setting sun turns the old stones gold. Their horses are lathered and stumbling, their cloaks scorched at the edges, and they come with a warning: Rukul is back, and it has an army of goblins at its side! You sound the alarm, and bells ring out from every tower. Highcrest must get ready for a siege!",
     "anchor": "a grey stone castle with tall towers and fluttering banners on a green hill, under a glowing red sunset sky",
     "video": "scouts on horseback gallop up to the castle gates at dusk, where a royal guard runs out to meet them",
     "audio": "Alarm bells, distant goblin drums, banners snapping in the wind and the deep, slow beat of enormous dragon wings."
   },
   "gate": {
     "kind": "GATE",
-    "offer": "The scouts' warning rings in your ears as you race to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Wind it shut, bolt it, lock it and bar it, before the army reaches the walls!",
+    "offer": "With the alarm bells clanging behind you, you sprint to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Close the gate before the army reaches the walls!",
+    "offerVideo": "running across the torchlit courtyard toward the wide-open castle gate at dusk, alarm bells swinging in the towers above",
     "outcome": "The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard, howling. Highcrest's first defense is broken before the siege has even begun.",
     "video": "goblins shove the half-barred castle gate open at dusk and pour into the torchlit courtyard"
   },

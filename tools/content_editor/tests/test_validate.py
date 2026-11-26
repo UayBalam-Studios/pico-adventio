@@ -162,8 +162,15 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["prelude"])), ".swingDuring", "prelude needs the story's prelude")
 
     def test_gate(self):
-        # A story's gate (2026-11-25): optional; the GATE game, its offer, its loss's outcome and that clip's brief.
-        gate = {"kind": "GATE", "offer": "Bar the gate before they arrive!", "outcome": "The goblins pour in.", "video": "the castle gate bursts open at dusk"}
+        # A story's gate (2026-11-25): optional; the GATE game, its offer and that clip's brief, its loss's outcome and
+        # that clip's brief.
+        gate = {
+            "kind": "GATE",
+            "offer": "Bar the gate before they arrive!",
+            "offerVideo": "running to the open castle gate at dusk",
+            "outcome": "The goblins pour in.",
+            "video": "the castle gate bursts open at dusk",
+        }
         self.assertEqual([], self.broken_story(lambda s: s.update(gate=dict(gate))).errors)
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, kind="BALLISTA"))), ".gate.kind", "a story's opening game is the GATE")
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offer=" "))), ".gate.offer", "can't be empty")
@@ -171,6 +178,9 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offer="o" * 301))), ".gate.offer", "301 characters, at most 300")
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, outcome="o" * 261))), ".gate.outcome", "261 characters, at most 260")
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, video="v" * 171))), ".gate.video", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offerVideo=""))), ".gate.offerVideo", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(gate={k: v for k, v in gate.items() if k != "offerVideo"})), ".gate.offerVideo", "is missing")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offerVideo="v" * 171))), ".gate.offerVideo", "171 characters, at most 170")
         self.assert_error(self.broken_story(lambda s: s.update(gate="soon")), ".gate", "must be an object")
 
     def test_music(self):

@@ -288,8 +288,8 @@ private class Reduction(var state: RunState) {
         log("run_phase", "run" to run, "from" to from.label, "to" to phase.label, "scene" to phase.scene)
         when (phase) {
             RunPhase.Intro -> cueWithDeadline(Beat(BeatKind.SETTING), now + RunConfig.INTRO_MIN_MS)
-            // The gate (2026-11-25) waits on its game: no cue (the intro's clip goes on), no deadline, no Continue.
-            RunPhase.Gate -> Unit
+            // The gate (2026-11-25) waits on its game: its offer's clip loops, as a scene's does; no deadline, no Continue.
+            RunPhase.Gate -> effects += RunEffect.Cue(Beat(BeatKind.GATE))
             // Like the intro, the prelude comes before PRESENT(0), so it's never saved: Resume starts at a scene.
             RunPhase.Prelude -> cueWithDeadline(Beat(BeatKind.PRELUDE), now + RunConfig.INTRO_MIN_MS)
             is RunPhase.Present -> {

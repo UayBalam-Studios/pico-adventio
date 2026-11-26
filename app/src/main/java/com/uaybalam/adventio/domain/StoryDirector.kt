@@ -15,6 +15,7 @@ import com.uaybalam.adventio.core.music.MusicState
 import com.uaybalam.adventio.core.narration.NarrationBeats
 import com.uaybalam.adventio.core.narration.NarrationCommand
 import com.uaybalam.adventio.core.narration.NarrationControl
+import com.uaybalam.adventio.core.narration.NarrationHold
 import com.uaybalam.adventio.core.narration.NarrationState
 import com.uaybalam.adventio.core.progress.RunSnapshot
 import com.uaybalam.adventio.core.props.DisplayMoments
@@ -232,8 +233,8 @@ class StoryDirector(
         publish()
     }
 
-    /** The narration waits while a game is played, and after a scene game's result until that result is the scene's pick. */
-    private fun narrationHeld(): Boolean = minigame.holdsNarration || gate.holdsNarration || (minigame.result != null && state.phase is RunPhase.Choose)
+    /** The narration waits while a game is played, and after a game's result until the run hears it (NarrationHold). */
+    private fun narrationHeld(): Boolean = NarrationHold.held(minigame, gate, state.phase)
 
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {

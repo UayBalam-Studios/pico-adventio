@@ -4133,3 +4133,39 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 
 ### Human checklist
 - [ ] On the headset: open each padlock and check the keys stand by the lock and are easy to pick. If they should sit nearer or farther, try `gate_tune tray_out=<m>` and send me the value.
+
+## Gatehouse Lockdown: the gate's own clip and voice (branch `sergio/feature/rukul-story-extension`, 2026-11-26)
+
+### Human request
+- "The Gate portion should also be accompanied by its own video and voice, similar to scene 3." Until now the gate's offer (the console's text with "Bar the gate") had neither: the intro's clip looped on under it, and nothing read it aloud. The only gate clip and voice, `gate`, are its loss's.
+
+### Done
+- **Its own clip:** `<story>/gate-offer` (`ClipIds.GATE_OFFER`) loops while the run waits at the gate, as a scene's clip does (`BeatKind.GATE`, cued on entering GATE). Its brief is the new required field `gate.offerVideo` (after `offer`, at most 170 characters, `ContentLimits.GATE_OFFER_VIDEO`). Play order: intro, gate-offer, gate (the loss), prelude, scenes. Nothing was renamed: the loss keeps `gate`.
+- **Its own voice:** track `gate-offer` (`NarrationBeats.of(Gate)`), played once when the gate is offered.
+  - "Bar the gate" stops it (`reason=minigame`).
+  - The voice stays silent from the game's end until its result reaches the run: the gate settles just before its pick does, and the offer would otherwise start again for an instant (F150).
+  - A game stopped without a result offers the gate again, voice and all.
+  - "Readying the gate…" (room still opening, models still loading) doesn't hold it: the offer reads while the gate gets ready (`MinigameView.readying`).
+  - The hold is now a pure rule in `:core` (`NarrationHold`), tested; StoryDirector's was untested.
+- **Content editor:** the Gate card has "Shot brief for the gate's offer clip"; the shot list has a `gate-offer` row (SCENARIO: steady first-person view, loops, 6–10 s) before the loss's; validation, limits and `ClipIds` are mirrored. The Clips tab needed nothing: the new tile takes a voice with "Add voice…" like any other.
+- **Rukul's Wrath:** `gate.offerVideo` is my draft, "running across the torchlit courtyard toward the wide-open castle gate at dusk, alarm bells swinging in the towers above" (in the draft note, with the intro's and the offer's rewording), saved through the editor (both copies, `shotlist.csv`, `pending-clips.txt`). The clip and its voice track are yours to supply; until then the labeled `PH_gate-offer.jpg` shows and the offer is silent.
+- **Placeholder stills on the Mac:** `tools/blender/ph_still.py` draws one `PH_` still in `gen_placeholder_stills.ps1`'s look (F140). The script lived only in a session's scratchpad until now; PowerShell isn't on the Mac, and its script's clip list has no gate or prelude clips anyway.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 491 pass (`:core` 477, 3 new in `NarrationHoldTest`; `:app` 14). `GateRunTest`: entering GATE cues `gate-offer` with loop and reads `gate-offer`; a win moves both to the prelude's. `GateContentTest`: clip order, `offerVideo`'s rules, and a file without it decodes. Lint: no errors, 39 warnings. `check_apk.py` passes | — |
+| Content editor | 236 tests pass; `--check` passes; `tools/clips.py check --story fantasy-castle-defense`: 14 clips, 11 final and 3 stills (intro, gate-offer, gate), no errors. The Gate card shows the new brief with its shot-list preview, and the Clips tab the `gate-offer` tile after the intro's | — |
+| Emulator | Rukul's Wrath as Rook, with a temporary copy of the intro's track as `gate-offer.mp3` (deleted afterwards; the APK rebuilt and reinstalled without it). Continue: `clip_cued beat=GATE clip=fantasy-castle-defense/gate-offer loop=true`, the intro's voice stops and the offer's plays. "Bar the gate" stops it (`reason=minigame`). A win goes straight to the prelude with no second `narration_play gate-offer`. `gate stop` mid-game offers the gate again and its voice plays again. A loss cues the `gate` clip (once) and asks for the `gate` track. No FATAL or ANR | 31_gate_offer_clip.jpg, 32_gate_offer_log.txt |
+
+### Findings
+- **F150. A voice tied to a phase that a mini-game ends needs holding until the game's result reaches the run.** The gate's machine settles (status null, result set) and publishes that just before its pick reaches the run, so for one step the run is still in GATE with nothing holding the narration, and the offer's track would start again. `NarrationHold` keeps it held while a result waits in GATE, as it already did for a scene game's result in CHOOSE.
+
+### Not checked yet
+- **The real clip and voice:** none exist yet. The emulator played a stand-in track.
+- **The headset:** hearing the offer read over the alarm bells, and "Bar the gate" cutting it off.
+
+### Human checklist
+- [ ] In the content editor's Stories tab, read the offer clip's brief in the Gate card (my draft) and change it if you like; the shot list follows.
+- [ ] Generate the offer's voice in ElevenLabs (the tagged text from this session) and add it with "Add voice…" on the `gate-offer` tile in the Clips tab.
+- [ ] Supply the offer's clip when it's ready (Add video… on the same tile).

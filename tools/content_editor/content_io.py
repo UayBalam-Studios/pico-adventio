@@ -41,9 +41,9 @@ SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), 
 EPILOGUE = Obj(("text", None), ("video", None))
 # A story's prelude (2026-11-25): a beat between the intro and scene 1, its text and its clip's shot brief.
 PRELUDE = Obj(("text", None), ("video", None))
-# A story's gate (2026-11-25): its opening mini-game, between the intro and the prelude: the game, the console's offer,
-# the loss's outcome and that clip's shot brief.
-GATE = Obj(("kind", None), ("offer", None), ("outcome", None), ("video", None))
+# A story's gate (2026-11-25): its opening mini-game, between the intro and the prelude: the game, the console's offer
+# and its own clip's shot brief (looping like a scene's, 2026-11-25), the loss's outcome and that clip's shot brief.
+GATE = Obj(("kind", None), ("offer", None), ("offerVideo", None), ("outcome", None), ("video", None))
 STORY = Obj(
     ("version", None),
     ("draft", None),

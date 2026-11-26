@@ -6,11 +6,12 @@ import org.junit.Test
 
 /**
  * A story's gate in the content (2026-11-25): an optional block between the setting and the prelude, the GATE game with
- * its offer, its loss's outcome and that clip's brief; its clip `gate` comes after the intro. And a story's creature
- * arrives at a moment the story has.
+ * its offer and that clip's brief, its loss's outcome and that clip's brief; its clips `gate-offer` and `gate` come after
+ * the intro. And a story's creature arrives at a moment the story has.
  */
 class GateContentTest {
-    private val gate = StoryGate("GATE", "Bar the gate before they arrive!", "The goblins pour in.", "the castle gate bursts open at dusk")
+    private val gate =
+        StoryGate("GATE", "Bar the gate before they arrive!", "The goblins pour in.", "the castle gate bursts open at dusk", offerVideo = "a guard runs to the open gate")
     private val story = Fixtures.sunlitGrove
     private val genreIds = Fixtures.genres.map { it.id }.toSet()
 
@@ -32,9 +33,13 @@ class GateContentTest {
         assertRejected(story.copy(gate = gate.copy(offer = " ")), "gate.offer")
         assertRejected(story.copy(gate = gate.copy(outcome = "")), "gate.outcome")
         assertRejected(story.copy(gate = gate.copy(video = "")), "gate.video")
+        assertRejected(story.copy(gate = gate.copy(offerVideo = "")), "gate.offerVideo")
         assertRejected(story.copy(gate = gate.copy(offer = "o".repeat(301))), "301 characters, at most 300")
         assertRejected(story.copy(gate = gate.copy(outcome = "o".repeat(261))), "261 characters, at most 260")
         assertRejected(story.copy(gate = gate.copy(video = "v".repeat(171))), "171 characters, at most 170")
+        val longOfferBrief = errors(story.copy(gate = gate.copy(offerVideo = "v".repeat(171))))
+        assertEquals(listOf("gate.offerVideo"), longOfferBrief.map { it.field })
+        assertTrue("$longOfferBrief", "171 characters, at most 170" in longOfferBrief.single().toString())
     }
 
     @Test
@@ -46,20 +51,23 @@ class GateContentTest {
     }
 
     @Test
-    fun theGatesClip_comesAfterTheIntro() {
+    fun theGatesClips_comeAfterTheIntro_theOffersFirst() {
         val ids = ClipIds.story(story.copy(gate = gate, prelude = Prelude("The siege has begun.", "a dragon circles"))).map { it.substringAfter('/') }
-        assertEquals(listOf("intro", "gate", "prelude", "s1"), ids.take(4))
-        assertTrue(ClipIds.GATE !in ClipIds.story(story).map { it.substringAfter('/') })
+        assertEquals(listOf("intro", "gate-offer", "gate", "prelude", "s1"), ids.take(5))
+        val ungated = ClipIds.story(story).map { it.substringAfter('/') }
+        assertTrue(ClipIds.GATE !in ungated && ClipIds.GATE_OFFER !in ungated)
     }
 
     @Test
     fun aGate_decodesFromTheFile_inItsPlace() {
         val json =
             """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"s"},
-            |"gate":{"kind":"GATE","offer":"Bar it!","outcome":"They pour in.","video":"the gate bursts open"},
+            |"gate":{"kind":"GATE","offer":"Bar it!","offerVideo":"a guard runs to the gate","outcome":"They pour in.","video":"the gate bursts open"},
             |"scenes":[],"epilogue":{"text":"e","video":"v"}}""".trimMargin()
-        assertEquals(StoryGate("GATE", "Bar it!", "They pour in.", "the gate bursts open"), ContentCodec.story(json).gate)
+        assertEquals(StoryGate("GATE", "Bar it!", "They pour in.", "the gate bursts open", offerVideo = "a guard runs to the gate"), ContentCodec.story(json).gate)
         assertEquals(MinigameKind.GATE, ContentCodec.story(json).gate?.game)
+        // A file from before the offer's clip decodes, without its brief (which the validator then asks for).
+        assertEquals("", ContentCodec.story(json.replace(""""offerVideo":"a guard runs to the gate",""", "")).gate?.offerVideo)
     }
 
     @Test
@@ -77,6 +85,7 @@ class GateContentTest {
     fun rukulsWrath_hasItsGate_andRukulArrivesInThePrelude() {
         val wrath = TestContent.stories.first { it.id == "fantasy-castle-defense" }
         assertEquals(MinigameKind.GATE, wrath.gate?.game)
+        assertTrue("the offer's clip needs a brief", wrath.gate?.offerVideo?.isNotBlank() == true)
         assertEquals(ClipIds.PRELUDE, wrath.creature?.arrives)
     }
 }

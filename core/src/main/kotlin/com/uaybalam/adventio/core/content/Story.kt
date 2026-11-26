@@ -63,11 +63,13 @@ data class Prelude(val text: String, val video: String)
  * The story's opening mini-game, between the intro and the prelude (Gatehouse Lockdown, 2026-11-25): [kind] names the
  * game (GATE), [offer] is the console's text while it's on offer, [outcome] the console's text when the player loses it
  * (through DANGER, and the results if no one comes to the rescue), and [video] the shot brief of that loss's clip (clip
- * `gate`, ClipIds.GATE). A win, or a game that can't run, goes on to the story. [kind] stays a string so an unknown game
- * is a validation error; [game] is null then.
+ * `gate`, ClipIds.GATE). [offerVideo] is the shot brief of the offer's own clip (clip `gate-offer`, ClipIds.GATE_OFFER),
+ * which loops while the gate waits, as a scene's does (the human's request, 2026-11-25); it comes last so the class's
+ * older positional uses keep their meaning, and the files write it after [offer]. A win, or a game that can't run, goes
+ * on to the story. [kind] stays a string so an unknown game is a validation error; [game] is null then.
  */
 @Serializable
-data class StoryGate(val kind: String, val offer: String, val outcome: String, val video: String) {
+data class StoryGate(val kind: String, val offer: String, val outcome: String, val video: String, val offerVideo: String = "") {
     val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
 }
 

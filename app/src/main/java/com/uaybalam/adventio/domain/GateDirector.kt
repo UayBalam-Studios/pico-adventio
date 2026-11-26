@@ -267,13 +267,14 @@ class GateDirector(
     }
 
     /**
-     * What the run shows of the gate: its view, with "Readying the gate…" (PREPARING) while the run waits on it behind a
-     * passing block. Its creature and its result never reach the run's creature (StoryDirector keeps the gate apart).
+     * What the run shows of the gate: its view, with "Readying the gate…" (PREPARING, marked readying so the offer's
+     * voice reads on) while the run waits on it behind a passing block. Its creature and its result never reach the run's
+     * creature (StoryDirector keeps the gate apart).
      */
     private fun publish() {
         val view = life.view
         val waiting = !skipped && run.phase == RunPhase.Gate && life.phase == MinigamePhase.IDLE && blocked()?.final == false
-        val shown = if (view.status == null && waiting) view.copy(status = MinigameStatus.PREPARING) else view
+        val shown = if (view.status == null && waiting) view.copy(status = MinigameStatus.PREPARING, readying = true) else view
         if (shown == published) return
         published = shown
         run.setGate(shown)

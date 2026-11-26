@@ -45,8 +45,11 @@ class GateRunTest {
         assertNull(RunEngine.minContinueMs(RunPhase.Gate))
         run.press()
         assertEquals(RunPhase.Gate, run.phase)
-        // No cue of its own: the intro's clip goes on.
-        assertEquals(listOf(BeatKind.SETTING), run.beats)
+        // Its offer's own clip loops, as a scene's does (the human's request, 2026-11-25), and its offer has a voice.
+        assertEquals(listOf(BeatKind.SETTING, BeatKind.GATE), run.beats)
+        val beat = run.effects.filterIsInstance<RunEffect.Cue>().last().beat
+        assertEquals(ClipCue("${story.id}/${ClipIds.GATE_OFFER}", loop = true), Director.cue(beat, story.id))
+        assertEquals(ClipIds.GATE_OFFER, NarrationBeats.of(run.phase, story))
         val offered = ui(run, MinigameStatus.OFFERED)
         assertEquals(gate.offer, offered.narration)
         assertEquals(MinigameUi(MinigameKind.GATE, MinigameStatus.OFFERED, enabled = true), offered.minigame)
@@ -63,6 +66,9 @@ class GateRunTest {
         val win = toGate().gate(GateOutcome.WIN)
         assertEquals(RunPhase.Prelude, win.phase)
         assertEquals(listOf("win"), win.eventsNamed("gate_ended").map { RunDriver.fieldOf(it, "outcome") })
+        // The offer's clip and voice give way to the prelude's.
+        assertEquals(listOf(BeatKind.SETTING, BeatKind.GATE, BeatKind.PRELUDE), win.beats)
+        assertEquals(ClipIds.PRELUDE, NarrationBeats.of(win.phase, story))
         assertEquals(RunPhase.Prelude, toGate().gate(GateOutcome.SKIPPED).phase)
         // A story with a gate and no prelude goes on to scene 1.
         assertEquals(RunPhase.Present(0), RunDriver(story = Fixtures.sunlitGrove.copy(gate = gate)).start().proceed().gate(GateOutcome.WIN).phase)
@@ -162,13 +168,17 @@ class GateRunTest {
         assertEquals(RunPhase.Prelude, RunDriver(story = Fixtures.sunlitGrove.copy(prelude = prelude)).start().proceed().phase)
     }
 
-    /** The gate belongs to the intro's moment (its alarm bells keep ringing); a gate loss's DANGER to none. */
+    /**
+     * The gate belongs to the intro's moment (its alarm bells keep ringing); a gate loss's DANGER to none. Its offer reads
+     * on its own track, its loss on `gate`.
+     */
     @Test
-    fun theGate_keepsTheIntrosSwing_andHasNoVoice() {
+    fun theGate_keepsTheIntrosSwing_andReadsItsOffer() {
         assertEquals(ClipIds.INTRO, SwingMoments.of(RunPhase.Gate, story))
         assertNull(SwingMoments.of(RunPhase.Danger(null, ClipIds.GATE), story))
         assertNull(SwingMoments.of(RunPhase.Rescue(null), story))
-        assertNull(NarrationBeats.of(RunPhase.Gate, story))
+        assertEquals(ClipIds.GATE_OFFER, NarrationBeats.of(RunPhase.Gate, story))
+        assertEquals(ClipIds.GATE, NarrationBeats.of(RunPhase.Danger(null, ClipIds.GATE), story))
     }
 
     @Test

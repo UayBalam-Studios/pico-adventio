@@ -59,14 +59,24 @@ class ShotlistTest(unittest.TestCase):
         self.assertEqual(("PRELUDE", "prelude.video"), (row.beat, row.action_path))
         self.assertIn("A dragon circles the castle at sunset.", row.brief)
 
-    def test_a_gate_has_its_row_after_the_intro(self):
-        # A story's gate (2026-11-25): its loss's clip follows the intro's, framed and timed like a losing choice's.
+    def test_a_gate_has_its_rows_after_the_intro(self):
+        # A story's gate (2026-11-25): its offer's clip follows the intro's, framed and timed like a scene's, then its loss's
+        # clip, framed and timed like a losing choice's.
         story = copy.deepcopy(next(s for s in self.stories if s["id"] == "fantasy-sunlit-grove"))
-        story["gate"] = {"kind": "GATE", "offer": "Bar it!", "outcome": "The goblins pour in.", "video": "the castle gate bursts open at dusk"}
+        story["gate"] = {
+            "kind": "GATE",
+            "offer": "Bar it!",
+            "offerVideo": "running to the open castle gate at dusk",
+            "outcome": "The goblins pour in.",
+            "video": "the castle gate bursts open at dusk",
+        }
         story["prelude"] = {"text": "The siege has begun.", "video": "a dragon circles the castle at sunset"}
         rows = shotlist.rows_for([story], self.genres)
-        self.assertEqual(["intro", "gate", "prelude", "s1"], [row.name for row in rows][:4])
-        row = rows[1]
+        self.assertEqual(["intro", "gate-offer", "gate", "prelude", "s1"], [row.name for row in rows][:5])
+        offer = rows[1]
+        self.assertEqual(("SCENARIO", "gate.offerVideo", "fantasy-sunlit-grove/gate-offer", True), (offer.beat, offer.action_path, offer.clip_id, offer.loop))
+        self.assertIn("Running to the open castle gate at dusk.", offer.brief)
+        row = rows[2]
         self.assertEqual(("DANGER", "gate.video", "fantasy-sunlit-grove/gate"), (row.beat, row.action_path, row.clip_id))
         self.assertIn("The castle gate bursts open at dusk.", row.brief)
 

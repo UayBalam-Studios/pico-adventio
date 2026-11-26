@@ -31,10 +31,10 @@ class ContentIoTest(unittest.TestCase):
 
     def test_a_gate_follows_the_setting_before_the_prelude(self):
         # A story's gate (2026-11-25): after the setting, before the prelude, in play order; in StoryGate's order.
-        gate = {"video": "v", "outcome": "o", "offer": "f", "kind": "GATE"}
+        gate = {"video": "v", "outcome": "o", "offerVideo": "w", "offer": "f", "kind": "GATE"}
         out = content_io.normalize({"prelude": {"text": "t", "video": "v"}, "gate": gate, "setting": {}, "id": "x"}, content_io.STORY)
         self.assertEqual(["id", "setting", "gate", "prelude"], list(out))
-        self.assertEqual(["kind", "offer", "outcome", "video"], list(out["gate"]))
+        self.assertEqual(["kind", "offer", "offerVideo", "outcome", "video"], list(out["gate"]))
 
     def test_a_creature_arrives_after_its_model(self):
         # The moment a story's creature arrives at (2026-11-25): after its model, before the options it falls and breathes on.
