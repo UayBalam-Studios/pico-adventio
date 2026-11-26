@@ -7,10 +7,11 @@ import java.util.Locale
 /**
  * The gate's figures a headset session tunes without a rebuild (phase 3, the human's request, 2026-11-25), through DBG
  * `gate_tune`: the countdown, a wrong key's cost and when the countdown turns to the warning colour; the windlass's and
- * the crank's turns and speeds; how far ahead the gate stands, where the windlass, the key tray and the HUD stand, and
- * the HUD's size; how much the gesture targets grow; and how far off the drums start and end. Each defaults to
- * GateConfigCore's. Nothing is saved, and a game plays with the tuning it started with, so a change applies from the next
- * game (`gate stop`, then `gate start`). Once a value feels right, it goes into GateConfigCore.
+ * the crank's turns and speeds; how far ahead the gate stands, where the windlass and the HUD stand, how far in front of
+ * the lock the key tray opens, and the HUD's size; how much the gesture targets grow; and how far off the drums start
+ * and end. Each defaults to GateConfigCore's. Nothing is saved, and a game plays with the tuning it started with, so a
+ * change applies from the next game (`gate stop`, then `gate start`). Once a value feels right, it goes into
+ * GateConfigCore.
  */
 data class GateTuning(
     val timeS: Float = GateConfigCore.TIME_S,
@@ -23,7 +24,7 @@ data class GateTuning(
     val aheadM: Float = GateConfigCore.GATE_AHEAD_M,
     val windlassXM: Float = GateConfigCore.WINDLASS_X_M,
     val windlassZM: Float = GateConfigCore.WINDLASS_Z_M,
-    val trayAheadM: Float = GateConfigCore.TRAY_AHEAD_M,
+    val trayOutM: Float = GateConfigCore.TRAY_OUT_M,
     val hudXM: Float = GateConfigCore.HUD_X_M,
     val hudYM: Float = GateConfigCore.HUD_Y_M,
     val hudZM: Float = GateConfigCore.HUD_Z_M,
@@ -93,7 +94,7 @@ object GateTunings {
             GateKnob("ahead", { it.aheadM }) { t, v -> t.copy(aheadM = v) },
             GateKnob("windlass_x", { it.windlassXM }) { t, v -> t.copy(windlassXM = v) },
             GateKnob("windlass_z", { it.windlassZM }) { t, v -> t.copy(windlassZM = v) },
-            GateKnob("tray_ahead", { it.trayAheadM }) { t, v -> t.copy(trayAheadM = v) },
+            GateKnob("tray_out", { it.trayOutM }) { t, v -> t.copy(trayOutM = v) },
             GateKnob("hud_x", { it.hudXM }) { t, v -> t.copy(hudXM = v) },
             GateKnob("hud_y", { it.hudYM }) { t, v -> t.copy(hudYM = v) },
             GateKnob("hud_z", { it.hudZM }) { t, v -> t.copy(hudZM = v) },

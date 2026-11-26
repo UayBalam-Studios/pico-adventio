@@ -247,8 +247,8 @@ object GateCodec {
     fun info(text: String): GateInfo = json.decodeFromString(GateInfo.serializer(), text)
 }
 
-/** The facts a game is played with: the player's eyes (yard frame), the gate's rig, and how far ahead the key tray opens. */
-data class GateSetup(val eye: Vec3, val rig: GateRig = GateRig.DEFAULT, val trayAheadM: Float = GateConfigCore.TRAY_AHEAD_M)
+/** The facts a game is played with: the player's eyes (yard frame), the gate's rig, and how far in front of the lock the key tray opens. */
+data class GateSetup(val eye: Vec3, val rig: GateRig = GateRig.DEFAULT, val trayOutM: Float = GateConfigCore.TRAY_OUT_M)
 
 object GateStaging {
     const val HEAD_HMD = "hmd"
@@ -290,19 +290,20 @@ object GateStaging {
     const val WINDLASS_YAW_DEG = GateConfigCore.WINDLASS_YAW_DEG
 
     /**
-     * The key tray's middle for a padlock whose keyhole is at [keyhole]: [aheadM] (TRAY_AHEAD_M) from the [eye] along the
-     * line to it, lowered by half a key's height ([keyHeightM]) so the keys, standing on their tips, straddle that line.
+     * The key tray's middle for a padlock whose keyhole is at [keyhole]: [outM] (TRAY_OUT_M) in front of it along the
+     * line to the [eye], but never nearer the eyes than TRAY_NEAREST_EYES_M, lowered by half a key's height
+     * ([keyHeightM]) so the keys, standing on their tips, straddle that line.
      */
     fun trayCenter(
         eye: Vec3,
         keyhole: Vec3,
         keyHeightM: Float = GateConfigCore.KEY_HEIGHT_M,
-        aheadM: Float = GateConfigCore.TRAY_AHEAD_M,
+        outM: Float = GateConfigCore.TRAY_OUT_M,
     ): Vec3 {
-        val d = Vec3(keyhole.x - eye.x, keyhole.y - eye.y, keyhole.z - eye.z)
+        val d = Vec3(eye.x - keyhole.x, eye.y - keyhole.y, eye.z - keyhole.z)
         val l = sqrt(d.x * d.x + d.y * d.y + d.z * d.z).coerceAtLeast(MIN_LENGTH)
-        val k = aheadM / l
-        return Vec3(eye.x + d.x * k, eye.y + d.y * k - keyHeightM / 2f, eye.z + d.z * k)
+        val k = outM.coerceAtMost(l - GateConfigCore.TRAY_NEAREST_EYES_M).coerceAtLeast(0f) / l
+        return Vec3(keyhole.x + d.x * k, keyhole.y + d.y * k - keyHeightM / 2f, keyhole.z + d.z * k)
     }
 
     /**
@@ -314,9 +315,9 @@ object GateStaging {
         keyhole: Vec3,
         slot: Int,
         keyHeightM: Float = GateConfigCore.KEY_HEIGHT_M,
-        aheadM: Float = GateConfigCore.TRAY_AHEAD_M,
+        outM: Float = GateConfigCore.TRAY_OUT_M,
     ): Vec3 {
-        val c = trayCenter(eye, keyhole, keyHeightM, aheadM)
+        val c = trayCenter(eye, keyhole, keyHeightM, outM)
         val half = KeySymbol.entries.size / 2
         val side = if (slot < half) -1f else 1f
         val rank = if (slot < half) half - 1 - slot else slot - half

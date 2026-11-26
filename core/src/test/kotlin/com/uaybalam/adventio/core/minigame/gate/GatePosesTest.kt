@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * The gate's pose from the game's state (the prototype's START and its tweens): open at the start, at rest once barred,
@@ -66,7 +67,7 @@ class GatePosesTest {
     }
 
     @Test
-    fun theTray_laysTheKeysLeftToRight_inFrontOfTheEyes() {
+    fun theTray_laysTheKeysLeftToRight_inFrontOfTheLock() {
         val run = GateDriver().wind().slideBolt().openTray(GatePart.PAD_UPPER)
         val tray = requireNotNull(run.state.tray)
         val pose = GatePoses.of(run.state, setup)
@@ -79,8 +80,34 @@ class GatePosesTest {
             assertTrue(abs(k.at.y - center.y) <= GateConfigCore.TRAY_BOB_M + 1e-5f)
             assertEquals(1f, k.scale, 0f)
         }
-        // The tray stands ahead of the eyes, below them, and TRAY_AHEAD_M from them.
-        assertTrue(center.z < eye.z && center.y < eye.y)
+        // The tray stands TRAY_OUT_M in front of the keyhole (the human's note, 2026-11-25: closer to the door), on the
+        // line to the eyes, so ahead of them and below them.
+        val hole = rig.upperKeyhole
+        val fromLock = Vec3(center.x - hole.x, center.y + rig.keyHeightM / 2f - hole.y, center.z - hole.z)
+        assertEquals(GateConfigCore.TRAY_OUT_M, sqrt(fromLock.x * fromLock.x + fromLock.y * fromLock.y + fromLock.z * fromLock.z), 1e-4f)
+        assertTrue(center.z > hole.z && center.z < eye.z && center.y < eye.y)
+    }
+
+    /** 2026-11-25: by the lower padlock the tray stands low; for low eyes its keys would rise from below the floor. */
+    @Test
+    fun byTheLowerPadlock_theKeysNeverRiseThroughTheFloor() {
+        val low = GateSetup(Vec3(0f, 1.1f, GateConfigCore.GATE_AHEAD_M), rig)
+        val home = GateStaging.traySlot(low.eye, rig.lowerKeyhole, 0, rig.keyHeightM)
+        assertTrue("the tray stands ${home.y} m up, less than the keys rise", home.y < GateConfigCore.TRAY_RISE_M)
+        val run = GateDriver().wind().slideBolt().lock(GatePart.PAD_UPPER).crank().input(GateInput.Pinch(GatePart.PAD_LOWER))
+        var lowest = Float.MAX_VALUE
+        var seen = 0
+        repeat(60) {
+            run.run(0.05f)
+            for (k in GatePoses.of(run.state, low).keys.values) {
+                lowest = minOf(lowest, k.at.y)
+                seen++
+            }
+        }
+        assertTrue("no key was in the tray", seen > 0)
+        assertTrue("a key's tip went down to $lowest m", lowest >= -GateConfigCore.TRAY_BOB_M - 1e-5f)
+        // Risen, they stand in the tray.
+        for (k in GatePoses.of(run.state, low).keys.values) assertTrue(abs(k.at.y - home.y) <= GateConfigCore.TRAY_BOB_M + 1e-5f)
     }
 
     /** 2026-11-25, the emulator: a key's bow hid the padlock's symbol. The line to each keyhole passes between the keys. */

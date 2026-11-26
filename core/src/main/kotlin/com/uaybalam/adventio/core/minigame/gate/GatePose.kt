@@ -287,9 +287,11 @@ object GatePoses {
         risen: Float,
         atS: Float,
     ): KeyPose {
-        val home = GateStaging.traySlot(setup.eye, setup.rig.keyhole(tray.lock), slot, setup.rig.keyHeightM, setup.trayAheadM)
+        val home = GateStaging.traySlot(setup.eye, setup.rig.keyhole(tray.lock), slot, setup.rig.keyHeightM, setup.trayOutM)
         val bob = GateConfigCore.TRAY_BOB_M * sin(atS * GateConfigCore.TRAY_BOB_RATE + slot * GateConfigCore.TRAY_BOB_PHASE)
-        val at = Vec3(home.x, home.y - (1f - risen) * GateConfigCore.TRAY_RISE_M + bob, home.z)
+        // By the lower padlock the tray stands low: a key rises from the floor at the lowest, never through it.
+        val rise = GateConfigCore.TRAY_RISE_M.coerceAtMost(home.y.coerceAtLeast(0f))
+        val at = Vec3(home.x, home.y - (1f - risen) * rise + bob, home.z)
         val wobble = Quat4.yaw(GateConfigCore.TRAY_WOBBLE_DEG * sin(atS * GateConfigCore.TRAY_WOBBLE_RATE + slot))
         val m = state.motion
         val shake =

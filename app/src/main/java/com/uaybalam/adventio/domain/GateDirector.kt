@@ -368,7 +368,7 @@ class GateDirector(
                 val r = room()
                 val rig = r?.gate?.facts?.rig ?: GateRig.DEFAULT
                 placement = at
-                setup = GateSetup(at.eye, rig, t.trayAheadM)
+                setup = GateSetup(at.eye, rig, t.trayOutM)
                 CyLog.evt(
                     "gate_place",
                     "origin" to fmt(at.origin),
@@ -377,7 +377,7 @@ class GateDirector(
                     "head" to at.head,
                     "window" to window.source,
                     "windlass" to fmt(at.toStage(t.windlass)),
-                    "tray" to fmt(at.toStage(GateStaging.trayCenter(at.eye, rig.upperKeyhole, rig.keyHeightM, t.trayAheadM))),
+                    "tray" to fmt(at.toStage(GateStaging.trayCenter(at.eye, rig.upperKeyhole, rig.keyHeightM, t.trayOutM))),
                     "hud" to fmt(at.toStage(t.hud)),
                     "tuned" to GateTunings.describe(t, onlyTuned = true),
                 )

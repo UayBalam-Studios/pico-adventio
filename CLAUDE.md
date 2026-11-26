@@ -191,7 +191,7 @@ When the Editor opens the project it rewrites `ModelView` (its last scene) and t
     - `gate start|stop|win|lose`: start presses "Bar the gate", so it works only while the run waits at the gate with the gate offered. Stop ends the game without a result, and the gate is offered again. Win and lose end it as playing would, without the end's 2.5 s hold, and send the result to the run. It logs the lifecycle as `gate_state`, `gate_offer`, `gate_window`, `gate_end` and `gate_result`, then the run's `gate_ended`.
     - `gate_input <arg>`, while it's played: `wind:hold|wind:release|wind:<turns>`, `crank:hold|crank:release|crank:<turns>`, `top`, `pad_u`, `pad_l`, `floor_l`, `floor_r`, `key:<sun|moon|star|crown>`.
     - `gate_tune key=value[,key=value…]|reset|show` (phase 3's live tuning): changes the gate's figures for its next game without a rebuild, e.g. `--es arg time=60,wind_speed=0.8`. A game keeps what it was placed with, so tune, then `gate stop` and `gate start` (or "Bar the gate"). Nothing is saved.
-      - **Knobs** (`GateTunings.knobs`): `time`, `penalty`, `hurry` (s); `wind_turns`, `crank_turns`, `wind_speed`, `crank_speed` (turns, turns/s); `ahead` (the gate's distance), `windlass_x`, `windlass_z`, `tray_ahead`, `hud_x`, `hud_y`, `hud_z` (m, yard frame), `hud_scale`; `target_grow`, `target_min`, `key_target_min` (the gesture boxes); `drums_far`, `drums_near` (m).
+      - **Knobs** (`GateTunings.knobs`): `time`, `penalty`, `hurry` (s); `wind_turns`, `crank_turns`, `wind_speed`, `crank_speed` (turns, turns/s); `ahead` (the gate's distance), `windlass_x`, `windlass_z`, `hud_x`, `hud_y`, `hud_z` (m, yard frame), `tray_out` (m in front of the lock), `hud_scale`; `target_grow`, `target_min`, `key_target_min` (the gesture boxes); `drums_far`, `drums_near` (m).
       - **Refusals:** a bad pair changes nothing (`gate_tune_rejected reason=unknown_key|bad_value|out_of_range|near_beyond_far`). Each knob's range is in `GateConfigCore.TUNE_RANGES`; `ahead` starts at 2.1 m, where the open leaves still clear the player.
       - **Logs:** `gate_tune changed tuned all` (`show` lists every value), and each game's `gate_place` and `gate_start` carry `tuned=`. Put the values that feel right into `GateConfigCore`.
     - `dump_state` adds `gate=<phase>,hidden=…,<step>,<turned>,left=<s>,bolts=<n>,wrong=<n>,tray=<keys>,<result>,t=<s>`, `gate_model=<ready|loading|none>,<shown|hidden>,beacons=<n>` and `gate_tune=<the knobs off the config, or ->`.
@@ -362,7 +362,7 @@ When the Editor opens the project it rewrites `ModelView` (its last scene) and t
     - **Staging (`GateStaging`, yard frame):**
       - the gate 2.8 m ahead toward where the window stood, its leaves starting open toward the player;
       - the windlass 1.95 m left and 1.3 m in front of the gate, its spokes toward the player;
-      - the tray on the line from the eyes to the active keyhole, two keys each side, so the lock shows between them (F144);
+      - the tray 0.4 m in front of the active keyhole, on the line to the eyes (by the lock: the human's note, 2026-11-25), two keys each side, so the lock shows between them (F144);
       - the HUD low on the right.
     - **Code:**
       - **`:core`:** `GateGame` (pure, seeded; the tray's order is drawn from the run's seed), `GatePoses` (every node's offset from its rest; the prototype's tweens), `GateStaging`, `GateCodec`, and the figures in `GateConfigCore` (the travels copy `gate.json`'s).

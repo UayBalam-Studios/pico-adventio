@@ -4108,3 +4108,28 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 ### Human checklist
 - [ ] On the headset: begin Rukul's Wrath, Continue, "Bar the gate", and look at both leaves' free edges and tops from beside the open gate.
 - [ ] If the edges should be the lighter worn iron of the bolts (`gate_iron_worn`), it's one name in the script (`MATERIAL`).
+
+## Gatehouse Lockdown: the key tray by the lock (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- A headset screenshot of the key tray standing low between the player and the gate, an arrow drawn from it to the upper padlock: "The position of the keys should be closer to the door."
+
+### Done
+- **The tray stands by the lock:** `GateStaging.trayCenter` measures from the keyhole now, `TRAY_OUT_M` (0.4 m) in front of it on the line to the eyes. It used to stand `TRAY_AHEAD_M` (0.55 m) from the eyes on that line, about 2.2 m short of the door.
+  - The keys still stand across the line, two each side, so the lock's symbol shows between the middle two (F144). A key's flight to the keyhole is shorter.
+  - 0.4 m clears the padlock as it lifts out (0.114 m) and keeps the tray in front of the gate's face (0.38 m, which `GateFilesTest` checks).
+  - However far out it's tuned, the tray stays at least `TRAY_NEAREST_EYES_M` (0.3 m) from the eyes, so a gate tuned close can't put it in the player's face.
+  - By the lower padlock the tray stands low, so a key rises from the floor at the lowest (`GatePoses`), never through it.
+- **Tuning:** DBG `gate_tune`'s `tray_ahead` became `tray_out`, 0.25–2.5 m in front of the lock.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 488 pass (`:core` 474, one new; `:app` 14). `GatePosesTest` checks the tray 0.4 m in front of the keyhole, and the new test opens the lower padlock with the eyes 1.1 m up: no key dips below the floor. `GateTuningTest` uses `tray_out` and checks the 0.3 m stop short of the eyes. Lint: no errors, 40 warnings, none in the gate's files. `check_apk.py` passes | — |
+| Emulator | Rukul's Wrath as Rook, `gate_tune wind_speed=5`, `gate start`, the windlass, the top bolt, then the upper padlock. `gate_place … tray=0.044,1.398,-2.352`: the tray 0.45 m in front of the gate (its origin at z −2.8), at the lock's height. The four keys stand by the padlock, its moon between the middle two. No FATAL or ANR | 29_key_tray_by_lock.jpg, 30_key_tray_log.txt |
+
+### Not checked yet
+- **The headset:** picking the keys by the door with gaze and pinch. They're about 2.3 m away now, so they look smaller. If they're hard to pick, `key_target_min` and `target_grow` grow their boxes, and `tray_out` moves them.
+
+### Human checklist
+- [ ] On the headset: open each padlock and check the keys stand by the lock and are easy to pick. If they should sit nearer or farther, try `gate_tune tray_out=<m>` and send me the value.

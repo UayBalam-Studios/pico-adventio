@@ -90,7 +90,7 @@ class GateTuningTest {
 
     @Test
     fun theStagingAndTheTray_standWhereTuned() {
-        val tuning = applied("ahead=3.5,tray_ahead=0.8,windlass_x=-2.4,windlass_z=1.6").tuning
+        val tuning = applied("ahead=3.5,tray_out=0.8,windlass_x=-2.4,windlass_z=1.6").tuning
         val window = RoomPlanner.fallbackPose("test")
         val head = Vec3(0f, 1.6f, 0f)
         val at = GateStaging.place(window, head, tuning.aheadM)
@@ -98,12 +98,19 @@ class GateTuningTest {
         assertEquals(3.5f, at.eye.z, 0f)
         assertEquals(Vec3(-2.4f, 0f, 1.6f), tuning.windlass)
         val keyhole = GateRig.DEFAULT.upperKeyhole
-        val center = GateStaging.trayCenter(at.eye, keyhole, GateRig.DEFAULT.keyHeightM, tuning.trayAheadM)
-        val onLine = Vec3(center.x - at.eye.x, center.y + GateRig.DEFAULT.keyHeightM / 2f - at.eye.y, center.z - at.eye.z)
-        assertEquals(0.8f, sqrt(onLine.x * onLine.x + onLine.y * onLine.y + onLine.z * onLine.z), 1e-4f)
+        val keyHeight = GateRig.DEFAULT.keyHeightM
+        val center = GateStaging.trayCenter(at.eye, keyhole, keyHeight, tuning.trayOutM)
+        val fromLock = Vec3(center.x - keyhole.x, center.y + keyHeight / 2f - keyhole.y, center.z - keyhole.z)
+        assertEquals(0.8f, sqrt(fromLock.x * fromLock.x + fromLock.y * fromLock.y + fromLock.z * fromLock.z), 1e-4f)
         // The poses lay the tray where the setup says.
-        val slot = GateStaging.traySlot(at.eye, keyhole, 0, GateRig.DEFAULT.keyHeightM, tuning.trayAheadM)
+        val slot = GateStaging.traySlot(at.eye, keyhole, 0, keyHeight, tuning.trayOutM)
         assertEquals(center.z, slot.z, 1e-5f)
+        // Tuned out past where the eyes are, the tray stops TRAY_NEAREST_EYES_M short of them.
+        val far = applied("ahead=2.1,tray_out=2.5").tuning
+        val near = GateStaging.place(window, head, far.aheadM)
+        val c = GateStaging.trayCenter(near.eye, keyhole, keyHeight, far.trayOutM)
+        val fromEyes = Vec3(c.x - near.eye.x, c.y + keyHeight / 2f - near.eye.y, c.z - near.eye.z)
+        assertEquals(GateConfigCore.TRAY_NEAREST_EYES_M, sqrt(fromEyes.x * fromEyes.x + fromEyes.y * fromEyes.y + fromEyes.z * fromEyes.z), 1e-4f)
     }
 
     @Test

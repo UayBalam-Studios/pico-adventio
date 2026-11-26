@@ -81,21 +81,25 @@ object GateConfigCore {
     /** After the result, the game holds this long (the HUD's last word) before it fades out. */
     const val END_HOLD_S = 2.5f
 
-    // ---- the key tray, which opens in front of the player when a padlock is pinched ----
+    // ---- the key tray, which opens by the padlock when it's pinched ----
 
     /**
-     * The tray stands TRAY_AHEAD_M from the eyes along the line to the padlock's keyhole, its keys standing across that
+     * The tray stands TRAY_OUT_M in front of the padlock's keyhole, on the line from it to the eyes (the human's note
+     * from the headset, 2026-11-25: closer to the door; it stood 0.55 m from the eyes), its keys standing across that
      * line: two on each side, TRAY_SPACING_M apart, with TRAY_GAP_M more between the middle two, so the lock's symbol
-     * shows between them (the human's prototype held them in front of the camera; 2026-11-25, the emulator, a bow hid it).
+     * shows between them (2026-11-25, the emulator, a bow hid it). 0.4 m clears the padlock as it lifts out
+     * (LOCK_LIFT_Z_M) and keeps the tray in front of the gate's face (GateFilesTest). Tuned farther out, it stays at
+     * least TRAY_NEAREST_EYES_M from the eyes.
      */
-    const val TRAY_AHEAD_M = 0.55f
+    const val TRAY_OUT_M = 0.4f
+    const val TRAY_NEAREST_EYES_M = 0.3f
     const val TRAY_SPACING_M = 0.105f
     const val TRAY_GAP_M = 0.12f
 
     /** A key's height, blade tip to bow, in the tray (gate.json's key targets; GateFilesTest checks it). */
     const val KEY_HEIGHT_M = 0.1546f
 
-    /** The keys rise into the tray from this far below it (and sink back as much). */
+    /** The keys rise into the tray from this far below it (and sink back as much), never from below the floor. */
     const val TRAY_RISE_M = 0.32f
 
     /** In the tray each key bobs and turns a little, and a wrong one shakes (rad/s rates, degrees and meters). */
@@ -174,7 +178,7 @@ object GateConfigCore {
             "ahead" to 2.1f..8f,
             "windlass_x" to -5f..5f,
             "windlass_z" to 0f..5f,
-            "tray_ahead" to 0.25f..1.5f,
+            "tray_out" to 0.25f..2.5f,
             "hud_x" to -4f..4f,
             "hud_y" to 0.2f..3f,
             "hud_z" to -1f..5f,

@@ -282,7 +282,7 @@ class GateRenderer(
         aim(tuned)
         transformOf(drumsEntity).position = v(GateStaging.drums(0f, tuned.drumsFarM, tuned.drumsNearM))
         val start = GateGame.start(0L, tuned.rules)
-        apply(GatePoses.of(start, GateSetup(placement.eye, info?.rig ?: return, tuned.trayAheadM)), placement.eye)
+        apply(GatePoses.of(start, GateSetup(placement.eye, info?.rig ?: return, tuned.trayOutM)), placement.eye)
         if (!inRoom) {
             holder.components.set(OpacityControllerComponent(0f))
             root.addChild(holder)
@@ -318,7 +318,7 @@ class GateRenderer(
         val playing = state.result == null
         drums?.loop(SoundConfigCore.GATE_DRUMS, playing)
         if (playing) transformOf(drumsEntity).position = v(GateStaging.drums(1f - state.leftS / state.rules.timeS, tuning.drumsFarM, tuning.drumsNearM))
-        state.tray?.let { tray -> transformOf(trayVoiceEntity).position = v(GateStaging.trayCenter(setup.eye, setup.rig.keyhole(tray.lock), setup.rig.keyHeightM, setup.trayAheadM)) }
+        state.tray?.let { tray -> transformOf(trayVoiceEntity).position = v(GateStaging.trayCenter(setup.eye, setup.rig.keyhole(tray.lock), setup.rig.keyHeightM, setup.trayOutM)) }
     }
 
     /** Holds every sound with the run's pause, or lets them go on. */
