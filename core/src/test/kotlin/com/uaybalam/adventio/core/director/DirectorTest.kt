@@ -12,6 +12,8 @@ class DirectorTest {
     @Test
     fun everyBeat_mapsToItsClip() {
         assertEquals(ClipCue("$story/intro", loop = true), cue(Beat(BeatKind.SETTING)))
+        // The run waiting at a story's gate loops its offer's clip (2026-11-25).
+        assertEquals(ClipCue("$story/gate-offer", loop = true), cue(Beat(BeatKind.GATE)))
         assertEquals(ClipCue("$story/s2", loop = true), cue(Beat(BeatKind.SCENARIO, scene = 1)))
         assertEquals(ClipCue("$story/s1-a", loop = true), cue(Beat(BeatKind.SAFE, 0, "s1-a")))
         assertEquals(ClipCue("$story/s2-c", loop = false), cue(Beat(BeatKind.DANGER, 1, "s2-c")))

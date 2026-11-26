@@ -1,0 +1,22 @@
+Gatehouse Lockdown: the key tray by the lock, on the emulator (2026-11-25, debug build, AVD Pico_Emulator_6_1).
+"Adventio EVT" lines from `pico-cli log -t Adventio`, trimmed. Rukul's Wrath as Rook, Continue, DBG `gate_tune
+wind_speed=5` (so the windlass winds in moments), `gate start`, then `gate_input wind:hold`, `top` and `pad_u`. The
+emulator's head stood 2.35 m up this time. The screenshot (29_key_tray_by_lock.jpg) was taken with the tray up; the
+emulator ran at full speed (24 fps, game_per_real 1.00), so the 90 s ran out while it was looked at, and the gate fell.
+
+21:38:08.505 gate_tune changed=wind_speed tuned=wind_speed=5 all=…,tray_out=0.4,… applies=next_game
+21:38:09.246 gate_window action=minimize ok=true hidden=true phase=starting
+21:38:09.300 gate_place origin=-0.000,0.000,-2.800 facing_deg=0.00 eye=0.000,2.348,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.044,1.398,-2.352 hud=0.600,1.200,-1.250 tuned=wind_speed=5
+             (the tray, for the upper padlock, 0.448 m in front of the gate's plane at z -2.800, 1.40 m up; it used to
+             stand about 0.55 m from the eyes)
+21:38:09.305 gate_start run=281d17b5-217a-4428-b2a2-cac1d0aee789 seed=886514061 attempt=1 time_s=90.00 tuned=wind_speed=5
+21:38:13.697 gate_step step=wind at_s=4.37 left_s=85.63
+21:38:18.114 gate_step step=top_bolt at_s=8.77 left_s=81.23
+21:38:22.905 gate_tray lock=pad_upper order=star|crown|moon|sun
+             (screenshot: the four keys stand in front of the upper padlock, star and crown on its left, moon and sun on
+             its right, the lock's moon between the middle two)
+21:39:41.864 gate_frames frames=2221 fps_real=24.01 game_per_real=1.00
+21:39:41.864 gate_end result=lose reason=time ms=92622
+21:39:41.869 gate_window action=restore ok=true phase=ending
+21:40:04.887 gate_tune changed=wind_speed tuned=- (DBG gate_tune reset)
+No FATAL or ANR; the app ran on.

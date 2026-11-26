@@ -1,7 +1,7 @@
 """The studio's shot list (PRD §6.5): one row per clip with its file names, beat, timing and shot brief.
 
 Brief: "{genre.style}: {camera} of {setting.anchor}. {Action}."  (the action is the beat's `video` field)
-Rows: stories by id (intro, each scene followed by its options, epilogue). Companions have no clips: their
+Rows: stories by id (intro, a gate's offer and loss, a prelude, each scene followed by its options, epilogue). Companions have no clips: their
 entrance and rescue clips were descoped on 2026-10-19. The CSV uses Python's default dialect (CRLF, minimal
 quoting), like the v1.4 file.
 
@@ -23,6 +23,8 @@ import config  # noqa: E402
 
 CAMERAS = {
     "SETTING": "slow aerial establishing shot",
+    # A story's prelude (2026-11-25), between its intro and scene 1: framed like the intro.
+    "PRELUDE": "slow aerial establishing shot",
     "SCENARIO": "steady first-person view",
     "SAFE": "steady first-person view moving forward",
     "DANGER": "slow first-person push-in",
@@ -144,6 +146,14 @@ def story_rows(story, style):
         )
 
     add("intro", "SETTING", "setting.video", _s(setting.get("video")))
+    # A story's gate (2026-11-25): its offer's clip loops while it waits, framed and timed like a scene's (SCENARIO),
+    # and its loss plays like a losing pick's outcome, framed and timed as DANGER.
+    if "gate" in story:
+        g = _dict(story.get("gate"))
+        add("gate-offer", "SCENARIO", "gate.offerVideo", _s(g.get("offerVideo")))
+        add("gate", "DANGER", "gate.video", _s(g.get("video")))
+    if "prelude" in story:
+        add("prelude", "PRELUDE", "prelude.video", _s(_dict(story.get("prelude")).get("video")))
     for k, scene in enumerate(_list(story.get("scenes"))):
         scene = _dict(scene)
         add(_s(scene.get("id")), "SCENARIO", f"scenes[{k}].video", _s(scene.get("video")))

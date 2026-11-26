@@ -32,6 +32,23 @@ class CreatureTest {
         assertEquals(CreatureAct.ROAM, act(RunPhase.Won, "s1-a", "s2-b"))
     }
 
+    /** A creature that arrives in the prelude (Rukul's Wrath, 2026-11-25) isn't there for the intro, the gate or a gate loss. */
+    @Test
+    fun beforeHeArrives_heIsntThere() {
+        val late = rukul.copy(arrives = "prelude")
+        val before = listOf(RunPhase.Idle, RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, "gate"), RunPhase.Rescue(null), RunPhase.Lost(null, "gate", gambleFailed = false))
+        before.forEach { assertEquals(it.label, CreatureAct.NONE, CreatureMoments.act(it, emptyList(), late)) }
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Prelude, emptyList(), late))
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Present(0), emptyList(), late))
+        // One arriving in scene 2 waits through scene 1.
+        val later = rukul.copy(arrives = "s2")
+        assertEquals(CreatureAct.NONE, CreatureMoments.act(RunPhase.Choose(0), emptyList(), later))
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Present(1), listOf("s1-a"), later))
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Won, listOf("s1-a", "s2-b"), later))
+        // By default he's there from the intro, as before.
+        assertEquals(CreatureAct.ROAM, act(RunPhase.Gate))
+    }
+
     @Test
     fun aLosingPickInBreatheOn_breathesFire_thenHovers() {
         assertEquals(CreatureAct.BREATH, act(RunPhase.Danger(0, "s1-c"), "s1-c"))

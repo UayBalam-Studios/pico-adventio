@@ -1,0 +1,52 @@
+Gatehouse Lockdown: the gate's offer with its own clip and voice, on the emulator (2026-11-26, debug build, AVD Pico_Emulator_6_1).
+"Adventio EVT" lines from `pico-cli log -t Adventio`, trimmed (run ids dropped), one block per step, the log cleared between steps.
+Rukul's Wrath as Rook, driven by DBG. For the voice, a temporary copy of intro.mp3 stood in as voice/fantasy-castle-defense/gate-offer.mp3
+(32.6 s); it was deleted afterwards, the APK rebuilt and reinstalled without it, and it was never committed. The screenshot
+(31_gate_offer_clip.jpg) was taken 9 s into the gate: the offer's placeholder still on the screen, the offer and "Bar the gate" on the console.
+
+-- Continue out of the intro: the gate cues its own clip, looping, and its offer's voice takes over from the intro's
+debug_cmd cmd=continue arg=-
+run_phase from=INTRO to=GATE scene=-
+clip_cued beat=GATE clip=fantasy-castle-defense/gate-offer loop=true
+narration_stopped track=intro reason=continue pos_ms=7738 state=playing
+narration_play story=fantasy-castle-defense track=gate-offer paused=false
+narration_started track=gate-offer ms=31 duration_ms=32601 paused=false
+gate_state from=idle to=offered reason=offer attempt=0
+
+-- "Bar the gate" (DBG gate start): the offer's voice stops, the window minimizes, the clip holds
+debug_cmd cmd=gate arg=start
+narration_stopped track=gate-offer reason=minigame pos_ms=12248 state=playing
+gate_window action=minimize ok=true hidden=true phase=starting
+gate_start seed=194666747 attempt=1 time_s=90.00 tuned=-
+
+-- A win: straight on to the prelude; the offer doesn't start again while the window comes back (one narration_play only)
+debug_cmd cmd=gate arg=win
+gate_end result=win reason=dbg ms=4073
+gate_window action=restore ok=true phase=ending
+gate_result result=win
+gate_ended outcome=win
+run_phase from=GATE to=PRELUDE scene=-
+clip_cued beat=PRELUDE clip=fantasy-castle-defense/prelude loop=true
+narration_missing story=fantasy-castle-defense track=prelude      (the prelude has no recording yet)
+
+-- Restart, Continue, "Bar the gate", then DBG gate stop (no result): the gate is offered again, and so is its voice
+debug_cmd cmd=gate arg=stop
+gate_end result=none reason=user ms=3725
+gate_window action=restore ok=true phase=ending
+gate_state from=idle to=offered reason=offer attempt=1
+narration_play story=fantasy-castle-defense track=gate-offer paused=false
+narration_started track=gate-offer ms=50 duration_ms=32601 paused=false
+
+-- "Bar the gate" again, then a loss: the gate's loss clip (once, no loop) and its voice track (`gate`, not recorded yet); Rook rescues
+debug_cmd cmd=gate arg=start
+narration_stopped track=gate-offer reason=minigame pos_ms=3622 state=playing
+debug_cmd cmd=gate arg=lose
+gate_end result=lose reason=dbg ms=1821
+gate_result result=lose
+gate_ended outcome=lose
+run_phase from=GATE to=DANGER scene=-
+clip_cued beat=DANGER clip=fantasy-castle-defense/gate loop=false
+narration_missing story=fantasy-castle-defense track=gate
+run_phase from=DANGER to=RESCUE scene=-
+
+No FATAL or ANR; the app ran on.

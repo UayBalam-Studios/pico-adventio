@@ -63,6 +63,9 @@ class RunDriver(
 
     fun ability(): RunDriver = apply { act(RunAction.UseAbility(now)) }
 
+    /** The story's gate ends with [outcome] (2026-11-25). */
+    fun gate(outcome: GateOutcome): RunDriver = apply { act(RunAction.GateEnded(outcome, now)) }
+
     fun pause(reason: PauseReason): RunDriver = apply { act(RunAction.Pause(reason, now)) }
 
     fun resume(reason: PauseReason): RunDriver = apply { act(RunAction.Resume(reason, now)) }
@@ -79,10 +82,12 @@ class RunDriver(
         press()
     }
 
-    /** From INTRO to CHOOSE(0). */
+    /** From INTRO (through a won gate and the prelude, in a story with them) to CHOOSE(0). */
     fun toFirstChoice(): RunDriver = apply {
         if (state.phase == RunPhase.Idle) start()
-        proceed() // INTRO → PRESENT(0)
+        proceed() // INTRO → PRESENT(0), or the gate, or the prelude
+        if (state.phase == RunPhase.Gate) gate(GateOutcome.WIN) // GATE → the prelude, or PRESENT(0)
+        if (state.phase == RunPhase.Prelude) proceed() // PRELUDE → PRESENT(0)
         elapse() // PRESENT(0) → CHOOSE(0)
     }
 

@@ -19,16 +19,20 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(["a", "b", "c"], facts.option_letters)
         self.assertEqual(["s2-a", "s2-b", "s2-c"], facts.option_ids("s2"))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (facts.difficulties, facts.default_difficulty))
-        # The mini-games a scene can play, one scene a story (2026-11-23).
-        self.assertEqual((["BALLISTA"], 1), (facts.minigame_kinds, facts.max_minigames))
-        self.assertEqual((["BALLISTA"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        # The mini-games: a scene's, one scene a story (2026-11-23), and a story's gate (2026-11-25), whose loss clip is `gate`.
+        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.minigame_kinds, facts.max_minigames))
+        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        self.assertEqual(("gate", "gate"), (facts.gate, facts.to_json()["gate"]))
+        # Its offer's own clip (2026-11-25), which loops while the gate waits.
+        self.assertEqual(("gate-offer", "gate-offer"), (facts.gate_offer, facts.to_json()["gateOffer"]))
+        self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"gate.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
         self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
         self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))
         self.assertIn("video/fantasy-sunlit-grove/s1-a.mov", facts.probe_paths)
         # A swinging part's limits and a story's swing moments (2026-10-22).
         self.assertEqual({"maxDegrees": 45, "minPeriodS": 1, "maxPeriodS": 10}, facts.swing)
-        self.assertEqual(["intro", "s1", "s2", "s3", "epilogue"], facts.moments)
+        self.assertEqual(["intro", "prelude", "s1", "s2", "s3", "epilogue"], facts.moments)
         # A prop effect's name (2026-10-26), and a story score's (2026-10-28).
         self.assertEqual("^[a-z][a-z0-9_]*$", facts.effect_pattern)
         self.assertEqual("^[a-z][a-z0-9_]*$", facts.music_pattern)
@@ -76,7 +80,8 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual((2, 3, ["a", "b", "c"]), (page["minOptions"], page["maxOptions"], page["optionLetters"]))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (page["difficulties"], page["defaultDifficulty"]))
         self.assertNotIn("optionsPerScene", page)
-        self.assertEqual((45, ["intro", "s1", "s2", "s3", "epilogue"]), (page["swing"]["maxDegrees"], page["moments"]))
+        self.assertEqual((45, ["intro", "prelude", "s1", "s2", "s3", "epilogue"]), (page["swing"]["maxDegrees"], page["moments"]))
+        self.assertEqual(("intro", "prelude", "epilogue"), (page["intro"], page["prelude"], page["epilogue"]))
 
     def test_the_3d_preview_gets_the_swing_timing(self):
         # The app's TheaterConfig: a swing eases in over 1 s and out over 1.5 s, and bells start 0.3 of a sweep apart.

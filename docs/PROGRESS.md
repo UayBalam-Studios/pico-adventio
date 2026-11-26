@@ -3767,3 +3767,408 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] **Compare with the old blobs:** DBG `creature_fire_baked on` draws them beside the new layer.
 - [ ] **Decide on the Editor extras:** a hot `Core` for the breath, Camera Fade, the fireball's `Streaks`, a use for `glow.png`. The Editor side is a short follow-up.
 - [ ] **Commit** when you're happy. Nothing is committed.
+
+## Rukul's Wrath: a new intro and a prelude (branch `sergio/feature/ballista-minigame`, 2026-11-25)
+
+### Human request
+- "I want you to help me extend the length of my current story", with their diagram of the new order:
+  > Intro (new) → Mini Game 1 → Scenario 1 Prelude → Scenario 1 → 2 → 3 → Mini Game 2 → Outro
+  - The diagram's note on the prelude: "Modify so we're not repeating whats said in the intro".
+- **Their draft of the new intro:** a royal guard on rounds at Highcrest sees the scout party arrive and meets them at the gates. Their warning is that Rukul is back with a goblin army. The guard sounds the alarm and the castle must get ready for a siege. After it comes the first mini-game, then the prelude, which is the original intro.
+- **Their decisions:**
+  - **Mini Game 1** is the Gatehouse Lockdown game they're prototyping in the "Gate Mini Game" session, built later. Until it's in the app, the intro goes straight on to the prelude.
+  - **When it's built, a loss ends the story like a losing pick:** the companion can rescue you once, otherwise the story ends at the gate.
+  - **Mini Game 2** is the ballista, still Scene 3's decision.
+  - **The current intro video** moves to the prelude.
+
+### Done
+- **The texts** (in both copies, through the content editor's save API):
+  - **The intro,** the human's draft with its typos fixed and Rukul as "it", as in the rest of the story:
+    > You're a royal guard making your rounds at Highcrest Castle when you notice the scout party arriving in the distance. You meet them at the castle gates, but they come with a warning: Rukul is back, and it has an army of goblins at its side! You sound the alarm. Highcrest must get ready for a siege!
+  - **The prelude,** the old intro without what the new one now says (the guard on the walls, the alarm):
+    > From the walls, you watch the sunset turn the sky blood red. Out of it comes Rukul, the crimson dragon of legend, flying straight for Highcrest, while below, the goblin army pours out of the forest, beating drums and waving ragged banners. The siege has begun, and the kingdom is counting on you.
+  - **The shot briefs:** the intro's new one ("scouts on horseback gallop up to the castle gates at dusk, where a royal guard runs out to meet them") and the prelude's (the old intro's, which matches the clip it took over).
+  - **Also:** `swingDuring` gains `prelude`, and the draft note records which parts are whose.
+- **Content model (`:core`):**
+  - an optional `Story.prelude` (`Prelude(text, video)`);
+  - `ContentValidator`: the text and the brief not blank, the brief at most `PRELUDE_VIDEO` (170), and the `prelude` swing moment only in a story with a prelude;
+  - `ClipIds.PRELUDE`, listed after the intro.
+- **Run flow:**
+  - **The phase:** `RunPhase.Prelude` and `BeatKind.PRELUDE` (clip `<story>/prelude`, looped).
+  - **The step out of the intro:** `RunEngine.afterIntro` goes to the prelude when `RunScript.prelude` says the story has one, else to scene 1 as before.
+  - **Like the intro:** Continue after `INTRO_MIN_MS`, never saved, so Resume still starts at a scene.
+  - **The mappers:** `RunUi` shows the prelude's text, `NarrationBeats` plays track `prelude`, `SwingMoments` gives moment `prelude`, and `Autoplay` presses Continue there.
+  - **The lobby:** the story card shows the prelude's thumbnail while the intro has only a `PH_` still (`TheaterViewModel.cardThumbnail`).
+- **Content editor:**
+  - `content_io` places `prelude` after `setting`, and `validate.py` mirrors the rules.
+  - `kotlin_facts` reads `PRELUDE` and `PRELUDE_VIDEO` and sends the page the intro's, prelude's and epilogue's names.
+  - The shot list gains a `prelude` row, framed and timed like the intro (`PRELUDE` in `CAMERAS` and `BEAT_TIMING`).
+  - **Stories tab:** a Prelude card (add, edit, remove; removing also drops its swing moment). The swing ticks and the 3D preview's note name each moment.
+- **Media:**
+  - The old intro clip moved to `video/fantasy-castle-defense/prelude.{mp4,jpg}`, in Git LFS.
+  - The new intro is pending: a labeled `PH_intro.jpg`, plus its line in `pending-clips.txt`.
+  - `voice/fantasy-castle-defense/intro.mp3`, which read the old intro, is gone. The intro and the prelude are silent until recorded; the old track is in git history.
+- **The gate slot:** nothing plays there yet. The rules for when Gatehouse Lockdown is built are in CLAUDE.md: between the intro and the prelude; a win goes on; a loss works like a losing pick.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 428 pass (`:core` 414, 9 of them new: `PreludeTest`'s 7 and two validator tests; `:app` 14). Lint: 0 errors, the same 39 warnings | — |
+| Editor | 232 unit tests pass (3 new, plus the moment lists updated). `serve.py --check` passes. The Stories tab shows the new intro, the Prelude card and a Prelude swing tick, and its preview reads "they swing during Intro, Prelude, Scene 1, …" | — |
+| Clips | `tools/clips.py check --story fantasy-castle-defense` passes: 12 clips, 11 final and the intro's still; 10 of 12 beats voiced. `check_apk.py`: no compressed bundle and no LFS pointer | — |
+| Emulator | **The intro:** its new text over the placeholder still, with Continue. **The prelude:** the old intro's video, the prelude's text under "Introduction · Normal", and the bell towers swinging on. The log runs INTRO → PRELUDE → PRESENT, with `clip_cued beat=PRELUDE clip=fantasy-castle-defense/prelude` and `narration_missing track=intro` and `track=prelude`. `autoplay safe` played on to WON, Scene 3 picked by the ballista's result, with no crash. The room was refused this time (`room_open_result result=not_allowed`, while another app shared the emulator), so the props stood around the window | 01_intro.png, 02_prelude.png, 03_emulator_log.txt |
+
+### Findings
+- **F140. A labeled `PH_` still on this Mac needs Blender.** `tools/gen_placeholder_stills.ps1` needs Windows' PowerShell, and Homebrew's ffmpeg here has no `drawtext`. So `PH_intro.jpg` was rendered by a short background-Blender script: Workbench, flat white text on the genre accent at 60%, with the "PH" tag and the beat line, 640×360, JPEG quality 85.
+- **F141. The editor's page keeps the content it loaded.** After a save through its API, a hash change in the browser doesn't reload it. Reload the page, or a Save from it is refused as stale (its fingerprint check).
+
+### Deviations
+- **PRD:**
+  - FR-06's phase table and FR-15's beat table gain PRELUDE;
+  - D-04's clip count per story: Rukul's Wrath has 12;
+  - §6.2's schema gains `prelude`;
+  - §6.5's inventory gains the prelude row.
+- **How the content was written:** through the editor's save API rather than its page, since the page can't edit the draft note. Same validation, normalization and two-copy write.
+
+### Not checked yet
+- Resume on the emulator: `PreludeTest` pins that the prelude is never saved, so Resume starts at a scene.
+- The Prelude card's add and remove buttons in the page: the content went in through the API.
+- The room this run (refused, as above).
+
+### Human checklist
+- [ ] Read the new intro and the prelude: they're in the Stories tab, and in Done above.
+- [ ] Supply the new intro's clip (the scouts arriving at the gates) through the Clips tab; it replaces `PH_intro.jpg`.
+- [ ] Record narration for the intro and the prelude (Clips tab).
+- [ ] When Gatehouse Lockdown is built, write its loss outcome and clip brief; its rules are above and in CLAUDE.md.
+
+## Gatehouse Lockdown, phase 1: a playable gate in the room (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- "Now lets start adding the mini game": Rukul's Wrath's Mini Game 1, Gatehouse Lockdown, from their prototype (claude.ai/artifact/5Y9m2URRWXxAAjjUj6Ggkd, the "Gate Mini Game" session) and their model `castle_gate_interactive.blend`.
+- **The game:** bar the gate in six steps, in order, with the part to use next glowing:
+  1. wind the windlass until both leaves close;
+  2. slide the top bolt;
+  3. lock the upper padlock with the key whose bow shows its symbol (the Moon), from a tray of four;
+  4. crank the drawbar across;
+  5. lock the lower padlock (the Star);
+  6. drop both floor bolts.
+- **Their decisions:**
+  - a countdown of about 90 s before the goblin army reaches the gate, its drums growing louder; a wrong key costs 5 s; time out and the gate falls;
+  - pinch and hold turns the windlass and the crank at a steady speed (gaze and pinch only);
+  - when the game can't run (Reduce Motion, or no Full Space room), the story will skip to the prelude (phase 2);
+  - **phase 1** is a playable gate in the room, started by a debug command; wiring it into the story is phase 2.
+
+### Done
+- **The asset (`tools/blender/build_gate.py`, Blender 5.2 in the background):** it reads `design/source/fantasy-castle-defense/castle_gate.blend` (their model, copied in) and writes `minigame/gate.glb`, `windlass.glb`, `gate_keys.glb` and `gate.json`, plus `docs/evidence/gate/01_build.jpg`.
+  - **Triangles:** 159,126 down to 68,385 (gate 45,562, windlass 18,599, keys 4,224). The Tripo meshes are decimated (collapse): the arch and jambs to 0.3, the windlass to 0.2–0.3, the planks and handles to 0.6, the leaves' frames to 0.5 (F145). The code-built lock parts keep every face.
+  - **Textures:** the 46 Tripo textures go into two 2048² atlases without a bake (F146), 96% and 99% full. The code-built parts keep their two 512² tiled textures. That's about 48 MB of GPU memory with mipmaps, against about 175 MB. The models are 3.2, 1.6 and 0.26 MB.
+  - **The rest:** every node keeps its name, pivot and parent, at scale 1 in meters: the gate 3 m wide and 2.76 m tall, the windlass 1.6 m long, a key 0.155 m in the tray.
+  - **`gate.json`:** the nodes the app moves; the prototype's travels and angles in meters; the keyholes; each part's beacon spot and gesture box; and what the models cover on the floor.
+- **The rules (`:core`, `minigame/gate/`):**
+  - **`GateGame`,** a pure step function like the ballista's:
+    - the six steps in order; `Hold` turns the windlass (0.5 turns/s, 2 turns) or the crank (0.6 turns/s, 2 turns) with a ratchet click every 1/12 turn;
+    - `Pinch` slides the top bolt, closes a padlock's hasp (then the tray opens) or drops a floor bolt; `PickKey` locks with the right key, or costs 5 s and shakes;
+    - the 90 s countdown; every event at its own moment within a frame (a motion ending, a spin filling, the time running out), so a bolt dropping a hair before the time still wins;
+    - after the result only the clock runs (the breach, the end's hold).
+  - **`GatePoses`:** every node's offset from its rest at any moment: the prototype's START and its tweens; the tray (keys rising, bobbing, a wrong one shaking); the right key's flight (in bow out, a quarter turn, the latch, out and fading); the breach.
+  - **Also:** `GateStaging` (where the gate, the windlass, the tray and the drums stand) and `GateCodec` (`gate.json`), with the figures in `GateConfigCore`.
+- **The app:**
+  - **`GateRenderer`:**
+    - loads the three models off the main thread and stands them under one holder in the room, fading in and out;
+    - copies the pose onto the nodes every frame;
+    - shows the keys in the tray, and puts the reticle's ember ring (no depth test) over the part to use next, pulsing at 0.5 Hz;
+    - makes each part and key a gesture target;
+    - plays the sounds where they happen.
+  - **`GateDirector`:** the lifecycle is `MinigameMachine`'s, as the ballista's is. Its events are renamed `gate_*`, its moment is CHOOSE while a start is asked for, and Reduce Motion or no room blocks it. It:
+    - minimizes the window, reads the head pose and stands the gate;
+    - steps the game every frame and holds the end for 2.5 s;
+    - fades the gate and brings the window back.
+  - **`GateHud`,** a panel low on the player's right: the countdown (red from 15 s), the six steps as a ledger, the active step's hint with a meter for the spins, a notice (a wrong key's cost, a part not yet), the end's word, and Pause and Exit story.
+  - **Gestures,** through the room's detectors:
+    - a press holds the windlass or the crank, and its release lets go;
+    - a press pinches any other part or picks a key;
+    - a tap does the same unless a press came first.
+  - **Sounds:** the `gate_*` placeholders (`gen_placeholder_sfx.py`): the ticks at the windlass and the crank; clicks, clunks, latches, the thud and the chime at the gate; the buzz at the tray; and the drums, a loop that comes from 12 m to 3.5 m behind the gate as the time runs out.
+- **DBG:** `gate start|stop|win|lose`; `gate_input wind:hold|wind:release|wind:<turns>|crank:…|top|pad_u|pad_l|floor_l|floor_r|key:<symbol>`. `dump_state` adds `gate=` and `gate_model=`.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 460 pass (`:core` 446, 32 of them new: `GateGameTest` 18, `GatePosesTest` 8, `GateFilesTest` 6; `:app` 14). `ObjectSoundPlanTest` lists the gate's sounds. Lint: 0 errors, the same 39 warnings | — |
+| Asset | The contact sheet: the source on top; the built gate, lock and windlass in the middle; the start pose (leaves open toward the player) and the four keys at the bottom | 01_build.jpg |
+| Packaging and editor | `check_apk.py`: the new `.glb` and `.wav` files stored, no LFS pointer. `gen_placeholder_sfx.py --self-test` passes. The content editor's `--check` passes, and its unit tests pass | — |
+| Emulator: start | `gate start` with Rukul's Wrath's room open: `gate_offer reason=loading`, `gate_loaded`, then the window minimizes and `gate_place` stands the gate 2.8 m ahead toward where the window stood, between the bell towers. The windlass is to the left, and the leaves start open toward the player. 02, 03 and 06 come from the first run, before the HUD moved in from the right edge | 02_start.jpg |
+| Emulator: steps | Played through `gate_input`. The leaves shut and the ring moves to the top bolt. The tray opens around the padlock: two keys each side, the lock between them (F144). A wrong key shakes and the HUD says "Wrong key! The goblins gain 5 seconds." The upper padlock locks, and the ring moves to the crank | 03_wound.jpg, 04_tray.jpg, 05_wrong_key.jpg, 06_upper_locked.jpg |
+| Emulator: win | At full speed (59 fps), recorded: barred at 29.6 s with 55.4 s left and one wrong key, then the 2.5 s hold. The gate fades, `gate_window action=restore ok=true`, the theater window comes back, and `gate_result result=win`. Every sound played at its place (the log counts them) | 07_barred.jpg, 09_emulator_win_log.txt, 11_play.mp4 |
+| Emulator: loss | 15 wrong keys ran the countdown out (`gate_over result=lose left_s=0.00 wrong=15`). The leaves burst open, the HUD reads 0:00 in red with "The gate fell. The goblins are through.", and the window comes back with `gate_result result=lose` | 08_fallen.jpg, 10_emulator_loss_log.txt |
+| Emulator: pause, stop, Reduce Motion | With the final APK: DBG `pause` froze the game (`t=8.40` and `left=76.60` in two dumps 4 s apart) and `resume` let it go on. `gate stop` ended it without a result (`gate_end result=none reason=user`) and brought the window back. With `reduce_motion on`, `gate start` was refused (`gate_offer offered=false reason=reduce_motion`). The wrong-key notice still reads "Wrong key! The goblins gain 5 seconds." (now a plurals resource) | — |
+
+### Findings
+- **F142. The room needs the emulator to itself.** GlobeHop, left open on the shared emulator, held its Full Space, and the room was refused (`room_open_result result=not_allowed`, as in the prelude's run). `pico-cli app stop com.uaybalam.globehop` freed it.
+- **F143. The emulator's background frame rate slows the game tenfold.** With its window behind others (F98) it gave about 1 frame a second. Each frame counts at most `MAX_FRAME_S` (0.1 s), so the game ran at a tenth of real time (`gate_frames fps_real=1.01 game_per_real=0.10`), and the models took 31–37 s to load. In front, it ran at 59 fps, and they loaded in 1.5 s. `gate_frames` gives both figures now.
+- **F144. The prototype's tray hid the lock.** Four keys in a row in front of the eyes put a bow over the padlock's symbol from the player's eye. The tray now stands on the line from the eyes to the keyhole, at the lock's height, with a gap between the middle keys (`GateStaging.trayCenter`, `traySlot`; `GatePosesTest` checks both locks).
+- **F145. Tripo's riveted bands tear when decimated hard.** At a ratio of 0.25 the leaves' frames turned their iron bands' edges to spikes. At 0.5 they hold.
+- **F146. An atlas without a bake.** Tripo gives each part one texture with its UVs in 0..1. So each texture shrinks into a power-of-two tile aligned to its size, and its UVs move into the tile. Mipmaps don't mix two tiles until a tile is one texel, and the colours stay exact. The code-built parts' textures tile (UVs up to ±22), so they keep their own materials.
+
+### Deviations
+- **From the plan:** the windlass's atlas is 2048², not 1024², since at 1024 its parts would lose half their resolution again. The windlass stands 1.95 m left and 1.3 m in front of the gate, clear of the left leaf's swing and the jamb (`GateFilesTest`).
+- **From the prototype:** no camera moves (the player stays put); the beacons sit in the room, not over a screen; holding replaces dragging; the tray is placed as in F144.
+- **Sounds:** eight more positional sounds, placeholders until final ones arrive (`PH_gate_*.wav`).
+
+### Not checked yet
+- **Gaze and pinch on the emulator:** its input can't be driven from here, so every step went through `gate_input`.
+- **The player bringing the window back by hand mid-game:** `MinigameMachine`'s tests cover it (the run pauses, USER).
+- **The story's own flow:** Rukul roams during the game, and the intro waits under the minimized window. Phase 2 gives the game the run's gate slot.
+- **The headset:** the gate's size and distance, the drums' rise, the HUD's place.
+
+### Human checklist
+- [ ] Play it with gaze and pinch on the emulator or the headset. Begin Rukul's Wrath, then send `gate start` (CLAUDE.md, DBG). Hold the windlass and the crank; pinch the bolt, the padlocks, the keys and the floor bolts.
+- [ ] Judge the gate's distance (2.8 m), the windlass's place (left), the tray and the HUD (low right), and the turning speeds.
+- [ ] Judge the 90 s countdown: a clean game took 30 s here.
+- [ ] Listen to the placeholder sounds and the drums closing in, and supply the final `gate_*` sounds when ready.
+- [ ] For phase 2, decide whether Rukul hides while the gate is played (he hasn't arrived yet in the story), and write the gate's loss outcome and clip brief.
+
+## Gatehouse Lockdown, phase 2: the gate's slot in the story (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- "Lets move on to the next phase": the gate takes its place in Rukul's Wrath.
+- **Their earlier decisions** (the story extension and phase 1):
+  - the gate plays between the intro and the prelude, and a win goes on to the prelude;
+  - a loss works like a losing pick: the companion's one rescue (then the prelude), otherwise the story ends at the gate;
+  - when it can't run (Reduce Motion, no Full Space room), the story skips to the prelude.
+- **Their answers today:**
+  - a "Bar the gate" button on the console starts it, like the ballista's;
+  - Rukul appears from the prelude on, since he hasn't arrived yet at the gate;
+  - Claude drafts the loss text and the clip brief, and they review them.
+
+### Done
+- **Content (`:core`):**
+  - **The gate block:** an optional story-level `"gate": {"kind": "GATE", "offer", "outcome", "video"}` after `setting` (`StoryGate`).
+    - `offer` is the console's text while the gate waits;
+    - `outcome` is the text when it falls (DANGER, then the results);
+    - `video` is the brief of the loss clip `<story>/gate` (`ClipIds.GATE`, listed after the intro).
+  - **`ContentValidator`:** the kind is GATE (`MinigameKind.GATE`), the texts aren't blank, and the limits are `GATE_OFFER` 300, `GATE_OUTCOME` 260 and `GATE_VIDEO` 170. The GATE is never a scene's mini-game.
+  - **`creature.arrives`** (default `intro`): the moment a story's creature first shows, which must be the intro, the prelude (in a story with one) or a scene id. `CreatureMoments` gives none before it.
+- **The run:**
+  - **`RunPhase.Gate`** comes after the intro when the story has a gate (`RunScript.gate`). It has no clip of its own (the intro's keeps looping), no deadline and no Continue, and it's never saved.
+  - **`RunAction.GateEnded(WIN | LOSE | SKIPPED)`** counts only in GATE and not while paused (logged `gate_ended`). WIN and SKIPPED go on to the prelude, or scene 1. LOSE enters `Danger(null, "gate")` straight away: there's no card to flip.
+  - **The losing chain is reused as it is:** `Danger`, `Rescue` and `Lost` take `scene: Int?`, null meaning the gate. So the gate's loss has DANGER's 3.5 s, GUARD and GAMBLE with their charges and the fail line, the LOSS beat and `run_lost`. A rescue's Continue goes on to the prelude.
+  - **Resume:** a GAMBLE roll at the gate is one more random draw before scene 1, so `SnapshotPolicy` allows `MAX_GATE_DRAWS` (1) more in a story with a gate. Without it, scene 1's save would be refused on Resume.
+  - **The mappers:**
+    - `RunUi` shows the offer and the console's gate row (`MinigameUi` gains its kind), and the outcome in DANGER and in the results, with no losing-card note;
+    - `NarrationBeats` plays track `gate` on a loss, once it's recorded; the offer has no voice;
+    - `SwingMoments` keeps the intro's moment, so the alarm bells ring on while you bar the gate;
+    - `Autoplay` gives the gate's win (safe) or loss (losing) a second after it's offered, without playing it.
+- **The app:**
+  - **`GateDirector`** is made per run for a story with a gate (`TheaterViewModel.gateFor`). It offers the game while the run waits in GATE, and its result goes to the run as `GateEnded`. "Bar the gate" (`TheaterEvent.StartMinigame` during GATE) starts it.
+  - **`StoryDirector`** has a slot of its own for the gate (`setGate`). It holds the clip while the window is hidden, feeds the console's row and holds the narration. It never directs the creature: the ballista's slot would have laid Rukul down after a gate win.
+  - **Skips (`GateBlock`):**
+    - Reduce Motion, no room (the props around the window), models that failed to load (`GateRenderer.failed`) or a refused minimize skip at once (`gate_skipped reason=`);
+    - the room still opening, or the models still loading, show "Readying the gate…" with the button off, for up to `READY_WAIT_MS` (60 s), then skip (`reason=timeout`);
+    - a settings change refreshes it.
+  - **The console's row** (`StoryConsole.MinigameRow`) reads by kind: "Bar the gate"; "Six steps, in order, before the drums reach the gate. The window waits while you're there."; "Readying the gate…"; "You're at the gate. The window waits until it's barred, or broken."; "The drums fall silent."
+  - **DBG:** `gate start` now presses "Bar the gate", so it works only while the run waits at the gate. `gate win|lose|stop` and `gate_input` work as before.
+- **Content editor:**
+  - `content_io` places `gate` after `setting` and `arrives` after the creature's `model`; `validate.py` mirrors the rules; `kotlin_facts` reads the limits and the kind.
+  - The shot list gains a `gate` row after the intro, framed and timed like a DANGER beat (plays once, 4–10 s).
+  - **Stories tab:** a Gate card after Setting (add, edit, remove), like the Prelude card. `creature.arrives` has no form, like the rest of the creature block.
+- **Rukul's Wrath** (both copies, through the editor's save API):
+  - **`creature.arrives`:** `prelude`.
+  - **The gate block,** Claude's draft, recorded in the draft note:
+    - **The offer:**
+      > The scouts' warning rings in your ears as you race to the gatehouse. The great gate still stands wide open, and the goblins' drums already echo from the forest. Wind it shut, bolt it, lock it and bar it, before the army reaches the walls!
+    - **The outcome:**
+      > The drums thunder closer while the gate still hangs open. Before the last bolt drops, goblins pour through the arch and swarm the courtyard, howling. Highcrest's first defense is broken before the siege has even begun.
+    - **The brief:** "goblins shove the half-barred castle gate open at dusk and pour into the torchlit courtyard".
+- **Media:**
+  - a labeled `PH_gate.jpg` (Blender, F140) stands in until the loss clip arrives;
+  - `pending-clips.txt` lists `fantasy-castle-defense/gate`;
+  - the shot list has 77 rows, 13 of them Rukul's Wrath's.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 480 pass (`:core` 466, 20 of them new: `GateRunTest` 12, `GateContentTest` 6, one each in `CreatureTest` and `SnapshotPolicyTest`; `:app` 14). Lint: 0 errors, the same 39 warnings | — |
+| Editor | 236 unit tests pass (4 new). `serve.py --check` passes. The Stories tab shows the Gate card between Setting and Prelude, with the draft texts and their counters (238/300, 218/260). The Clips tab lists the gate's tile: a placeholder still, DANGER, plays once, 4–10 s | — |
+| Clips and packaging | `tools/clips.py check --story fantasy-castle-defense` passes: 13 clips, 11 final, and the intro and the gate on stills. `check_apk.py`: no compressed bundle, no LFS pointer | — |
+| Emulator: the way in | Rook. The intro has no Rukul. After Continue, `run_phase from=INTRO to=GATE` and `creature=none`. While the models loaded the button waited (`gate_offer offered=false reason=loading`), then the console showed the offer and "Bar the gate" | 12_gate_offer.jpg |
+| Emulator: a win | `gate start` minimized the window and stood the gate. The six steps were played through `gate_input`, with the emulator at 1 fps (F143). On `gate_over result=win` and the hold, the window came back: `gate_ended outcome=win`, then `run_phase from=GATE to=PRELUDE`. The prelude's clip and text played, and Rukul faded in and roamed (`creature_moment from=none to=roam`) | 13_win_prelude.jpg, 22_emulator_runs_log.txt |
+| Emulator: losses | **Rook:** DANGER with the gate's outcome over its placeholder still (`clip_cued beat=DANGER clip=fantasy-castle-defense/gate`). Then `rescue kind=GUARD result=saved`, and RESCUE with 0 saves left; Continue went on to the prelude and Rukul. **Aldric:** DANGER, then LOST ("Your story ends here", the outcome, the results' buttons); REVEAL unspent. **Mara, seed 4:** `rescue kind=GAMBLE result=failed`, with LOST's fail line. **Mara, seed 1:** `result=saved`, then the prelude | 14_rook_loss_danger.jpg, 15_rook_rescue.jpg, 16_aldric_lost_results.jpg, 17_mara_gamble_failed.jpg |
+| Emulator: Resume | After Mara's saved roll, scene 1's save read `"chargesLeft":0` and `"rngDraws":1`. After DBG `kill_now` and a relaunch, `restore` brought it back (`snapshot_restored scene=0`, `run_phase from=IDLE to=PRESENT`), with Rukul roaming at once | 22_emulator_runs_log.txt |
+| Emulator: skips | With `reduce_motion on`: `gate_skipped reason=reduce_motion`, then GATE → PRELUDE in the same millisecond, Rukul perched still. With the room refused (`room_fail not_allowed`; the props around the window): `gate_skipped reason=no_room`, then the prelude | 18_skip_reduce_motion.jpg, 19_skip_no_room.jpg |
+| Emulator: the whole opening, recorded | The intro, the offer, the window hiding and the gate in the room with its HUD, then (DBG `gate win`) the window back with the prelude and Rukul flying | 20_opening.mp4, 21_opening_sheet.jpg |
+| Emulator: autoplay | `autoplay safe` from the intro: GATE, `gate_ended outcome=win` a second later, the offer withdrawn (`gate_state from=offered to=idle reason=left_scene`), then the prelude, three scenes (Rukul falling on `s3-a`) and WON in 34 s. No crash or ANR all session | 22_emulator_runs_log.txt |
+| Memory | TOTAL PSS 359,009 KB on the results after that run: the room, Rukul and the gate's models loaded (debug build) | — |
+
+### Deviations
+- **PRD:**
+  - FR-06's phase table gains GATE;
+  - FR-15's beats: a gate loss plays DANGER and LOSS on the clip `<story>/gate`;
+  - D-04's clip count per story: Rukul's Wrath has 13;
+  - §6.2's schema gains `gate` and `creature.arrives`;
+  - §6.5's inventory gains the gate row.
+- **Phase 1's start-anywhere DBG `gate start` is gone:** the gate plays only where the run waits for it.
+- **How the content was written:** through the editor's save API, as for the prelude, since the page can't edit the draft note.
+
+### Not checked yet
+- **Gaze and pinch on the emulator:** its input can't be driven from here, so every step and the button went through DBG.
+- **The wait's timeout:** the 60 s skip (`reason=timeout`) and a refused minimize weren't triggered; the room opened and the models loaded each time.
+- **The player bringing the window back by hand mid-game:** `MinigameMachine`'s tests cover it (the run pauses, USER), not tried in the story.
+- **The headset.**
+
+### Human checklist
+- [ ] Play the opening with gaze and pinch (the emulator's window in front, or the headset): begin Rukul's Wrath, press "Bar the gate" after the intro, bar it, and the prelude follows with Rukul.
+- [ ] Let the time run out with each companion: Rook is rescued, Aldric's story ends at the gate, and Mara rolls.
+- [ ] Review Claude's draft texts in the content editor's Gate card (Stories tab: the offer, the outcome and the clip brief). Reload the page first (F141).
+- [ ] Supply the gate's loss clip (goblins pouring through the half-barred gate) through the Clips tab. It replaces `PH_gate.jpg`. Optionally record a `gate` voice track for the loss.
+- [ ] Phase 3: tune the gate on the headset (its distance, the countdown, the turning speeds).
+
+## Gatehouse Lockdown, phase 3: live tuning (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- Phase 3 tunes the gate on the headset, starting from the human's playtest. Asked how to start it, they chose "Add live tuning": a debug command that changes the gate's figures without a rebuild, so a headset session can try values.
+
+### Done
+- **`GateTuning` (`:core`, `minigame/gate/GateTuning.kt`):** 20 knobs, each GateConfigCore's figure by default.
+  - **The countdown:** `time`, `penalty` (a wrong key's cost) and `hurry` (when the countdown turns red).
+  - **Turning:** `wind_turns`, `crank_turns`, `wind_speed` and `crank_speed`.
+  - **Where things stand:** `ahead` (the gate's distance), `windlass_x`, `windlass_z`, `tray_ahead`, `hud_x`, `hud_y`, `hud_z` and `hud_scale`.
+  - **The gesture boxes:** `target_grow`, `target_min` and `key_target_min`.
+  - **The drums:** `drums_far` and `drums_near`.
+- **`GateTunings.parse`:**
+  - `key=value[,key=value…]` sets knobs all or nothing; `reset` brings back the config; `show` changes nothing.
+  - Each knob's range is in `GateConfigCore.TUNE_RANGES`. `ahead` starts at 2.1 m, where the open leaves still clear the player by 0.6 m; `GateFilesTest` checks the nearest too.
+- **The game's rules:** `GateRules` (the countdown, a wrong key's cost, the turns and speeds) travel in `GateState.rules`, so a game keeps the rules it started with (`GateGame.start(seed, rules)`). The poses turn the drum and the crank by the game's turns.
+- **Staging:** `GateStaging.place(…, aheadM)`, `windlass(x, z)`, `trayCenter` and `traySlot(…, aheadM)`, `drums(…, far, near)`, and `GateSetup.trayAheadM`. The HUD's spot and scale moved from `GateConfig` to `GateConfigCore` (`HUD_X_M`, `HUD_Y_M`, `HUD_Z_M`, `HUD_SCALE`).
+- **The app:**
+  - **`GateDirector`** takes the tuning when it places a game (`gate_place … hud= tuned=`), plays by its rules (`gate_start time_s= tuned=`), and turns the countdown red from its `hurry`.
+  - **`GateRenderer.show(placement, tuning)`** moves the windlass, regrows the gesture boxes when their sizes change (a new CollisionComponent each, `gate_aim`) and sets the drums' range.
+  - **The HUD's wrong-key notice** reads the game's cost (`GateHudUi.penaltyS`).
+- **DBG `gate_tune`** (`TheaterViewModel`, not saved): it logs `gate_tune changed tuned all applies=next_game`, or `gate_tune_rejected arg reason key`. `dump_state` adds `gate_tune=`.
+- **Also:** the view model's comment on the gate still described phase 1. Fixed.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 487 pass (`:core` 473, 7 new in `GateTuningTest`, and `GateFilesTest` checks the nearest `ahead`; `:app` 14). Lint: 0 errors, the same 39 warnings. `check_apk.py` passes | — |
+| Emulator: the command | `show` listed the 20 values. `bogus=1`, `ahead=1.5` and `drums_near=30` were refused, each with its reason, and changed nothing. A set of 12 knobs applied | 24_tuning_log.txt |
+| Emulator: a tuned game | `gate_place` stood the gate 3.4 m ahead, the windlass at (−2.3, 1.6) in the yard, the tray 0.7 m from the eyes and the HUD 1.4 m up. `gate_aim grow=1.60 targets=11`, `gate_start time_s=45.00`, and the HUD hung at 1.25×. A wrong key cost 10 s: 41.06 s were left at the top bolt, 5.25 s were played, then 25.82 s were left | 23_tuned_gate.jpg, 24_tuning_log.txt |
+| Emulator: the loop | After `gate_tune hud_scale=1.5,time=120` a game had both. Then `gate stop`, `gate_tune reset` and `gate start`: attempt 2 ran 90 s with the HUD at 1×, `tuned=-`, and the gesture boxes back at 1.3 | 24_tuning_log.txt |
+| No crash | No FATAL, ANR or `gate_target_failed`, and the app ran on | — |
+
+### Findings
+- **F147. A DBG broadcast can reach the app seconds after it's sent.** In one run `gate_input wind:2` was logged 16 s after `pico-cli shell` sent it, so a timed check (a wrong key's cost before the 45 s ran out) missed. Time such a check from the app's own `debug_cmd` line and the game's `at_s` and `left_s`, not from when the command went out.
+
+### Not checked yet
+- **Gaze and pinch on the regrown boxes:** the emulator's input can't be driven from here.
+- **The headset:** that's your session.
+
+### Human checklist
+- [ ] On the headset (debug build, `pico-cli` connected): begin Rukul's Wrath, Continue, then "Bar the gate".
+- [ ] Tune with `gate_tune` (CLAUDE.md, DBG), then `gate stop` and `gate start` to play the new values: the distance, the countdown, the turning speeds, the HUD's place and size, and the gesture boxes.
+- [ ] Once the values feel right, send me what `gate_tune show` logs (or `dump_state`'s `gate_tune=`), and they go into `GateConfigCore`.
+
+## Gatehouse Lockdown: the leaves' open edges capped (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- A headset screenshot from beside the open gate: "use the Blender MCP to add a missing face to the door. Currently, when you open it, you can see the inside of the door."
+- On the first try (faces stitched onto the frame's edge): "it looks really bad, why can't it be a single piece of geometry with a texture?", about the leaves' edges.
+- On the second (one flat plate per leaf): "Better, now move those faces closer to the door to avoid these gaps."
+
+### Done
+- **The cause (F148):** each leaf's frame (`LeafL_frame`, `LeafR_frame`, Tripo meshes in `castle_gate.blend`) is an iron front wall and back wall about 0.04 model units (12 cm in the app) apart, the planks between them. Each wall is a thin shell whose edge rounds over into a lip that stands out furthest at its inner rim. Tripo left the frame open between the two rims along the leaf's free edge and its arched top, and on the right leaf down its hinge edge too. The game starts with the leaves 78° open toward the player, so each free edge faces them, and the gate's materials are double-sided: the walls' insides showed through a slot the leaf's full height.
+- **The fix:** `tools/blender/cap_gate_leaf_edges.py`, run in the human's Blender through the Blender MCP, then saved. It adds one piece per leaf, `LeafL_edge` and `LeafR_edge`: a ribbon across the gap from rim to rim, along the whole opening.
+  - **Rows:** one at every vertex of either rim, walking both rims together, each straight across to the other rim's nearest point. Where one rim runs ahead, its rows share the other's last point as triangles. Left: 254 quads and 6 triangles; right: 310 quads and 18 triangles.
+  - **The join:** both long sides run through every rim vertex, tucked 0.0006 units (1.8 mm in the app) straight in behind the rims, so the walls' lips overlap them and no line of sight gets past the join.
+  - **Look:** the gate's own iron, `gate_iron` (the lock parts' tiling texture), at their texel density, laid along the ribbon. Shaded smooth, crisp only where it turns more than 30° (the corner where the free edge meets the top).
+  - **In the build:** each piece hangs on its leaf like the frame, so it swings with it. It isn't a Tripo part, so `build_gate.py` exports it whole, with no decimation or atlas: `gate.glb` gains 1,152 triangles (46,714) and 49 KB. The frame stays as Tripo made it.
+  - **Again:** running the script again rebuilds the pieces from the frames' openings.
+- **The tries before, replaced** (F149):
+  - **Stitched faces:** 264 and 331 triangles stitched onto the frames' ragged edge vertices, coloured from the frames' own texture, showed the edge's wobble as facets and the borrowed colours as streaks. The model went back to the original.
+  - **A flat plate:** one per leaf, just outside the opening's furthest point. It stood up to 6 mm (model) off the lips as they round over toward the faces, which left a wedge open along each side.
+- **The source:** the repo's `castle_gate.blend` has the pieces. The human's copy in Downloads (`castle_gate_interactive.blend`) doesn't, so a new copy of the model needs the script first (CLAUDE.md, Tools).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Rays square-on | Shot at each leaf's free edge and arched top, inside the gap between the walls. Original: none of 2,088 free-edge rays and 3 of 702 top rays stopped at the edge. Final: all of them, in the source and in the built `gate.glb` | 27_leaf_edges_checks.txt |
+| Rays at the joins | Slanted rays (10° to 85°) from outside each wall's corner along the free edges, aimed 3 mm past the rim (288 per join). Original and flat plate: rays got into the gap or straight through (the plate: 4 to 43 per join, up to 34 mm deep or through). Final: none gets more than 3 mm past a rim, in the source and in `gate.glb`; what's left stops on the frame's own surfaces right behind the rim | 27_leaf_edges_checks.txt |
+| Renders | Blender, the open leaves drawn on both sides as the app draws them: the player's view, the left free edge, its top corner and the right leaf's arched top, original and final; and the slanted joins, flat plate and final | 26_leaf_edges_renders.jpg, 28_leaf_edge_joins.jpg |
+| The build | `gate.json` changed only in its triangle counts and size. `gate.glb` has `LeafL_edge` and `LeafR_edge` under their leaves, one `gate_iron` primitive each; the windlass and the keys came out the same | 27_leaf_edges_checks.txt |
+| Unit tests | `:core:test` run again after the rebuild: 473 pass, `GateFilesTest` included. `:app` 14 pass. `check_apk.py` passes, and the APK carries the new `gate.glb` | — |
+| Emulator | Rukul's Wrath as Rook, Continue, `gate start`: from the player's spot both free edges are continuous iron bands, the riveted rims along their sides (left: phase 1's screenshot from the same spot). No FATAL or ANR | 25_leaf_edges_emulator.jpg, 27_leaf_edges_checks.txt |
+
+### Findings
+- **F148. Tripo left the leaves' frames open where they meet.** Shut, a leaf's free edge presses on the other leaf and its top sits under the arch, so the model looked whole. But the game opens the leaves toward the player first, and double-sided materials draw the walls' insides through the gap. A moving part's hidden faces need checking in the pose the player sees.
+- **F149. Close a Tripo gap with a separate clean piece on its rims, tucked just behind them.** Faces stitched to Tripo's ragged edge show every wobble as a facet, and its atlas has no texture for a face it never modelled. A flat plate outside the edge leaves a wedge along each side, because the walls' lips round over toward their faces. A ribbon of regular rows from rim to rim, its sides through every rim vertex and tucked straight in behind them, lets the lips overlap it, with a tiling material. Check the join with slanted rays, not only square-on: a ribbon standing 0.3 mm outside the rims passed every square-on ray and still showed a hairline slit at a slant.
+
+### Not checked yet
+- **The headset:** your view from beside the open gate, where you saw the gaps.
+
+### Human checklist
+- [ ] On the headset: begin Rukul's Wrath, Continue, "Bar the gate", and look at both leaves' free edges and tops from beside the open gate.
+- [ ] If the edges should be the lighter worn iron of the bolts (`gate_iron_worn`), it's one name in the script (`MATERIAL`).
+
+## Gatehouse Lockdown: the key tray by the lock (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
+
+### Human request
+- A headset screenshot of the key tray standing low between the player and the gate, an arrow drawn from it to the upper padlock: "The position of the keys should be closer to the door."
+
+### Done
+- **The tray stands by the lock:** `GateStaging.trayCenter` measures from the keyhole now, `TRAY_OUT_M` (0.4 m) in front of it on the line to the eyes. It used to stand `TRAY_AHEAD_M` (0.55 m) from the eyes on that line, about 2.2 m short of the door.
+  - The keys still stand across the line, two each side, so the lock's symbol shows between the middle two (F144). A key's flight to the keyhole is shorter.
+  - 0.4 m clears the padlock as it lifts out (0.114 m) and keeps the tray in front of the gate's face (0.38 m, which `GateFilesTest` checks).
+  - However far out it's tuned, the tray stays at least `TRAY_NEAREST_EYES_M` (0.3 m) from the eyes, so a gate tuned close can't put it in the player's face.
+  - By the lower padlock the tray stands low, so a key rises from the floor at the lowest (`GatePoses`), never through it.
+- **Tuning:** DBG `gate_tune`'s `tray_ahead` became `tray_out`, 0.25–2.5 m in front of the lock.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 488 pass (`:core` 474, one new; `:app` 14). `GatePosesTest` checks the tray 0.4 m in front of the keyhole, and the new test opens the lower padlock with the eyes 1.1 m up: no key dips below the floor. `GateTuningTest` uses `tray_out` and checks the 0.3 m stop short of the eyes. Lint: no errors, 40 warnings, none in the gate's files. `check_apk.py` passes | — |
+| Emulator | Rukul's Wrath as Rook, `gate_tune wind_speed=5`, `gate start`, the windlass, the top bolt, then the upper padlock. `gate_place … tray=0.044,1.398,-2.352`: the tray 0.45 m in front of the gate (its origin at z −2.8), at the lock's height. The four keys stand by the padlock, its moon between the middle two. No FATAL or ANR | 29_key_tray_by_lock.jpg, 30_key_tray_log.txt |
+
+### Not checked yet
+- **The headset:** picking the keys by the door with gaze and pinch. They're about 2.3 m away now, so they look smaller. If they're hard to pick, `key_target_min` and `target_grow` grow their boxes, and `tray_out` moves them.
+
+### Human checklist
+- [ ] On the headset: open each padlock and check the keys stand by the lock and are easy to pick. If they should sit nearer or farther, try `gate_tune tray_out=<m>` and send me the value.
+
+## Gatehouse Lockdown: the gate's own clip and voice (branch `sergio/feature/rukul-story-extension`, 2026-11-26)
+
+### Human request
+- "The Gate portion should also be accompanied by its own video and voice, similar to scene 3." Until now the gate's offer (the console's text with "Bar the gate") had neither: the intro's clip looped on under it, and nothing read it aloud. The only gate clip and voice, `gate`, are its loss's.
+
+### Done
+- **Its own clip:** `<story>/gate-offer` (`ClipIds.GATE_OFFER`) loops while the run waits at the gate, as a scene's clip does (`BeatKind.GATE`, cued on entering GATE). Its brief is the new required field `gate.offerVideo` (after `offer`, at most 170 characters, `ContentLimits.GATE_OFFER_VIDEO`). Play order: intro, gate-offer, gate (the loss), prelude, scenes. Nothing was renamed: the loss keeps `gate`.
+- **Its own voice:** track `gate-offer` (`NarrationBeats.of(Gate)`), played once when the gate is offered.
+  - "Bar the gate" stops it (`reason=minigame`).
+  - The voice stays silent from the game's end until its result reaches the run: the gate settles just before its pick does, and the offer would otherwise start again for an instant (F150).
+  - A game stopped without a result offers the gate again, voice and all.
+  - "Readying the gate…" (room still opening, models still loading) doesn't hold it: the offer reads while the gate gets ready (`MinigameView.readying`).
+  - The hold is now a pure rule in `:core` (`NarrationHold`), tested; StoryDirector's was untested.
+- **Content editor:** the Gate card has "Shot brief for the gate's offer clip"; the shot list has a `gate-offer` row (SCENARIO: steady first-person view, loops, 6–10 s) before the loss's; validation, limits and `ClipIds` are mirrored. The Clips tab needed nothing: the new tile takes a voice with "Add voice…" like any other.
+- **Rukul's Wrath:** `gate.offerVideo` is my draft, "running across the torchlit courtyard toward the wide-open castle gate at dusk, alarm bells swinging in the towers above" (in the draft note, with the intro's and the offer's rewording), saved through the editor (both copies, `shotlist.csv`, `pending-clips.txt`). The clip and its voice track are yours to supply; until then the labeled `PH_gate-offer.jpg` shows and the offer is silent.
+- **Placeholder stills on the Mac:** `tools/blender/ph_still.py` draws one `PH_` still in `gen_placeholder_stills.ps1`'s look (F140). The script lived only in a session's scratchpad until now; PowerShell isn't on the Mac, and its script's clip list has no gate or prelude clips anyway.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 491 pass (`:core` 477, 3 new in `NarrationHoldTest`; `:app` 14). `GateRunTest`: entering GATE cues `gate-offer` with loop and reads `gate-offer`; a win moves both to the prelude's. `GateContentTest`: clip order, `offerVideo`'s rules, and a file without it decodes. Lint: no errors, 39 warnings. `check_apk.py` passes | — |
+| Content editor | 236 tests pass; `--check` passes; `tools/clips.py check --story fantasy-castle-defense`: 14 clips, 11 final and 3 stills (intro, gate-offer, gate), no errors. The Gate card shows the new brief with its shot-list preview, and the Clips tab the `gate-offer` tile after the intro's | — |
+| Emulator | Rukul's Wrath as Rook, with a temporary copy of the intro's track as `gate-offer.mp3` (deleted afterwards; the APK rebuilt and reinstalled without it). Continue: `clip_cued beat=GATE clip=fantasy-castle-defense/gate-offer loop=true`, the intro's voice stops and the offer's plays. "Bar the gate" stops it (`reason=minigame`). A win goes straight to the prelude with no second `narration_play gate-offer`. `gate stop` mid-game offers the gate again and its voice plays again. A loss cues the `gate` clip (once) and asks for the `gate` track. No FATAL or ANR | 31_gate_offer_clip.jpg, 32_gate_offer_log.txt |
+
+### Findings
+- **F150. A voice tied to a phase that a mini-game ends needs holding until the game's result reaches the run.** The gate's machine settles (status null, result set) and publishes that just before its pick reaches the run, so for one step the run is still in GATE with nothing holding the narration, and the offer's track would start again. `NarrationHold` keeps it held while a result waits in GATE, as it already did for a scene game's result in CHOOSE.
+
+### Later the same day: the recordings
+- The human added the voice tracks for the gate's offer (`gate-offer`, 11.7 s), the gate's loss (`gate`, 13.2 s) and the prelude, and cut "howling" from the gate's loss text. `tools/clips.py check --story fantasy-castle-defense`: voices on 14 of 14 beats, no errors; the editor's `--check` passes. The rebuilt APK carries them and opened on the emulator without a crash.
+
+### Not checked yet
+- **The real clip:** the offer's video isn't supplied yet; its labeled still shows meanwhile.
+- **The headset:** hearing the offer read over the alarm bells, and "Bar the gate" cutting it off.
+
+### Human checklist
+- [ ] In the content editor's Stories tab, read the offer clip's brief in the Gate card (my draft) and change it if you like; the shot list follows.
+- [x] Generate the offer's voice in ElevenLabs (the tagged text from this session) and add it with "Add voice…" on the `gate-offer` tile in the Clips tab.
+- [ ] Supply the offer's clip when it's ready (Add video… on the same tile).

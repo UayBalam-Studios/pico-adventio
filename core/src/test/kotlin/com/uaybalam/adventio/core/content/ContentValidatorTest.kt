@@ -137,7 +137,7 @@ class ContentValidatorTest {
 
     @Test
     fun swingDuring_unknownOrTwice_fails() {
-        assertRejected(storyErrors(story.copy(swingDuring = listOf("s4"))), "swingDuring: unknown moment s4, expected one of intro, s1, s2, s3, epilogue")
+        assertRejected(storyErrors(story.copy(swingDuring = listOf("s4"))), "swingDuring: unknown moment s4, expected one of intro, prelude, s1, s2, s3, epilogue")
         assertRejected(storyErrors(story.copy(swingDuring = listOf("Intro"))), "unknown moment Intro")
         assertRejected(storyErrors(story.copy(swingDuring = listOf("intro", "s2", "intro"))), "swingDuring: moment intro is listed twice")
     }
@@ -168,6 +168,22 @@ class ContentValidatorTest {
         assertRejected(ContentValidator.catalog(withEffect("")), "$id.effect: : expected a lower-case name")
         assertRejected(ContentValidator.catalog(withEffect("fire flies")), "effect: fire flies")
         assertRejected(ContentValidator.catalog(withEffect("effects/fireflies")), "effect: effects/fireflies")
+    }
+
+    /** A story's prelude (2026-11-25): optional; when there, a text with no length limit and a shot brief. */
+    @Test
+    fun prelude_rules() {
+        val prelude = Prelude("x".repeat(2000), "a dragon circles the castle at sunset")
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(prelude = prelude, swingDuring = listOf("intro", "prelude", "s1"))))
+        assertRejected(storyErrors(story.copy(prelude = prelude.copy(text = " "))), "prelude.text: empty")
+        assertRejected(storyErrors(story.copy(prelude = prelude.copy(video = ""))), "prelude.video: empty shot brief")
+        assertRejected(storyErrors(story.copy(prelude = prelude.copy(video = "v".repeat(ContentLimits.PRELUDE_VIDEO + 1)))), "prelude.video: 171 characters")
+    }
+
+    /** Props swing during the prelude only in a story that has one. */
+    @Test
+    fun swingDuring_prelude_needsAPrelude() {
+        assertRejected(storyErrors(story.copy(swingDuring = listOf("prelude"))), "swingDuring: moment prelude needs the story's prelude")
     }
 
     /** A story's introduction has no length limit (the human's decision, 2026-11-09). */

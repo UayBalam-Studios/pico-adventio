@@ -49,15 +49,30 @@ object SoundConfigCore {
     const val FIREBALL_BURST = "fireball_burst"
     val MINIGAME_SOUNDS = listOf(BALLISTA_CLICK, BALLISTA_LOCK, BALLISTA_LOAD, BALLISTA_TWANG, BOLT_HEAD, BOLT_CHEST, FIREBALL_FLIGHT, FIREBALL_BURST)
 
+    /**
+     * Gatehouse Lockdown's sounds (2026-11-25): the windlass's and the crank's ratchet, a small iron click (a bolt or a
+     * key starting), iron home (the drawbar, a bolt, a hasp), a padlock latching, a wrong key, the leaves banging shut (or
+     * bursting open), the gate barred, and the goblins' war drums (a loop that comes closer as the time runs out).
+     */
+    const val GATE_TICK = "gate_tick"
+    const val GATE_CLICK = "gate_click"
+    const val GATE_CLUNK = "gate_clunk"
+    const val GATE_LATCH = "gate_latch"
+    const val GATE_BUZZ = "gate_buzz"
+    const val GATE_THUD = "gate_thud"
+    const val GATE_CHIME = "gate_chime"
+    const val GATE_DRUMS = "gate_drums"
+    val GATE_SOUNDS = listOf(GATE_TICK, GATE_CLICK, GATE_CLUNK, GATE_LATCH, GATE_BUZZ, GATE_THUD, GATE_CHIME, GATE_DRUMS)
+
     fun creatureSound(
         model: String,
         kind: String,
     ): String = "${model}_$kind"
 
-    /** Every sound the app plays for [creatureModels], the props and the mini-game. */
+    /** Every sound the app plays for [creatureModels], the props and the mini-games. */
     fun names(creatureModels: Collection<String>): Set<String> =
         creatureModels.flatMap { model -> CREATURE_KINDS.map { creatureSound(model, it) } }.toSet() +
-            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS
+            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS + GATE_SOUNDS
 
     /** A sound's file among [files] (the folder's names): the final one first, then its placeholder; null for none. */
     fun fileFor(

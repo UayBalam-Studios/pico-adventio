@@ -1,0 +1,72 @@
+Gatehouse Lockdown: the leaves' open edges capped (2026-11-25). The checks behind docs/PROGRESS.md's section.
+
+== 1. The pieces: tools/blender/cap_gate_leaf_edges.py, run in the human's Blender 5.2.1 through the Blender MCP ==
+Each frame's opening (its open loop that runs most of the leaf's height, Tripo's UV-seam duplicates welded to search) split
+into the front wall's rim and the back wall's at y 0.0238 (left) and 0.0233 (right), model units (the app's meters are x3):
+LeafL_edge  front rim 130 vertices (1.546 long), back rim 136 (1.479): 265 rows, one at every vertex of either rim, across
+            to the other rim's nearest point; 254 quads and 6 triangles where one rim runs ahead (4 folded rows at the
+            opening's ends skipped); 1.492 long, 0.040 wide (0.018..0.056); 16 edges crisp (turns over 30 degrees)
+LeafR_edge  front rim 186 (2.136), back rim 147 (1.984): 332 rows; 310 quads and 18 triangles (3 folded rows skipped);
+            2.036 long, 0.040 wide; 41 edges crisp (its wobbly hinge edge and the corners)
+Both sides tucked 0.0006 (1.8 mm in the app) straight in behind the rims, against the ribbon's outward normal, so the
+walls' lips overlap them. Material gate_iron (the lock parts' tiling iron) at their 12.2 UV units per model unit.
+The frames are as Tripo made them (12,894 and 12,102 faces). castle_gate.blend 8aae76f6... -> e90ba837...
+
+Why a ribbon on the rims (the cross-sections, rays coming in from outside, per y across the leaf at z 0.5): each wall is a
+thin shell whose edge rounds over into a lip that stands out furthest at its inner rim, about 6 mm (model) further out
+than the wall just inside its face. A flat plate standing outside the rims and reaching to the faces left that wedge open
+along each side.
+
+== 2. Rays square-on at the edges, inside the gap between the walls ==
+Free edge: rays from 0.2 m outside, sideways, z 0.10..2.40 m every 2 cm, y 0.03..0.11 m every 1 cm (1,044 per leaf).
+Arched top: rays from 0.3 m above the crest, down, at 39 x positions, the same 9 y (351 per leaf).
+                              free edge (at the edge)     arched top (at the edge)
+original source               0 + 0 of 2,088              0 + 0 of 702
+original gate.glb (HEAD)      0 + 0                       0 + 3
+final source                  1,044 + 1,044               351 + 351
+final gate.glb                1,044 + 1,044               351 + 351
+
+== 3. Rays at the joins, slanted ==
+Along each leaf's free edge every 5 mm (z 0.04..0.8 model), rays at 10, 25, 40, 55, 70 and 85 degrees from outside the
+corner where each wall meets the edge, aimed 3 mm past the rim into the gap (288 per join). "On the piece": stopped by
+the edge piece. "Slip in": it ends up between the walls more than 2 mm past the rim, or passes through; "deepest": how
+far past the rim it got (200 = straight through).
+                              left front       left back        right front      right back
+original source               150 in, 200      130 in, 200      122 in, 200      124 in, 200
+flat plate (the human's       43 in, 200       10 in, 34 mm     10 in, 200       4 in, 33 mm
+  "better", with the gaps)
+final source                  28 in, 3.0 mm    5 in, 2.9 mm     0                0
+original gate.glb (HEAD)      140 in, 200      132 in, 200      116 in, 200      126 in, 200
+final gate.glb                18 in, 2.9 mm    5 in, 2.9 mm     5 in, 2.8 mm     0
+In the final model no ray gets more than 3 mm past a rim: what's left stops on the frame's own surfaces right behind the
+rim (the same hits come up on the original frame, at the bottom of the free edge). A 0.3 mm tuck still let one ray
+through the built model, where the build's decimation had moved the rim; 0.6 mm closes it.
+
+== 4. The rebuild: tools/blender/build_gate.py ==
+gate.json: triangles source 159,126 -> 160,278, gate 45,562 -> 46,714 (the pieces' 1,152, kept whole); glbBytes gate
+3,237,668 -> 3,287,348. Nothing else changed. In gate.glb: LeafL_edge (a child of LeafL, 514 triangles) and LeafR_edge (a
+child of LeafR, 638), one gate_iron primitive each. windlass.glb and gate_keys.glb came out byte for byte the same.
+
+== 5. Tests and the APK ==
+:core:cleanTest :core:test after the rebuild: 473 pass (GateFilesTest's 6 included); testDebugUnitTest: 14 pass (up to
+date: no app code changed). check_apk.py: checked 219, 0 compressed, 0 LFS pointers; the APK's
+assets/minigame/gate.glb is 3,287,348 bytes.
+
+== 6. The emulator (debug build, Pico_Emulator_6_1): Rukul's Wrath as Rook, Continue, DBG gate start ==
+run_phase from=IDLE to=INTRO scene=-
+run_phase from=INTRO to=GATE scene=-
+gate_offer offered=true reason=- moment=choose
+gate_loaded ms=31939 targets=11 beacons=7 ring=true
+gate_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.493,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.010,1.384,-0.549 hud=0.600,1.200,-1.250 tuned=-
+gate_show origin=0.000,0.000,-2.800 yaw=-0.0 eye=0.000,1.493,2.800
+gate_start seed=627072688 attempt=1 time_s=90.00 tuned=-
+(screenshot: 25_leaf_edges_emulator.jpg, right; left: 02_start.jpg from phase 1, the same spot with the head higher)
+gate stop -> gate_window action=restore. No FATAL or ANR; the app ran on.
+
+== 7. The tries before ==
+1. 264 + 331 triangles stitched onto the frames' ragged edge vertices, coloured from the frames' own texture. The human:
+   "it looks really bad, why can't it be a single piece of geometry with a texture?" Removed; the model went back to
+   the original.
+2. One flat gate_iron plate per leaf, just outside the opening's furthest point (49 and 50 quads). The human: "Better,
+   now move those faces closer to the door to avoid these gaps." The walls' lips round over toward their faces, so the
+   plate left a wedge open along each side (section 3's flat plate row). Rebuilt as the ribbon.

@@ -152,6 +152,37 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["intro", "intro"])), ".swingDuring", "intro is listed twice")
         self.assert_error(self.broken_story(lambda s: s.update(swingDuring="intro")), ".swingDuring", "must be a list")
 
+    def test_prelude(self):
+        # A story's prelude (2026-11-25): optional; its text has no limit and its brief the app's PRELUDE_VIDEO.
+        prelude = {"text": "x" * 2000, "video": "a dragon circles the castle at sunset"}
+        self.assertEqual([], self.broken_story(lambda s: s.update(prelude=dict(prelude), swingDuring=["intro", "prelude"])).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(prelude=dict(prelude, text=" "))), ".prelude.text", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(prelude=dict(prelude, video="v" * 171))), ".prelude.video", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(prelude="soon")), ".prelude", "must be an object")
+        self.assert_error(self.broken_story(lambda s: s.update(swingDuring=["prelude"])), ".swingDuring", "prelude needs the story's prelude")
+
+    def test_gate(self):
+        # A story's gate (2026-11-25): optional; the GATE game, its offer and that clip's brief, its loss's outcome and
+        # that clip's brief.
+        gate = {
+            "kind": "GATE",
+            "offer": "Bar the gate before they arrive!",
+            "offerVideo": "running to the open castle gate at dusk",
+            "outcome": "The goblins pour in.",
+            "video": "the castle gate bursts open at dusk",
+        }
+        self.assertEqual([], self.broken_story(lambda s: s.update(gate=dict(gate))).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, kind="BALLISTA"))), ".gate.kind", "a story's opening game is the GATE")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offer=" "))), ".gate.offer", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(gate={k: v for k, v in gate.items() if k != "outcome"})), ".gate.outcome", "")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offer="o" * 301))), ".gate.offer", "301 characters, at most 300")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, outcome="o" * 261))), ".gate.outcome", "261 characters, at most 260")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, video="v" * 171))), ".gate.video", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offerVideo=""))), ".gate.offerVideo", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(gate={k: v for k, v in gate.items() if k != "offerVideo"})), ".gate.offerVideo", "is missing")
+        self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offerVideo="v" * 171))), ".gate.offerVideo", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(gate="soon")), ".gate", "must be an object")
+
     def test_music(self):
         # A story's score (2026-10-28): the app's MUSIC_NAME, and with the scores on disk given, one of them.
         self.assertEqual([], self.broken_story(lambda s: s.update(music="stone_against_sky")).errors)
@@ -182,6 +213,13 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(creature(model="Rukul Dragon"), ".creature.model", "lower-case name")
         self.assert_error(creature(breatheOn=losing[0]), ".creature.breatheOn", "must be a list")
         self.assert_error(self.broken_story(lambda s: s.update(creature="rukul")), ".creature", "must be an object")
+        # The moment it arrives at (2026-11-25): the intro, the prelude in a story with one, or a scene.
+        self.assertEqual([], creature(arrives="intro").errors)
+        self.assertEqual([], creature(arrives="s2").errors)
+        self.assert_error(creature(arrives="prelude"), ".creature.arrives", "must be one of intro, s1, s2, s3")
+        prelude = {"text": "The siege has begun.", "video": "a dragon circles the castle at sunset"}
+        self.assertEqual([], self.broken_story(lambda s: s.update(prelude=prelude, creature={"model": "rukul", "arrives": "prelude"})).errors)
+        self.assert_error(creature(arrives="epilogue"), ".creature.arrives", "must be one of")
 
     def test_minigames(self):
         # A scene played as a mini-game (2026-11-23). The Sunlit Grove's s3: s3-a loses, s3-b and s3-c are safe.
@@ -197,6 +235,8 @@ class ValidateTest(unittest.TestCase):
         ballista = {"kind": "BALLISTA", "win": "s3-b", "lose": "s3-a"}
         self.assertEqual([], game(ballista).errors)
         self.assert_error(game(dict(ballista, kind="TETRIS")), ".scenes[2].minigame.kind", "must be one of BALLISTA")
+        # The gate is a story's opening game (2026-11-25), never a scene's.
+        self.assert_error(game(dict(ballista, kind="GATE")), ".scenes[2].minigame.kind", "never a scene's")
         self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.win", "s3-a is a losing option")
         self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.lose", "s3-b is a safe option")
         self.assert_error(game(dict(ballista, win="s1-a")), ".minigame.win", "must be one of this scene's options")

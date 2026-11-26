@@ -51,6 +51,7 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.MinigameKind
 import com.uaybalam.adventio.core.minigame.MinigameStatus
 import com.uaybalam.adventio.core.run.RunOutcome
 import com.uaybalam.adventio.core.run.RunPhase
@@ -486,8 +487,9 @@ private fun HintRow(hint: String) {
 }
 
 /**
- * A scene's mini-game in place of its cards (2026-11-23): what it asks of the player with its button while it's on offer
- * (live in CHOOSE), or where it stands while it's being started, played and ended.
+ * A mini-game's row: a scene's in place of its cards (2026-11-23), or the story's gate while the run waits on it
+ * (2026-11-25). What it asks of the player with its button while it's on offer (live when the run waits on it), or where
+ * it stands while it's being readied, started, played and ended. The words are the game's own.
  */
 @Composable
 private fun MinigameRow(
@@ -495,12 +497,13 @@ private fun MinigameRow(
     onEvent: (TheaterEvent) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp)) {
+        val gate = game.kind == MinigameKind.GATE
         val note =
             when (game.status) {
-                MinigameStatus.OFFERED -> R.string.minigame_ballista_offer
-                MinigameStatus.PREPARING -> R.string.minigame_preparing
-                MinigameStatus.RUNNING -> R.string.minigame_running
-                MinigameStatus.ENDING -> R.string.minigame_ending
+                MinigameStatus.OFFERED -> if (gate) R.string.minigame_gate_offer else R.string.minigame_ballista_offer
+                MinigameStatus.PREPARING -> if (gate) R.string.minigame_gate_preparing else R.string.minigame_preparing
+                MinigameStatus.RUNNING -> if (gate) R.string.minigame_gate_running else R.string.minigame_running
+                MinigameStatus.ENDING -> if (gate) R.string.minigame_gate_ending else R.string.minigame_ending
             }
         Text(
             text = stringResource(note),
@@ -510,7 +513,7 @@ private fun MinigameRow(
         )
         if (game.status == MinigameStatus.OFFERED || game.status == MinigameStatus.PREPARING) {
             PrimaryActionButton(
-                text = stringResource(R.string.minigame_ballista_start),
+                text = stringResource(if (gate) R.string.minigame_gate_start else R.string.minigame_ballista_start),
                 onClick = { onEvent(TheaterEvent.StartMinigame) },
                 enabled = game.enabled,
             )

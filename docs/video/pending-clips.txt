@@ -28,6 +28,9 @@ action-night-express/s3-a
 action-night-express/s3-b
 action-night-express/s3-c
 action-night-express/epilogue
+fantasy-castle-defense/intro
+fantasy-castle-defense/gate-offer
+fantasy-castle-defense/gate
 scifi-red-dust/intro
 scifi-red-dust/s1
 scifi-red-dust/s1-a

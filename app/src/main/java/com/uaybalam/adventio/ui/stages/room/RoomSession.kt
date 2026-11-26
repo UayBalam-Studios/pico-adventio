@@ -30,6 +30,7 @@ import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.ecs.RoomOccluder
 import com.uaybalam.adventio.ecs.minigame.BallistaRenderer
+import com.uaybalam.adventio.ecs.minigame.GateRenderer
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -80,7 +81,14 @@ class RoomSession(
     var ballista: BallistaRenderer? = null
         private set
 
-    /** The SpatialView's attachments: the mini-game's HUD panel hangs on the ballista. */
+    /** Called once the gate has loaded, or failed to (its game can start then, or the story goes on without it). */
+    var onGateReady: (() -> Unit)? = null
+
+    /** Gatehouse Lockdown's gate, windlass and keys (2026-11-25), loaded when its game is asked for. */
+    var gate: GateRenderer? = null
+        private set
+
+    /** The SpatialView's attachments: a mini-game's HUD panel hangs on its ballista or its gate. */
     var attachments: SpatialViewAttachments? = null
     private var hudJob: Job? = null
 
@@ -134,6 +142,11 @@ class RoomSession(
             }
         occluder = RoomOccluder(root, assets, scope, clock).also { o -> mesh?.let(o::set) }
         ballista = BallistaRenderer(root, assets, scope, clock, sounds).also { it.onReady = { onBallistaReady?.invoke() } }
+        gate =
+            GateRenderer(root, assets, scope, clock, sounds).also {
+                it.onReady = { onGateReady?.invoke() }
+                it.onFailed = { onGateReady?.invoke() }
+            }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
         CyLog.evt("room_root", "origin" to format(origin), "pitch_yaw_roll" to "%.1f,%.1f,%.1f".format(turn.pitch, turn.yaw, turn.roll))
@@ -292,6 +305,12 @@ class RoomSession(
         ballista?.preload()
     }
 
+    /** Loads the gate ahead of its game. */
+    @MainThread
+    fun preloadGate() {
+        gate?.preload()
+    }
+
     /**
      * Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED); his breath flares
      * toward [target] (Stage meters), where the game's fireball flies.
@@ -306,8 +325,9 @@ class RoomSession(
     }
 
     /**
-     * Hangs the HUD's attachment panel [id] on the ballista at [at] (range frame), turned [yawDeg] and scaled [scale]
-     * (a room panel draws tiny at its Compose size, F122), once the SpatialView has made its entity.
+     * Hangs the HUD's attachment panel [id] on [anchor] (the ballista's, or the gate's) at [at] (its frame), turned
+     * [yawDeg] and scaled [scale] (a room panel draws tiny at its Compose size, F122), once the SpatialView has made its
+     * entity.
      */
     @MainThread
     fun hangHud(
@@ -315,9 +335,10 @@ class RoomSession(
         at: Vector3,
         yawDeg: Float,
         scale: Float,
+        anchor: Entity? = ballista?.anchor,
     ) {
         hudJob?.cancel()
-        val anchor = ballista?.anchor ?: return
+        anchor ?: return
         hudJob =
             scope.launch {
                 repeat(BallistaConfig.HUD_POLLS) { i ->
@@ -342,6 +363,8 @@ class RoomSession(
         hudJob?.cancel()
         ballista?.dispose()
         ballista = null
+        gate?.dispose()
+        gate = null
         clearProps()
         props?.dispose()
         props = null

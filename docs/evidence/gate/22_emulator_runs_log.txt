@@ -1,0 +1,136 @@
+Gatehouse Lockdown, phase 2: the gate's slot in Rukul's Wrath, on the emulator (2026-11-25, debug build, AVD
+Pico_Emulator_6_1). "Adventio EVT" lines from `pico-cli log -t Adventio`, trimmed to the run's, the gate's and the
+creature's events. The emulator's window was in the background, so it drew about 1 frame a second and the gate's game
+clock ran at a tenth of real time (gate_frames fps_real=1.00 game_per_real=0.10, F143): the gate's own steps take ten
+times as long in real time as on the headset. The run's clock (DANGER's 3.5 s, the intro's 4 s) is real time.
+
+== 1. Rook, Normal: the intro, the gate's offer, a win by playing the six steps (DBG gate_input) ==
+15:57:21.557 run_phase from=INTRO to=GATE scene=-
+15:57:21.557 gate_offer offered=false reason=loading moment=choose
+15:57:29.565 gate_loaded ms=25937 targets=11 beacons=7 ring=true
+15:57:29.565 gate_state from=idle to=offered reason=offer attempt=0
+15:57:29.565 gate_offer offered=true reason=- moment=choose        (12_gate_offer.jpg)
+             state phase=GATE ... creature=none,-,moving,here,-,fire=layer,baked=hidden ... gate=offered,hidden=false
+gate_state from=offered to=starting reason=start attempt=1           (DBG gate start = the "Bar the gate" button)
+gate_window action=minimize ok=true hidden=true phase=starting
+gate_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.756,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.010,1.595,-0.544
+gate_state from=starting to=running reason=ready attempt=1
+gate_start run=daf8f016-3b4e-46d0-b8fb-601b447d4e23 seed=1237187339 attempt=1 time_s=90.00
+gate_step step=wind at_s=1.90 left_s=88.10
+gate_step step=top_bolt at_s=2.66 left_s=87.34
+gate_tray lock=pad_upper order=sun|moon|crown|star
+16:04:26.530 gate_key key=moon lock=pad_upper right=true left_s=67.40
+16:04:26.531 gate_step step=pad_upper at_s=22.56 left_s=67.44
+16:04:48.530 gate_step step=crank at_s=24.75 left_s=65.25
+16:05:04.531 gate_tray lock=pad_lower order=moon|star|crown|sun
+16:05:50.530 gate_key key=star lock=pad_lower right=true left_s=59.00
+16:05:50.530 gate_step step=pad_lower at_s=30.96 left_s=59.04
+16:06:21.530 gate_step step=floor at_s=34.00 left_s=56.00
+16:06:21.530 gate_over result=win at_s=34.00 left_s=56.00 wrong=0 step=barred
+16:06:46.532 gate_frames frames=366 fps_real=1.00 game_per_real=0.10
+16:06:46.532 gate_end result=win reason=barred ms=367670
+16:06:46.545 gate_window action=restore ok=true phase=ending
+16:06:46.550 gate_result result=win run=daf8f016-3b4e-46d0-b8fb-601b447d4e23
+16:06:46.550 gate_ended run=daf8f016-3b4e-46d0-b8fb-601b447d4e23 outcome=win
+16:06:46.550 run_phase from=GATE to=PRELUDE scene=-
+16:06:46.550 creature_moment phase=PRELUDE from=none to=roam
+16:06:46.554 creature_appear act=roam fade_ms=400
+16:06:46.556 narration_missing story=fantasy-castle-defense track=prelude      (13_win_prelude.jpg)
+
+== 2. Rook: a loss (DBG gate lose) is rescued by GUARD, then the prelude ==
+16:07:35.314 run_phase from=INTRO to=GATE scene=-
+16:07:36.736 gate_window action=minimize ok=true hidden=true phase=starting
+16:07:42.672 gate_end result=lose reason=dbg ms=5938
+16:07:42.680 gate_window action=restore ok=true phase=ending
+16:07:42.683 gate_result result=lose run=0eae4838-dba0-4fa7-b670-4bc5f364e33e
+16:07:42.683 gate_ended run=0eae4838-dba0-4fa7-b670-4bc5f364e33e outcome=lose
+16:07:42.683 run_phase from=GATE to=DANGER scene=-
+16:07:42.683 clip_cued beat=DANGER clip=fantasy-castle-defense/gate loop=false
+16:07:42.683 clip_missing clip=fantasy-castle-defense/gate                      (PH_gate.jpg shows; 14_rook_loss_danger.jpg)
+16:07:42.683 prop_swing_moment moment=- on=false
+16:07:42.686 narration_missing story=fantasy-castle-defense track=gate
+16:07:46.182 rescue scene=- kind=GUARD result=saved
+16:07:46.182 run_phase from=DANGER to=RESCUE scene=-                            (15_rook_rescue.jpg: 0 saves left)
+16:08:39.215 run_phase from=RESCUE to=PRELUDE scene=-
+16:08:39.215 clip_cued beat=PRELUDE clip=fantasy-castle-defense/prelude loop=true
+16:08:39.374 creature_moment phase=PRELUDE from=none to=roam
+
+== 3. Aldric: REVEAL can't rescue, so a gate loss ends the story ==
+16:09:09.116 run_phase from=IDLE to=INTRO scene=-
+16:09:16.748 run_phase from=INTRO to=GATE scene=-
+16:09:23.159 gate_ended run=152ca062-de51-4b57-8a13-8a178f1d5f09 outcome=lose
+16:09:23.159 run_phase from=GATE to=DANGER scene=-
+16:09:26.660 run_phase from=DANGER to=LOST scene=-
+16:09:26.660 clip_cued beat=LOSS clip=fantasy-castle-defense/gate loop=false
+16:09:26.660 run_lost story=fantasy-castle-defense scene=- ms=17543
+16:09:26.661 progress_saved runs=41 completed=3 ms=2                            (16_aldric_lost_results.jpg)
+
+== 4. Mara, seed 4: GAMBLE's roll fails ==
+16:10:21.157 run_started companion=mara difficulty=NORMAL seed=4
+16:10:28.866 run_phase from=INTRO to=GATE scene=-
+16:10:35.287 gate_ended outcome=lose
+16:10:38.787 rescue scene=- kind=GAMBLE result=failed
+16:10:38.787 run_phase from=DANGER to=LOST scene=-                              (17_mara_gamble_failed.jpg: the fail line)
+
+== 5. Mara, seed 1 (Try again): GAMBLE's roll saves her; scene 1's save holds the gate's roll ==
+16:11:07.072 run_started companion=mara difficulty=NORMAL seed=1
+16:11:18.241 run_phase from=INTRO to=GATE scene=-
+16:11:24.655 gate_ended outcome=lose
+16:11:28.155 rescue scene=- kind=GAMBLE result=saved
+16:11:36.603 run_phase from=RESCUE to=PRELUDE scene=-
+16:12:44.526 run_phase from=PRELUDE to=PRESENT scene=0
+16:12:44.590 snapshot_saved scene=0 ms=4
+files/run.json: {"version":1,"runId":"84e47101-7102-4b58-b444-d3c02903589b","storyId":"fantasy-castle-defense","companionId":"mara","difficulty":"NORMAL","seed":1,"runNumber":5,"scene":0,"chargesLeft":0,"revealedScenes":[],"rngDraws":1,"savedAtEpochMs":1795651967027}
+
+== 6. Resume after DBG kill_now: the save with the gate's roll is accepted ==
+16:13:03.300 snapshot_loaded run=84e47101-7102-4b58-b444-d3c02903589b story=fantasy-castle-defense scene=0
+16:13:20.032 snapshot_cleared reason=resumed
+16:13:20.041 snapshot_restored run=84e47101-7102-4b58-b444-d3c02903589b scene=0
+16:13:20.041 run_phase from=IDLE to=PRESENT scene=0
+16:13:20.042 creature_moment phase=PRESENT from=none to=roam
+16:13:20.230 room_open_result result=allowed forced=false ms=194 space=full_space hands=visible
+
+== 7. Reduce Motion: the gate is skipped ==
+16:13:40.423 debug_cmd cmd=reduce_motion arg=on
+16:13:42.930 run_phase from=IDLE to=INTRO scene=-                               (DBG restart)
+16:13:53.862 run_phase from=INTRO to=GATE scene=-
+16:13:53.862 gate_offer offered=false reason=reduce_motion moment=choose
+16:13:53.862 gate_skipped run=24e343b4-7306-4257-b0d0-5cc0fd04fb7a reason=reduce_motion
+16:13:53.862 gate_ended run=24e343b4-7306-4257-b0d0-5cc0fd04fb7a outcome=skipped
+16:13:53.862 run_phase from=GATE to=PRELUDE scene=-
+16:13:53.965 creature_act model=rukul from=none to=hover still=true running=false (18_skip_reduce_motion.jpg)
+
+== 8. No room (DBG room_fail not_allowed): the gate is skipped ==
+16:14:29.129 room_open_result result=not_allowed forced=true ms=15 space=shared_space hands=visible
+16:14:29.129 creature_skipped model=rukul reason=no_room
+16:14:36.705 run_phase from=INTRO to=GATE scene=-
+16:14:36.706 gate_offer offered=false reason=no_room moment=choose
+16:14:36.706 gate_skipped run=64e26cca-a9e7-4ca1-abb5-2bac44eb7412 reason=no_room
+16:14:36.706 gate_ended run=64e26cca-a9e7-4ca1-abb5-2bac44eb7412 outcome=skipped
+16:14:36.706 run_phase from=GATE to=PRELUDE scene=-                             (19_skip_no_room.jpg)
+
+== 9. The recorded opening (20_opening.mp4, 21_opening_sheet.jpg): offer, Bar the gate, DBG gate win, the prelude ==
+16:15:43.385 run_phase from=INTRO to=GATE scene=-
+16:15:43.386 gate_offer offered=true reason=- moment=choose
+16:15:55.905 gate_window action=minimize ok=true hidden=true phase=starting
+16:15:55.970 gate_start run=9228296e-bf7e-45cc-8e16-6ef232921226 seed=1488572202 attempt=1 time_s=90.00
+16:16:18.467 gate_window action=restore ok=true phase=ending
+16:16:18.475 gate_ended run=9228296e-bf7e-45cc-8e16-6ef232921226 outcome=win
+16:16:18.475 run_phase from=GATE to=PRELUDE scene=-
+16:16:18.559 creature_moment phase=PRELUDE from=none to=roam
+
+== 10. Autoplay safe from the intro: the gate's win without playing it, then on to WON ==
+16:17:10.139 autoplay run=9bd7af5e-8d8c-4653-92ec-594142bf048b mode=safe
+16:17:11.749 run_phase from=INTRO to=GATE scene=-
+16:17:11.749 gate_offer offered=true reason=- moment=choose
+16:17:12.751 gate_ended run=9bd7af5e-8d8c-4653-92ec-594142bf048b outcome=win
+16:17:12.751 run_phase from=GATE to=PRELUDE scene=-
+16:17:12.895 gate_state from=offered to=idle reason=left_scene attempt=0
+16:17:16.760 run_phase from=PRELUDE to=PRESENT scene=0
+16:17:23.662 run_phase from=SAFE to=PRESENT scene=1
+16:17:30.563 run_phase from=SAFE to=PRESENT scene=2
+16:17:35.193 creature_moment phase=SAFE from=roam to=fall
+16:17:37.465 run_phase from=SAFE to=EPILOGUE scene=-
+16:17:41.467 run_phase from=EPILOGUE to=WON scene=-
+16:17:41.467 run_won story=fantasy-castle-defense ms=33718
+16:17:41.467 snapshot_cleared reason=won

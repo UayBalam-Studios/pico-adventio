@@ -1,0 +1,115 @@
+14:59:47.146 gate_state from=idle to=offered reason=offer attempt=0
+14:59:47.146 gate_offer offered=true reason=- moment=choose
+14:59:47.146 gate_state from=offered to=starting reason=start attempt=1
+14:59:47.147 room_layout_hold on=true
+14:59:47.147 gate_window action=minimize ok=true hidden=true phase=starting
+14:59:47.197 head_pose result=ok polls=2 pos=0.000,1.805,0.000
+14:59:47.198 gate_place origin=0.000,0.000,-2.800 facing_deg=0.00 eye=0.000,1.805,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.010,1.635,-0.542
+14:59:47.200 gate_show origin=0.000,0.000,-2.800 yaw=0.0 eye=0.000,1.805,2.800
+14:59:47.200 gate_state from=starting to=running reason=ready attempt=1
+14:59:47.200 gate_start run=312ec345-06f7-4396-90c4-19385aa4fe0e seed=2105578561 attempt=1 time_s=90.00
+14:59:47.209 object_sound name=gate_drums emitter=gate_drums state=play ok=true
+14:59:47.464 lifecycle container=theater state=background
+14:59:47.464 gate_lifecycle container=theater event=stop action=expected phase=running
+14:59:49.664 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:49.831 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:49.979 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.159 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.319 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.495 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.657 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.819 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:50.986 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.148 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.321 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.472 gate_turn part=windlass ticks=12 progress=0.50
+14:59:51.480 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.662 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.812 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:51.983 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.164 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.328 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.479 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.654 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.825 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:52.991 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:53.146 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:53.319 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:53.480 gate_turn part=windlass ticks=24 progress=1.00
+14:59:53.480 gate_motion motion=shut
+14:59:53.498 object_sound name=gate_tick emitter=gate_windlass state=once ok=true
+14:59:53.528 object_sound name=gate_thud emitter=gate state=once ok=true
+14:59:53.772 gate_step step=wind at_s=6.57 left_s=83.43
+14:59:54.530 object_sound name=gate_click emitter=gate state=once ok=true
+14:59:55.072 gate_motion motion=clunk part=top_bolt
+14:59:55.072 gate_step step=top_bolt at_s=7.86 left_s=82.14
+14:59:55.089 object_sound name=gate_clunk emitter=gate state=once ok=true
+14:59:56.689 gate_motion motion=clunk part=pad_upper
+14:59:56.701 object_sound name=gate_clunk emitter=gate state=once ok=true
+14:59:57.005 gate_tray lock=pad_upper order=star|crown|sun|moon
+14:59:58.455 gate_key key=sun lock=pad_upper right=false left_s=73.77
+14:59:58.473 object_sound name=gate_buzz emitter=gate_tray state=once ok=true
+15:00:02.157 object_sound name=gate_click emitter=gate state=once ok=true
+15:00:02.722 gate_motion motion=latch part=pad_upper
+15:00:02.734 object_sound name=gate_latch emitter=gate state=once ok=true
+15:00:03.672 gate_key key=moon lock=pad_upper right=true left_s=68.53
+15:00:03.672 gate_step step=pad_upper at_s=16.46 left_s=68.54
+15:00:04.496 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:04.630 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:04.765 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:04.926 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.048 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.200 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.330 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.469 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.629 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.756 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:05.882 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.022 gate_turn part=crank ticks=12 progress=0.50
+15:00:06.030 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.163 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.294 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.450 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.600 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.727 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.876 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:06.997 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.145 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.289 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.425 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.553 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.698 gate_turn part=crank ticks=24 progress=1.00
+15:00:07.698 gate_motion motion=clunk part=crank
+15:00:07.713 object_sound name=gate_tick emitter=gate_crank state=once ok=true
+15:00:07.725 object_sound name=gate_clunk emitter=gate_crank state=once ok=true
+15:00:07.939 gate_step step=crank at_s=20.72 left_s=64.28
+15:00:09.339 gate_motion motion=clunk part=pad_lower
+15:00:09.359 object_sound name=gate_clunk emitter=gate state=once ok=true
+15:00:09.655 gate_tray lock=pad_lower order=sun|crown|moon|star
+15:00:12.167 object_sound name=gate_click emitter=gate state=once ok=true
+15:00:12.739 gate_motion motion=latch part=pad_lower
+15:00:12.746 object_sound name=gate_latch emitter=gate state=once ok=true
+15:00:13.689 gate_key key=star lock=pad_lower right=true left_s=58.52
+15:00:13.689 gate_step step=pad_lower at_s=26.48 left_s=58.52
+15:00:14.383 object_sound name=gate_click emitter=gate state=once ok=true
+15:00:15.139 gate_motion motion=clunk part=floor_left
+15:00:15.157 object_sound name=gate_clunk emitter=gate state=once ok=true
+15:00:15.272 gate_motion motion=bolt part=floor_left set=1
+15:00:15.918 object_sound name=gate_click emitter=gate state=once ok=true
+15:00:16.672 gate_motion motion=clunk part=floor_right
+15:00:16.683 object_sound name=gate_clunk emitter=gate state=once ok=true
+15:00:16.805 gate_motion motion=bolt part=floor_right set=2
+15:00:16.805 gate_step step=floor at_s=29.58 left_s=55.42
+15:00:16.805 gate_over result=win at_s=29.58 left_s=55.42 wrong=1 step=barred
+15:00:16.809 object_sound name=gate_drums emitter=gate_drums state=stop ok=-
+15:00:16.837 object_sound name=gate_chime emitter=gate state=once ok=true
+15:00:19.306 gate_frames frames=1893 fps_real=59.00 game_per_real=1.00
+15:00:19.306 gate_end result=win reason=barred ms=32161
+15:00:19.307 gate_hide
+15:00:19.307 gate_state from=running to=ending reason=barred attempt=1
+15:00:19.312 gate_window action=restore ok=true phase=ending
+15:00:19.316 lifecycle container=theater state=foreground
+15:00:19.316 room_layout_hold on=false
+15:00:19.316 gate_lifecycle container=theater event=start action=restored phase=ending
+15:00:19.316 gate_state from=ending to=done reason=pick attempt=1
+15:00:19.316 gate_result result=win run=312ec345-06f7-4396-90c4-19385aa4fe0e

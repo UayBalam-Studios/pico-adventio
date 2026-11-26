@@ -89,14 +89,18 @@ data class MinigameLife(
  * What the run shows of its mini-game: the console's [status] (null: the cards), what it did with the creature, and
  * whether it [holdsWindow] (hidden, or coming back): the hidden screen's clip waits, the room's props hold still, and while
  * it's being played the narration waits too. [result]: how it ended, until the run's next run (its pick follows it).
+ * [readying] (the gate's, 2026-11-25): the PREPARING shown is "Readying the gate…" while nothing has started (a room still
+ * opening, models still loading), so the narration goes on.
  */
 data class MinigameView(
     val status: MinigameStatus? = null,
     val creature: MinigameCreature = MinigameCreature.NONE,
     val holdsWindow: Boolean = false,
     val result: MinigameResult? = null,
+    val readying: Boolean = false,
 ) {
-    val holdsNarration: Boolean get() = status == MinigameStatus.PREPARING || status == MinigameStatus.RUNNING || status == MinigameStatus.ENDING
+    val holdsNarration: Boolean
+        get() = !readying && (status == MinigameStatus.PREPARING || status == MinigameStatus.RUNNING || status == MinigameStatus.ENDING)
 }
 
 sealed interface MinigameInput {

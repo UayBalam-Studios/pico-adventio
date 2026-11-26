@@ -31,13 +31,19 @@ SETTING = Obj(("intro", None), ("anchor", None), ("video", None), ("audio", None
 # A story prop's spot in the room (branch room-stage-props, 2026-10-26): meters from the window, and its turn.
 ROOM = Obj(("x", None), ("z", None), ("yawDeg", None))
 PROP = Obj(("asset", None), ("slot", None), ("yawDeg", None), ("room", ROOM))
-# A story's creature (2026-10-29): its model, and the options it falls on and breathes fire on.
-CREATURE = Obj(("model", None), ("fallOn", None), ("breatheOn", None))
+# A story's creature (2026-10-29): its model, the moment it arrives at (2026-11-25), and the options it falls on and
+# breathes fire on.
+CREATURE = Obj(("model", None), ("arrives", None), ("fallOn", None), ("breatheOn", None))
 OPTION = Obj(("id", None), ("text", None), ("losing", None), ("outcome", None), ("video", None))
 # A scene played as a mini-game in place of its cards (2026-11-23): the game, and the options its win and loss pick.
 MINIGAME = Obj(("kind", None), ("win", None), ("lose", None))
 SCENE = Obj(("id", None), ("situation", None), ("video", None), ("hint", None), ("minigame", MINIGAME), ("options", ListOf(OPTION)))
 EPILOGUE = Obj(("text", None), ("video", None))
+# A story's prelude (2026-11-25): a beat between the intro and scene 1, its text and its clip's shot brief.
+PRELUDE = Obj(("text", None), ("video", None))
+# A story's gate (2026-11-25): its opening mini-game, between the intro and the prelude: the game, the console's offer
+# and its own clip's shot brief (looping like a scene's, 2026-11-25), the loss's outcome and that clip's shot brief.
+GATE = Obj(("kind", None), ("offer", None), ("offerVideo", None), ("outcome", None), ("video", None))
 STORY = Obj(
     ("version", None),
     ("draft", None),
@@ -47,6 +53,8 @@ STORY = Obj(
     ("title", None),
     ("logline", None),
     ("setting", SETTING),
+    ("gate", GATE),
+    ("prelude", PRELUDE),
     ("props", ListOf(PROP)),
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.
