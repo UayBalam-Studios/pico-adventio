@@ -1,0 +1,56 @@
+A story's opening music, crossfading into its score, on the emulator (2026-11-26, debug build, AVD Pico_Emulator_6_1).
+"Adventio EVT" lines from `pico-cli log -t Adventio`, trimmed (run ids dropped), one block per step, the log cleared between steps.
+For this test only, Rukul's Wrath's openingMusic borrowed the Sunlit Grove's score (beneath_the_ancient_boughs) through the content
+editor's save; it was removed the same way afterwards, the APK rebuilt and reinstalled without it, and never committed. Its score is
+stone_against_sky. Driven by DBG; volumes read 0.18 while a narration speaks (the music dips under it).
+
+-- Begin as Rook: the opening music starts with the intro, and plays on through the gate (no music event at GATE)
+run_phase from=IDLE to=INTRO scene=-
+music_play story=fantasy-castle-defense track=beneath_the_ancient_boughs paused=false from=-
+music_started track=beneath_the_ancient_boughs ms=484 duration_ms=178416 paused=false volume=0.18
+run_phase from=INTRO to=GATE scene=-
+
+-- Win the gate: at the prelude the score prepares on the second player, then the two crossfade over 3 s
+gate_ended outcome=win
+run_phase from=GATE to=PRELUDE scene=-
+music_play story=fantasy-castle-defense track=stone_against_sky paused=false from=beneath_the_ancient_boughs
+music_crossfade from=beneath_the_ancient_boughs to=stone_against_sky ms=3000 from_state=playing
+music_started track=stone_against_sky ms=675 duration_ms=180166 paused=false volume=0.18
+dump_state 1 s in: music=stone_against_sky,playing,2371,16,from=beneath_the_ancient_boughs
+music_released track=beneath_the_ancient_boughs reason=crossfaded
+
+-- Into scene 1, then Restart: the old run lets the score go, and the new run's opening music crossfades in over its fade
+run_phase from=PRELUDE to=PRESENT scene=0
+debug_cmd cmd=restart arg=-
+music_stopped track=stone_against_sky reason=run_ended pos_ms=14644 state=playing
+run_phase from=IDLE to=INTRO scene=-
+music_play story=fantasy-castle-defense track=beneath_the_ancient_boughs paused=false from=stone_against_sky
+music_crossfade from=stone_against_sky to=beneath_the_ancient_boughs ms=3000 from_state=stopping
+music_started track=beneath_the_ancient_boughs ms=6 duration_ms=178416 paused=false volume=0.18
+music_released track=stone_against_sky reason=run_ended
+
+-- Exit, then Aldric loses the gate: the story never started, so the opening music plays on through the results
+music_stopped track=beneath_the_ancient_boughs reason=exit pos_ms=6705 state=playing
+music_released track=beneath_the_ancient_boughs reason=exit
+run_phase from=IDLE to=INTRO scene=-
+music_play story=fantasy-castle-defense track=beneath_the_ancient_boughs paused=false from=-
+gate_ended outcome=lose
+run_phase from=GATE to=DANGER scene=-
+run_phase from=DANGER to=LOST scene=-
+dump_state at LOST: music=beneath_the_ancient_boughs,playing,40049,18
+
+-- Try again (the same track, kept as before), win the gate (the crossfade again), scene 1 saved
+music_stopped track=beneath_the_ancient_boughs reason=run_ended pos_ms=43173 state=playing
+music_kept track=beneath_the_ancient_boughs state=stopping pos_ms=43180
+music_crossfade from=beneath_the_ancient_boughs to=stone_against_sky ms=3000 from_state=playing
+music_released track=beneath_the_ancient_boughs reason=crossfaded
+run_phase from=PRELUDE to=PRESENT scene=0
+snapshot_saved scene=0 ms=3
+
+-- DBG kill_now, relaunch, Resume: the run starts at scene 1 with only the score
+run_phase from=IDLE to=PRESENT scene=0
+music_play story=fantasy-castle-defense track=stone_against_sky paused=false from=-
+music_started track=stone_against_sky ms=455 duration_ms=180166 paused=false volume=0.18
+dump_state: music=stone_against_sky,playing,5601,18
+
+No FATAL or ANR (kill_now ends the process on purpose).

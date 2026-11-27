@@ -11,9 +11,13 @@ import org.junit.Test
 class MusicFilesTest {
     private val files: Set<String> = TestContent.musicDir.list().orEmpty().toSet()
 
+    /** Its score, and its opening music (2026-11-26). */
     @Test
     fun everyStorysMusic_hasItsFile() {
-        val missing = TestContent.stories.mapNotNull { story -> story.music?.takeIf { it + MP3 !in files }?.let { "${story.id}: $it" } }
+        val missing =
+            TestContent.stories.flatMap { story ->
+                listOfNotNull(story.music, story.openingMusic).filter { it + MP3 !in files }.map { "${story.id}: $it" }
+            }
         assertEquals(emptyList<String>(), missing)
     }
 

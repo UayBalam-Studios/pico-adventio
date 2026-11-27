@@ -214,6 +214,9 @@ class ContentValidatorTest {
         assertRejected(storyErrors(story.copy(music = "")), "music: : expected a lower-case name")
         assertRejected(storyErrors(story.copy(music = "stone_against_sky.mp3")), "music: stone_against_sky.mp3")
         assertRejected(storyErrors(story.copy(music = "music/stone")), "music: music/stone")
+        // The opening music (2026-11-26) follows the same rule.
+        assertEquals(emptyList<ValidationError>(), storyErrors(story.copy(music = "stone_against_sky", openingMusic = "the_gates_of_highcrest")))
+        assertRejected(storyErrors(story.copy(openingMusic = "Gates.mp3")), "${story.id}.openingMusic: Gates.mp3: expected a lower-case name")
     }
 
     /** A prop's room spot (branch room-stage-props, 2026-10-26): around the screen, ahead of the user, only in a story. */

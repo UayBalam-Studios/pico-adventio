@@ -22,7 +22,8 @@ interface MusicPlayer {
     /**
      * Plays the score [track] of [storyId] looping, fading in from its beginning; [paused] holds it until [resume]. When
      * [track] is already on, playing or fading out (a new run of the same story: Restart, Play again, Try again), it
-     * carries on for [owner] instead.
+     * carries on for [owner] instead. When another track is on, the new one takes over with a crossfade (a story's
+     * opening music giving way to its score, 2026-11-26).
      */
     fun play(
         owner: String,
@@ -41,16 +42,25 @@ interface MusicPlayer {
 
     fun resume(owner: String)
 
-    /** `<track>,<preparing|playing|paused|stopping>,<pos_ms>,<volume %>` for `dump_state`, or null when nothing is on. */
+    /**
+     * `<track>,<preparing|playing|paused|stopping>,<pos_ms>,<volume %>` for `dump_state`, with `,from=<track>` while a
+     * crossfade lets that one go, or null when nothing is on.
+     */
     val summary: String?
 }
 
 /**
  * Android's MediaPlayer, non-positional, read straight from the APK (`mp3` is in `noCompress`), looping. Main only opens
- * the asset's descriptor; `prepareAsync` reads and decodes off Main. The player is created on first use, on Main, so its
- * callbacks arrive on Main; each load gets an id, and callbacks from an older load are dropped. Volumes fade in steps on
- * [scope] (Main): in when a score starts, out before a pause or a stop, and down to MusicConfig.DUCKED_VOLUME while the
- * narration is [speaking]. Events: `music_play`, `music_started`, `music_kept`, `music_paused`, `music_resumed`,
+ * the asset's descriptor; `prepareAsync` reads and decodes off Main. Volumes fade in steps on [scope] (Main): in when a
+ * score starts, out before a pause or a stop, and down to MusicConfig.DUCKED_VOLUME while the narration is [speaking].
+ *
+ * Two slots, each with its own MediaPlayer (created on first use, on Main, so callbacks arrive on Main; each load gets an
+ * id, and callbacks from an older load are dropped): the current one holds the track the run wants, and the other one
+ * the track giving way to it (2026-11-26). A new track prepares on the other slot while the old one plays on; once it's
+ * ready, one fades in as the other fades out over MusicConfig.CROSSFADE_MS. A track that's already fading out (a stop)
+ * finishes its own fade meanwhile.
+ *
+ * Events: `music_play`, `music_started`, `music_crossfade`, `music_kept`, `music_paused`, `music_resumed`,
  * `music_duck`, `music_stopped`, `music_released`, `music_missing` (once per score) and `music_error`.
  */
 class MediaPlayerMusicPlayer(
@@ -62,19 +72,81 @@ class MediaPlayerMusicPlayer(
 ) : MusicPlayer {
     private enum class Phase { PREPARING, PLAYING, PAUSED, STOPPING }
 
-    private var player: MediaPlayer? = null
-    private var owner: String? = null
-    private var track: String? = null
-    private var phase: Phase? = null
-    private var held = false
+    /** One track on its own MediaPlayer. */
+    private inner class Slot {
+        var player: MediaPlayer? = null
+        var track: String? = null
+        var phase: Phase? = null
+        var held = false
 
-    /** MediaPlayer is started: a pause fades out before it pauses, and a resume within the fade only fades back up. */
-    private var running = false
+        /** MediaPlayer is started: a pause fades out before it pauses, and a resume within the fade only fades back up. */
+        var running = false
+        var volume = 0f
+        var fadeJob: Job? = null
+        var loadId = 0
+        var requestedAtMs = 0L
+
+        val on: Boolean get() = track != null
+
+        /** Moves the volume to [to] over [durationMs] in eased steps, then runs [then]; a newer fade cancels it, and [then] with it. */
+        fun fadeTo(
+            to: Float,
+            durationMs: Long,
+            then: (() -> Unit)? = null,
+        ) {
+            fadeJob?.cancel()
+            val from = volume
+            val steps = (durationMs / MusicConfig.FADE_STEP_MS).toInt()
+            if (steps <= 0 || from == to) {
+                applyVolume(to)
+                then?.invoke()
+                return
+            }
+            fadeJob =
+                scope.launch {
+                    for (step in 1..steps) {
+                        delay(MusicConfig.FADE_STEP_MS)
+                        applyVolume(from + (to - from) * ease(step.toFloat() / steps))
+                    }
+                    then?.invoke()
+                }
+        }
+
+        fun applyVolume(value: Float) {
+            volume = value
+            runCatching { player?.setVolume(value, value) }
+        }
+
+        fun positionMs(): Int? =
+            when (phase) {
+                Phase.PLAYING, Phase.PAUSED, Phase.STOPPING -> runCatching { player?.currentPosition }.getOrNull()
+                else -> null
+            }
+
+        /** Lets the track go: the player resets, which is valid in any state. */
+        fun clear() {
+            fadeJob?.cancel()
+            fadeJob = null
+            player?.reset()
+            loadId++
+            track = null
+            phase = null
+            held = false
+            running = false
+            volume = 0f
+        }
+
+        fun describe(): String = "$track,${phase?.name?.lowercase()},${positionMs()},${(volume * PERCENT).roundToInt()}"
+    }
+
+    private val slots = listOf(Slot(), Slot())
+    private var current = slots[0]
+
+    /** The slot that isn't current: empty, or the track giving way to the current one. */
+    private val other: Slot get() = if (current === slots[0]) slots[1] else slots[0]
+
+    private var owner: String? = null
     private var ducked = false
-    private var volume = 0f
-    private var fadeJob: Job? = null
-    private var loadId = 0
-    private var requestedAtMs = 0L
     private val missing = mutableSetOf<String>()
 
     init {
@@ -82,7 +154,14 @@ class MediaPlayerMusicPlayer(
     }
 
     override val summary: String?
-        get() = track?.let { "$it,${phase?.name?.lowercase()},${positionMs()},${(volume * PERCENT).roundToInt()}" }
+        get() {
+            val going = other.takeIf { it.on }
+            return when {
+                current.on -> current.describe() + (going?.let { ",from=${it.track}" } ?: "")
+                going != null -> going.describe()
+                else -> null
+            }
+        }
 
     override fun play(
         owner: String,
@@ -90,78 +169,77 @@ class MediaPlayerMusicPlayer(
         track: String,
         paused: Boolean,
     ) {
-        if (track == this.track) {
+        if (track == current.track) {
             keep(owner, paused)
             return
         }
-        if (this.track != null) release(REASON_REPLACED)
+        this.owner = owner
+        val from = current
+        val to = other
+        // Whatever the other slot still holds (a fade that hasn't finished) goes now: it's the new track's.
+        if (to.on) release(to, REASON_REPLACED)
         val path = library.resolve(track)
         if (path == null) {
             if (missing.add(track)) CyLog.evt("music_missing", "story" to storyId, "track" to track)
+            // The run wants a track that isn't there: what's on fades out.
+            fadeOut(from, REASON_REPLACED)
             return
         }
-        val id = ++loadId
-        this.owner = owner
-        this.track = track
-        phase = Phase.PREPARING
-        held = paused
-        running = false
-        requestedAtMs = clock()
-        CyLog.evt("music_play", "run" to owner, "story" to storyId, "track" to track, "paused" to paused)
-        val mp = player ?: MediaPlayer().also { player = it }
-        runCatching {
-            mp.reset()
-            mp.setAudioAttributes(ATTRIBUTES)
-            assets.openFd(path).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-            mp.isLooping = true
-            setVolume(0f)
-            mp.setOnPreparedListener { if (id == loadId) prepared(it) }
-            mp.setOnErrorListener { _, what, extra ->
-                if (id == loadId) failed("what=$what extra=$extra")
-                true
-            }
-            mp.prepareAsync()
-        }.onFailure { failed(it.javaClass.simpleName) }
+        current = to
+        load(to, storyId, track, paused, path, from.track)
+        // What's playing waits for the new track and crossfades into it; one that can't be heard goes now. A paused run
+        // has nothing to crossfade, and a track already fading out finishes its own fade.
+        when (from.phase) {
+            Phase.PLAYING -> if (paused) release(from, REASON_REPLACED)
+            Phase.PREPARING, Phase.PAUSED -> release(from, REASON_REPLACED)
+            Phase.STOPPING, null -> Unit
+        }
     }
 
     override fun stop(
         owner: String,
         reason: String,
     ) {
-        if (owner != this.owner || track == null || phase == Phase.STOPPING) return
-        CyLog.evt("music_stopped", "track" to track, "reason" to reason, "pos_ms" to positionMs(), "state" to phase?.name?.lowercase())
-        if (phase == Phase.PLAYING) {
-            phase = Phase.STOPPING
-            fadeTo(0f, MusicConfig.FADE_OUT_MS) { release(reason) }
-        } else {
-            release(reason)
+        if (owner != this.owner) return
+        val slot = current
+        if (slot.on && slot.phase != Phase.STOPPING) {
+            CyLog.evt("music_stopped", "track" to slot.track, "reason" to reason, "pos_ms" to slot.positionMs(), "state" to slot.phase?.name?.lowercase())
+            fadeOut(slot, reason)
         }
+        // A track still waiting to give way to the current one goes too.
+        other.takeIf { it.phase == Phase.PLAYING }?.let { fadeOut(it, reason) }
     }
 
     override fun pause(owner: String) {
-        if (owner != this.owner || track == null) return
-        held = true
-        if (phase == Phase.PLAYING) {
-            phase = Phase.PAUSED
-            CyLog.evt("music_paused", "track" to track, "pos_ms" to positionMs())
-            fadeTo(0f, MusicConfig.PAUSE_FADE_MS) {
-                player?.pause()
-                running = false
+        if (owner != this.owner) return
+        // A crossfade finishes at once: the track giving way goes, and the current one pauses.
+        other.takeIf { it.on }?.let { release(it, REASON_REPLACED) }
+        val slot = current
+        if (!slot.on) return
+        slot.held = true
+        if (slot.phase == Phase.PLAYING) {
+            slot.phase = Phase.PAUSED
+            CyLog.evt("music_paused", "track" to slot.track, "pos_ms" to slot.positionMs())
+            slot.fadeTo(0f, MusicConfig.PAUSE_FADE_MS) {
+                slot.player?.pause()
+                slot.running = false
             }
         }
     }
 
     override fun resume(owner: String) {
-        if (owner != this.owner || track == null) return
-        held = false
-        if (phase == Phase.PAUSED) {
-            if (!running) {
-                player?.start()
-                running = true
+        if (owner != this.owner) return
+        val slot = current
+        if (!slot.on) return
+        slot.held = false
+        if (slot.phase == Phase.PAUSED) {
+            if (!slot.running) {
+                slot.player?.start()
+                slot.running = true
             }
-            phase = Phase.PLAYING
-            CyLog.evt("music_resumed", "track" to track, "pos_ms" to positionMs())
-            fadeTo(target(), MusicConfig.RESUME_FADE_MS)
+            slot.phase = Phase.PLAYING
+            CyLog.evt("music_resumed", "track" to slot.track, "pos_ms" to slot.positionMs())
+            slot.fadeTo(target(), MusicConfig.RESUME_FADE_MS)
         }
     }
 
@@ -170,14 +248,15 @@ class MediaPlayerMusicPlayer(
         owner: String,
         paused: Boolean,
     ) {
-        val was = phase
+        val slot = current
+        val was = slot.phase
         this.owner = owner
-        CyLog.evt("music_kept", "run" to owner, "track" to track, "state" to was?.name?.lowercase(), "pos_ms" to positionMs())
+        CyLog.evt("music_kept", "run" to owner, "track" to slot.track, "state" to was?.name?.lowercase(), "pos_ms" to slot.positionMs())
         when (was) {
-            Phase.PREPARING -> held = paused
+            Phase.PREPARING -> slot.held = paused
             Phase.STOPPING -> {
-                phase = Phase.PLAYING
-                if (paused) pause(owner) else fadeTo(target(), MusicConfig.RESUME_FADE_MS)
+                slot.phase = Phase.PLAYING
+                if (paused) pause(owner) else slot.fadeTo(target(), MusicConfig.RESUME_FADE_MS)
             }
             Phase.PLAYING -> if (paused) pause(owner)
             Phase.PAUSED -> if (!paused) resume(owner)
@@ -185,92 +264,121 @@ class MediaPlayerMusicPlayer(
         }
     }
 
-    /** Prepared: plays at once and fades in, or waits as PAUSED while the run is paused (MediaPlayer starts from Prepared too). */
-    private fun prepared(mp: MediaPlayer) {
-        if (held) {
-            phase = Phase.PAUSED
+    /** Prepares [track] on [slot], silent until it's ready; [from] is the track it will take over from, if any. */
+    private fun load(
+        slot: Slot,
+        storyId: String,
+        track: String,
+        paused: Boolean,
+        path: String,
+        from: String?,
+    ) {
+        val id = ++slot.loadId
+        slot.track = track
+        slot.phase = Phase.PREPARING
+        slot.held = paused
+        slot.running = false
+        slot.requestedAtMs = clock()
+        CyLog.evt("music_play", "run" to owner, "story" to storyId, "track" to track, "paused" to paused, "from" to from)
+        val mp = slot.player ?: MediaPlayer().also { slot.player = it }
+        runCatching {
+            mp.reset()
+            mp.setAudioAttributes(ATTRIBUTES)
+            assets.openFd(path).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+            mp.isLooping = true
+            slot.applyVolume(0f)
+            mp.setOnPreparedListener { if (id == slot.loadId) prepared(slot, it) }
+            mp.setOnErrorListener { _, what, extra ->
+                if (id == slot.loadId) failed(slot, "what=$what extra=$extra")
+                true
+            }
+            mp.prepareAsync()
+        }.onFailure { failed(slot, it.javaClass.simpleName) }
+    }
+
+    /**
+     * Prepared: plays at once and fades in, crossfading with the track that's giving way, or waits as PAUSED while the run
+     * is paused (MediaPlayer starts from Prepared too).
+     */
+    private fun prepared(
+        slot: Slot,
+        mp: MediaPlayer,
+    ) {
+        val going = other.takeIf { it.on && slot === current }
+        if (slot.held) {
+            slot.phase = Phase.PAUSED
+            going?.let { release(it, REASON_REPLACED) }
         } else {
             mp.start()
-            running = true
-            phase = Phase.PLAYING
-            fadeTo(target(), MusicConfig.FADE_IN_MS)
+            slot.running = true
+            slot.phase = Phase.PLAYING
+            if (going != null) {
+                CyLog.evt("music_crossfade", "from" to going.track, "to" to slot.track, "ms" to MusicConfig.CROSSFADE_MS, "from_state" to going.phase?.name?.lowercase())
+                when (going.phase) {
+                    Phase.PLAYING -> {
+                        going.phase = Phase.STOPPING
+                        going.fadeTo(0f, MusicConfig.CROSSFADE_MS) { release(going, REASON_CROSSFADED) }
+                    }
+                    Phase.STOPPING -> Unit
+                    else -> release(going, REASON_REPLACED)
+                }
+                slot.fadeTo(target(), MusicConfig.CROSSFADE_MS)
+            } else {
+                slot.fadeTo(target(), MusicConfig.FADE_IN_MS)
+            }
         }
-        CyLog.evt("music_started", "track" to track, "ms" to clock() - requestedAtMs, "duration_ms" to mp.duration, "paused" to held, "volume" to target())
+        CyLog.evt("music_started", "track" to slot.track, "ms" to clock() - slot.requestedAtMs, "duration_ms" to mp.duration, "paused" to slot.held, "volume" to target())
     }
 
     /** The narration started or stopped speaking: a playing score dips under the voice, or comes back up. */
     private fun duck(speaking: Boolean) {
         if (speaking == ducked) return
         ducked = speaking
-        if (phase == Phase.PLAYING) {
-            CyLog.evt("music_duck", "on" to speaking, "track" to track, "volume" to target())
-            fadeTo(target(), MusicConfig.DUCK_FADE_MS)
+        val slot = current
+        if (slot.phase == Phase.PLAYING) {
+            CyLog.evt("music_duck", "on" to speaking, "track" to slot.track, "volume" to target())
+            slot.fadeTo(target(), MusicConfig.DUCK_FADE_MS)
         }
     }
 
     private fun target(): Float = if (ducked) MusicConfig.DUCKED_VOLUME else MusicConfig.VOLUME
 
-    /** Moves the volume to [to] over [durationMs] in eased steps, then runs [then]; a newer fade cancels it, and [then] with it. */
-    private fun fadeTo(
-        to: Float,
-        durationMs: Long,
-        then: (() -> Unit)? = null,
+    /** Fades [slot] out and lets it go: at once when it can't be heard; a fade already under way finishes. */
+    private fun fadeOut(
+        slot: Slot,
+        reason: String,
     ) {
-        fadeJob?.cancel()
-        val from = volume
-        val steps = (durationMs / MusicConfig.FADE_STEP_MS).toInt()
-        if (steps <= 0 || from == to) {
-            setVolume(to)
-            then?.invoke()
-            return
-        }
-        fadeJob =
-            scope.launch {
-                for (step in 1..steps) {
-                    delay(MusicConfig.FADE_STEP_MS)
-                    setVolume(from + (to - from) * ease(step.toFloat() / steps))
-                }
-                then?.invoke()
+        when (slot.phase) {
+            Phase.PLAYING -> {
+                slot.phase = Phase.STOPPING
+                slot.fadeTo(0f, MusicConfig.FADE_OUT_MS) { release(slot, reason) }
             }
-    }
-
-    private fun setVolume(value: Float) {
-        volume = value
-        runCatching { player?.setVolume(value, value) }
-    }
-
-    private fun failed(detail: String) {
-        CyLog.evt("music_error", "track" to track, "detail" to detail)
-        clear()
-    }
-
-    /** Lets the score go: the player resets, which is valid in any state. */
-    private fun release(reason: String) {
-        CyLog.evt("music_released", "track" to track, "reason" to reason)
-        clear()
-    }
-
-    private fun clear() {
-        fadeJob?.cancel()
-        fadeJob = null
-        player?.reset()
-        loadId++
-        owner = null
-        track = null
-        phase = null
-        held = false
-        running = false
-        volume = 0f
-    }
-
-    private fun positionMs(): Int? =
-        when (phase) {
-            Phase.PLAYING, Phase.PAUSED, Phase.STOPPING -> runCatching { player?.currentPosition }.getOrNull()
-            else -> null
+            Phase.PREPARING, Phase.PAUSED -> release(slot, reason)
+            Phase.STOPPING, null -> Unit
         }
+    }
+
+    private fun failed(
+        slot: Slot,
+        detail: String,
+    ) {
+        CyLog.evt("music_error", "track" to slot.track, "detail" to detail)
+        slot.clear()
+        // The track the run wants can't play: the one waiting to give way to it goes as well.
+        if (slot === current) other.takeIf { it.phase == Phase.PLAYING }?.let { fadeOut(it, REASON_REPLACED) }
+    }
+
+    private fun release(
+        slot: Slot,
+        reason: String,
+    ) {
+        CyLog.evt("music_released", "track" to slot.track, "reason" to reason)
+        slot.clear()
+    }
 
     private companion object {
         const val REASON_REPLACED = "replaced"
+        const val REASON_CROSSFADED = "crossfaded"
         const val PERCENT = 100
 
         /** A cosine ease: a fade starts and ends gently, so an entrance or a dip doesn't jump. */

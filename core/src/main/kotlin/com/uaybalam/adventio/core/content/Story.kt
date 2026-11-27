@@ -15,7 +15,9 @@ import kotlinx.serialization.Serializable
  * `epilogue`. They hang still the rest of the time.
  *
  * [music] names the story's score (2026-10-28): `assets/music/<music>.mp3`, which loops under the whole run. Stories
- * may share a score; a story without one plays none.
+ * may share a score; a story without one plays none. [openingMusic] (the human's request, 2026-11-26) names another
+ * track from the same folder for the story's opening: it loops from the intro through the gate until the story starts
+ * (its prelude, or scene 1), where the score takes over with a crossfade (MusicMoments.opening).
  * [creature] is a creature that flies around the room while the story plays (2026-10-29): Rukul in Rukul's Wrath.
  *
  * [prelude] is an optional beat between the intro and the first scene (the human's decision, 2026-11-25: Rukul's Wrath
@@ -38,6 +40,7 @@ data class Story(
     val props: List<PropRef> = emptyList(),
     val swingDuring: List<String> = emptyList(),
     val music: String? = null,
+    val openingMusic: String? = null,
     val creature: StoryCreature? = null,
     val scenes: List<Scene>,
     val epilogue: Epilogue,

@@ -48,8 +48,11 @@ class ContentIoTest(unittest.TestCase):
 
     def test_music_follows_swing_during(self):
         # A story's score (2026-10-28): after swingDuring, before the scenes, as in the app's Story.
-        out = content_io.normalize({"scenes": [], "music": "stone_against_sky", "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY)
-        self.assertEqual(["id", "props", "swingDuring", "music", "scenes"], list(out))
+        out = content_io.normalize(
+            {"scenes": [], "openingMusic": "the_gates", "music": "stone_against_sky", "swingDuring": ["intro"], "props": [], "id": "x"}, content_io.STORY
+        )
+        # Its opening music (2026-11-26) follows the score.
+        self.assertEqual(["id", "props", "swingDuring", "music", "openingMusic", "scenes"], list(out))
 
     def test_a_scenes_minigame_follows_its_hint(self):
         # A scene played as a mini-game (2026-11-23): after the hint, before the options, in SceneMinigame's order.
