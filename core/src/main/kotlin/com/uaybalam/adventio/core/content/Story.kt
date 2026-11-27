@@ -26,6 +26,10 @@ import kotlinx.serialization.Serializable
  *
  * [gate] is an optional mini-game between the intro and the prelude (Gatehouse Lockdown, the human's decisions,
  * 2026-11-25): win it and the story goes on; lose it and its outcome plays like a losing pick's.
+ *
+ * A [hidden] story (the human's request, 2026-11-27) stays in the files and passes validation, but the app leaves it out
+ * ([ContentBundle.shown]), so the lobby never offers it; so does a story whose genre is hidden. It comes last so the
+ * class's positional uses keep their meaning; the files write it after `difficulty`.
  */
 @Serializable
 data class Story(
@@ -44,6 +48,7 @@ data class Story(
     val creature: StoryCreature? = null,
     val scenes: List<Scene>,
     val epilogue: Epilogue,
+    val hidden: Boolean = false,
 ) {
     val level: Difficulty? get() = Difficulty.entries.firstOrNull { it.name == difficulty }
 

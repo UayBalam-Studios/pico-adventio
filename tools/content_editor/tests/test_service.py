@@ -26,6 +26,7 @@ class ServiceTest(unittest.TestCase):
             "companionsFile": copy.deepcopy(content["companionsFile"]),
             "companionOrigins": [c["id"] for c in content["companionsFile"]["companions"]],
             "lobbyFile": copy.deepcopy(content["lobbyFile"]),
+            "genresFile": copy.deepcopy(content["genresFile"]),
             "stories": copy.deepcopy(content["stories"]),
             "deleted": {"stories": [], "companions": []},
         }
@@ -100,6 +101,60 @@ class ServiceTest(unittest.TestCase):
         self.story(payload, "scifi-red-dust")["title"] = "Red Dust Relay II"
         self.assertNotIn("docs/content/lobby.json", self.editor.save(payload)["written"])
         self.assertEqual(before, self.docs("lobby.json").read_bytes())
+
+    def test_hiding_a_genre_and_a_story_writes_both_copies(self):
+        payload = self.payload()
+        next(g for g in payload["genresFile"]["genres"] if g["id"] == "ACTION")["hidden"] = True
+        self.story(payload, "scifi-red-dust")["hidden"] = True
+        plan = self.editor.save(payload, dry_run=True)["plan"]
+        self.assertEqual(
+            [
+                "docs/content/genres.json",
+                "docs/content/stories/scifi-red-dust.json",
+                "app/src/main/assets/content/genres.json",
+                "app/src/main/assets/content/stories/scifi-red-dust.json",
+            ],
+            plan["writes"],
+        )
+        self.editor.save(payload)
+        for rel in ("genres.json", "stories/scifi-red-dust.json"):
+            self.assertEqual(self.docs(rel).read_bytes(), self.assets(rel).read_bytes())
+        genres = helpers.load_json(self.docs("genres.json"))["genres"]
+        self.assertEqual({"ACTION": True}, {g["id"]: g["hidden"] for g in genres if "hidden" in g})
+        self.assertEqual(["id", "name", "tagline", "style", "accent", "order", "hidden"], list(next(g for g in genres if g["id"] == "ACTION")))
+        keys = list(helpers.load_json(self.docs("stories/scifi-red-dust.json")))
+        self.assertEqual(keys.index("genre") + 1, keys.index("hidden"))  # this fixture story has no difficulty
+        self.assertEqual(keys.index("hidden") + 1, keys.index("title"))
+        self.assertTrue(self.editor.check()[0])
+        # Showing them again takes the flags out of the files.
+        payload = self.payload()
+        for genre in payload["genresFile"]["genres"]:
+            genre.pop("hidden", None)
+        self.story(payload, "scifi-red-dust").pop("hidden")
+        self.editor.save(payload)
+        self.assertNotIn(b'"hidden"', self.docs("genres.json").read_bytes())
+        self.assertNotIn(b'"hidden"', self.docs("stories/scifi-red-dust.json").read_bytes())
+
+    def test_only_a_genres_hidden_flag_can_change_and_an_absent_genres_file_is_kept(self):
+        payload = self.payload()
+        payload["genresFile"]["genres"][0]["name"] = "Fantasy II"
+        self.assert_api_error(400, "genres_changed", lambda: self.editor.save(payload))
+        payload = self.payload()
+        payload["genresFile"]["genres"].pop()
+        self.assert_api_error(400, "genres_changed", lambda: self.editor.save(payload))
+        payload = self.payload()
+        payload["genresFile"] = {"genres": "none"}
+        self.assert_api_error(400, "malformed", lambda: self.editor.save(payload))
+        payload = self.payload()
+        payload["genresFile"]["genres"][0]["hidden"] = "yes"
+        error = self.assert_api_error(422, "invalid", lambda: self.editor.save(payload))
+        self.assertTrue(any(e["path"] == "genres[0].hidden" for e in error.extra["errors"]))
+        before = self.docs("genres.json").read_bytes()
+        payload = self.payload()
+        del payload["genresFile"]
+        self.story(payload, "scifi-red-dust")["title"] = "Red Dust Relay II"
+        self.assertNotIn("docs/content/genres.json", self.editor.save(payload)["written"])
+        self.assertEqual(before, self.docs("genres.json").read_bytes())
 
     def test_validation_errors_block(self):
         payload = self.payload()

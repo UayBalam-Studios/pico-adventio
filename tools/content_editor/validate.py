@@ -141,6 +141,12 @@ def validate_companions(report, companions_file, facts):
     return companions
 
 
+def _hidden_flag(report, path, value):
+    """`hidden` (2026-11-27), on a story or a genre: the app's decoder takes only true or false."""
+    if value is not None and not isinstance(value, bool):
+        report.error(path, "must be true or false")
+
+
 def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_ids=None):
     base = f"stories[{index}]"
     s = _object(report, base, story)
@@ -154,6 +160,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     # The story's own difficulty (2026-10-20); a file without one is the app's default.
     if s.get("difficulty", facts.default_difficulty) not in facts.difficulties:
         report.error(f"{base}.difficulty", f"must be one of {', '.join(facts.difficulties)}")
+    _hidden_flag(report, f"{base}.hidden", s.get("hidden"))
     for key in ("title", "logline"):
         _text(report, f"{base}.{key}", s.get(key), limits[key])
     setting = _object(report, f"{base}.setting", s.get("setting"))
@@ -432,6 +439,11 @@ def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=No
     if lobby_file is not None:
         validate_lobby(report, lobby_file, catalog_ids, facts)
     genre_ids = {g.get("id") for g in genres if isinstance(g, dict)}
+    for i, genre in enumerate(genres):
+        if isinstance(genre, dict):
+            _hidden_flag(report, f"genres[{i}].hidden", genre.get("hidden"))
+    # Hidden genres and stories (2026-11-27) are checked like the rest, but the lobby leaves them out.
+    hidden_genres = {g.get("id") for g in genres if isinstance(g, dict) and g.get("hidden") is True}
     music_ids = None if music_ids is None else set(music_ids)
     for i, story in enumerate(stories):
         validate_story(report, i, story, genre_ids, set(catalog_ids), facts, music_ids)
@@ -442,15 +454,20 @@ def validate(companions_file, stories, genres, catalog_ids, facts, lobby_file=No
     if not stories:
         report.error("stories", "at least one story is needed")
     per_genre = Counter(s.get("genre") for s in stories if isinstance(s, dict))
-    for genre in sorted(genre_ids):
-        count = per_genre.get(genre, 0)
+    shown_per_genre = Counter(s.get("genre") for s in stories if isinstance(s, dict) and s.get("hidden") is not True)
+    for genre in sorted(genre_ids - hidden_genres):
+        count, shown = per_genre.get(genre, 0), shown_per_genre.get(genre, 0)
         if count == 0:
             report.warn("stories", f"{genre} has no stories, so the lobby shows it as Coming soon")
-        elif count > config.SOFT_MAX_STORIES_PER_GENRE:
+        elif shown == 0:
+            report.warn("stories", f"{genre}'s stories are all hidden, so the lobby shows it as Coming soon; hide the genre on the Lobby tab to leave it out")
+        elif shown > config.SOFT_MAX_STORIES_PER_GENRE:
             report.warn(
                 "stories",
-                f"{genre} has {count} stories: the Story screen shows them side by side, so past "
+                f"{genre} has {shown} stories: the Story screen shows them side by side, so past "
                 f"{config.SOFT_MAX_STORIES_PER_GENRE} the cards get narrow; check it",
             )
+    if stories and not any(shown_per_genre.get(g, 0) for g in genre_ids - hidden_genres):
+        report.warn("stories", "every story is hidden, so the lobby has nothing to play")
     validate_briefs(report, stories, genres)
     return report

@@ -4210,3 +4210,34 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 ### Rukul's Wrath's final clips (2026-11-27)
 - You supplied the intro (the scouts at the gates), the gate's offer and the gate's loss through the Clips tab, replacing `PH_intro.jpg`, `PH_gate-offer.jpg` and `PH_gate.jpg`; `pending-clips.txt` no longer lists them. Every one of its 14 clips is final.
 - `tools/clips.py check --story fantasy-castle-defense` passes, with length warnings for `gate` (12.0 s) and `s2-a` (11.5 s) over the shot list's 10 s; the app plays each to its end, so nothing depends on it. The debug APK builds, `check_apk.py` passes, and it launches on the emulator with no FATAL or ANR. The new clips weren't played through in the story.
+
+## Hidden genres and stories (branch `sergio/enh/polish`, 2026-11-27)
+You asked to hide the Action section and Red Dust Relay. Those are the three stories without a single clip yet (Avalanche Run, The Night Express and Red Dust Relay); the lobby now offers Fantasy (Rukul's Wrath, The Sunlit Grove) and Sci-Fi (Arcology Nine).
+
+### What changed
+- **Content:** `Genre.hidden` and `Story.hidden` (`"hidden": true`, off by default). `genres.json` hides ACTION; `scifi-red-dust.json` hides itself. Both were set through the content editor, so both copies match.
+- **The app:** `AssetContentRepository` validates every file as before, then keeps `ContentBundle.shown()`: no hidden genre, no hidden story, no story of a hidden genre. Everything after it sees only what's shown:
+  - the Genre and Story pages;
+  - the last picks (a last genre of ACTION is dropped, as an unplayable genre always was);
+  - Resume (a saved run of a hidden story is cleared as `story_missing`);
+  - the won count and the clip report;
+  - DBG `genre` and `story`, which now log `debug_rejected cmd arg` for an unknown or hidden id instead of doing nothing silently.
+- **Unchanged:** a shown genre whose stories are all hidden stays on the Genre page as Coming soon, like a genre without stories. Hidden content keeps its files, media, voices and shot-list rows, and the APK still carries them.
+- **Events:** `content_hidden genres stories shown`, after `content_loaded`, whenever something is hidden.
+- **Content editor:**
+  - **Lobby tab:** a Genres card with one tick per genre, each row saying what the Genre page shows of it. Save writes `genres.json` (both copies) and refuses any change there but `hidden`.
+  - **Story card:** "Hidden from players", written after `difficulty`.
+  - **Sidebar:** a hidden story, and a hidden genre's heading, carry a `hidden` tag.
+  - **Validation:** `hidden` must be true or false. The lobby's warnings count only shown stories, and "every story is hidden" is a warning.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 502 pass. New: `ContentBundleTest` (4: nothing hidden, a hidden story, a hidden genre with its stories, the rest of the bundle kept) and `ContentCodecTest.hidden_decodes_andDefaultsToShown`. Lint: no errors. `check_apk.py` passes | — |
+| Content editor | 241 tests pass. New: hiding and showing a genre and a story writes both copies and takes the flags out again; only `hidden` can change in `genres.json`, and a payload without it keeps the file; `hidden` must be true or false, with the warnings; the field order. `--check` passes | — |
+| Editor page | Ticked Action on the Lobby tab ("Left out of the lobby, with its 2 stories") and Red Dust Relay's "Hidden from players", then saved; the sidebar shows both tags | — |
+| Emulator | `content_loaded … stories=6`, then `content_hidden genres=ACTION stories=action-avalanche-run,action-night-express,scifi-red-dust shown=3`. The Genre page shows Fantasy and Sci-Fi; Sci-Fi's Story page shows only Arcology Nine. DBG `genre ACTION`, `story scifi-red-dust` and `story action-avalanche-run` are refused. No FATAL or ANR | `docs/evidence/hidden/01_genre_page.jpg`, `02_scifi_story_page.jpg`, `03_hidden_log.txt` |
+
+### Human checklist
+- [ ] On the headset, open the book's Genre page (Fantasy and Sci-Fi only) and Sci-Fi's Story page (Arcology Nine only).
+- [ ] To bring them back: untick Action on the content editor's Lobby tab, or untick "Hidden from players" on Red Dust Relay's Story card, then Save and rebuild.

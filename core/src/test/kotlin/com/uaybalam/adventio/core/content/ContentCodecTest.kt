@@ -1,12 +1,13 @@
 package com.uaybalam.adventio.core.content
 
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContentCodecTest {
-    /** The real files: the content editor changes stories, companions and the prop catalog, never genres. */
+    /** The real files: the content editor changes stories, companions, the prop catalog and only genres' `hidden`. */
     @Test
     fun realAssetFiles_decode() {
         assertEquals(listOf("FANTASY", "SCIFI", "ACTION"), TestContent.genres.sortedBy { it.order }.map { it.id })
@@ -24,6 +25,21 @@ class ContentCodecTest {
         assertEquals(listOf("s1", "s2", "s3"), story.scenes.map { it.id })
         assertEquals(6, story.props.size)
         assertEquals(listOf("LEFT_FLANK", "RIGHT_FLANK"), Fixtures.lobby.props.map { it.slot })
+    }
+
+    /** `hidden` (2026-11-27) decodes on a genre and a story; files without it are shown. */
+    @Test
+    fun hidden_decodes_andDefaultsToShown() {
+        val genres =
+            ContentCodec.genres(
+                """{"version":1,"genres":[{"id":"ACTION","name":"Action","tagline":"t","style":"s","accent":"#FF9858","order":3,"hidden":true}]}""",
+            )
+        assertTrue(genres.single().hidden)
+        assertTrue(Fixtures.genres.none { it.hidden })
+        val text = Json.encodeToString(Story.serializer(), Fixtures.sunlitGrove.copy(hidden = true))
+        assertTrue(""""hidden":true""" in text)
+        assertTrue(ContentCodec.story(text).hidden)
+        assertEquals(false, Fixtures.sunlitGrove.hidden)
     }
 
     @Test

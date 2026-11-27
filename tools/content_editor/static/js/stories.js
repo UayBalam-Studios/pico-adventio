@@ -135,7 +135,15 @@ function sidebar() {
       .sort((a, b) => (a.data.id || "").localeCompare(b.data.id || ""));
     const dot = h("span", { class: "dot" });
     dot.style.background = genre.accent;
-    side.append(h("div", { class: "group-title" }, dot, `${genre.name} · ${entries.length}`));
+    side.append(
+      h(
+        "div",
+        { class: "group-title" },
+        dot,
+        `${genre.name} · ${entries.length}`,
+        genre.hidden === true ? h("span", { class: "badge hidden-tag", text: "hidden", title: "Hidden on the Lobby tab: the lobby leaves this genre and its stories out" }) : null,
+      ),
+    );
     if (!entries.length) side.append(h("div", { class: "list-item sub", text: "No stories: the lobby shows Coming soon" }));
     for (const entry of entries) side.append(listItem(entry));
   }
@@ -164,7 +172,15 @@ function listItem(entry) {
         markStructureless();
       },
     },
-    h("div", null, title, entry.origin ? null : h("span", { class: "badge new", text: "new" }), entry.data.draft ? h("span", { class: "badge draft", text: "draft" }) : null, issues),
+    h(
+      "div",
+      null,
+      title,
+      entry.origin ? null : h("span", { class: "badge new", text: "new" }),
+      entry.data.draft ? h("span", { class: "badge draft", text: "draft" }) : null,
+      entry.data.hidden === true ? h("span", { class: "badge hidden-tag", text: "hidden", title: "Hidden from players: the lobby leaves it out" }) : null,
+      issues,
+    ),
     h("div", { class: "sub", text: entry.data.id || "(no id yet)" }),
   );
 }
@@ -180,6 +196,22 @@ function issueSlot(path) {
   const wrap = h("div", null, error, warn);
   fields.set(path, { wrap, error, warn, input: null });
   return wrap;
+}
+
+/** Hidden from players (2026-11-27): the lobby leaves the story out; it stays in the files and the checks. */
+function hiddenField(s, base) {
+  const genre = genreOf(s.genre);
+  const box = h("input", { type: "checkbox", checked: s.hidden === true });
+  box.addEventListener("change", () => {
+    if (box.checked) s.hidden = true;
+    else delete s.hidden;
+    markStructure();
+  });
+  const hint =
+    genre?.hidden === true
+      ? `Its genre, ${genre.name}, is hidden on the Lobby tab, so the lobby leaves this story out either way.`
+      : "The lobby leaves a hidden story out. It stays here, in the checks and in the app's files.";
+  return h("div", { class: "field" }, h("label", { class: "losing-toggle" }, box, "Hidden from players"), h("div", { class: "field-hint", text: hint }), issueSlot(`${base}.hidden`));
 }
 
 function briefDetails(summary, ...children) {
@@ -278,6 +310,7 @@ function editor(entry) {
           },
         }),
       ),
+      hiddenField(s, base),
       textField({ label: "Title", path: `${base}.title`, obj: s, key: "title", max: limits.title }),
       textField({ label: "Logline (story card)", path: `${base}.logline`, obj: s, key: "logline", max: limits.logline, multiline: true }),
     ),

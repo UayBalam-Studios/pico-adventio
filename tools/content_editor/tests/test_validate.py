@@ -18,11 +18,11 @@ class ValidateTest(unittest.TestCase):
         cls.catalog_ids = [p["id"] for p in helpers.load_json(helpers.FIXTURES / "props" / "catalog.json")["props"]]
         cls.grove = next(i for i, s in enumerate(cls.stories) if s["id"] == "fantasy-sunlit-grove")
 
-    def run_on(self, companions_file=None, stories=None):
+    def run_on(self, companions_file=None, stories=None, genres=None):
         return validate.validate(
             companions_file if companions_file is not None else self.companions_file,
             stories if stories is not None else self.stories,
-            self.genres,
+            genres if genres is not None else self.genres,
             self.catalog_ids,
             self.facts,
         )
@@ -100,6 +100,32 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual([], self.broken_story(lambda s: s.update(difficulty="HARD")).errors)
         self.assertEqual([], self.broken_story(lambda s: s.pop("difficulty", None)).errors)
         self.assert_error(self.broken_story(lambda s: s.update(difficulty="hard")), ".difficulty", "must be one of EASY, NORMAL, HARD")
+
+    def test_hidden(self):
+        """`hidden` (2026-11-27): true or false on a story or a genre; the lobby's warnings count only what it shows."""
+        self.assertEqual([], self.broken_story(lambda s: s.update(hidden=True)).errors)
+        self.assert_error(self.broken_story(lambda s: s.update(hidden="yes")), ".hidden", "must be true or false")
+        genres = copy.deepcopy(self.genres)
+        genres[0]["hidden"] = 1
+        self.assert_error(self.run_on(genres=genres), "genres[0].hidden", "must be true or false")
+        # A shown genre whose stories are all hidden shows as Coming soon; a hidden genre warns of nothing.
+        stories = copy.deepcopy(self.stories)
+        for story in stories:
+            if story["genre"] == "ACTION":
+                story["hidden"] = True
+        report = self.run_on(stories=stories)
+        self.assertEqual([], report.errors)
+        self.assertTrue(any("ACTION's stories are all hidden" in w["message"] for w in report.warnings), report.warnings)
+        genres = copy.deepcopy(self.genres)
+        next(g for g in genres if g["id"] == "ACTION")["hidden"] = True
+        self.assertEqual([], self.run_on(stories=stories, genres=genres).warnings)
+        self.assertEqual([], self.run_on(genres=genres).warnings)
+        # With every story hidden the lobby has nothing to play.
+        for story in stories:
+            story["hidden"] = True
+        report = self.run_on(stories=stories, genres=genres)
+        self.assertEqual([], report.errors)
+        self.assertTrue(any("every story is hidden" in w["message"] for w in report.warnings), report.warnings)
 
     def test_the_apps_flexible_fixture_passes(self):
         # core's frozen variant (a two-choice scene, two losing cards, Hard) passes the editor too.

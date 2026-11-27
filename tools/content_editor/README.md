@@ -25,6 +25,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - Edit every field. Each one has a live `n/max` counter, and problems show on the field itself.
 - Shot-brief fields sit in collapsed sections, each with a preview of the full brief the studio gets.
 - **Difficulty** (next to Genre): Easy, Normal or Hard. It's the story's own since 2026-10-20 (the lobby no longer asks), and it sets the ability uses, the hints and Hard's timer. A file without one is Normal.
+- **Hidden from players** (2026-11-27): the app leaves the story out of the lobby. It stays here, in the checks, in the shot list and in the app's files. Save writes `"hidden": true` after `difficulty`, and nothing when it's shown. The sidebar tags a hidden story, and a hidden genre's heading, `hidden`.
 - **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
 - Choose the props in the six window slots and their yaw, and see them in the **3D preview** beside the picker (see "3D preview"). A story has up to 16 props (2026-10-28): the Room card's **+ Add prop** stands more, only in the room.
@@ -45,6 +46,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - Companions have no clips (descoped 2026-10-19): the screen keeps the story's danger clip through the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
 
 **Lobby**
+- **Genres** (2026-11-27): tick a genre to hide it. The app then leaves it and all its stories out of the lobby. Each row says what the Genre page shows of it: its stories, or Coming soon when it has none shown. Save writes `"hidden": true` on that genre in `genres.json` (the only change the editor makes there), and nothing when it's shown.
 - The props that stand around the screen on the Title, the setup steps and Settings (`lobby.json`). A story's props replace them while it runs, and they come back in the lobby.
 - The same six-slot picker as a story's props (asset and facing per slot, up to 6), with the same rules and the same 3D preview, with the screen region as glass (the app hides the video in the lobby). Every lobby prop has a slot: the lobby has no room. Their triangles are on the Props tab.
 - The lobby has no moments, so its props never swing.
@@ -142,6 +144,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | File | When |
 | --- | --- |
 | `docs/content/companions.json`, `docs/content/lobby.json`, `docs/content/stories/<id>.json` and the same files under `app/src/main/assets/content/` | Save, byte-identical, as `json.dumps(…, indent=2, ensure_ascii=False)` + LF |
+| `docs/content/genres.json` and its copy under `app/src/main/assets/content/` | Save, when a genre's **Hidden** tick on the Lobby tab changed (2026-11-27); the same format |
 | `docs/video/shotlist.csv` | Save and `--sync` (PRD §6.5 formula; CRLF, like the studio's v1.4 file) |
 | `docs/video/pending-clips.txt` | Save, every clip change, and `--sync`; `ClipCompletenessTest` checks it |
 | `app/src/main/assets/video/<story>/` | Clip changes, and the placeholder stills drawn by `tools/gen_placeholder_stills.ps1` |
@@ -151,7 +154,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 | `app/src/main/assets/props/<id>.glb` and `props/catalog.json` | The Props tab; the catalog keeps `tools/gen_placeholder_props.py --catalog`'s format (`json.dumps(…, indent=2)` + LF), and that command now merges into it |
 | `.content-editor/staging/`, `.content-editor/trash/` (gitignored) | Uploads waiting to be applied; replaced or deleted media |
 
-It never edits `genres.json`, the Kotlin sources or git.
+In `genres.json` it changes only a genre's `hidden`: Save refuses any other change there. It never edits the Kotlin sources or git.
 
 Ids are fixed after the first save, because they name the media folders and key saved progress. To rename something, duplicate it and delete the original.
 
@@ -164,6 +167,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - a scene has 2 or 3 choices, with ids from `sN-a`, `sN-b`, `sN-c` in letter order;
   - every scene has at least one safe card and one losing card;
   - `difficulty`, when present, is EASY, NORMAL or HARD;
+  - `hidden`, on a story or a genre, is true or false (2026-11-27);
   - `swingDuring`, when present, lists each of `intro`, the scene ids and `epilogue` at most once (`ClipIds.kt`, 2026-10-22), and a catalog swing stays within `ContentLimits.kt`'s angle and period.
   - a catalog effect's name matches `ContentValidator.kt`'s `EFFECT_NAME` (2026-10-26), and its bundle is in the app's assets (the Props tab and `--check`).
   - a catalog display's name matches `EFFECT_NAME` too (2026-11-09), its bundle is in the app's assets, and it names a material of the prop's model (the Props tab and `--check`).
@@ -176,7 +180,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
   - ids are slugs;
   - a GUARD companion has no fail line.
 - **Shot briefs (PRD §6.5):** at most 450 characters, and no deny-list word in any field a brief is built from. Only stories have briefs.
-- **Warnings:** more than 4 companions or more than 3 stories in a genre gets cramped in the lobby.
+- **Warnings:** more than 4 companions or more than 3 shown stories in a genre gets cramped in the lobby. A shown genre whose stories are all hidden shows as Coming soon, and a lobby with every story hidden has nothing to play.
 
 `realFiles_pass` in `:core:test` stays the final word, so run `gradlew testDebugUnitTest :core:test` after editing.
 

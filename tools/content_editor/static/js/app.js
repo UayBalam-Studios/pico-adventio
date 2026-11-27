@@ -33,7 +33,10 @@ async function boot() {
   const content = res.body;
   state.content = content;
   state.facts = content.facts;
-  state.genres = [...content.genres].sort((a, b) => a.order - b.order);
+  // genres.json: the editor changes only a genre's `hidden` (2026-11-27). state.genres holds the same objects, sorted.
+  const genresFile = structuredClone(content.genresFile || { version: 1, genres: content.genres });
+  if (!Array.isArray(genresFile.genres)) genresFile.genres = [];
+  state.genres = [...genresFile.genres].sort((a, b) => a.order - b.order);
   state.catalogIds = content.catalogIds;
   state.companionOrigin = new WeakMap();
   const companionsFile = structuredClone(content.companionsFile);
@@ -42,6 +45,7 @@ async function boot() {
     fingerprint: content.fingerprint,
     companionsFile,
     lobbyFile: structuredClone(content.lobbyFile || { version: 1, props: [] }),
+    genresFile,
     stories: content.stories.map((entry) => ({ origin: entry.origin, data: structuredClone(entry.data) })),
     deleted: { stories: [], companions: [] },
   };
@@ -64,6 +68,7 @@ export function payload() {
     companionsFile: state.model.companionsFile,
     companionOrigins: companions.map((c) => state.companionOrigin.get(c) ?? null),
     lobbyFile: state.model.lobbyFile,
+    genresFile: state.model.genresFile,
     stories: state.model.stories,
     deleted: state.model.deleted,
   };
@@ -134,7 +139,12 @@ for (const button of document.querySelectorAll("#tabs button")) {
 // ----- validation -----
 
 function validatePayload() {
-  return { companionsFile: state.model.companionsFile, lobbyFile: state.model.lobbyFile, stories: state.model.stories.map((entry) => entry.data) };
+  return {
+    companionsFile: state.model.companionsFile,
+    lobbyFile: state.model.lobbyFile,
+    genresFile: state.model.genresFile,
+    stories: state.model.stories.map((entry) => entry.data),
+  };
 }
 
 export function scheduleValidate(delay = 350) {

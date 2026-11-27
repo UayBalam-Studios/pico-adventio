@@ -880,8 +880,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "route" -> LobbyRoute.parse(arg)?.let(::goTo)
             // Setup is Genre → Story → Companion since 2026-10-20: each pick goes on to the next step, and the
             // companion, the last one, stays on its screen for `begin`.
-            "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
-            "story" -> if (selectStory(arg)) goTo(LobbyRoute.COMPANION)
+            // A hidden genre or story (2026-11-27) isn't in the bundle, so it's refused like an unknown one.
+            "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY) else CyLog.evt("debug_rejected", "cmd" to "genre", "arg" to arg)
+            "story" -> if (selectStory(arg)) goTo(LobbyRoute.COMPANION) else CyLog.evt("debug_rejected", "cmd" to "story", "arg" to arg)
             "companion" -> if (selectCompanion(arg)) goTo(LobbyRoute.COMPANION)
             "begin" -> beginStory()
             "restore" -> restoreRun()
