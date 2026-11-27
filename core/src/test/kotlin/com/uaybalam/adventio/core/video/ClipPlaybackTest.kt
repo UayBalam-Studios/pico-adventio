@@ -2,6 +2,9 @@ package com.uaybalam.adventio.core.video
 
 import com.uaybalam.adventio.core.director.ClipCue
 import com.uaybalam.adventio.core.video.OverlayCommand.Black
+import com.uaybalam.adventio.core.video.OverlayCommand.GrayClear
+import com.uaybalam.adventio.core.video.OverlayCommand.GrayFade
+import com.uaybalam.adventio.core.video.OverlayCommand.GrayPrepare
 import com.uaybalam.adventio.core.video.OverlayCommand.Thumb
 import com.uaybalam.adventio.core.video.PlaybackInput.Completed
 import com.uaybalam.adventio.core.video.PlaybackInput.Cue
@@ -42,7 +45,7 @@ class ClipPlaybackTest {
     fun newCue_showsThumbnail_andLoads() {
         val step = reduce(PlaybackState(), Cue(loopCue, media))
         assertEquals(listOf(Load(media.videoPath!!, 1)), step.commands)
-        assertEquals(listOf(Black(0f, 0L), Thumb(thumb, visible = true, fadeMs = 0L)), step.overlays)
+        assertEquals(listOf(Black(0f, 0L), Thumb(thumb, visible = true, fadeMs = 0L), GrayClear), step.overlays)
         assertEquals(Preparing(3_000L), step.state.phase)
     }
 
@@ -88,20 +91,80 @@ class ClipPlaybackTest {
         assertTrue(step.overlays.isEmpty())
     }
 
+    /** 2026-11-27: a clip that grays at its end gets its last frame ready from its first frame on. */
     @Test
-    fun onceCompletedClean_holds_withoutCommands() {
-        val step = reduce(playing(onceCue), Completed(1, viaError = false))
-        assertEquals(Holding(viaError = false), step.state.phase)
-        assertTrue(step.commands.isEmpty())
-        assertTrue(step.overlays.isEmpty())
-        assertEquals("EVT clip_held clip=fantasy-sunlit-grove/s1-b via=callback", step.events.single().format())
+    fun onceFirstFrame_preparesTheGrayFrame() {
+        val prepared = reduce(cued(onceCue), Prepared(1, 6_000L), 200L).state
+        val step = reduce(prepared, FirstFrame(1), 260L)
+        assertEquals(listOf(Thumb(thumb, visible = false, fadeMs = 150L), GrayPrepare(media.videoPath!!)), step.overlays)
     }
 
     @Test
-    fun onceCompletedViaError_holds_andShowsThumbnail() {
+    fun onceCompletedClean_holds_andFadesToGray() {
+        val step = reduce(playing(onceCue), Completed(1, viaError = false))
+        assertEquals(Holding(viaError = false), step.state.phase)
+        assertTrue(step.commands.isEmpty())
+        assertEquals(listOf(GrayPrepare(media.videoPath!!), GrayFade(5_000L)), step.overlays)
+        assertEquals("EVT clip_held clip=fantasy-sunlit-grove/s1-b via=callback gray=on", step.events.single().format())
+    }
+
+    @Test
+    fun onceCompletedViaError_holds_showsThumbnail_andFadesToGray() {
         val step = reduce(playing(onceCue), Completed(1, viaError = true))
         assertEquals(Holding(viaError = true), step.state.phase)
-        assertEquals(listOf(Thumb(thumb, visible = true, fadeMs = 0L)), step.overlays)
+        assertEquals(listOf(Thumb(thumb, visible = true, fadeMs = 0L), GrayPrepare(media.videoPath!!), GrayFade(5_000L)), step.overlays)
+    }
+
+    /** The win's epilogue holds in colour (the human's pick, 2026-11-27). */
+    @Test
+    fun colourHold_neverGrays() {
+        val colour = onceCue.copy(grayAtEnd = false)
+        val prepared = reduce(cued(colour), Prepared(1, 6_000L), 200L).state
+        assertEquals(listOf(Thumb(thumb, visible = false, fadeMs = 150L)), reduce(prepared, FirstFrame(1), 260L).overlays)
+        val step = reduce(playing(colour), Completed(1, viaError = false))
+        assertEquals(Holding(viaError = false), step.state.phase)
+        assertTrue(step.overlays.isEmpty())
+        assertEquals("EVT clip_held clip=fantasy-sunlit-grove/s1-b via=callback gray=off", step.events.single().format())
+    }
+
+    /** A Restart from a held clip (2026-11-27) plays it again from its start, in colour. */
+    @Test
+    fun heldClipCuedAgain_replaysFromTheStart() {
+        val held = reduce(playing(onceCue), Completed(1, viaError = false)).state
+        val step = reduce(held, Cue(onceCue, media), 9_000L)
+        assertEquals(listOf(SeekTo(0L), Play), step.commands)
+        assertEquals(listOf(Black(0f, 0L), GrayClear), step.overlays)
+        assertEquals(Playing(firstFrame = true), step.state.phase)
+        assertEquals("EVT clip_replayed clip=fantasy-sunlit-grove/s1-b", step.events.single().format())
+        // Its restart isn't a loop, so it logs nothing more; it holds and grays again at its end.
+        assertTrue(reduce(step.state, PlaybackInput.LoopRestarted(1, 3_000L)).events.isEmpty())
+        assertEquals(listOf(GrayPrepare(media.videoPath!!), GrayFade(5_000L)), reduce(step.state, Completed(1, viaError = false)).overlays)
+    }
+
+    @Test
+    fun heldClipCuedAgainWhilePaused_seeks_andPlaysOnResume() {
+        val held = reduce(playing(onceCue), Completed(1, viaError = false)).state
+        val paused = reduce(held, Pause("USER")).state
+        val step = reduce(paused, Cue(onceCue, media), 9_000L)
+        assertEquals(listOf(SeekTo(0L)), step.commands)
+        assertEquals(listOf(Play), reduce(step.state, Resume("USER"), 9_500L).commands)
+    }
+
+    @Test
+    fun clipHeldAfterAnError_cuedAgain_loadsAgain() {
+        val held = reduce(playing(onceCue), Completed(1, viaError = true)).state
+        val step = reduce(held, Cue(onceCue, media), 9_000L)
+        assertEquals(listOf(Load(media.videoPath!!, 2)), step.commands)
+        assertEquals(listOf(Black(0f, 0L), Thumb(thumb, visible = true, fadeMs = 0L), GrayClear), step.overlays)
+    }
+
+    @Test
+    fun lossCueOnAHeldClip_onlyFadesToBlack() {
+        val held = reduce(playing(onceCue), Completed(1, viaError = false)).state
+        val step = reduce(held, Cue(onceCue.copy(fadeToBlackMs = 2_000L), media), 9_000L)
+        assertTrue(step.commands.isEmpty())
+        assertEquals(listOf(Black(1f, 2_000L)), step.overlays)
+        assertEquals(Holding(viaError = false), step.state.phase)
     }
 
     @Test
@@ -125,7 +188,7 @@ class ClipPlaybackTest {
         val step = reduce(PlaybackState(), Cue(onceCue, ClipMedia(null, thumb)))
         assertEquals(Failed(FailReason.MISSING), step.state.phase)
         assertTrue(step.commands.isEmpty())
-        assertEquals(listOf(Black(0f, 0L), Thumb(thumb, visible = true, fadeMs = 0L)), step.overlays)
+        assertEquals(listOf(Black(0f, 0L), Thumb(thumb, visible = true, fadeMs = 0L), GrayClear), step.overlays)
         assertEquals("EVT clip_missing clip=fantasy-sunlit-grove/s1-b", step.events.single().format())
     }
 

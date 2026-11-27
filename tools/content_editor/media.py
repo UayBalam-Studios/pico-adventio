@@ -257,8 +257,8 @@ def voice_notes(probe, row):
     duration = probe.get("durationS")
     if duration is not None:
         note = f"{duration:.1f} s, plays once"
-        if row is not None and row.loop and duration > row.target_s:
-            note += f" (its {row.target_s} s clip loops meanwhile)"
+        if row is not None and duration > row.target_s:
+            note += f" (its {row.target_s} s clip {'loops' if row.loop else 'holds its last frame'} meanwhile)"
         info.append(note)
     channels = {1: "mono", 2: "stereo"}.get(probe.get("channels"), "")
     vbr = " VBR" if probe.get("vbr") else ""

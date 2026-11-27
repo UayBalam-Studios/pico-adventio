@@ -4241,3 +4241,48 @@ You asked to hide the Action section and Red Dust Relay. Those are the three sto
 ### Human checklist
 - [ ] On the headset, open the book's Genre page (Fantasy and Sci-Fi only) and Sci-Fi's Story page (Arcology Nine only).
 - [ ] To bring them back: untick Action on the content editor's Lobby tab, or untick "Hidden from players" on Red Dust Relay's Story card, then Save and rebuild.
+
+## Clips stop on their last frame and fade to gray (branch `sergio/enh/polish`, 2026-11-27)
+You asked for the videos to stop on their last frame instead of looping, then turn slowly gray. Your picks: a 5 s fade, the win's epilogue held in colour, danger clips gray too.
+
+### What changed
+- **The run:** `Director` cues no loops; every clip plays once. `ClipPlayback` holds it on its last frame and sends the gray:
+  - `GrayPrepare` at the clip's first frame;
+  - `GrayFade(PlaybackConfig.GRAY_FADE_MS)` when it holds;
+  - `GrayClear` at the next cue.
+- **Exceptions:** the win's epilogue holds in colour (`ClipCue.grayAtEnd = false`). A held clip cued again without a fade to black, as a Restart from it, replays from its start in colour (`clip_replayed`), so Restart during the intro no longer leaves a gray still. The loss's cue still only fades to black over the held, graying danger clip. `clip_looped` now logs only for a real loop, not a replay's restart.
+- **The gray frame (`LastFrames`):** decodes the clip on IO from its last keyframe to its end, with `MediaExtractor` on the asset's file descriptor and the software H.264 decoder. It keeps the last frame's luma plane as a gray bitmap. A frame's luma is exactly its grayscale image, so no colour pass is needed (`Luma` in `:core`, which expands the clips' limited range).
+  - **Speed:** 0.17–0.98 s per clip on the emulator. Keyframes are 2.5 s apart, so at most 60 frames get decoded.
+  - **Memory:** the last two frames are kept, so a replay finds its frame at once, and a story ending lets them go.
+- **The fade:**
+  - `ClipController` steps it every 16 ms of real time, standing still while the clip is paused.
+  - `ScreenArea` draws the gray frame over the held video, above the thumbnail and under the loss's black, eased.
+  - Reduce Motion keeps it: a slow colour change with nothing moving, like the loss's fade to black.
+- **No Spatial Editor work:** PICO documents a shader graph on the video's `VideoMaterial`, but a Preview Surface is tone-mapped (F84) and the MCP refuses the Unlit Surface (F85).
+- **Content editor:** `BEAT_TIMING` has no loops, so the shot list's `loop` column reads "no" for all 78 clips (`--sync`). The Clips tab says "once", and a voice longer than its clip notes the clip "holds its last frame meanwhile". `gen_placeholder_stills.ps1`'s labels say once.
+- **Events:**
+  - `clip_held … gray=on|off`;
+  - `clip_gray clip state=ready|fading|full|cleared|failed`, with `cached=` on ready;
+  - `clip_last_frame path ms size decoder frames range luma` and `clip_last_frame_failed`;
+  - `clip_replayed`;
+  - `dump_state` adds `clip_gray=<progress>,<none|loading|ready>`.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 513 pass. New in `ClipPlaybackTest`: prepare on the first frame, fade on the hold, a colour hold, replay (also while paused), a clip held after an error loading again, the loss's cue only fading. Also `DirectorTest.onlyTheEpilogue_holdsInColour` and `LumaTest`. Lint: no errors, none in the new files. `check_apk.py` passes | — |
+| Content editor | 241 tests pass; `--sync` rewrote `docs/video/shotlist.csv`; `--check` passes | — |
+| Emulator | Rukul's Wrath as Rook, by DBG:<ul><li>the gate offer held and was fully gray 5.0 s later;</li><li>the prelude started in colour, its fade frozen at 0.59 by a pause and finished after the resume;</li><li>the danger clip `s1-c` grayed under the rescue line;</li><li>the win's epilogue held in colour.</li></ul>Then Sunlit Grove: Restart from its held intro replayed it, and it grayed again from the kept frame. Every frame decoded with `c2.android.avc.decoder`, its mean luma within 3 of ffmpeg's for the same frame. No FATAL or ANR; 350 MB PSS before leaving the story | `docs/evidence/gray/01_gate_offer_fade.jpg`, `02_danger_gray_rescue.jpg`, `03_win_epilogue_colour.jpg`, `04_gray_log.txt` |
+
+### Findings
+- **F152. On the emulator, Android's `MediaMetadataRetriever` returns an all-black frame for these clips.**
+  - `getFrameAtIndex(frameCount − 1)` gave a 2560×1440 ARGB_8888 bitmap, opaque, mean luma 0, where ffmpeg measures 73. So the first build faded the held clip to black.
+  - Decoding the clip with `MediaExtractor` and the software decoder (`MediaCodec`, flexible YUV) gives the real frame. It is what the app does now, on the headset too.
+
+### Not checked yet
+- **The headset:** the decode time there, and how the gray reads in the lenses. The emulator draws the overlay and the panel at the same brightness.
+
+### Human checklist
+- [ ] On the headset, let a scene's clip play out: it should stop on its last frame and drain to gray over 5 s. The time is one number, `PlaybackConfig.GRAY_FADE_MS`.
+- [ ] Win a story: the epilogue should hold in colour under the results.
+

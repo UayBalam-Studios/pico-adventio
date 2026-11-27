@@ -108,14 +108,14 @@ class MediaTest(unittest.TestCase):
         self.assertIn("fantasy-sunlit-grove/intro", inv.pending())
 
     def test_staging_an_mp3_and_its_notes(self):
-        row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1")  # SCENARIO, loops, 10 s
+        row = next(r for r in self.rows if r.clip_id == "fantasy-sunlit-grove/s1")  # SCENARIO, plays once, 10 s
         staging = media.Staging(self.root)
         data = helpers.mp3(seconds=12)
         record = staging.receive(io.BytesIO(data), len(data), "sg_s1_intro.mp3")
         self.assertEqual(("audio", ".mp3"), (record["kind"], record["ext"]))
         warnings, info = media.voice_notes(record["probe"], row)
         self.assertEqual([], warnings)
-        self.assertIn("12.0 s, plays once (its 10 s clip loops meanwhile)", info)
+        self.assertIn("12.0 s, plays once (its 10 s clip holds its last frame meanwhile)", info)
         self.assertIn("128 kbps 44.1 kHz stereo", info)
 
     def test_video_notes(self):

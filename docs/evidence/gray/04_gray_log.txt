@@ -1,0 +1,59 @@
+Clips stop on their last frame and fade to gray, on the emulator (2026-11-27, debug build, AVD Pico_Emulator_6_1, window in front).
+"Adventio EVT" lines streamed with adb logcat for the whole run (times are the device's), trimmed: run ids dropped, dump_state cut after clip_gray.
+Played by DBG, not autoplay (which moves on before clips end) until the last scene. Pictures: 01_gate_offer_fade.jpg (the gate offer held,
+then about 1, 2 and 4 s into the fade, from a screen recording), 02_danger_gray_rescue.jpg, 03_win_epilogue_colour.jpg.
+
+-- Rukul's Wrath as Rook. The gate offer plays once (10.0 s), its last frame decoded meanwhile (software H.264 decoder, the last 60 frames
+-- from the last keyframe), holds, and turns fully gray in 5 s
+12:19:45.658 clip_cued beat=GATE clip=fantasy-castle-defense/gate-offer loop=false
+12:19:45.856 clip_first_frame clip=fantasy-castle-defense/gate-offer ms=199
+12:19:46.503 clip_last_frame path=video/fantasy-castle-defense/gate-offer.mp4 ms=645 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=52
+12:19:46.503 clip_gray clip=fantasy-castle-defense/gate-offer state=ready cached=false
+12:19:55.971 clip_gray clip=fantasy-castle-defense/gate-offer state=fading ms=5000
+12:19:55.971 clip_held clip=fantasy-castle-defense/gate-offer via=callback gray=on
+12:20:00.977 clip_gray clip=fantasy-castle-defense/gate-offer state=full
+12:20:13.177 state route=RUN phase=GATE scene=- clip=fantasy-castle-defense/gate-offer clip_state=Holding clip_pos_ms=10027 clip_gray=1.00,ready
+12:20:17.141 clip_gray clip=fantasy-castle-defense/gate-offer state=cleared
+
+-- The gate won: the prelude starts in colour (the gate offer's gray cleared at its cue). It holds; DBG pause 3 s into its fade freezes
+-- it (the same progress 3 s apart), and resume finishes it
+12:20:16.928 clip_cued beat=PRELUDE clip=fantasy-castle-defense/prelude loop=false
+12:20:17.141 clip_gray clip=fantasy-castle-defense/gate-offer state=cleared
+12:20:18.055 clip_gray clip=fantasy-castle-defense/prelude state=ready cached=false
+12:20:27.540 clip_gray clip=fantasy-castle-defense/prelude state=fading ms=5000
+12:20:27.540 clip_held clip=fantasy-castle-defense/prelude via=callback gray=on
+12:20:30.493 debug_cmd cmd=pause arg=-
+12:20:31.867 state route=RUN phase=PRELUDE scene=- clip=fantasy-castle-defense/prelude clip_state=Holding clip_pos_ms=10027 clip_gray=0.59,ready
+12:20:35.235 state route=RUN phase=PRELUDE scene=- clip=fantasy-castle-defense/prelude clip_state=Holding clip_pos_ms=10027 clip_gray=0.59,ready
+12:20:36.595 debug_cmd cmd=resume arg=-
+12:20:38.660 clip_gray clip=fantasy-castle-defense/prelude state=full
+12:20:40.004 state route=RUN phase=PRELUDE scene=- clip=fantasy-castle-defense/prelude clip_state=Holding clip_pos_ms=10027 clip_gray=1.00,ready
+12:20:42.495 clip_gray clip=fantasy-castle-defense/prelude state=cleared
+
+-- Scene 1, the losing pick s1-c: the danger clip (4.0 s) holds and grays under Rook's rescue line (02)
+12:20:48.839 clip_cued beat=DANGER clip=fantasy-castle-defense/s1-c loop=false
+12:20:49.476 clip_last_frame path=video/fantasy-castle-defense/s1-c.mp4 ms=393 size=2560x1440 decoder=c2.android.avc.decoder frames=34 range=limited luma=67
+12:20:49.476 clip_gray clip=fantasy-castle-defense/s1-c state=ready cached=false
+12:20:53.132 clip_gray clip=fantasy-castle-defense/s1-c state=fading ms=5000
+12:20:53.132 clip_held clip=fantasy-castle-defense/s1-c via=callback gray=on
+12:20:58.143 clip_gray clip=fantasy-castle-defense/s1-c state=full
+12:21:09.294 clip_gray clip=fantasy-castle-defense/s1-c state=cleared
+
+-- Autoplay to the win: the epilogue holds in colour under the results (gray=off, no clip_gray; 03)
+12:21:22.887 clip_cued beat=EPILOGUE clip=fantasy-castle-defense/epilogue loop=false
+12:21:33.191 clip_held clip=fantasy-castle-defense/epilogue via=callback gray=off
+
+-- Sunlit Grove: Restart from its held, graying intro replays it from the start in colour; it holds again and grays from the kept frame
+12:22:10.633 clip_gray clip=fantasy-sunlit-grove/intro state=ready cached=false
+12:22:20.005 clip_gray clip=fantasy-sunlit-grove/intro state=fading ms=5000
+12:22:20.005 clip_held clip=fantasy-sunlit-grove/intro via=callback gray=on
+12:22:23.234 debug_cmd cmd=restart arg=-
+12:22:23.260 clip_gray clip=fantasy-sunlit-grove/intro state=cleared
+12:22:23.260 clip_replayed clip=fantasy-sunlit-grove/intro
+12:22:33.372 clip_gray clip=fantasy-sunlit-grove/intro state=ready cached=true
+12:22:33.372 clip_gray clip=fantasy-sunlit-grove/intro state=fading ms=5000
+12:22:33.372 clip_held clip=fantasy-sunlit-grove/intro via=callback gray=on
+12:22:38.376 clip_gray clip=fantasy-sunlit-grove/intro state=full
+
+memory before leaving the story: TOTAL PSS:   349847
+No FATAL or ANR.

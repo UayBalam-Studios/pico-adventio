@@ -17,6 +17,17 @@ object VideoConfig {
     const val END_EPSILON_MS = 150L
     const val END_STALL_MS = 500L
 
+    /**
+     * A held clip's gray (2026-11-27): the clips' last frames kept decoded (LastFrames), and how often the fade steps
+     * (it counts real time, so a slow frame doesn't stretch it; PlaybackConfig.GRAY_FADE_MS is its length).
+     */
+    const val LAST_FRAMES_KEPT = 2
+    const val GRAY_STEP_MS = 16L
+
+    /** Decoding a last frame gives up after this long; each wait on the decoder lasts at most LAST_FRAME_DEQUEUE_US. */
+    const val LAST_FRAME_TIMEOUT_MS = 10_000L
+    const val LAST_FRAME_DEQUEUE_US = 10_000L
+
     /** Clip audio is never played (the human's decision, 2026-10-13; AUD-01 needs a PRD revision). */
     const val CLIP_AUDIO = false
     const val CLIP_VOLUME = 0f

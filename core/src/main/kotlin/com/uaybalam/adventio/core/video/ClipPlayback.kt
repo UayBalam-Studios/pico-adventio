@@ -35,15 +35,28 @@ object ClipPlayback {
     private fun cue(state: PlaybackState, input: PlaybackInput.Cue, nowMs: Long): PlaybackStep {
         val cue = input.cue
         val current = state.cue
+        val phase = state.phase
         // A failed clip still shows its thumbnail (or the labeled still), so it counts as showing too.
-        val showing = state.phase is Preparing || state.phase is Playing || state.phase is Holding || state.phase is Failed
-        if (showing && current != null && current.clipId == cue.clipId) {
+        val showing = phase is Preparing || phase is Playing || phase is Holding || phase is Failed
+        // A held clip cued again without a fade to black (a Restart from it, 2026-11-27) plays again from its start.
+        val replay = phase is Holding && cue.fadeToBlackMs == 0L
+        if (showing && current != null && current.clipId == cue.clipId && !replay) {
             // Never reload the clip that is already showing; the loss only adds its fade (FR-15, FR-17).
             val overlays = if (cue.fadeToBlackMs > 0) listOf(OverlayCommand.Black(1f, cue.fadeToBlackMs)) else emptyList()
             return PlaybackStep(state.copy(cue = current.copy(fadeToBlackMs = cue.fadeToBlackMs)), overlays = overlays)
         }
+        if (replay && current?.clipId == cue.clipId && phase is Holding && !phase.viaError) {
+            // The player sits on the clip's end, so it seeks back like a loop restart; one held after an error loads again.
+            return PlaybackStep(
+                state.copy(phase = Playing(firstFrame = true), cue = cue, cuedAtMs = nowMs, playDeferred = state.paused),
+                if (state.paused) listOf(VideoCommand.SeekTo(0L)) else listOf(VideoCommand.SeekTo(0L), VideoCommand.Play),
+                listOf(OverlayCommand.Black(0f, 0L), OverlayCommand.GrayClear),
+                listOf(Evt("clip_replayed", "clip" to cue.clipId)),
+            )
+        }
         val loadId = state.loadId + 1
-        val overlays = listOf(OverlayCommand.Black(0f, 0L), OverlayCommand.Thumb(input.media.thumbnailPath, visible = true, fadeMs = 0L))
+        val overlays =
+            listOf(OverlayCommand.Black(0f, 0L), OverlayCommand.Thumb(input.media.thumbnailPath, visible = true, fadeMs = 0L), OverlayCommand.GrayClear)
         val next = state.copy(cue = cue, media = input.media, cuedAtMs = nowMs, loadId = loadId, playDeferred = false, reloading = false)
         val video = input.media.videoPath
         if (video == null) {
@@ -77,11 +90,19 @@ object ClipPlayback {
     private fun firstFrame(state: PlaybackState, loadId: Int, nowMs: Long): PlaybackStep {
         val phase = state.phase
         if (loadId != state.loadId || phase !is Playing || phase.firstFrame) return PlaybackStep(state)
+        // A clip that will gray at its end gets its last frame ready while it plays (2026-11-27).
+        val gray = grayFrame(state)?.let { listOf(OverlayCommand.GrayPrepare(it)) }.orEmpty()
         return PlaybackStep(
             state.copy(phase = Playing(firstFrame = true)),
-            overlays = listOf(OverlayCommand.Thumb(state.media?.thumbnailPath, visible = false, fadeMs = PlaybackConfig.THUMB_FADE_MS)),
+            overlays = listOf(OverlayCommand.Thumb(state.media?.thumbnailPath, visible = false, fadeMs = PlaybackConfig.THUMB_FADE_MS)) + gray,
             events = listOf(Evt("clip_first_frame", "clip" to state.cue?.clipId, "ms" to nowMs - state.cuedAtMs)),
         )
+    }
+
+    /** The video whose last frame grays when the clip holds, or null for a loop or a clip that holds in colour. */
+    private fun grayFrame(state: PlaybackState): String? {
+        val cue = state.cue ?: return null
+        return if (!cue.loop && cue.grayAtEnd) state.media?.videoPath else null
     }
 
     private fun completed(state: PlaybackState, viaError: Boolean, nowMs: Long): PlaybackStep {
@@ -97,11 +118,14 @@ object ClipPlayback {
                 listOf(VideoCommand.Load(video, loadId)),
             )
         }
-        val overlays = if (viaError) listOf(OverlayCommand.Thumb(state.media?.thumbnailPath, visible = true, fadeMs = 0L)) else emptyList()
+        val thumb = if (viaError) listOf(OverlayCommand.Thumb(state.media?.thumbnailPath, visible = true, fadeMs = 0L)) else emptyList()
+        // It stops on its last frame, which turns slowly gray (2026-11-27); the win's epilogue holds in colour.
+        val gray = grayFrame(state)
+        val fade = if (gray != null) listOf(OverlayCommand.GrayPrepare(gray), OverlayCommand.GrayFade(PlaybackConfig.GRAY_FADE_MS)) else emptyList()
         return PlaybackStep(
             state.copy(phase = Holding(viaError)),
-            overlays = overlays,
-            events = listOf(Evt("clip_held", "clip" to cue.clipId, "via" to if (viaError) "error" else "callback")),
+            overlays = thumb + fade,
+            events = listOf(Evt("clip_held", "clip" to cue.clipId, "via" to if (viaError) "error" else "callback", "gray" to if (gray != null) "on" else "off")),
         )
     }
 
@@ -115,7 +139,8 @@ object ClipPlayback {
     }
 
     private fun looped(state: PlaybackState, input: PlaybackInput.LoopRestarted): PlaybackStep {
-        if (input.loadId != state.loadId || state.phase !is Playing) return PlaybackStep(state)
+        // A replayed clip (2026-11-27) restarts the same way; it logged clip_replayed, so only a loop logs this.
+        if (input.loadId != state.loadId || state.phase !is Playing || state.cue?.loop != true) return PlaybackStep(state)
         return PlaybackStep(state, events = listOf(Evt("clip_looped", "clip" to state.cue?.clipId, "gap_ms" to input.gapMs)))
     }
 

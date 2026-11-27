@@ -1356,6 +1356,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip" to run?.currentClipId,
             "clip_state" to session?.clipState,
             "clip_pos_ms" to session?.clipPositionMs,
+            "clip_gray" to session?.clipGray,
             "props" to session?.propsPlaced,
             "swing" to session?.swingSummary,
             "effects" to session?.effectSummary,

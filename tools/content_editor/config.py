@@ -95,15 +95,16 @@ SOFT_MAX_COMPANIONS = 4
 SOFT_MAX_STORIES_PER_GENRE = 3
 
 # Clip timing (PRD §6.5; the lengths widened on 2026-10-22): beat -> (loops, shortest seconds, target seconds). Generated
-# clips vary in length, most are 10 s, and the app plays a clip to its real end before it loops, so the shot list asks
-# for 10 s and any length from the PRD's old one up to 10 s passes.
+# clips vary in length, most are 10 s, and the app plays a clip to its real end, so the shot list asks for 10 s and any
+# length from the PRD's old one up to 10 s passes. Since 2026-11-27 no clip loops: each plays once and the app holds its
+# last frame, fading it to gray (the win's epilogue holds in colour), so the shot list's `loop` column reads "no".
 BEAT_TIMING = {
-    "SETTING": (True, 8, 10),
-    "PRELUDE": (True, 8, 10),
-    "SCENARIO": (True, 6, 10),
-    "SAFE": (True, 6, 10),
+    "SETTING": (False, 8, 10),
+    "PRELUDE": (False, 8, 10),
+    "SCENARIO": (False, 6, 10),
+    "SAFE": (False, 6, 10),
     "DANGER": (False, 4, 10),
-    "EPILOGUE": (True, 8, 10),
+    "EPILOGUE": (False, 8, 10),
 }
 # A duration this many seconds outside its range still passes (info only; final clips may differ).
 DURATION_TOLERANCE_S = 0.5

@@ -53,12 +53,13 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 
 **Clips**
 - Every clip of the saved content, with its thumbnail, status, timing, brief and checks.
+- **Timing** says "once" for every clip (2026-11-27): the app plays each clip once, then holds its last frame and fades it to gray, so a clip needn't loop seamlessly. The shot list's `loop` column reads "no".
 - **Add or replace a video:** pick or drop an `.mp4` or `.mov`. While it uploads, the browser makes the 640×360 JPEG thumbnail from its first frame. If the browser can't decode the video (HEVC or ProRes), it asks for an image instead.
 - **Thumbnails:** replace one with any image (centre-cropped to 16:9), or re-capture it from the video.
 - **Other actions:** preview a clip, remove its final media, and move unused files to the trash.
 - **Voice** (2026-10-27): each clip's beat may have a voice track that reads its text aloud in the app: the intro, a gate's offer (`gate-offer`) and its loss (`gate`), a prelude, a scene's situation, a choice's outcome, the epilogue.
   - **Add voice…** (or drop an `.mp3` on the tile) saves it as `app/src/main/assets/voice/<story>/<clip name>.mp3`, whatever the file was called; **Replace voice…** moves the old one to the trash, and **Remove voice** too.
-  - The tile shows its length, bitrate and channels and plays it. In the app a track plays once (its clip may loop meanwhile); Continue, or a card pick for a scene, stops it.
+  - The tile shows its length, bitrate and channels and plays it. In the app a track plays once (its clip may already hold its last frame meanwhile, 2026-11-27); Continue, or a card pick for a scene, stops it.
   - Deleting a story moves its voice folder to the trash on Save, and removing a choice its track.
   - An `.mp3` in `voice/` that no clip names is listed under Unused media.
 - **Checks shown:**

@@ -146,7 +146,7 @@ def story_rows(story, style):
         )
 
     add("intro", "SETTING", "setting.video", _s(setting.get("video")))
-    # A story's gate (2026-11-25): its offer's clip loops while it waits, framed and timed like a scene's (SCENARIO),
+    # A story's gate (2026-11-25): its offer's clip plays while it waits, framed and timed like a scene's (SCENARIO),
     # and its loss plays like a losing pick's outcome, framed and timed as DANGER.
     if "gate" in story:
         g = _dict(story.get("gate"))
