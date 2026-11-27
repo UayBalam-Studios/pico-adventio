@@ -194,6 +194,10 @@ main { flex: 1; display: flex; min-height: 0; }
 .badge.error { color: var(--danger); border-color: var(--danger); }
 .badge.ok { color: var(--ok); border-color: var(--ok); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
+.badge.hidden-tag { color: var(--muted); border-color: var(--muted); }
+.genre-rows { display: flex; flex-direction: column; gap: 4px; }
+.genre-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; cursor: pointer; }
+.genre-row .field-hint { margin: 0; }
 
 /* Editor */
 .editor-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }

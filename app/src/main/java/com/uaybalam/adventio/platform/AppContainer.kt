@@ -19,6 +19,7 @@ import com.uaybalam.adventio.data.progress.FileSnapshotStore
 import com.uaybalam.adventio.data.settings.PrefsSettingsStore
 import com.uaybalam.adventio.data.video.ClipLibrary
 import com.uaybalam.adventio.data.video.CypressVideoBackend
+import com.uaybalam.adventio.data.video.LastFrames
 import com.uaybalam.adventio.data.video.PosterVideoBackend
 import com.uaybalam.adventio.data.video.VideoBackend
 import com.uaybalam.adventio.debug.DebugHooksImpl
@@ -54,6 +55,9 @@ class AppContainer(val app: Application) {
     /** Content and clips load on IO as soon as the app starts (FR-16, FR-20). */
     val contentRepository: ContentRepository = AssetContentRepository(app.assets, appScope, clock)
     val clipLibrary = ClipLibrary(app.assets, appScope, clock).apply { hiddenClip = debugHooks.hiddenClip(app) }
+
+    /** The clips' last frames (2026-11-27), decoded on IO for the gray a held clip fades to. */
+    val lastFrames = LastFrames(app.assets, clock)
 
     /** The stories' voice tracks (2026-10-27), indexed on IO at start, and the one player that narrates them. */
     val voiceLibrary = VoiceLibrary(app.assets, appScope)

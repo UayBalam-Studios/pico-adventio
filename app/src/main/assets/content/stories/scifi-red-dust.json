@@ -4,6 +4,7 @@
   "id": "scifi-red-dust",
   "genre": "SCIFI",
   "difficulty": "NORMAL",
+  "hidden": true,
   "title": "Red Dust Relay",
   "logline": "A storm like no other has swallowed a relay on Mars, and something inside it sings in the voices of home.",
   "setting": {

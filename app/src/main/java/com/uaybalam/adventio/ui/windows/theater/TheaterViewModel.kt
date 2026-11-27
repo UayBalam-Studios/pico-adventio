@@ -880,8 +880,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "route" -> LobbyRoute.parse(arg)?.let(::goTo)
             // Setup is Genre → Story → Companion since 2026-10-20: each pick goes on to the next step, and the
             // companion, the last one, stays on its screen for `begin`.
-            "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY)
-            "story" -> if (selectStory(arg)) goTo(LobbyRoute.COMPANION)
+            // A hidden genre or story (2026-11-27) isn't in the bundle, so it's refused like an unknown one.
+            "genre" -> if (selectGenre(arg.uppercase())) goTo(LobbyRoute.STORY) else CyLog.evt("debug_rejected", "cmd" to "genre", "arg" to arg)
+            "story" -> if (selectStory(arg)) goTo(LobbyRoute.COMPANION) else CyLog.evt("debug_rejected", "cmd" to "story", "arg" to arg)
             "companion" -> if (selectCompanion(arg)) goTo(LobbyRoute.COMPANION)
             "begin" -> beginStory()
             "restore" -> restoreRun()
@@ -1355,6 +1356,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "clip" to run?.currentClipId,
             "clip_state" to session?.clipState,
             "clip_pos_ms" to session?.clipPositionMs,
+            "clip_gray" to session?.clipGray,
             "props" to session?.propsPlaced,
             "swing" to session?.swingSummary,
             "effects" to session?.effectSummary,
@@ -1371,6 +1373,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "reduce_motion" to s.settings.reduceMotion,
             "narration_on" to s.settings.narration,
             "narration" to container.narrationPlayer.summary,
+            "continue_gate" to run?.continueGate,
             "music_on" to s.settings.music,
             "music" to container.musicPlayer.summary,
             "screen_size" to s.settings.screenSize.name,

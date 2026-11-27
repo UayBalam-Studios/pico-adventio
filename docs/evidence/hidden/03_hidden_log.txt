@@ -1,0 +1,23 @@
+Hidden genres and stories on the emulator (2026-11-27, debug build, AVD Pico_Emulator_6_1).
+genres.json hides ACTION and scifi-red-dust.json hides itself, both set through the content editor (Lobby tab, Story card).
+"Adventio EVT" lines from `pico-cli log -t Adventio`, trimmed; the screenshots are 01_genre_page.jpg and 02_scifi_story_page.jpg.
+
+-- Launch: every file loads and validates (6 stories), then the hidden ones are left out (3 shown)
+EVT content_loaded genres=3 companions=3 stories=6 skipped=0 lobby_props=2 ms=44
+EVT content_hidden genres=ACTION stories=action-avalanche-run,action-night-express,scifi-red-dust shown=3
+EVT lobby_defaults companion=rook genre=FANTASY
+
+-- DBG book_jump genre (screenshot 01: Fantasy and Sci-Fi only), then DBG genre SCIFI (screenshot 02: Arcology Nine only)
+EVT debug_cmd cmd=book_jump arg=genre
+EVT book_jump view=GENRE
+EVT lobby_route from=TITLE to=GENRE
+EVT genre_selected id=SCIFI
+EVT lobby_route from=GENRE to=STORY
+
+-- DBG genre ACTION, story scifi-red-dust and story action-avalanche-run are refused like unknown ids; the selection stays
+EVT debug_rejected cmd=genre arg=ACTION
+EVT debug_rejected cmd=story arg=scifi-red-dust
+EVT debug_rejected cmd=story arg=action-avalanche-run
+dump_state: selection=rook/SCIFI/-
+
+No FATAL or ANR.

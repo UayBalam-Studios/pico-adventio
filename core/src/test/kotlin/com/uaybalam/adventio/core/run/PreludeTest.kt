@@ -62,7 +62,7 @@ class PreludeTest {
 
     @Test
     fun theBeat_mapsToItsClip_voiceAndMoment() {
-        assertEquals(ClipCue("${story.id}/prelude", loop = true), Director.cue(Beat(BeatKind.PRELUDE), story.id))
+        assertEquals(ClipCue("${story.id}/prelude", loop = false), Director.cue(Beat(BeatKind.PRELUDE), story.id))
         assertEquals("prelude", NarrationBeats.of(RunPhase.Prelude, story))
         assertEquals("prelude", SwingMoments.of(RunPhase.Prelude, story))
         assertTrue(SwingMoments.on(RunPhase.Prelude, story))

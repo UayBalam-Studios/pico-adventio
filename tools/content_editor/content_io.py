@@ -50,6 +50,8 @@ STORY = Obj(
     ("id", None),
     ("genre", None),
     ("difficulty", None),
+    # Hidden from players (2026-11-27): the app leaves the story out of the lobby; left out when shown.
+    ("hidden", None),
     ("title", None),
     ("logline", None),
     ("setting", SETTING),
@@ -82,11 +84,16 @@ COMPANION = Obj(
 )
 COMPANIONS_FILE = Obj(("version", None), ("draft", None), ("companions", ListOf(COMPANION)))
 LOBBY_FILE = Obj(("version", None), ("draft", None), ("props", ListOf(PROP)))
+# The editor changes only a genre's `hidden` (2026-11-27: the app leaves a hidden genre and its stories out of the lobby).
+GENRE = Obj(("id", None), ("name", None), ("tagline", None), ("style", None), ("accent", None), ("order", None), ("hidden", None))
+GENRES_FILE = Obj(("version", None), ("draft", None), ("genres", ListOf(GENRE)))
 
 
 def spec_for(name):
-    """The spec of a content file by its (content-relative or repo-relative) name; None for genres.json."""
+    """The spec of a content file by its (content-relative or repo-relative) name."""
     name = "/" + name.replace("\\", "/")
+    if name.endswith("/" + config.GENRES_FILE):
+        return GENRES_FILE
     if name.endswith("/" + config.COMPANIONS_FILE):
         return COMPANIONS_FILE
     if name.endswith("/" + config.LOBBY_FILE):

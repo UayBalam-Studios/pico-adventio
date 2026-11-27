@@ -112,6 +112,7 @@ class Editor:
             "catalogIds": snap.catalog_ids,
             "companionsFile": snap.companions_file,
             "lobbyFile": snap.lobby_file,
+            "genresFile": snap.genres_file,
             "stories": [{"origin": sid, "data": snap.stories[sid]} for sid in snap.story_ids],
             "loadErrors": snap.errors,
             "loadWarnings": snap.warnings,
@@ -128,7 +129,9 @@ class Editor:
         snap = self.load()
         companions_file, stories, lobby_file = self._model_from(payload)
         lobby_file = snap.lobby_file if lobby_file is None else lobby_file
-        return validate.validate(companions_file, stories, snap.genres, snap.catalog_ids, facts, lobby_file=lobby_file, music_ids=self._music_ids(facts))
+        genres_file = payload.get("genresFile")
+        genres = genres_file["genres"] if isinstance(genres_file, dict) and isinstance(genres_file.get("genres"), list) else snap.genres
+        return validate.validate(companions_file, stories, genres, snap.catalog_ids, facts, lobby_file=lobby_file, music_ids=self._music_ids(facts))
 
     @staticmethod
     def _model_from(payload):
@@ -146,6 +149,23 @@ class Editor:
                 stories.append(entry)
         # Optional: a payload without the lobby leaves lobby.json as it is.
         return companions_file, stories, payload.get("lobbyFile")
+
+    @staticmethod
+    def _check_genres_file(new, old):
+        """The editor changes only a genre's `hidden` (2026-11-27); everything else in genres.json stays the app's."""
+
+        def without_hidden(file):
+            if not isinstance(file, dict) or not isinstance(file.get("genres"), list):
+                return None
+            out = dict(file)
+            out["genres"] = [{k: v for k, v in g.items() if k != "hidden"} if isinstance(g, dict) else g for g in file["genres"]]
+            return out
+
+        stripped = without_hidden(new)
+        if stripped is None:
+            raise ApiError(400, "malformed", "genresFile must hold a genres list")
+        if stripped != without_hidden(old):
+            raise ApiError(400, "genres_changed", "the editor can only hide or show a genre; the rest of genres.json can't change here")
 
     # ----- save -----
 
@@ -180,6 +200,10 @@ class Editor:
         lobby_file = payload.get("lobbyFile")
         if lobby_file is not None and (not isinstance(lobby_file, dict) or not isinstance(lobby_file.get("props", []), list)):
             raise ApiError(400, "malformed", "lobbyFile must hold a props list")
+        # Optional: a payload without the genres leaves genres.json as it is.
+        genres_file = payload.get("genresFile")
+        if genres_file is not None:
+            self._check_genres_file(genres_file, snap.genres_file)
 
         # Identities: existing items keep their ids, new ids are unused, and disappearances are declared.
         disk_stories = set(snap.stories)
@@ -219,8 +243,9 @@ class Editor:
         new_companions_file = content_io.normalize(companions_file, content_io.COMPANIONS_FILE)
         new_stories = [content_io.normalize(e["data"], content_io.STORY) for e in entries]
         new_lobby_file = content_io.normalize(lobby_file, content_io.LOBBY_FILE) if lobby_file is not None else None
+        new_genres_file = content_io.normalize(genres_file, content_io.GENRES_FILE) if genres_file is not None else None
         report = validate.validate(
-            new_companions_file, new_stories, snap.genres, snap.catalog_ids, facts,
+            new_companions_file, new_stories, snap.genres if new_genres_file is None else new_genres_file["genres"], snap.catalog_ids, facts,
             lobby_file=snap.lobby_file if new_lobby_file is None else new_lobby_file,
             music_ids=self._music_ids(facts),
         )
@@ -240,6 +265,8 @@ class Editor:
         stage(config.COMPANIONS_FILE, content_io.dumps(new_companions_file))
         if new_lobby_file is not None:
             stage(config.LOBBY_FILE, content_io.dumps(new_lobby_file))
+        if new_genres_file is not None:
+            stage(config.GENRES_FILE, content_io.dumps(new_genres_file))
         for story in new_stories:
             stage(self.repo.story_name(story["id"]), content_io.dumps(story))
         shot, pending, rows = self.derived(new_stories, snap.genres)

@@ -23,6 +23,14 @@ class ContentIoTest(unittest.TestCase):
         data = path.read_bytes()
         self.assertEqual(data, content_io.dumps(content_io.normalize(content_io.loads(data, path.name), content_io.STORY)))
 
+    def test_hidden_follows_the_difficulty(self):
+        out = content_io.normalize({"title": "T", "hidden": True, "difficulty": "HARD", "genre": "FANTASY", "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "genre", "difficulty", "hidden", "title"], list(out))
+        genre = {"hidden": True, "order": 3, "accent": "#FF9858", "style": "s", "tagline": "t", "name": "Action", "id": "ACTION"}
+        out = content_io.normalize({"genres": [genre], "version": 1}, content_io.GENRES_FILE)
+        self.assertEqual(["version", "genres"], list(out))
+        self.assertEqual(["id", "name", "tagline", "style", "accent", "order", "hidden"], list(out["genres"][0]))
+
     def test_a_prelude_follows_the_setting(self):
         # A story's prelude (2026-11-25): after the setting, before the props, as in the app's Story; text, then brief.
         out = content_io.normalize({"props": [], "prelude": {"video": "v", "text": "t"}, "setting": {}, "id": "x"}, content_io.STORY)
@@ -102,7 +110,7 @@ class ContentIoTest(unittest.TestCase):
         self.assertIs(content_io.LOBBY_FILE, content_io.spec_for("lobby.json"))
         self.assertIs(content_io.COMPANIONS_FILE, content_io.spec_for("docs/content/companions.json"))
         self.assertIs(content_io.STORY, content_io.spec_for("stories/scifi-red-dust.json"))
-        self.assertIsNone(content_io.spec_for("genres.json"))
+        self.assertIs(content_io.GENRES_FILE, content_io.spec_for("genres.json"))
 
     def test_lobby_loads_and_a_missing_one_is_an_error(self):
         root = helpers.make_root(with_stills=False)

@@ -1,0 +1,60 @@
+Continue waits for the narration, the first time a beat's voice plays in the session, on the emulator (2026-11-27, debug build,
+AVD Pico_Emulator_6_1). "Adventio EVT" lines streamed with adb logcat for the whole run (device times), trimmed: run ids dropped,
+dump_state cut to its narration and continue_gate. Rukul's Wrath as Rook, by DBG, from a fresh launch (nothing heard yet).
+Picture: 01_intro_continue_held.jpg (the intro 14 s in, its voice reading, Continue dimmed).
+
+-- The intro's voice (32.6 s) holds Continue past its 4 s: DBG continue is refused; the voice ends and Continue lights up
+13:42:48.952 run_phase from=IDLE to=INTRO scene=-
+13:42:49.027 narration_started track=intro ms=75 duration_ms=32601 paused=false
+13:42:58.493 state route=RUN phase=INTRO scene=- narration=intro,playing,9366 continue_gate=voice
+13:43:01.064 debug_cmd cmd=continue arg=-
+13:43:01.064 continue_held phase=INTRO track=intro
+13:43:21.726 narration_finished track=intro duration_ms=32601
+13:43:21.727 continue_ready phase=INTRO by=voice ms=32775
+13:43:22.333 state route=RUN phase=INTRO scene=- narration=intro,finished,32601 continue_gate=open
+13:43:24.717 debug_cmd cmd=continue arg=-
+13:43:24.717 run_phase from=INTRO to=GATE scene=-
+
+-- Restart: the intro was heard to its end, so Continue lights up at 4 s while its voice plays again
+13:43:25.349 run_phase from=IDLE to=INTRO scene=-
+13:43:25.437 narration_started track=intro ms=36 duration_ms=32601 paused=false
+13:43:29.350 continue_ready phase=INTRO by=time ms=4001
+13:43:29.829 state route=RUN phase=INTRO scene=- narration=intro,playing,4272 continue_gate=open
+13:43:32.335 run_phase from=INTRO to=GATE scene=-
+
+-- The prelude's voice holds Continue; pausing keeps it held (its voice paused); after the resume it lights up when the voice ends
+13:43:34.520 run_phase from=GATE to=PRELUDE scene=-
+13:43:34.670 narration_started track=prelude ms=54 duration_ms=21238 paused=false
+13:43:41.910 debug_cmd cmd=pause arg=-
+13:43:41.912 narration_paused track=prelude pos_ms=7116
+13:43:43.294 state route=RUN phase=PRELUDE scene=- narration=prelude,paused,7116 continue_gate=voice
+13:43:47.660 debug_cmd cmd=resume arg=-
+13:43:47.666 narration_resumed track=prelude pos_ms=7224
+13:44:01.724 narration_finished track=prelude duration_ms=21238
+13:44:01.726 continue_ready phase=PRELUDE by=voice ms=21458
+
+-- Narration off: a safe outcome has no voice, so Continue comes on its 2.5 s timer
+13:44:02.138 debug_cmd cmd=narration arg=off
+13:44:07.990 run_phase from=FLIP to=SAFE scene=0
+13:44:10.491 continue_ready phase=SAFE by=time ms=2500
+
+-- Narration on, autoplay safe: each Continue waits for its voice, and the next voice plays (scene situations still stop at the card pick)
+13:44:27.235 narration_finished track=s1-a duration_ms=13244
+13:44:27.236 continue_ready phase=SAFE by=voice ms=19246
+13:44:27.236 run_phase from=SAFE to=PRESENT scene=1
+13:44:27.460 narration_started track=s2 ms=25 duration_ms=15151 paused=false
+13:44:31.721 narration_started track=s2-b ms=16 duration_ms=16274 paused=false
+13:44:48.097 narration_finished track=s2-b duration_ms=16274
+13:44:48.098 continue_ready phase=SAFE by=voice ms=16461
+13:44:48.098 run_phase from=SAFE to=PRESENT scene=2
+13:44:48.311 narration_started track=s3 ms=16 duration_ms=18913 paused=false
+13:44:52.579 narration_started track=s3-a ms=23 duration_ms=16509 paused=false
+13:45:09.188 narration_finished track=s3-a duration_ms=16509
+13:45:09.190 continue_ready phase=SAFE by=voice ms=16687
+13:45:09.190 run_phase from=SAFE to=EPILOGUE scene=-
+13:45:09.358 narration_started track=epilogue ms=14 duration_ms=23014 paused=false
+13:45:32.469 narration_finished track=epilogue duration_ms=23014
+13:45:32.470 continue_ready phase=EPILOGUE by=voice ms=23280
+13:45:32.470 run_phase from=EPILOGUE to=WON scene=-
+
+No FATAL or ANR.

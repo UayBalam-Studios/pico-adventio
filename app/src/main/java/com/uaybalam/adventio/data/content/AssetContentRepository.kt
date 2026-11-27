@@ -32,7 +32,8 @@ interface ContentRepository {
  * Reads `content/genres.json`, `content/companions.json`, every `content/stories/` file,
  * `content/lobby.json` and `props/catalog.json` on IO at app start, then validates them (FR-21). An invalid story
  * is skipped (`story_invalid`); a missing or invalid lobby shows no lobby props (`lobby_invalid`); invalid genres,
- * companions or catalog fail the whole load.
+ * companions or catalog fail the whole load. Hidden genres and stories (2026-11-27) are validated with the rest, then
+ * left out of the bundle ([ContentBundle.shown], `content_hidden`).
  */
 class AssetContentRepository(
     private val assets: AssetManager,
@@ -82,7 +83,17 @@ class AssetContentRepository(
                 "lobby_props" to lobby.props.size,
                 "ms" to clock() - startedAt,
             )
-            ContentState.Ready(ContentBundle(genres.sortedBy { it.order }, companions, stories, catalog, lobby), skipped)
+            val all = ContentBundle(genres.sortedBy { it.order }, companions, stories, catalog, lobby)
+            val bundle = all.shown()
+            if (bundle != all) {
+                CyLog.evt(
+                    "content_hidden",
+                    "genres" to all.genres.filter { it !in bundle.genres }.joinToString(",") { it.id }.ifEmpty { null },
+                    "stories" to all.stories.filter { it !in bundle.stories }.joinToString(",") { it.id },
+                    "shown" to bundle.stories.size,
+                )
+            }
+            ContentState.Ready(bundle, skipped)
         } catch (e: Exception) {
             failed("${e.javaClass.simpleName}: ${e.message}")
         }

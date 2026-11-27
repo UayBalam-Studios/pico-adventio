@@ -105,14 +105,15 @@ foreach ($storyFile in Get-ChildItem (Join-Path $content "stories") -Filter *.js
     $background = Get-Dimmed $accent
     $clips = New-Object System.Collections.ArrayList
     # Lengths: the shot list's ranges (tools/content_editor/config.py BEAT_TIMING, widened on 2026-10-22).
-    [void]$clips.Add(@("intro", "SETTING $Dot loop $Dot 8-10s"))
-    foreach ($scene in $story.scenes) { [void]$clips.Add(@($scene.id, "SCENARIO $Dot loop $Dot 6-10s")) }
+    # No clip loops since 2026-11-27: each plays once and the app holds its last frame.
+    [void]$clips.Add(@("intro", "SETTING $Dot once $Dot 8-10s"))
+    foreach ($scene in $story.scenes) { [void]$clips.Add(@($scene.id, "SCENARIO $Dot once $Dot 6-10s")) }
     foreach ($scene in $story.scenes) {
         foreach ($option in $scene.options) {
-            if ($option.losing) { [void]$clips.Add(@($option.id, "DANGER $Dot once $Dot 4-10s")) } else { [void]$clips.Add(@($option.id, "SAFE $Dot loop $Dot 6-10s")) }
+            if ($option.losing) { [void]$clips.Add(@($option.id, "DANGER $Dot once $Dot 4-10s")) } else { [void]$clips.Add(@($option.id, "SAFE $Dot once $Dot 6-10s")) }
         }
     }
-    [void]$clips.Add(@("epilogue", "EPILOGUE $Dot loop $Dot 8-10s"))
+    [void]$clips.Add(@("epilogue", "EPILOGUE $Dot once $Dot 8-10s"))
     foreach ($clip in $clips) {
         if (Write-Still $folder $clip[0] "$($story.id)/$($clip[0])" $clip[1] $background) { $written++ }
     }

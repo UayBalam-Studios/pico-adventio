@@ -49,6 +49,33 @@ object NarrationHold {
 /** What the run wants from the narration: the [track] of the current beat (null for none, or with narration off) and whether the run is [paused]. */
 data class NarrationState(val track: String? = null, val paused: Boolean = false)
 
+/**
+ * What the narration player holds (2026-11-27): the [track] of [storyId] it plays for run [owner], and whether that voice
+ * is still to be heard out ([pending]: preparing, playing or paused). It holds nothing once a track finishes, fails or
+ * stops.
+ */
+data class VoiceStatus(
+    val owner: String? = null,
+    val storyId: String? = null,
+    val track: String? = null,
+    val pending: Boolean = false,
+)
+
+/**
+ * Continue waits for the narration (the human's request and picks, 2026-11-27): the beat's voice holds Continue while
+ * it's still to be heard out, the first time it plays in the session. A voice heard to its end before ([heardBefore]: a
+ * Try again, Play again or Restart) doesn't hold it, so Continue comes after the beat's minimum time as before; nor does a
+ * beat without a voice, Narration off, a missing file, or a voice that failed or stopped.
+ */
+object NarrationGate {
+    fun holdsContinue(
+        runId: String,
+        narrated: NarrationState,
+        voice: VoiceStatus,
+        heardBefore: Boolean,
+    ): Boolean = narrated.track != null && !heardBefore && voice.owner == runId && voice.track == narrated.track && voice.pending
+}
+
 sealed interface NarrationCommand {
     /** Starts [track] from its beginning; a track that starts while the run is paused waits for RESUME. */
     data class Play(val track: String, val paused: Boolean) : NarrationCommand

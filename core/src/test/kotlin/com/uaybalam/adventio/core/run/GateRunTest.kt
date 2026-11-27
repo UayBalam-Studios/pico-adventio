@@ -45,10 +45,10 @@ class GateRunTest {
         assertNull(RunEngine.minContinueMs(RunPhase.Gate))
         run.press()
         assertEquals(RunPhase.Gate, run.phase)
-        // Its offer's own clip loops, as a scene's does (the human's request, 2026-11-25), and its offer has a voice.
+        // Its offer's own clip plays as a scene's does (the human's request, 2026-11-25), and its offer has a voice.
         assertEquals(listOf(BeatKind.SETTING, BeatKind.GATE), run.beats)
         val beat = run.effects.filterIsInstance<RunEffect.Cue>().last().beat
-        assertEquals(ClipCue("${story.id}/${ClipIds.GATE_OFFER}", loop = true), Director.cue(beat, story.id))
+        assertEquals(ClipCue("${story.id}/${ClipIds.GATE_OFFER}", loop = false), Director.cue(beat, story.id))
         assertEquals(ClipIds.GATE_OFFER, NarrationBeats.of(run.phase, story))
         val offered = ui(run, MinigameStatus.OFFERED)
         assertEquals(gate.offer, offered.narration)

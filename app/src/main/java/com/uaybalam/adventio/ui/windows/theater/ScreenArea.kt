@@ -1,8 +1,10 @@
 package com.uaybalam.adventio.ui.windows.theater
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -101,6 +104,14 @@ private fun StoryOverlays(
         }
         if (overlay.missingClipId != null && thumbnail == null) {
             GenreBackdrop(story)
+        }
+        // 2026-11-27: a held clip's last frame turns slowly gray: its gray copy (the frame's luma, LastFrames) fades in over
+        // the held video, eased. Under Reduce motion it still fades: a slow colour change with nothing moving, like the
+        // loss's fade to black.
+        val grayFrame = overlay.grayFrame
+        val grayAlpha = FastOutSlowInEasing.transform(overlay.grayProgress)
+        if (grayFrame != null && grayAlpha > 0f) {
+            Image(bitmap = grayFrame, contentDescription = null, modifier = Modifier.fillMaxSize().alpha(grayAlpha), contentScale = ContentScale.Crop)
         }
         val blackAlpha by animateFloatAsState(
             targetValue = overlay.blackAlpha,

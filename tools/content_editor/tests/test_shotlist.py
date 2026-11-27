@@ -74,7 +74,8 @@ class ShotlistTest(unittest.TestCase):
         rows = shotlist.rows_for([story], self.genres)
         self.assertEqual(["intro", "gate-offer", "gate", "prelude", "s1"], [row.name for row in rows][:5])
         offer = rows[1]
-        self.assertEqual(("SCENARIO", "gate.offerVideo", "fantasy-sunlit-grove/gate-offer", True), (offer.beat, offer.action_path, offer.clip_id, offer.loop))
+        # No clip loops since 2026-11-27: the app holds its last frame and fades it to gray.
+        self.assertEqual(("SCENARIO", "gate.offerVideo", "fantasy-sunlit-grove/gate-offer", False), (offer.beat, offer.action_path, offer.clip_id, offer.loop))
         self.assertIn("Running to the open castle gate at dusk.", offer.brief)
         row = rows[2]
         self.assertEqual(("DANGER", "gate.video", "fantasy-sunlit-grove/gate"), (row.beat, row.action_path, row.clip_id))

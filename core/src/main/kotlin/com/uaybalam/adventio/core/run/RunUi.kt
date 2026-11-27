@@ -74,7 +74,8 @@ object RunUiProjection {
     /**
      * [minigame] is where the current scene's mini-game stands (the app's MinigameDirector), or null when it isn't on
      * offer: then the scene shows its cards as any other does (2026-11-23). [gate] is where the story's gate stands (the
-     * app's GateDirector, 2026-11-25), shown while the run waits on it in GATE.
+     * app's GateDirector, 2026-11-25), shown while the run waits on it in GATE. [voiceHolds] is the beat's voice holding
+     * Continue (NarrationGate, 2026-11-27): the button stays dimmed until it's heard out.
      */
     fun project(
         state: RunState,
@@ -83,6 +84,7 @@ object RunUiProjection {
         nowMs: Long,
         minigame: MinigameStatus? = null,
         gate: MinigameStatus? = null,
+        voiceHolds: Boolean = false,
     ): RunUi {
         val phase = state.phase
         val scene = phase.scene
@@ -117,7 +119,7 @@ object RunUiProjection {
             failLine = if ((phase as? RunPhase.Lost)?.gambleFailed == true) companion.ability.failLine else null,
             cards = if (game != null || byGame) emptyList() else cards(state, story),
             continueVisible = minContinue != null,
-            continueEnabled = minContinue != null && !state.paused && nowMs - state.phaseAtMs >= minContinue,
+            continueEnabled = minContinue != null && !state.paused && nowMs - state.phaseAtMs >= minContinue && !voiceHolds,
             revealVisible = reveal,
             revealEnabled = reveal && AbilityRules.canReveal(state),
             charges = state.charges,

@@ -24,7 +24,8 @@
       "tagline": "No time to think. Think anyway.",
       "style": "Cinematic action film, steady tracking camera, high contrast, warm sodium light",
       "accent": "#FF9858",
-      "order": 3
+      "order": 3,
+      "hidden": true
     }
   ]
 }

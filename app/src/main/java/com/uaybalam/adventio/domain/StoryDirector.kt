@@ -15,6 +15,7 @@ import com.uaybalam.adventio.core.music.MusicState
 import com.uaybalam.adventio.core.narration.NarrationBeats
 import com.uaybalam.adventio.core.narration.NarrationCommand
 import com.uaybalam.adventio.core.narration.NarrationControl
+import com.uaybalam.adventio.core.narration.NarrationGate
 import com.uaybalam.adventio.core.narration.NarrationHold
 import com.uaybalam.adventio.core.narration.NarrationState
 import com.uaybalam.adventio.core.progress.RunSnapshot
@@ -44,6 +45,7 @@ import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.ui.windows.theater.TheaterSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +68,8 @@ import kotlinx.coroutines.launch
  * story's creature does in the room (2026-10-29, CreatureMoments). A scene's mini-game (2026-11-23, MinigameDirector) tells
  * it where the game stands ([setMinigame]): the console shows it in place of the cards, the creature follows it, the
  * narration and the hidden screen's clip wait while it's played, and its result is the scene's pick (`by=minigame`).
+ * Continue waits for the beat's voice the first time it plays in the session (2026-11-27, NarrationGate): the console keeps
+ * it dimmed, [continueRun] refuses it (`continue_held`), and autoplay presses it once the voice is heard out.
  * Main thread only.
  */
 class StoryDirector(
@@ -95,6 +99,9 @@ class StoryDirector(
      * row as the scene's game does, but never directs the creature, and its result is the run's gate action, not a pick.
      */
     private var gate = MinigameView()
+
+    /** The voice the run asked the player for; declared before [_ui], whose first projection reads it (NarrationGate). */
+    private var narrated = NarrationState()
     private val _ui = MutableStateFlow(project())
     val ui: StateFlow<RunUi> = _ui.asStateFlow()
 
@@ -106,7 +113,6 @@ class StoryDirector(
     private var autoplayJob: Job? = null
     private var swingDuring: List<String> = story.swingDuring
     private var swinging = false
-    private var narrated = NarrationState()
     private var scored = MusicState()
     private var lastAction: RunAction? = null
     private var creatureAct = CreatureAct.NONE
@@ -116,6 +122,19 @@ class StoryDirector(
 
     /** Called after every run step (the mini-game's director follows the run's moment and pause). */
     var onStep: (() -> Unit)? = null
+
+    // Continue and the beat's voice (2026-11-27): whether Continue showed enabled and the voice held it at the last
+    // projection (for `continue_ready`), whether autoplay waits on the voice to press it, and whether a step is applying.
+    private var continueShown = false
+    private var voiceHeld = false
+    private var awaitingVoice = false
+    private var stepping = false
+    private var voiceJob: Job? = null
+
+    init {
+        // Every change in the voice re-projects the console, so Continue lights up the moment the voice is heard out.
+        voiceJob = scope.launch { narration.voice.collect { onVoice() } }
+    }
 
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
@@ -153,7 +172,25 @@ class StoryDirector(
         applyStep(RunEngine.restore(setup, script, start, clock()))
     }
 
-    fun continueRun() = dispatch(RunAction.Continue(clock()))
+    /** Continue, unless the beat's voice holds it (2026-11-27): DBG `continue` waits for it like the button. */
+    fun continueRun() {
+        if (RunEngine.minContinueMs(state.phase) != null && voiceHolds()) {
+            CyLog.evt("continue_held", "run" to setup.runId, "phase" to state.phase.label, "track" to narrated.track)
+            return
+        }
+        dispatch(RunAction.Continue(clock()))
+    }
+
+    /** `dump_state`'s Continue (2026-11-27): open, waiting on the voice, the beat's minimum time or a pause, or none here. */
+    val continueGate: String
+        get() =
+            when {
+                RunEngine.minContinueMs(state.phase) == null -> "none"
+                _ui.value.continueEnabled -> "open"
+                voiceHolds() -> "voice"
+                state.paused -> "paused"
+                else -> "time"
+            }
 
     fun choose(
         optionId: String,
@@ -241,6 +278,7 @@ class StoryDirector(
         if (on == narrationOn) return
         narrationOn = on
         updateNarration(if (on) NarrationControl.REASON_NEXT else NarrationControl.REASON_OFF)
+        publish()
     }
 
     /** The Music setting: off fades the score out; on plays it again from its beginning. */
@@ -254,6 +292,7 @@ class StoryDirector(
         tickJob?.cancel()
         refreshJob?.cancel()
         autoplayJob?.cancel()
+        voiceJob?.cancel()
         narration.stop(setup.runId, NarrationControl.REASON_RUN_ENDED)
         music.stop(setup.runId, MusicControl.REASON_RUN_ENDED)
         onStep = null
@@ -265,16 +304,43 @@ class StoryDirector(
     }
 
     private fun applyStep(step: RunStep) {
-        state = step.state
-        step.effects.forEach(::execute)
-        updateSwing()
-        updateDisplay()
-        updateCreature()
-        updateNarration(NarrationControl.reasonFor(lastAction))
-        updateMusic(MusicControl.reasonFor(lastAction))
+        // A step re-plans autoplay, so a Continue it was waiting on the voice for is dropped; while it applies, the voice's
+        // changes (a new track starting) wait for its own publish.
+        awaitingVoice = false
+        stepping = true
+        try {
+            state = step.state
+            step.effects.forEach(::execute)
+            updateSwing()
+            updateDisplay()
+            updateCreature()
+            updateNarration(NarrationControl.reasonFor(lastAction))
+            updateMusic(MusicControl.reasonFor(lastAction))
+        } finally {
+            stepping = false
+        }
         publish()
         planAutoplay()
         onStep?.invoke()
+    }
+
+    /** Whether the beat's voice holds Continue: still to be heard out, and not heard to its end before (NarrationGate). */
+    private fun voiceHolds(): Boolean {
+        val track = narrated.track ?: return false
+        return NarrationGate.holdsContinue(setup.runId, narrated, narration.voice.value, narration.heard(story.id, track))
+    }
+
+    /** The player's voice changed: the console follows, and a Continue autoplay waited on goes ahead once it's heard out. */
+    private fun onVoice() {
+        if (stepping) return
+        publish()
+        if (awaitingVoice && !voiceHolds()) {
+            awaitingVoice = false
+            // Posted, not run here: the voice changes inside the player's own callbacks, which the next track mustn't
+            // start from (it broke that track, F153). By the time it runs, a step may have moved the run on.
+            val phase = state.phase
+            scope.launch(Dispatchers.Main) { if (state.phase == phase && autoplayMode != null) continueRun() }
+        }
     }
 
     /** Keeps the story's score in line with the run (MusicState: from the intro to the results) and its pause. */
@@ -368,7 +434,8 @@ class StoryDirector(
         runAt(move.atMs, { autoplayJob = it }) {
             when (move) {
                 is AutoplayMove.Choose -> choose(move.optionId, move.by)
-                is AutoplayMove.Continue -> continueRun()
+                // Continue waits for the beat's voice like the button (2026-11-27); onVoice presses it once it's heard out.
+                is AutoplayMove.Continue -> if (voiceHolds()) awaitingVoice = true else continueRun()
                 is AutoplayMove.Gate -> gateEnded(move.outcome)
             }
         }
@@ -389,9 +456,16 @@ class StoryDirector(
         job.start()
     }
 
-    /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. */
+    /** Publishes the projection; while the Hard countdown runs it refreshes every 250 ms. Logs Continue lighting up. */
     private fun publish() {
-        _ui.value = project()
+        val holds = voiceHolds()
+        val ui = project(holds)
+        _ui.value = ui
+        if (ui.continueEnabled && !continueShown) {
+            CyLog.evt("continue_ready", "run" to setup.runId, "phase" to state.phase.label, "by" to if (voiceHeld) "voice" else "time", "ms" to clock() - state.phaseAtMs)
+        }
+        continueShown = ui.continueEnabled
+        voiceHeld = holds
         val counting = state.phase is RunPhase.Choose && state.deadlineAtMs != null && !state.paused
         if (counting && refreshJob?.isActive != true) {
             refreshJob =
@@ -406,7 +480,8 @@ class StoryDirector(
         }
     }
 
-    private fun project(): RunUi = RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status)
+    private fun project(holds: Boolean = voiceHolds()): RunUi =
+        RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status, holds)
 }
 
 private const val RUN_IGNORED = "run_ignored"

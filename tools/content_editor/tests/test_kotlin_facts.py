@@ -23,7 +23,7 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual((["BALLISTA", "GATE"], 1), (facts.minigame_kinds, facts.max_minigames))
         self.assertEqual((["BALLISTA", "GATE"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
         self.assertEqual(("gate", "gate"), (facts.gate, facts.to_json()["gate"]))
-        # Its offer's own clip (2026-11-25), which loops while the gate waits.
+        # Its offer's own clip (2026-11-25), which plays while the gate waits.
         self.assertEqual(("gate-offer", "gate-offer"), (facts.gate_offer, facts.to_json()["gateOffer"]))
         self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"gate.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)

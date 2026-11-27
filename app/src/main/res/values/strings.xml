@@ -121,6 +121,8 @@
     <string name="console_genre_sub">%1$s selected · %2$d of %3$d won</string>
     <string name="console_pair">%1$s · %2$s</string>
     <string name="console_settings_head">Sound, comfort and language</string>
+    <!-- While the Language control is hidden (English only, 2026-11-27). -->
+    <string name="console_settings_head_english">Sound and comfort</string>
     <string name="close_book">Close the book</string>
     <string name="previous_page">Previous page</string>
 

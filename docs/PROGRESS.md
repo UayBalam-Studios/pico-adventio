@@ -4210,3 +4210,115 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 ### Rukul's Wrath's final clips (2026-11-27)
 - You supplied the intro (the scouts at the gates), the gate's offer and the gate's loss through the Clips tab, replacing `PH_intro.jpg`, `PH_gate-offer.jpg` and `PH_gate.jpg`; `pending-clips.txt` no longer lists them. Every one of its 14 clips is final.
 - `tools/clips.py check --story fantasy-castle-defense` passes, with length warnings for `gate` (12.0 s) and `s2-a` (11.5 s) over the shot list's 10 s; the app plays each to its end, so nothing depends on it. The debug APK builds, `check_apk.py` passes, and it launches on the emulator with no FATAL or ANR. The new clips weren't played through in the story.
+
+## Hidden genres and stories (branch `sergio/enh/polish`, 2026-11-27)
+You asked to hide the Action section and Red Dust Relay. Those are the three stories without a single clip yet (Avalanche Run, The Night Express and Red Dust Relay); the lobby now offers Fantasy (Rukul's Wrath, The Sunlit Grove) and Sci-Fi (Arcology Nine).
+
+### What changed
+- **Content:** `Genre.hidden` and `Story.hidden` (`"hidden": true`, off by default). `genres.json` hides ACTION; `scifi-red-dust.json` hides itself. Both were set through the content editor, so both copies match.
+- **The app:** `AssetContentRepository` validates every file as before, then keeps `ContentBundle.shown()`: no hidden genre, no hidden story, no story of a hidden genre. Everything after it sees only what's shown:
+  - the Genre and Story pages;
+  - the last picks (a last genre of ACTION is dropped, as an unplayable genre always was);
+  - Resume (a saved run of a hidden story is cleared as `story_missing`);
+  - the won count and the clip report;
+  - DBG `genre` and `story`, which now log `debug_rejected cmd arg` for an unknown or hidden id instead of doing nothing silently.
+- **Unchanged:** a shown genre whose stories are all hidden stays on the Genre page as Coming soon, like a genre without stories. Hidden content keeps its files, media, voices and shot-list rows, and the APK still carries them.
+- **Events:** `content_hidden genres stories shown`, after `content_loaded`, whenever something is hidden.
+- **Content editor:**
+  - **Lobby tab:** a Genres card with one tick per genre, each row saying what the Genre page shows of it. Save writes `genres.json` (both copies) and refuses any change there but `hidden`.
+  - **Story card:** "Hidden from players", written after `difficulty`.
+  - **Sidebar:** a hidden story, and a hidden genre's heading, carry a `hidden` tag.
+  - **Validation:** `hidden` must be true or false. The lobby's warnings count only shown stories, and "every story is hidden" is a warning.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 502 pass. New: `ContentBundleTest` (4: nothing hidden, a hidden story, a hidden genre with its stories, the rest of the bundle kept) and `ContentCodecTest.hidden_decodes_andDefaultsToShown`. Lint: no errors. `check_apk.py` passes | — |
+| Content editor | 241 tests pass. New: hiding and showing a genre and a story writes both copies and takes the flags out again; only `hidden` can change in `genres.json`, and a payload without it keeps the file; `hidden` must be true or false, with the warnings; the field order. `--check` passes | — |
+| Editor page | Ticked Action on the Lobby tab ("Left out of the lobby, with its 2 stories") and Red Dust Relay's "Hidden from players", then saved; the sidebar shows both tags | — |
+| Emulator | `content_loaded … stories=6`, then `content_hidden genres=ACTION stories=action-avalanche-run,action-night-express,scifi-red-dust shown=3`. The Genre page shows Fantasy and Sci-Fi; Sci-Fi's Story page shows only Arcology Nine. DBG `genre ACTION`, `story scifi-red-dust` and `story action-avalanche-run` are refused. No FATAL or ANR | `docs/evidence/hidden/01_genre_page.jpg`, `02_scifi_story_page.jpg`, `03_hidden_log.txt` |
+
+### Human checklist
+- [ ] On the headset, open the book's Genre page (Fantasy and Sci-Fi only) and Sci-Fi's Story page (Arcology Nine only).
+- [ ] To bring them back: untick Action on the content editor's Lobby tab, or untick "Hidden from players" on Red Dust Relay's Story card, then Save and rebuild.
+
+## Clips stop on their last frame and fade to gray (branch `sergio/enh/polish`, 2026-11-27)
+You asked for the videos to stop on their last frame instead of looping, then turn slowly gray. Your picks: a 5 s fade, the win's epilogue held in colour, danger clips gray too.
+
+### What changed
+- **The run:** `Director` cues no loops; every clip plays once. `ClipPlayback` holds it on its last frame and sends the gray:
+  - `GrayPrepare` at the clip's first frame;
+  - `GrayFade(PlaybackConfig.GRAY_FADE_MS)` when it holds;
+  - `GrayClear` at the next cue.
+- **Exceptions:** the win's epilogue holds in colour (`ClipCue.grayAtEnd = false`). A held clip cued again without a fade to black, as a Restart from it, replays from its start in colour (`clip_replayed`), so Restart during the intro no longer leaves a gray still. The loss's cue still only fades to black over the held, graying danger clip. `clip_looped` now logs only for a real loop, not a replay's restart.
+- **The gray frame (`LastFrames`):** decodes the clip on IO from its last keyframe to its end, with `MediaExtractor` on the asset's file descriptor and the software H.264 decoder. It keeps the last frame's luma plane as a gray bitmap. A frame's luma is exactly its grayscale image, so no colour pass is needed (`Luma` in `:core`, which expands the clips' limited range).
+  - **Speed:** 0.17–0.98 s per clip on the emulator. Keyframes are 2.5 s apart, so at most 60 frames get decoded.
+  - **Memory:** the last two frames are kept, so a replay finds its frame at once, and a story ending lets them go.
+- **The fade:**
+  - `ClipController` steps it every 16 ms of real time, standing still while the clip is paused.
+  - `ScreenArea` draws the gray frame over the held video, above the thumbnail and under the loss's black, eased.
+  - Reduce Motion keeps it: a slow colour change with nothing moving, like the loss's fade to black.
+- **No Spatial Editor work:** PICO documents a shader graph on the video's `VideoMaterial`, but a Preview Surface is tone-mapped (F84) and the MCP refuses the Unlit Surface (F85).
+- **Content editor:** `BEAT_TIMING` has no loops, so the shot list's `loop` column reads "no" for all 78 clips (`--sync`). The Clips tab says "once", and a voice longer than its clip notes the clip "holds its last frame meanwhile". `gen_placeholder_stills.ps1`'s labels say once.
+- **Events:**
+  - `clip_held … gray=on|off`;
+  - `clip_gray clip state=ready|fading|full|cleared|failed`, with `cached=` on ready;
+  - `clip_last_frame path ms size decoder frames range luma` and `clip_last_frame_failed`;
+  - `clip_replayed`;
+  - `dump_state` adds `clip_gray=<progress>,<none|loading|ready>`.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 513 pass. New in `ClipPlaybackTest`: prepare on the first frame, fade on the hold, a colour hold, replay (also while paused), a clip held after an error loading again, the loss's cue only fading. Also `DirectorTest.onlyTheEpilogue_holdsInColour` and `LumaTest`. Lint: no errors, none in the new files. `check_apk.py` passes | — |
+| Content editor | 241 tests pass; `--sync` rewrote `docs/video/shotlist.csv`; `--check` passes | — |
+| Emulator | Rukul's Wrath as Rook, by DBG:<ul><li>the gate offer held and was fully gray 5.0 s later;</li><li>the prelude started in colour, its fade frozen at 0.59 by a pause and finished after the resume;</li><li>the danger clip `s1-c` grayed under the rescue line;</li><li>the win's epilogue held in colour.</li></ul>Then Sunlit Grove: Restart from its held intro replayed it, and it grayed again from the kept frame. Every frame decoded with `c2.android.avc.decoder`, its mean luma within 3 of ffmpeg's for the same frame. No FATAL or ANR; 350 MB PSS before leaving the story | `docs/evidence/gray/01_gate_offer_fade.jpg`, `02_danger_gray_rescue.jpg`, `03_win_epilogue_colour.jpg`, `04_gray_log.txt` |
+
+### Findings
+- **F152. On the emulator, Android's `MediaMetadataRetriever` returns an all-black frame for these clips.**
+  - `getFrameAtIndex(frameCount − 1)` gave a 2560×1440 ARGB_8888 bitmap, opaque, mean luma 0, where ffmpeg measures 73. So the first build faded the held clip to black.
+  - Decoding the clip with `MediaExtractor` and the software decoder (`MediaCodec`, flexible YUV) gives the real frame. It is what the app does now, on the headset too.
+
+### Not checked yet
+- **The headset:** the decode time there, and how the gray reads in the lenses. The emulator draws the overlay and the panel at the same brightness.
+
+### Human checklist
+- [ ] On the headset, let a scene's clip play out: it should stop on its last frame and drain to gray over 5 s. The time is one number, `PlaybackConfig.GRAY_FADE_MS`.
+- [ ] Win a story: the epilogue should hold in colour under the results.
+
+## Settings: the Language control hidden (branch `sergio/enh/polish`, 2026-11-27)
+You asked to hide the language setting and keep English as the default for now.
+- **Before:** the control had no effect. Its value lived only in memory (`SettingsUi.language`), nothing switched the app's language from it, and the app has only English strings (`res/values`). So the app has always shown English, whatever the headset's language.
+- **Change:** `SettingsConfig.SHOW_LANGUAGE` (false) leaves the Language section out of the Settings spread's right page, which now holds Screen size, Reset progress and About.
+  - The console's heading reads "Sound and comfort" instead of "Sound, comfort and language".
+  - `SettingsUi.language` defaults to English (`LANGUAGE_EN`); it goes back to following the headset with the Chinese UI.
+  - The control, its strings and `SetLanguage` stay, so turning the flag on brings it back.
+- **Checks:** 513 unit tests pass, lint has no errors, and `check_apk.py` passes. On the emulator, DBG `book_jump settings` shows the spread without Language. No FATAL or ANR (`docs/evidence/settings/01_settings_without_language.jpg`).
+
+## Continue waits for the narration (branch `sergio/enh/polish`, 2026-11-27)
+You asked for Continue to stay inactive until the narration ends. Your picks: dimmed (not hidden), and only the first time a beat's voice plays in the session.
+
+### What changed
+- **The rule (`NarrationGate`, `:core`):** a beat's voice holds Continue while it's still to be heard out (preparing, playing or paused). It's released once the voice finishes, fails or stops, and it never holds on a beat without a voice, with Narration off, or for a missing file. A track heard to its end before in the session doesn't hold it again, so Try again, Play again and Restart unlock Continue after the beat's usual minimum time, as before. The minimum time (`RunEngine.minContinueMs`) still applies on top.
+- **The player:** `NarrationPlayer` exposes `voice` (`VoiceStatus`: owner, story, track, pending) and `heard(story, track)`: the tracks that ended on their own, kept in memory for the app's life.
+- **The director:** `StoryDirector` re-projects on every change in the voice (`RunUiProjection.project(…, voiceHolds)`), so the dimmed button lights up the moment the voice ends.
+  - **Continue while held:** `continueRun()` refuses it (`continue_held run phase track`). DBG `continue` waits the same way.
+  - **Autoplay:** waits for the voice, then presses.
+  - **Logging and debug:** `continue_ready run phase by=time|voice ms` logs when Continue lights up, and `dump_state` adds `continue_gate=<open|voice|time|paused|none>`.
+  - **For quick test runs:** `narration off` keeps the old timing.
+- **Unchanged:** the scene's cards don't wait (a pick still stops the situation's voice), and "Bar the gate" doesn't either.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 519 pass. New: `NarrationGateTest` (6: held while pending, paused too; released when finished or stopped; no track; heard before; another run's or track's voice; the projection keeps Continue dimmed past the minimum time). Lint: no errors. `check_apk.py` passes | — |
+| Emulator | Rukul's Wrath as Rook from a fresh launch, by DBG:<ul><li>the intro's voice (32.6 s) held Continue (`continue_gate=voice`, DBG `continue` refused, the button dimmed 14 s in) until `narration_finished`, then `continue_ready by=voice`;</li><li>after Restart the intro unlocked at 4.0 s while its voice played again (`by=time`);</li><li>a pause during the prelude's voice kept it held, and it unlocked when the voice ended after the resume;</li><li>with Narration off a safe outcome unlocked at 2.5 s;</li><li>autoplay pressed each Continue right after its voice: three safe outcomes, then the epilogue's 23 s.</li></ul>No FATAL or ANR | `docs/evidence/continue/01_intro_continue_held.jpg`, `02_continue_log.txt` |
+
+### Findings
+- **F153. Starting the next voice from inside the narration player's completion callback broke that voice.** Autoplay's Continue ran inside the voice-ended notice, which the player sends from its MediaPlayer's `onCompletion`. So the next beat's track was reset and prepared within that callback.
+  - **What broke:** `finished()` then read the old track's duration from the new, still-preparing player. That logged a bogus `narration_finished … duration_ms=0` under the new track and raised error -38, so the next voice (scene 2's and 3's situations, the epilogue) failed and the epilogue's Continue came on its timer.
+  - **The fix:** the player now logs and records a finish before it publishes the change. Autoplay's Continue is posted to the main thread instead of running inside the notice. A player's own press never runs inside the callback.
+
+### Human checklist
+- [ ] On the headset, play a story from launch: Continue should stay dimmed until each voice ends, and on Try again it should unlock after the usual few seconds.
+

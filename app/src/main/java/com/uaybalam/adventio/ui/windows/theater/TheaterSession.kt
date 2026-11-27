@@ -66,7 +66,7 @@ class TheaterSession(
 ) {
     private val context: Context get() = container.app
     private val backend = container.createVideoBackend(scope)
-    private val clipController = ClipController(backend, scope, container.clock) { path -> ClipSource.AssetFd(path) }
+    private val clipController = ClipController(backend, scope, container.clock, container.lastFrames) { path -> ClipSource.AssetFd(path) }
     private var panel: VideoPanel? = null
     private var props: PropRenderer? = null
     private var storyMode = false
@@ -154,6 +154,7 @@ class TheaterSession(
     /** `dump_state`'s displays around the window (2026-11-09); the room's are RoomSession's. */
     val displaySummary: String? get() = props?.displaySummary
     val clipState: String get() = clipController.phaseName
+    val clipGray: String get() = clipController.graySummary
     val clipPositionMs: Long get() = backend.positionMs()
 
     /** `dump_state`'s book: its view, moving or still, and curl or plain turns. */
@@ -260,6 +261,8 @@ class TheaterSession(
         storySet = null
         pendingProps = null
         clipController.detach()
+        // The kept last frames (2026-11-27) are only for the story's clips; the lobby doesn't hold them.
+        container.lastFrames.clear()
         backend.pause()
         // The screen fades out before the book comes back up under it (BookRenderer's slide back waits as long).
         panel?.fade(scope, visible = false, ms = BookPlan.screenFadeMs(fadeIn = false, reduceMotion = reduceMotion))
