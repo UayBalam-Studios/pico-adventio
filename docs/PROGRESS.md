@@ -4286,3 +4286,12 @@ You asked for the videos to stop on their last frame instead of looping, then tu
 - [ ] On the headset, let a scene's clip play out: it should stop on its last frame and drain to gray over 5 s. The time is one number, `PlaybackConfig.GRAY_FADE_MS`.
 - [ ] Win a story: the epilogue should hold in colour under the results.
 
+## Settings: the Language control hidden (branch `sergio/enh/polish`, 2026-11-27)
+You asked to hide the language setting and keep English as the default for now.
+- **Before:** the control had no effect. Its value lived only in memory (`SettingsUi.language`), nothing switched the app's language from it, and the app has only English strings (`res/values`). So the app has always shown English, whatever the headset's language.
+- **Change:** `SettingsConfig.SHOW_LANGUAGE` (false) leaves the Language section out of the Settings spread's right page, which now holds Screen size, Reset progress and About.
+  - The console's heading reads "Sound and comfort" instead of "Sound, comfort and language".
+  - `SettingsUi.language` defaults to English (`LANGUAGE_EN`); it goes back to following the headset with the Chinese UI.
+  - The control, its strings and `SetLanguage` stay, so turning the flag on brings it back.
+- **Checks:** 513 unit tests pass, lint has no errors, and `check_apk.py` passes. On the emulator, DBG `book_jump settings` shows the spread without Language. No FATAL or ANR (`docs/evidence/settings/01_settings_without_language.jpg`).
+

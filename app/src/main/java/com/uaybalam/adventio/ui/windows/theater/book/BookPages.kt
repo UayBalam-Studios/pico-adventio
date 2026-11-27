@@ -275,7 +275,7 @@ private fun SettingsLeftPage(
     }
 }
 
-/** Screen size, Language (no effect yet, 2026-10-16), Reset progress and About. */
+/** Screen size, Language (no effect yet, 2026-10-16; hidden while the app is English only, 2026-11-27), Reset progress and About. */
 @Composable
 private fun SettingsRightPage(
     state: TheaterUiState,
@@ -300,20 +300,22 @@ private fun SettingsRightPage(
         )
         Text(text = stringResource(R.string.set_screen_size_caption), style = StorybookType.reading(StorybookType.SettingCaption), color = Storybook.Ink2)
         Spacer(Modifier.height(UiConfig.CARD_GAP_DP.dp))
-        SectionLabel(stringResource(R.string.set_language))
-        Spacer(Modifier.height(UiConfig.CHIP_GAP_DP.dp))
-        BookSegments(
-            options =
-                listOf(
-                    stringResource(R.string.lang_system) to SettingsUi.LANGUAGE_SYSTEM,
-                    stringResource(R.string.lang_en) to SettingsUi.LANGUAGE_EN,
-                    stringResource(R.string.lang_zh) to SettingsUi.LANGUAGE_ZH,
-                ),
-            selected = settings.language,
-            onSelect = { onEvent(TheaterEvent.SetLanguage(it)) },
-        )
-        Text(text = stringResource(R.string.set_language_caption), style = StorybookType.reading(StorybookType.SettingCaption), color = Storybook.Ink2)
-        Spacer(Modifier.height(UiConfig.CARD_GAP_DP.dp))
+        if (SettingsConfig.SHOW_LANGUAGE) {
+            SectionLabel(stringResource(R.string.set_language))
+            Spacer(Modifier.height(UiConfig.CHIP_GAP_DP.dp))
+            BookSegments(
+                options =
+                    listOf(
+                        stringResource(R.string.lang_system) to SettingsUi.LANGUAGE_SYSTEM,
+                        stringResource(R.string.lang_en) to SettingsUi.LANGUAGE_EN,
+                        stringResource(R.string.lang_zh) to SettingsUi.LANGUAGE_ZH,
+                    ),
+                selected = settings.language,
+                onSelect = { onEvent(TheaterEvent.SetLanguage(it)) },
+            )
+            Text(text = stringResource(R.string.set_language_caption), style = StorybookType.reading(StorybookType.SettingCaption), color = Storybook.Ink2)
+            Spacer(Modifier.height(UiConfig.CARD_GAP_DP.dp))
+        }
         SectionLabel(stringResource(R.string.book_section_progress))
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = UiConfig.CHIP_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {

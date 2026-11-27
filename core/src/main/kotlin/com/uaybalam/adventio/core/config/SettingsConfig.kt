@@ -8,4 +8,11 @@ object SettingsConfig {
 
     /** How close a stored text scale must be to one of [TEXT_SCALES] to count as it. */
     const val TEXT_SCALE_TOLERANCE = 0.001f
+
+    /**
+     * Whether the Settings page shows its Language control (UI-07, FR-25). Hidden while the app is English only (the
+     * human's decision, 2026-11-27): it has only English strings, so it shows English whatever the headset's language.
+     * Turn it on with the Chinese UI and content.
+     */
+    const val SHOW_LANGUAGE = false
 }

@@ -43,6 +43,7 @@ import com.pico.spatial.ui.design.Text
 import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.BookUiConfig
 import com.uaybalam.adventio.config.UiConfig
+import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.core.nav.LobbyRoute
 import com.uaybalam.adventio.ui.theme.Storybook
 import com.uaybalam.adventio.ui.theme.StorybookType
@@ -246,7 +247,7 @@ private fun SettingsConsole(onEvent: (TheaterEvent) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.STEP_ROW_GAP_DP.dp)) {
         ConsoleTitle(
             kicker = stringResource(R.string.settings),
-            head = stringResource(R.string.console_settings_head),
+            head = stringResource(if (SettingsConfig.SHOW_LANGUAGE) R.string.console_settings_head else R.string.console_settings_head_english),
             sub = stringResource(R.string.settings_subtitle),
             modifier = Modifier.weight(1f),
         )

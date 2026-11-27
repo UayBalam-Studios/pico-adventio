@@ -14,7 +14,9 @@ import com.uaybalam.adventio.core.theme.UiTheme
 
 /**
  * Settings shown in UI-07. Sound effects, Narration, Music, Text size, Reduce motion and Screen size are saved (SettingsRepository);
- * Language stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played.
+ * Language stays in memory until Phase 4 keeps it in the per-app locale (FR-25). Clip audio is never played. While the app is
+ * English only, Language is English and its control is hidden (SettingsConfig.SHOW_LANGUAGE, 2026-11-27); with the Chinese UI
+ * its default goes back to following the headset ([LANGUAGE_SYSTEM]).
  */
 data class SettingsUi(
     val soundEffects: Boolean = true,
@@ -23,7 +25,7 @@ data class SettingsUi(
     val narration: Boolean = true,
     val music: Boolean = true,
     val screenSize: ScreenSize = ScreenSize.DEFAULT,
-    val language: String = LANGUAGE_SYSTEM,
+    val language: String = LANGUAGE_EN,
 ) {
     companion object {
         const val LANGUAGE_SYSTEM = "system"
