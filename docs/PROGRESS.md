@@ -4295,3 +4295,30 @@ You asked to hide the language setting and keep English as the default for now.
   - The control, its strings and `SetLanguage` stay, so turning the flag on brings it back.
 - **Checks:** 513 unit tests pass, lint has no errors, and `check_apk.py` passes. On the emulator, DBG `book_jump settings` shows the spread without Language. No FATAL or ANR (`docs/evidence/settings/01_settings_without_language.jpg`).
 
+## Continue waits for the narration (branch `sergio/enh/polish`, 2026-11-27)
+You asked for Continue to stay inactive until the narration ends. Your picks: dimmed (not hidden), and only the first time a beat's voice plays in the session.
+
+### What changed
+- **The rule (`NarrationGate`, `:core`):** a beat's voice holds Continue while it's still to be heard out (preparing, playing or paused). It's released once the voice finishes, fails or stops, and it never holds on a beat without a voice, with Narration off, or for a missing file. A track heard to its end before in the session doesn't hold it again, so Try again, Play again and Restart unlock Continue after the beat's usual minimum time, as before. The minimum time (`RunEngine.minContinueMs`) still applies on top.
+- **The player:** `NarrationPlayer` exposes `voice` (`VoiceStatus`: owner, story, track, pending) and `heard(story, track)`: the tracks that ended on their own, kept in memory for the app's life.
+- **The director:** `StoryDirector` re-projects on every change in the voice (`RunUiProjection.project(…, voiceHolds)`), so the dimmed button lights up the moment the voice ends.
+  - **Continue while held:** `continueRun()` refuses it (`continue_held run phase track`). DBG `continue` waits the same way.
+  - **Autoplay:** waits for the voice, then presses.
+  - **Logging and debug:** `continue_ready run phase by=time|voice ms` logs when Continue lights up, and `dump_state` adds `continue_gate=<open|voice|time|paused|none>`.
+  - **For quick test runs:** `narration off` keeps the old timing.
+- **Unchanged:** the scene's cards don't wait (a pick still stops the situation's voice), and "Bar the gate" doesn't either.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 519 pass. New: `NarrationGateTest` (6: held while pending, paused too; released when finished or stopped; no track; heard before; another run's or track's voice; the projection keeps Continue dimmed past the minimum time). Lint: no errors. `check_apk.py` passes | — |
+| Emulator | Rukul's Wrath as Rook from a fresh launch, by DBG:<ul><li>the intro's voice (32.6 s) held Continue (`continue_gate=voice`, DBG `continue` refused, the button dimmed 14 s in) until `narration_finished`, then `continue_ready by=voice`;</li><li>after Restart the intro unlocked at 4.0 s while its voice played again (`by=time`);</li><li>a pause during the prelude's voice kept it held, and it unlocked when the voice ended after the resume;</li><li>with Narration off a safe outcome unlocked at 2.5 s;</li><li>autoplay pressed each Continue right after its voice: three safe outcomes, then the epilogue's 23 s.</li></ul>No FATAL or ANR | `docs/evidence/continue/01_intro_continue_held.jpg`, `02_continue_log.txt` |
+
+### Findings
+- **F153. Starting the next voice from inside the narration player's completion callback broke that voice.** Autoplay's Continue ran inside the voice-ended notice, which the player sends from its MediaPlayer's `onCompletion`. So the next beat's track was reset and prepared within that callback.
+  - **What broke:** `finished()` then read the old track's duration from the new, still-preparing player. That logged a bogus `narration_finished … duration_ms=0` under the new track and raised error -38, so the next voice (scene 2's and 3's situations, the epilogue) failed and the epilogue's Continue came on its timer.
+  - **The fix:** the player now logs and records a finish before it publishes the change. Autoplay's Continue is posted to the main thread instead of running inside the notice. A player's own press never runs inside the callback.
+
+### Human checklist
+- [ ] On the headset, play a story from launch: Continue should stay dimmed until each voice ends, and on Try again it should unlock after the usual few seconds.
+

@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import com.uaybalam.adventio.config.NarrationConfig
+import com.uaybalam.adventio.core.narration.VoiceStatus
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 interface NarrationPlayer {
     /** True while a voice is heard: playing, not preparing, paused or finished. The story's score dips under it (2026-10-28). */
     val speaking: StateFlow<Boolean>
+
+    /** The voice it holds, for whom, and whether it's still to be heard out (2026-11-27): Continue waits for it. */
+    val voice: StateFlow<VoiceStatus>
+
+    /** Whether [track] of [storyId] has been heard to its end in this session (2026-11-27): then Continue doesn't wait for it. */
+    fun heard(storyId: String, track: String): Boolean
 
     /** Plays [track] of [storyId] once from its beginning; [paused] holds it until [resume]. */
     fun play(
@@ -42,7 +49,8 @@ interface NarrationPlayer {
  * Android's MediaPlayer, non-positional, read straight from the APK (`mp3` is in `noCompress`), never looping. Main
  * only opens the asset's descriptor; `prepareAsync` reads and decodes off Main. The player is created on first use,
  * on Main, so its callbacks arrive on Main; each load gets an id, and callbacks from an older
- * load are dropped. Stopping resets it, which is valid in any state. Events: `narration_play`, `narration_started`,
+ * load are dropped. Stopping resets it, which is valid in any state. The tracks heard to their end stay in memory for the
+ * app's life (Continue waits for a voice only the first time, 2026-11-27). Events: `narration_play`, `narration_started`,
  * `narration_finished`, `narration_stopped`, `narration_paused`, `narration_resumed`, `narration_missing` (once per
  * track) and `narration_error`.
  */
@@ -55,14 +63,21 @@ class MediaPlayerNarrationPlayer(
 
     private var player: MediaPlayer? = null
     private var owner: String? = null
+    private var storyId: String? = null
     private var track: String? = null
+    private val heardTracks = mutableSetOf<String>()
     private val _speaking = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
+    private val _voice = MutableStateFlow(VoiceStatus())
+    override val voice: StateFlow<VoiceStatus> = _voice.asStateFlow()
 
+    // The owner, story and track are set before the phase, so the voice it publishes is the new one.
     private var phase: Phase? = null
         set(value) {
             field = value
             _speaking.value = value == Phase.PLAYING
+            val pending = value == Phase.PREPARING || value == Phase.PLAYING || value == Phase.PAUSED
+            _voice.value = VoiceStatus(owner, storyId, track, pending)
         }
     private var held = false
     private var loadId = 0
@@ -71,6 +86,8 @@ class MediaPlayerNarrationPlayer(
 
     override val summary: String?
         get() = track?.let { "$it,${phase?.name?.lowercase()},${positionMs()}" }
+
+    override fun heard(storyId: String, track: String): Boolean = "$storyId/$track" in heardTracks
 
     override fun play(
         owner: String,
@@ -86,6 +103,7 @@ class MediaPlayerNarrationPlayer(
         }
         val id = ++loadId
         this.owner = owner
+        this.storyId = storyId
         this.track = track
         phase = Phase.PREPARING
         held = paused
@@ -147,8 +165,11 @@ class MediaPlayerNarrationPlayer(
     }
 
     private fun finished(mp: MediaPlayer) {
+        // The phase goes last: it publishes the voice, and a listener may start the next track at once (2026-11-27).
+        val done = track
+        CyLog.evt("narration_finished", "track" to done, "duration_ms" to mp.duration)
+        done?.let { heardTracks += "$storyId/$it" }
         phase = Phase.FINISHED
-        CyLog.evt("narration_finished", "track" to track, "duration_ms" to mp.duration)
     }
 
     private fun failed(detail: String) {

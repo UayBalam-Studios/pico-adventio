@@ -1373,6 +1373,7 @@ class TheaterViewModel(private val container: AppContainer) {
             "reduce_motion" to s.settings.reduceMotion,
             "narration_on" to s.settings.narration,
             "narration" to container.narrationPlayer.summary,
+            "continue_gate" to run?.continueGate,
             "music_on" to s.settings.music,
             "music" to container.musicPlayer.summary,
             "screen_size" to s.settings.screenSize.name,
