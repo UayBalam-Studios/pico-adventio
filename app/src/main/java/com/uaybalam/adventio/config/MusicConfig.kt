@@ -27,6 +27,12 @@ object MusicConfig {
     /** The dip under a voice, and the way back up. */
     const val DUCK_FADE_MS = 400L
 
+    /**
+     * A track giving way to another (a story's opening music to its score at the prelude, 2026-11-26; the human's pick
+     * of a crossfade): the new one fades in as the old one fades out, both over this long, once the new one is ready.
+     */
+    const val CROSSFADE_MS = 3000L
+
     /** A fade sets the volume this often. */
     const val FADE_STEP_MS = 40L
 }

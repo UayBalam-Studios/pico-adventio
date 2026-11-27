@@ -3837,7 +3837,7 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 
 ### Human checklist
 - [ ] Read the new intro and the prelude: they're in the Stories tab, and in Done above.
-- [ ] Supply the new intro's clip (the scouts arriving at the gates) through the Clips tab; it replaces `PH_intro.jpg`.
+- [x] Supply the new intro's clip (the scouts arriving at the gates) through the Clips tab; it replaces `PH_intro.jpg`.
 - [ ] Record narration for the intro and the prelude (Clips tab).
 - [ ] When Gatehouse Lockdown is built, write its loss outcome and clip brief; its rules are above and in CLAUDE.md.
 
@@ -4020,7 +4020,7 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] Play the opening with gaze and pinch (the emulator's window in front, or the headset): begin Rukul's Wrath, press "Bar the gate" after the intro, bar it, and the prelude follows with Rukul.
 - [ ] Let the time run out with each companion: Rook is rescued, Aldric's story ends at the gate, and Mara rolls.
 - [ ] Review Claude's draft texts in the content editor's Gate card (Stories tab: the offer, the outcome and the clip brief). Reload the page first (F141).
-- [ ] Supply the gate's loss clip (goblins pouring through the half-barred gate) through the Clips tab. It replaces `PH_gate.jpg`. Optionally record a `gate` voice track for the loss.
+- [x] Supply the gate's loss clip (goblins pouring through the half-barred gate) through the Clips tab. It replaces `PH_gate.jpg`. Optionally record a `gate` voice track for the loss.
 - [ ] Phase 3: tune the gate on the headset (its distance, the countdown, the turning speeds).
 
 ## Gatehouse Lockdown, phase 3: live tuning (branch `sergio/feature/rukul-story-extension`, 2026-11-25)
@@ -4172,3 +4172,41 @@ Installed after the human's gesture checks, and played to s3 by DBG (Rukul's Wra
 - [ ] In the content editor's Stories tab, read the offer clip's brief in the Gate card (my draft) and change it if you like; the shot list follows.
 - [x] Generate the offer's voice in ElevenLabs (the tagged text from this session) and add it with "Add voice…" on the `gate-offer` tile in the Clips tab.
 - [ ] Supply the offer's clip when it's ready (Add video… on the same tile).
+
+## Opening music before the prelude (branch `sergio/feature/opening-music`, 2026-11-26)
+
+### Human request
+- "I want to add another piece of music before the prelude. Once the prelude starts the current score can play as normal." Their answers: they'll add the MP3 through the content editor, and the hand-over is a crossfade.
+
+### Done
+- **Content:** a story may name `"openingMusic"` (after `music`; the same name rule and folder, `ContentValidator.MUSIC_NAME`, `assets/music/`). Without one, a story plays as before.
+- **When it plays (`MusicMoments.opening`, `:core`):** the intro, the gate, and a gate loss, through its results when no one rescues, since the story never started. The score takes over at the prelude, or scene 1 in a story without one. Resume starts at a scene, so only the score plays. A new run (Restart, Play again, Try again) wants the opening again: from the opening it's kept as before (`music_kept`), and from a scene it crossfades back.
+- **One track giving way to another is a single `Play`** (`MusicControl`), and the player crossfades it.
+- **The player:** `MediaPlayerMusicPlayer` has two slots, each with its own MediaPlayer, track, phase, volume, fade and load id.
+  - A new track prepares on the spare slot while the old one plays on; once it's ready, one fades in as the other fades out over `MusicConfig.CROSSFADE_MS` (3 s). The incoming track fades to the ducked level when a voice is speaking, as the prelude's is.
+  - A track already fading out (an exit, a Restart's old run) finishes its own fade. A pause during a crossfade finishes it at once; an exit or Music off fades out both; a missing new track lets the old one fade out.
+  - Events: `music_crossfade from to ms from_state`, `music_play … from=`, `music_released reason=crossfaded`; `dump_state`'s `music=` adds `,from=<track>` while a crossfade runs.
+- **Content editor:** the Music card has a second list, "Opening music (the introduction and the gate)", with its own player and **Add a score…**, which picks the new file there. An `.mp3` dropped on the card becomes the score only of a story without one, so a new track never replaces Stone Against Sky by surprise. A score counts as used (the list, Delete, `--check`) when a story uses it either way. Validation and the field order follow the app's.
+- **Rukul's Wrath:** your track, `beneath_the_golden_ramparts`, is its opening music (added and picked in the editor, 2026-11-26).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 497 pass (`:core` 483, 6 new in `MusicTest`: the opening through the intro and gate, one `Play` at the prelude, a gate loss keeping it, no prelude, Resume and a new run, the opening's phases; `MusicFilesTest`, `ContentValidatorTest` and `ContentCodecTest` cover the field; `:app` 14). Lint: no errors, 39 warnings, none in the music files. `check_apk.py` passes | — |
+| Content editor | 237 tests pass (1 new: an opening track counts as used, is saved after the score, and is kept from Delete and the unused warning). `--check` passes. The Music card shows both lists, each with its player | — |
+| Emulator | With the Sunlit Grove's score borrowed as Rukul's Wrath's opening music (removed afterwards, the APK rebuilt and reinstalled without it): the opening plays from the intro through the gate; at the prelude `music_crossfade … ms=3000 from_state=playing`, with `dump_state` showing both tracks a second in, then the opening released as crossfaded; Restart from scene 1 crossfades back (`from_state=stopping`); as Aldric, a gate loss keeps the opening through the results; Try again keeps it; `kill_now`, then Resume, plays only the score. No FATAL or ANR | `docs/evidence/music/01_opening_music_log.txt` |
+
+### Findings
+- **F151. On the emulator the gate can take half a minute to get ready, and DBG `gate start` before then is refused.** With the emulator's window behind others (F98), the gate's models loaded in 32 s, so a script's `gate start` got `gate_rejected reason=not_offered` and the run sat in GATE. Wait for `gate_offer offered=true` before pressing it.
+
+### Not checked yet
+- **By ear:** the crossfade's 3 s and how the two tracks meet; on the emulator only the events were checked.
+- **Your track's crossfade:** on the emulator its rebuild checked only that it starts with the intro (`music_play … track=beneath_the_golden_ramparts`); the hand-over at the prelude was checked with the borrowed track.
+
+### Human checklist
+- [x] In the content editor's Stories tab, Rukul's Wrath's Music card: **Add a score…** next to "Opening music", pick your MP3, then Save.
+- [ ] Win the gate and listen to the hand-over at the prelude. If 3 s feels too short or too long, it's one number: `MusicConfig.CROSSFADE_MS`.
+
+### Rukul's Wrath's final clips (2026-11-27)
+- You supplied the intro (the scouts at the gates), the gate's offer and the gate's loss through the Clips tab, replacing `PH_intro.jpg`, `PH_gate-offer.jpg` and `PH_gate.jpg`; `pending-clips.txt` no longer lists them. Every one of its 14 clips is final.
+- `tools/clips.py check --story fantasy-castle-defense` passes, with length warnings for `gate` (12.0 s) and `s2-a` (11.5 s) over the shot list's 10 s; the app plays each to its end, so nothing depends on it. The debug APK builds, `check_apk.py` passes, and it launches on the emulator with no FATAL or ANR. The new clips weren't played through in the story.

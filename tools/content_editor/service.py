@@ -18,6 +18,17 @@ import shotlist
 import validate
 
 
+# The keys a story names its scores under: its score (2026-10-28) and its opening music (2026-11-26).
+MUSIC_KEYS = ("music", "openingMusic")
+
+
+def _scores_of(story):
+    """The scores a story names."""
+    if not isinstance(story, dict):
+        return set()
+    return {story[key] for key in MUSIC_KEYS if isinstance(story.get(key), str) and story[key]}
+
+
 class ApiError(Exception):
     def __init__(self, status, code, message, **extra):
         super().__init__(message)
@@ -674,7 +685,7 @@ class Editor:
                     "version": str(stat.st_mtime_ns),
                     "info": info,
                     "warnings": warnings,
-                    "usedBy": [sid for sid in snap.story_ids if snap.stories[sid].get("music") == track],
+                    "usedBy": [sid for sid in snap.story_ids if track in _scores_of(snap.stories[sid])],
                 }
             )
         return {
@@ -714,7 +725,7 @@ class Editor:
         """Moves a score no saved story uses to the trash; the folder stays (the app's tests read it)."""
         with self.writing():
             snap = self.load()
-            users = [sid for sid in snap.story_ids if snap.stories[sid].get("music") == track_id]
+            users = [sid for sid in snap.story_ids if track_id in _scores_of(snap.stories[sid])]
             if users:
                 raise ApiError(409, "in_use", f"{', '.join(users)} {'uses' if len(users) == 1 else 'use'} it: pick another score there and save first")
             folder = media.music_root(self.root)
@@ -1150,7 +1161,7 @@ class Editor:
         for orphan in inventory.orphans:
             lines.append(f"WARN  {orphan}: no clip uses it")
         tracks, strays = media.music_tracks(self.root, facts.music_pattern)
-        scored = {s.get("music") for s in stories if isinstance(s, dict) and s.get("music")}
+        scored = set().union(*(_scores_of(s) for s in stories))
         lines.append(f"music: {len(tracks)} scores; {sum(1 for s in stories if isinstance(s, dict) and s.get('music'))} of {len(stories)} stories have one")
         for track in tracks:
             warnings, _ = media.music_notes(self.scores.probe(media.music_root(self.root) / media.music_name(track)))

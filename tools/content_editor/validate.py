@@ -164,6 +164,7 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     validate_room_spots(report, base, s.get("props", []), facts)
     validate_swing_during(report, base, s.get("swingDuring", []), facts, has_prelude="prelude" in s)
     validate_music(report, base, s.get("music"), facts, music_ids)
+    validate_music(report, base, s.get("openingMusic"), facts, music_ids, key="openingMusic")
     validate_creature(report, base, s.get("creature"), s.get("scenes"), has_prelude="prelude" in s, facts=facts)
     validate_minigames(report, base, s.get("scenes"), s.get("creature"), facts)
 
@@ -325,12 +326,13 @@ def validate_swing_during(report, base, moments, facts, has_prelude=False):
         report.error(path, f"{dup} is listed twice")
 
 
-def validate_music(report, base, music, facts, music_ids):
-    """A story's score (2026-10-28; the app's ContentValidator.MUSIC_NAME): the name of `music/<name>.mp3`, or none.
-    Given [music_ids] (the scores on disk), the score must be one of them, as `:core:test`'s MusicFilesTest checks."""
+def validate_music(report, base, music, facts, music_ids, key="music"):
+    """A story's score (2026-10-28; the app's ContentValidator.MUSIC_NAME): the name of `music/<name>.mp3`, or none;
+    the same for its opening music (key `openingMusic`, 2026-11-26). Given [music_ids] (the scores on disk), the name
+    must be one of them, as `:core:test`'s MusicFilesTest checks."""
     if music is None:
         return
-    path = f"{base}.music"
+    path = f"{base}.{key}"
     if not isinstance(music, str) or not re.fullmatch(facts.music_pattern, music):
         report.error(path, "must be a score's name: lower-case letters, digits and underscores, starting with a letter")
     elif music_ids is not None and music not in music_ids:

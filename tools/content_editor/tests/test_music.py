@@ -109,6 +109,24 @@ class MusicTest(unittest.TestCase):
         self.assertTrue(self.folder.is_dir())  # the folder stays: the app's tests read it
         self.assert_api_error(404, "nothing", lambda: self.editor.delete_music("stone_against_sky"))
 
+    def test_a_storys_opening_music_uses_its_score_too(self):
+        # A story's opening music (2026-11-26): saved after the score, listed as a use, and kept from Delete and the
+        # check's unused warning.
+        self.add("stone_against_sky")
+        self.add("the_gates_of_highcrest")
+        payload = self.payload()
+        story = next(e["data"] for e in payload["stories"] if e["origin"] == "fantasy-sunlit-grove")
+        story.update(music="stone_against_sky", openingMusic="the_gates_of_highcrest")
+        self.editor.save(payload)
+        saved = (self.root / config.DOCS_CONTENT / "stories" / "fantasy-sunlit-grove.json").read_text(encoding="utf-8")
+        self.assertIn('  "music": "stone_against_sky",\n  "openingMusic": "the_gates_of_highcrest",\n  "scenes": [', saved)
+        used = {t["id"]: t["usedBy"] for t in self.editor.music()["tracks"]}
+        self.assertEqual(["fantasy-sunlit-grove"], used["the_gates_of_highcrest"])
+        self.assert_api_error(409, "in_use", lambda: self.editor.delete_music("the_gates_of_highcrest"))
+        ok, lines = self.editor.check()
+        self.assertTrue(ok, lines)
+        self.assertFalse(any("the_gates_of_highcrest.mp3: no story uses it" in line for line in lines), lines)
+
     def test_check_counts_scores_warns_on_unused_ones_and_fails_on_strays(self):
         self.add("stone_against_sky")
         ok, lines = self.editor.check()

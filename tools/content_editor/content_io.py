@@ -59,6 +59,9 @@ STORY = Obj(
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.
     ("music", None),
+    # Its opening music (2026-11-26): another score's name, played from the intro through the gate, then crossfaded
+    # into the score at the prelude (or scene 1); left out for none.
+    ("openingMusic", None),
     ("creature", CREATURE),
     ("scenes", ListOf(SCENE)),
     ("epilogue", EPILOGUE),

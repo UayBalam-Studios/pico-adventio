@@ -96,10 +96,12 @@ class ContentCodecTest {
         val story =
             ContentCodec.story(
                 """{"id":"x","genre":"FANTASY","title":"T","logline":"L","setting":{"intro":"i","anchor":"a","video":"v","audio":"a"},""" +
-                    """"swingDuring":["intro"],"music":"stone_against_sky","scenes":[],"epilogue":{"text":"e","video":"v"}}""",
+                    """"swingDuring":["intro"],"music":"stone_against_sky","openingMusic":"the_gates_of_highcrest","scenes":[],"epilogue":{"text":"e","video":"v"}}""",
             )
         assertEquals("stone_against_sky", story.music)
+        assertEquals("the_gates_of_highcrest", story.openingMusic)
         assertNull(Fixtures.sunlitGrove.music)
+        assertNull(Fixtures.sunlitGrove.openingMusic)
     }
 
     /** A prop's room spot (branch room-stage-props, 2026-10-26); a prop without one has none, and the yaw defaults to 0. */

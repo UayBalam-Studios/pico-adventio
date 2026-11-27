@@ -153,8 +153,8 @@ object ContentValidator {
                 length(id, "prelude.video", prelude.video, ContentLimits.PRELUDE_VIDEO)
             }
             story.gate?.let { addAll(gate(id, it)) }
-            story.music?.let { music ->
-                if (!MUSIC_NAME.matches(music)) add(ValidationError(id, "music", "$music: expected a lower-case name of letters, digits and underscores"))
+            listOf("music" to story.music, "openingMusic" to story.openingMusic).forEach { (field, music) ->
+                if (music != null && !MUSIC_NAME.matches(music)) add(ValidationError(id, field, "$music: expected a lower-case name of letters, digits and underscores"))
             }
             story.creature?.let { addAll(creature(story, it)) }
             addAll(minigames(story))

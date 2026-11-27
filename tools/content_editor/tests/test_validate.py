@@ -194,6 +194,11 @@ class ValidateTest(unittest.TestCase):
         run = lambda ids: validate.validate(self.companions_file, stories, self.genres, self.catalog_ids, self.facts, music_ids=ids)  # noqa: E731
         self.assertEqual([], run(["stone_against_sky", "other"]).errors)
         self.assert_error(run([]), f"stories[{self.grove}].music", "there's no stone_against_sky.mp3")
+        # The opening music (2026-11-26): the same rules, on its own field.
+        self.assert_error(self.broken_story(lambda s: s.update(openingMusic="The_Gates")), ".openingMusic", "a score's name")
+        stories[self.grove]["openingMusic"] = "the_gates"
+        self.assertEqual([], run(["stone_against_sky", "the_gates"]).errors)
+        self.assert_error(run(["stone_against_sky"]), f"stories[{self.grove}].openingMusic", "there's no the_gates.mp3")
 
     def test_creature(self):
         # A story's creature (2026-10-29): it falls on safe options and breathes fire on losing ones, each listed once.

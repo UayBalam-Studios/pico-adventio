@@ -94,6 +94,7 @@
     "epilogue"
   ],
   "music": "stone_against_sky",
+  "openingMusic": "beneath_the_golden_ramparts",
   "creature": {
     "model": "rukul",
     "arrives": "prelude",

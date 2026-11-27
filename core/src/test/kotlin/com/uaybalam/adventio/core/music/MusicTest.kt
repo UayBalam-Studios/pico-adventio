@@ -1,10 +1,14 @@
 package com.uaybalam.adventio.core.music
 
+import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Fixtures
+import com.uaybalam.adventio.core.content.Prelude
+import com.uaybalam.adventio.core.content.StoryGate
 import com.uaybalam.adventio.core.music.MusicCommand.Pause
 import com.uaybalam.adventio.core.music.MusicCommand.Play
 import com.uaybalam.adventio.core.music.MusicCommand.Resume
 import com.uaybalam.adventio.core.music.MusicCommand.Stop
+import com.uaybalam.adventio.core.run.GateOutcome
 import com.uaybalam.adventio.core.run.PauseReason
 import com.uaybalam.adventio.core.run.RunAction
 import com.uaybalam.adventio.core.run.RunDriver
@@ -50,6 +54,8 @@ class MusicTest {
         fun proceed() = tick().press()
 
         fun choose(optionId: String) = act(RunAction.Choose(optionId, run.now))
+
+        fun gate(outcome: GateOutcome) = act(RunAction.GateEnded(outcome, run.now))
 
         fun pause(reason: PauseReason) = act(RunAction.Pause(reason, run.now))
 
@@ -135,7 +141,83 @@ class MusicTest {
         assertEquals(MusicState(null), MusicState.of(RunPhase.Idle, scored, paused = false, musicOn = true))
     }
 
+    // ---- A story's opening music (the human's request, 2026-11-26): the intro and the gate, then a crossfade to the score.
+
+    private val gate = StoryGate("GATE", "Bar the gate!", "The goblins pour in.", "the gate bursts open", offerVideo = "a guard runs to the gate")
+    private val opened = scored.copy(openingMusic = OPENING, gate = gate, prelude = Prelude("The siege has begun.", "a dragon circles the castle"))
+
+    @Test
+    fun theOpeningMusic_playsThroughTheIntroAndTheGate_thenGivesWayToTheScoreAtThePrelude() {
+        val run = Scored(RunDriver(story = opened))
+        assertEquals(listOf(Play(OPENING, paused = false)), run.start().drain())
+        run.proceed()
+        assertEquals(RunPhase.Gate, run.run.phase)
+        assertEquals(emptyList<MusicCommand>(), run.drain())
+        // At the prelude the score takes over: one Play and no Stop, which the player crossfades.
+        run.gate(GateOutcome.WIN)
+        assertEquals(RunPhase.Prelude, run.run.phase)
+        assertEquals(listOf(Play(SCORE, paused = false)), run.drain())
+        run.proceed().tick().choose("s1-a").tick().proceed()
+        assertEquals(RunPhase.Present(1), run.run.phase)
+        assertEquals(emptyList<MusicCommand>(), run.drain())
+    }
+
+    /** The story never started, so a gate loss keeps the opening music, through its results when no one rescues. */
+    @Test
+    fun aGateLoss_keepsTheOpeningMusic_andARescueHandsOverAtThePrelude() {
+        val lost = Scored(RunDriver(companionId = "aldric", story = opened)).start().proceed().gate(GateOutcome.LOSE).tick()
+        assertEquals(RunPhase.Lost(null, ClipIds.GATE, gambleFailed = false), lost.run.phase)
+        assertEquals(listOf(Play(OPENING, paused = false)), lost.drain())
+        val rescued = Scored(RunDriver(companionId = "rook", story = opened)).start().proceed().gate(GateOutcome.LOSE).tick()
+        assertEquals(RunPhase.Rescue(null), rescued.run.phase)
+        assertEquals(listOf(Play(OPENING, paused = false)), rescued.drain())
+        rescued.proceed()
+        assertEquals(RunPhase.Prelude, rescued.run.phase)
+        assertEquals(listOf(Play(SCORE, paused = false)), rescued.drain())
+    }
+
+    @Test
+    fun withoutAPrelude_theScoreTakesOverAtSceneOne() {
+        val gated = Scored(RunDriver(story = opened.copy(prelude = null))).start().proceed().gate(GateOutcome.SKIPPED)
+        assertEquals(RunPhase.Present(0), gated.run.phase)
+        assertEquals(listOf(Play(OPENING, paused = false), Play(SCORE, paused = false)), gated.drain())
+        val plain = Scored(RunDriver(story = scored.copy(openingMusic = OPENING))).start().proceed()
+        assertEquals(RunPhase.Present(0), plain.run.phase)
+        assertEquals(listOf(Play(OPENING, paused = false), Play(SCORE, paused = false)), plain.drain())
+    }
+
+    /** Resume starts at a scene: only the score. A new run (Restart, Play again, Try again) asks for the opening again. */
+    @Test
+    fun aRestoredRun_playsTheScore_andANewRunTheOpeningAgain() {
+        val driver = RunDriver(story = opened)
+        val step = RunEngine.restore(driver.state.setup, driver.state.script, SceneStart(1, 1, emptySet(), 0), 0L)
+        assertEquals(MusicState(SCORE), MusicState.of(step.state.phase, opened, step.state.paused, musicOn = true))
+        // The new run's StoryDirector starts from nothing; the old run's score was let go with "run_ended".
+        assertEquals(listOf(Play(OPENING, paused = false)), Scored(RunDriver(story = opened)).start().drain())
+    }
+
+    @Test
+    fun aTrackGivingWayToAnother_isOnePlay_andAnExitStopsTheOpeningMusic() {
+        assertEquals(listOf(Play(SCORE, paused = true)), MusicControl.commands(MusicState(OPENING), MusicState(SCORE, paused = true), MusicControl.REASON_NEXT))
+        val run = Scored(RunDriver(story = opened)).start().proceed()
+        run.drain()
+        assertEquals(listOf(Stop(MusicControl.REASON_EXIT)), run.exit().drain())
+    }
+
+    @Test
+    fun theOpening_isTheIntroTheGateAndAGateLoss() {
+        for (phase in listOf(RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, ClipIds.GATE), RunPhase.Rescue(null), RunPhase.Lost(null, ClipIds.GATE, false))) {
+            assertTrue("$phase", MusicMoments.opening(phase))
+        }
+        for (phase in listOf(RunPhase.Prelude, RunPhase.Present(0), RunPhase.Danger(0, "s1-b"), RunPhase.Rescue(0), RunPhase.Epilogue, RunPhase.Won)) {
+            assertFalse("$phase", MusicMoments.opening(phase))
+        }
+        // A story without opening music plays its score there.
+        assertEquals(MusicState(SCORE), MusicState.of(RunPhase.Gate, scored.copy(gate = gate), paused = false, musicOn = true))
+    }
+
     private companion object {
         const val SCORE = "beneath_the_ancient_boughs"
+        const val OPENING = "the_gates_of_highcrest"
     }
 }

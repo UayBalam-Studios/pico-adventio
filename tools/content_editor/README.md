@@ -32,7 +32,8 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Room** (branch `room-stage-props`, 2026-10-26): where the story's props stand around your room while it plays in Full Space, and the props that stand only there (see "Room card").
 - **Music** (2026-10-28): the story's score, which loops in the app from the introduction through the results and dips while the narration reads.
   - Pick one of the scores in `app/src/main/assets/music/`, or none, and play it in the card; stories can share one. Save writes the pick as `music`.
-  - **Add a score…** (or drop an `.mp3` on the card) saves it as `music/<name>.mp3`, its name made from the file's (`Stone_Against_Sky.mp3` → `stone_against_sky`), and picks it. A score of that name is replaced after you confirm, and the old file goes to the trash.
+  - **Add a score…** saves it as `music/<name>.mp3`, its name made from the file's (`Stone_Against_Sky.mp3` → `stone_against_sky`), and picks it for that list. An `.mp3` dropped on the card is added the same way and becomes the score of a story that has none. A score of that name is replaced after you confirm, and the old file goes to the trash.
+  - **Opening music** (2026-11-26): another score for the story's opening. In the app it plays from the introduction through the gate, then crossfades into the score at the prelude (or scene 1). Save writes it as `openingMusic`, left out for none.
   - The list under the pick shows every score with its length and the stories that use it. A score no story uses can be deleted (to the trash), and a file no story can name (wrong case, not an `.mp3`) can be moved to the trash.
   - The list is read when the page loads and after a Save; reload to see a score added outside the card.
 - Use New, Duplicate and Delete, and Mark reviewed, which removes a draft note.
