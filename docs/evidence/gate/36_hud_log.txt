@@ -1,0 +1,29 @@
+# Both gate HUDs beside the right jamb, on the emulator, 2026-11-27 (Adventio EVT lines)
+
+# The first game, at the default distance (2.8 m); the log buffer later dropped these, so they're copied from that run's output:
+11-27 22:40:5x gate_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.639,2.800 head=hmd window=window windlass=-1.950,0.000,-1.500 tray=0.044,1.303,-2.329 hud=2.000,1.350,-1.950 tuned=-
+11-27 22:40:58.262 minigame_hud state=hung polls=10 scale=2.00
+
+# Then from 4 m back (gate_tune ahead=4, breach_tune ahead=4), to show the whole HUD beside the gate:
+11-27 22:43:59.274 gate_place origin=0.000,0.000,-4.000 facing_deg=-0.00 eye=0.000,1.639,4.000 head=hmd window=window windlass=-1.950,0.000,-2.700 tray=0.046,1.290,-3.528 hud=2.000,1.350,-3.150 tuned=ahead=4
+11-27 22:43:59.285 gate_start run=473c5a84 seed=1790886047 attempt=2 time_s=90.00 tuned=ahead=4
+11-27 22:44:00.289 minigame_hud state=hung polls=10 scale=2.00
+11-27 22:44:31.225 gate_step step=wind at_s=3.00 left_s=87.00
+11-27 22:45:02.403 gate_end result=win reason=dbg ms=63582
+11-27 22:45:02.411 gate_ended run=473c5a84 outcome=win
+11-27 22:45:02.411 run_phase run=473c5a84 from=GATE to=PRELUDE scene=-
+11-27 22:48:04.923 run_phase run=473c5a84 from=PRELUDE to=PRESENT scene=0
+11-27 22:48:07.423 run_phase run=473c5a84 from=PRESENT to=CHOOSE scene=0
+11-27 22:50:32.479 run_phase run=473c5a84 from=CHOOSE to=FLIP scene=0
+11-27 22:50:33.379 run_phase run=473c5a84 from=FLIP to=SAFE scene=0
+11-27 22:50:36.427 run_phase run=473c5a84 from=SAFE to=BREACH scene=0
+11-27 22:51:47.407 breach_tune changed=ahead tuned=ahead=4 all=time=60,first_hit=1.6,pace=1,hit=0.8,over_hit=3,axe_from=25,repair=1,drain=1,ahead=4,hud_x=2,hud_y=1.35,hud_z=0.85,hud_scale=2,target_grow=1.2,target_min=0.16,snap=1 applies=next_game
+11-27 22:51:53.267 breach_place origin=0.000,0.000,-4.000 facing_deg=-0.00 eye=0.000,1.639,4.000 head=hmd window=window hud=2.000,1.350,-3.150 tuned=ahead=4
+11-27 22:51:53.293 breach_start run=473c5a84 seed=1790886047 attempt=1 time_s=60.00 tuned=ahead=4
+11-27 22:51:54.243 minigame_hud state=hung polls=9 scale=2.00
+11-27 22:52:05.225 breach_damage part=hRL level=1 cause=ram
+11-27 22:52:06.225 breach_damage part=hLU level=1 cause=ram
+11-27 22:52:27.225 breach_damage part=pL3 level=1 cause=ram
+11-27 22:52:40.833 breach_tune changed=ahead tuned=- all=time=60,first_hit=1.6,pace=1,hit=0.8,over_hit=3,axe_from=25,repair=1,drain=1,ahead=2.8,hud_x=2,hud_y=1.35,hud_z=0.85,hud_scale=2,target_grow=1.2,target_min=0.16,snap=1 applies=next_game
+11-27 22:52:46.810 gate_tune changed=ahead tuned=- all=time=90,penalty=5,hurry=15,wind_turns=2,crank_turns=2,wind_speed=0.5,crank_speed=0.6,ahead=2.8,windlass_x=-1.95,windlass_z=1.3,tray_out=0.4,hud_x=2,hud_y=1.35,hud_z=0.85,hud_scale=2,target_grow=1.3,target_
+11-27 22:52:52.821 run_phase run=473c5a84 from=BREACH to=ABANDONED scene=0

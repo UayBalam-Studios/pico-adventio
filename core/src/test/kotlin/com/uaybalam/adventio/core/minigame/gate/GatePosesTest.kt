@@ -172,4 +172,36 @@ class GatePosesTest {
         // PRD SP-09: nothing flashes faster than 3 Hz.
         assertTrue(1f / period < 3f)
     }
+
+    /** A HUD straight ahead isn't turned; one off to the side turns its face to the eyes, its width across the line to them. */
+    @Test
+    fun aHud_facesTheEyes() {
+        val ahead = Vec3(0f, 1.35f, 1f)
+        assertEquals(0f, GateStaging.hudYawDeg(eye, ahead), 1e-4f)
+        val straight = GateStaging.hudCorners(eye, ahead, 0.25f, 0.2f, 2f)
+        listOf(-0.5f, 0.5f, 0.5f, -0.5f).zip(straight).forEach { (x, c) -> assertEquals(x, c.x, 1e-5f) }
+        listOf(0.95f, 0.95f, 1.75f, 1.75f).zip(straight).forEach { (y, c) -> assertEquals(y, c.y, 1e-5f) }
+        straight.forEach { assertEquals(1f, it.z, 1e-6f) }
+
+        val side = Vec3(GateConfigCore.HUD_X_M, GateConfigCore.HUD_Y_M, GateConfigCore.HUD_Z_M)
+        val (leftBottom, rightBottom) = GateStaging.hudCorners(eye, side, 0.25f, 0.2f, 2f)
+        val across = Vec3(rightBottom.x - leftBottom.x, 0f, rightBottom.z - leftBottom.z)
+        val toEye = Vec3(eye.x - side.x, 0f, eye.z - side.z)
+        assertEquals(1f, sqrt(across.x * across.x + across.z * across.z), 1e-5f)
+        assertEquals(0f, across.x * toEye.x + across.z * toEye.z, 1e-5f)
+        // Its left edge (as the player sees it) is the one nearer the gate's middle.
+        assertTrue(leftBottom.x < rightBottom.x)
+    }
+
+    /** The line from the eyes through a point meets the gate's plane twice as far out when the point is halfway there. */
+    @Test
+    fun onGatePlane_projectsFromTheEyes() {
+        val halfway = Vec3(1f, 1.2f, eye.z / 2f)
+        val seen = requireNotNull(GateStaging.onGatePlane(eye, halfway))
+        assertEquals(2f, seen.x, 1e-5f)
+        assertEquals(eye.y + 2f * (halfway.y - eye.y), seen.y, 1e-5f)
+        assertEquals(0f, seen.z, 0f)
+        assertEquals(null, GateStaging.onGatePlane(eye, Vec3(0f, 1f, -0.5f)))
+        assertEquals(null, GateStaging.onGatePlane(eye, Vec3(0f, 1f, eye.z + 0.5f)))
+    }
 }

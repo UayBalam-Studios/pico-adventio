@@ -124,16 +124,19 @@ object BreachConfigCore {
     // ---- the staging (yard frame, as Gatehouse Lockdown's: the gate at the origin, the player at +z) ----
 
     /**
-     * The HUD hangs above the player's line to the gate, 1.2 m ahead of them, so it hides none of its parts from eyes
-     * HUD_CLEAR_EYES_M high (BreachFilesTest): its bottom edge, seen from there, lands above the highest part's box.
-     * HUD_HALF_HEIGHT_M is half the panel's height in the room (BreachConfig.HUD_* at about 1 mm a dp).
+     * The HUD stands where Gatehouse Lockdown's does (GateConfigCore.HUD_*, 2026-11-27: it hung above the player's line to
+     * the gate, 1.2 m from them): beside the gate's right jamb, a little in front of it, turned toward the player and drawn
+     * at twice the scale, since it hangs about 2.8 m away. Seen from eyes HUD_CLEAR_EYES_M high, it hides none of the gate's
+     * parts and the jamb hides none of it (BreachFilesTest). HUD_HALF_WIDTH_M and HUD_HALF_HEIGHT_M are half the panel's
+     * size at scale 1 (BreachConfig.HUD_* at about 1 mm a dp).
      */
-    const val HUD_X_M = 0f
-    const val HUD_Y_M = 2.3f
-    const val HUD_Z_M = 1.6f
-    const val HUD_SCALE = 1f
+    const val HUD_X_M = GateConfigCore.HUD_X_M
+    const val HUD_Y_M = GateConfigCore.HUD_Y_M
+    const val HUD_Z_M = GateConfigCore.HUD_Z_M
+    const val HUD_SCALE = GateConfigCore.HUD_SCALE
+    const val HUD_HALF_WIDTH_M = 0.28f
     const val HUD_HALF_HEIGHT_M = 0.15f
-    val HUD_CLEAR_EYES_M = listOf(1.1f, 1.6f, 1.9f)
+    val HUD_CLEAR_EYES_M = GateConfigCore.HUD_CLEAR_EYES_M
 
     /** The hammer's handle, from its grip toward its head: up, to the left and toward the gate (the prototype's). */
     const val HAMMER_HANDLE_X = -0.42f

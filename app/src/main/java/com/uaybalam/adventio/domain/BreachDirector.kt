@@ -354,17 +354,11 @@ class BreachDirector(
                 )
                 room()?.let {
                     it.breach?.show(at, t)
-                    it.hangHud(BreachHudPanel.PANEL_ID, Vector3(t.hudXM, t.hudYM, t.hudZM), hudYaw(at.eye, t.hud), t.hudScale, it.breach?.anchor)
+                    it.hangHud(BreachHudPanel.PANEL_ID, Vector3(t.hudXM, t.hudYM, t.hudZM), GateStaging.hudYawDeg(at.eye, t.hud), t.hudScale, it.breach?.anchor)
                 }
                 feed(MinigameInput.Placed)
             }
     }
-
-    /** The HUD's yaw in the yard frame at [at], its face (+z) toward the eyes. */
-    private fun hudYaw(
-        eye: Vec3,
-        at: Vec3,
-    ): Float = Math.toDegrees(kotlin.math.atan2((eye.x - at.x).toDouble(), (eye.z - at.z).toDouble())).toFloat()
 
     /** The game's clock: one step a frame while it's played, none while the run is paused; the end held, then over. */
     private fun begin() {

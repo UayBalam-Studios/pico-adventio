@@ -6,6 +6,9 @@ import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -332,6 +335,44 @@ object GateStaging {
     ): Vec3 {
         val u = closing.coerceIn(0f, 1f)
         return Vec3(0f, GateConfigCore.DRUMS_HEIGHT_M, -(farM + (nearM - farM) * u))
+    }
+
+    /** A HUD's yaw at [at] (both games' HUDs, yard frame): its face (+z) turned toward the [eye]. */
+    fun hudYawDeg(
+        eye: Vec3,
+        at: Vec3,
+    ): Float = Math.toDegrees(atan2((eye.x - at.x).toDouble(), (eye.z - at.z).toDouble())).toFloat()
+
+    /**
+     * The corners (yard frame) of a HUD panel hung at [at] and turned toward the [eye] ([hudYawDeg]), [halfWidthM] by
+     * [halfHeightM] at scale 1, times [scale]: left bottom, right bottom, right top and left top, as the player sees it.
+     */
+    fun hudCorners(
+        eye: Vec3,
+        at: Vec3,
+        halfWidthM: Float,
+        halfHeightM: Float,
+        scale: Float,
+    ): List<Vec3> {
+        val yaw = Math.toRadians(hudYawDeg(eye, at).toDouble())
+        // The panel's +x (its right, as the player faces it) after the turn about +y.
+        val rightX = cos(yaw).toFloat()
+        val rightZ = -sin(yaw).toFloat()
+        val w = halfWidthM * scale
+        val h = halfHeightM * scale
+        return listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f).map { (sx, sy) ->
+            Vec3(at.x + sx * w * rightX, at.y + sy * h, at.z + sx * w * rightZ)
+        }
+    }
+
+    /** Where the line from the [eye] through [point] meets the gate's plane (z = 0), or null when [point] isn't between them. */
+    fun onGatePlane(
+        eye: Vec3,
+        point: Vec3,
+    ): Vec3? {
+        if (point.z <= 0f || point.z >= eye.z) return null
+        val t = eye.z / (eye.z - point.z)
+        return Vec3(eye.x + (point.x - eye.x) * t, eye.y + (point.y - eye.y) * t, 0f)
     }
 
     private const val MIN_LENGTH = 1e-6f

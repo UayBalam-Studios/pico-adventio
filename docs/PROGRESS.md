@@ -4386,6 +4386,32 @@ You asked to add the new Hold the Gate mini-game after the first scenario and be
 ### Human checklist
 - [ ] Read Hold the Gate's texts in the content editor's Hold the Gate card (Rukul's Wrath): the offer, its clip's brief, the breach's outcome and its clip's brief are Claude's draft.
 - [x] Supply the two clips (`breach-offer`, the goblins pounding on the barred gate, no battering ram; `breach`, the gate bursting) and their voices through the Clips tab; they replace `PH_breach-offer.jpg` and `PH_breach.jpg`. Done later on 2026-11-27.
-- [ ] On the headset, play a round: the gate's distance, how easily the ray finds the hinge pins and bolts, the difficulty (`breach_tune` changes it live), and the HUD above your line to the gate.
+- [ ] On the headset, play a round: the gate's distance, how easily the ray finds the hinge pins and bolts, the difficulty (`breach_tune` changes it live), and the HUD (beside the gate's right jamb since the next section).
 - [ ] Check the upper hinges' damage reads well: those pins drop out of the bottom of their knuckles (F154).
 - [ ] Read scene 2's opening after a breach that Rook rescued: it says the troll smashes through the main gate, which the goblins have just broken.
+
+## Both gate HUDs beside the door (branch `sergio/instructions`, 2026-11-27)
+You asked for the instructions panel (HUD) of both gate mini-games to be closer to the door, with a screenshot whose arrow pointed from the panel to the door's right edge.
+
+### What changed
+- **Where:** both HUDs stand beside the gate's right jamb, a little in front of it, at (2.0, 1.35, 0.85) m in the yard frame (x right of the gate's middle, y up, z toward the player), turned toward the player as before.
+  - Gatehouse Lockdown's hung 1.4 m from the player, low on their right.
+  - Hold the Gate's hung above the player's line to the gate, 1.2 m away.
+- **Size:** scale 2 instead of 1. The HUD now hangs about 2.8 m from the player instead of 1.2–1.4 m, so it reads about as large as before, and Pause and Exit are as easy to hit.
+- **Config:** `GateConfigCore.HUD_*`, with the new `HUD_HALF_WIDTH_M`, `HUD_HALF_HEIGHT_M` and `HUD_CLEAR_EYES_M`. `BreachConfigCore.HUD_*` takes Gatehouse Lockdown's spot and scale, with its own half size.
+- **Code:** `GateStaging.hudYawDeg` (both directors' turn, moved into `:core`), `hudCorners` and `onGatePlane`. `BreachStaging.hudShadowTopM` is gone.
+- **Live tuning:** DBG `gate_tune` and `breach_tune` still move it (`hud_x`, `hud_y`, `hud_z`, `hud_scale`).
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 585 pass (`:core` 571, `:app` 14).<br>New or changed:<ul><li>`GateFilesTest.theHud_standsBesideTheGate_inView`: from eyes 1.1, 1.6 and 1.9 m high, the HUD's corners stand outside the gate's frame and the right leaf's swing, and neither the open right leaf nor the jamb hides them;</li><li>`BreachFilesTest.theHud_hidesNoPart`, rewritten for any spot: the HUD, seen on the gate's plane, overlaps no part's grown box, and the jamb hides none of it;</li><li>`GatePosesTest.aHud_facesTheEyes` and `onGatePlane_projectsFromTheEyes`.</li></ul> | — |
+| Build | Lint: 0 errors (39 warnings, as before). `check_apk.py`: ok | — |
+| Emulator, Gatehouse Lockdown | `gate start` at the default distance hung the HUD beside the jamb (`gate_place hud=2.000,1.350,-1.950`, `minigame_hud state=hung scale=2.00`); the open right leaf doesn't hide it. From 4 m back (`gate_tune ahead=4`), the whole HUD with the leaves open, then shut after `gate_input wind:2` | `33_hud_beside_gate_open.jpg`, `34_hud_beside_gate_shut.jpg`, `35_hud_from_the_default_spot.jpg`, `36_hud_log.txt` |
+| Emulator, Hold the Gate | After `gate win`, the prelude and `s1-a`: `breach start` from 4 m back hung the HUD at the same spot. Two blows by DBG left the damaged hinges' rings in view, and the status line read "Slam! The upper left hinge is working loose." No FATAL or ANR. Afterward: `breach stop`, both tunings reset, `exit_story`, narration back on | `../breach/10_hud_beside_gate.jpg` |
+
+### Findings
+- **F157. Beside the door is at the edge of the emulator's view.** From the default spot, 2.8 m from the gate, the gate fills about ±32° of the view and the HUD stands at about 36° to 51° to the right. The emulator shows about ±40°, so it shows only the HUD's left edge (`35_hud_from_the_default_spot.jpg`). The headset's view is wider; there it's a short turn of the head to the right.
+
+### Human checklist
+- [ ] On the headset, look at both HUDs beside the gate: how easy they are to read, the head turn, and their size. `gate_tune` and `breach_tune` move them live (`hud_x`, `hud_z`, `hud_scale`); tell me the values that feel right and I'll put them in the config.

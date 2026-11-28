@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.minigame.gate
 
 import com.uaybalam.adventio.core.config.GateConfigCore
 import com.uaybalam.adventio.core.content.TestContent
+import com.uaybalam.adventio.core.minigame.HudSight
 import com.uaybalam.adventio.core.props.Vec3
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -22,7 +23,8 @@ import kotlin.math.sqrt
  * The gate over the real assets (2026-11-25): `minigame/gate.glb`, `windlass.glb`, `gate_keys.glb` and `gate.json` from
  * tools/blender/build_gate.py. The models have every node the app moves or hangs a target or a beacon on; the travels
  * agree with GateConfigCore's copy, which the JVM tests play with; and where GateStaging stands things, the windlass is
- * clear of the gate's frame and the left leaf's swing, and the open leaves and the windlass are clear of the player.
+ * clear of the gate's frame and the left leaf's swing, the open leaves and the windlass are clear of the player, and the
+ * HUD beside the right jamb is clear of the gate and in the player's view.
  */
 class GateFilesTest {
     private val dir: File = TestContent.assetsDir.resolve("minigame")
@@ -128,6 +130,42 @@ class GateFilesTest {
         // The key tray opens between the player and the gate's front, for either padlock.
         val eye = Vec3(0f, GateConfigCore.FALLBACK_EYE_HEIGHT_M, GateConfigCore.GATE_AHEAD_M)
         for (hole in listOf(info.rig.upperKeyhole, info.rig.lowerKeyhole)) assertTrue(GateStaging.trayCenter(eye, hole).z > info.floor.gate.zM[1])
+    }
+
+    /**
+     * The HUD beside the gate's right jamb (2026-11-27), seen from eyes low, middle and high at the gate's distance: its
+     * corners stand above the floor, outside the gate's frame and the right leaf's swing, and the lines from the eyes to
+     * them cross neither the open right leaf (the windlass step, while the leaves stand open) nor the right jamb.
+     */
+    @Test
+    fun theHud_standsBesideTheGate_inView() {
+        val gate = info.floor.gate
+        val hinge = info.floor.hingesX.getValue("right")
+        val reach = info.floor.leafReachM.getValue("right") + LEAF_THICKNESS_M
+        val open = Math.toRadians(GateConfigCore.LEAF_OPEN_DEG.toDouble())
+        // The open right leaf on the floor: from its hinge toward the gate's middle, swung toward the player.
+        val leafRoot = Vec3(hinge, 0f, 0f)
+        val leafEdge = Vec3(hinge - reach * cos(open).toFloat(), 0f, reach * sin(open).toFloat())
+        val hud = Vec3(GateConfigCore.HUD_X_M, GateConfigCore.HUD_Y_M, GateConfigCore.HUD_Z_M)
+        for (eyeY in GateConfigCore.HUD_CLEAR_EYES_M) {
+            val eye = Vec3(0f, eyeY, GateConfigCore.GATE_AHEAD_M)
+            val corners = GateStaging.hudCorners(eye, hud, GateConfigCore.HUD_HALF_WIDTH_M, GateConfigCore.HUD_HALF_HEIGHT_M, GateConfigCore.HUD_SCALE)
+            for (c in corners) {
+                assertTrue("corner $c below the floor", c.y > MARGIN_M)
+                assertTrue("corner $c inside the gate's frame", c.x > gate.xM[1] + MARGIN_M || c.z > gate.zM[1] + MARGIN_M)
+                // The right leaf swings from shut (from its hinge toward the gate's middle) to LEAF_OPEN_DEG toward the player.
+                val along = hinge - c.x
+                val distance = sqrt(along * along + c.z * c.z)
+                val angle = Math.toDegrees(kotlin.math.atan2(c.z.toDouble(), along.toDouble())).toFloat()
+                val inWedge = distance < reach && angle > -MARGIN_DEG && angle < GateConfigCore.LEAF_OPEN_DEG + MARGIN_DEG
+                assertTrue("corner $c in the right leaf's swing ($distance m, $angle deg)", !inWedge)
+                assertTrue("the open right leaf hides corner $c from eyes $eyeY m high", !HudSight.crosses(eye, c, leafRoot, leafEdge))
+                assertTrue(
+                    "the right jamb hides corner $c from eyes $eyeY m high",
+                    !HudSight.passesNear(eye, c, hinge, gate.xM[1], gate.zM[0], gate.zM[1], MARGIN_M),
+                )
+            }
+        }
     }
 
     /** The windlass's floor corners in the yard frame, where GateStaging stands it (turned WINDLASS_YAW_DEG about +y). */

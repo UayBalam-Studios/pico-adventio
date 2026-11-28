@@ -146,14 +146,22 @@ object GateConfigCore {
     const val DRUMS_HEIGHT_M = 1.2f
 
     /**
-     * The HUD, an attachment panel low on the player's right, turned toward them and clear of the floor bolts, and its
-     * entity's scale (a room panel comes out about 1 mm a dp, BallistaConfig.HUD_SCALE). Here rather than in GateConfig so
-     * DBG `gate_tune` can move it (phase 3).
+     * The HUD, an attachment panel beside the gate's right jamb and a little in front of it, turned toward the player
+     * (2026-11-27: closer to the door, the human's request; it hung 1.4 m from the player, low on their right). Its corners
+     * stay out of the gate's frame and the right leaf's swing, and from eyes HUD_CLEAR_EYES_M high neither the open right
+     * leaf (the windlass step) nor the jamb hides it (GateFilesTest). It hangs about 2.8 m away, so it's drawn at twice the
+     * scale of a panel at arm's length (a room panel comes out about 1 mm a dp at scale 1, BallistaConfig.HUD_SCALE) and
+     * reads about as large. HUD_HALF_WIDTH_M and HUD_HALF_HEIGHT_M are half its size at scale 1 (GateConfig.HUD_WIDTH_DP,
+     * and about its height). Here rather than in GateConfig so DBG `gate_tune` can move it (phase 3); Hold the Gate's HUD
+     * stands at the same spot (BreachConfigCore).
      */
-    const val HUD_X_M = 0.6f
-    const val HUD_Y_M = 1.2f
-    const val HUD_Z_M = 1.55f
-    const val HUD_SCALE = 1f
+    const val HUD_X_M = 2.0f
+    const val HUD_Y_M = 1.35f
+    const val HUD_Z_M = 0.85f
+    const val HUD_SCALE = 2f
+    const val HUD_HALF_WIDTH_M = 0.25f
+    const val HUD_HALF_HEIGHT_M = 0.25f
+    val HUD_CLEAR_EYES_M = listOf(1.1f, 1.6f, 1.9f)
 
     // ---- the gesture targets: each part's box from gate.json, grown and never thinner than a minimum ----
     const val TARGET_GROW = 1.3f
