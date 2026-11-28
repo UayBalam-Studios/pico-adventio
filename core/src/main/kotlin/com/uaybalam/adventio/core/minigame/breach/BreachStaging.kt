@@ -10,7 +10,8 @@ import kotlin.math.sqrt
 
 /**
  * Where Hold the Gate's pieces stand (2026-11-27), in Gatehouse Lockdown's yard frame (GateStaging places the gate the
- * same way): the hammer at the part it strikes, the unseen ram behind the gate, and the HUD clear of the player's view.
+ * same way): the hammer at the part it strikes and the unseen ram behind the gate. The HUD is placed and turned like
+ * Gatehouse Lockdown's (GateStaging.hudYawDeg).
  */
 object BreachStaging {
     /**
@@ -37,20 +38,6 @@ object BreachStaging {
 
     /** The ram's sound, behind the gate. */
     val ram: Vec3 get() = Vec3(0f, BreachConfigCore.RAM_HEIGHT_M, -BreachConfigCore.RAM_BEHIND_M)
-
-    /**
-     * How high on the gate's plane (z = 0) the HUD at [hud] hides things from [eye]: the height its bottom edge (half
-     * [halfHeightM] below its middle) is seen at, or null when the HUD isn't between the eye and the gate.
-     */
-    fun hudShadowTopM(
-        eye: Vec3,
-        hud: Vec3,
-        halfHeightM: Float = BreachConfigCore.HUD_HALF_HEIGHT_M,
-    ): Float? {
-        if (hud.z <= 0f || hud.z >= eye.z) return null
-        val t = eye.z / (eye.z - hud.z)
-        return eye.y + (hud.y - halfHeightM - eye.y) * t
-    }
 
     private fun cross(
         a: Vec3,
