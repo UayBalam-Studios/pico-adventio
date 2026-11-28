@@ -46,10 +46,17 @@ import com.uaybalam.adventio.config.MinigameConfig
 import com.uaybalam.adventio.core.minigame.HitPart
 import com.uaybalam.adventio.core.minigame.MinigameMachine
 import com.uaybalam.adventio.core.minigame.MinigameResult
+import com.uaybalam.adventio.core.minigame.breach.BreachTarget
+import com.uaybalam.adventio.core.minigame.breach.BreachTune
+import com.uaybalam.adventio.core.minigame.breach.BreachTuning
+import com.uaybalam.adventio.core.minigame.breach.BreachTunings
 import com.uaybalam.adventio.core.minigame.gate.GateTune
 import com.uaybalam.adventio.core.minigame.gate.GateTuning
 import com.uaybalam.adventio.core.minigame.gate.GateTunings
 import com.uaybalam.adventio.domain.BallistaGesture
+import com.uaybalam.adventio.domain.BreachDirector
+import com.uaybalam.adventio.domain.BreachHudUi
+import com.uaybalam.adventio.domain.BreachInputs
 import com.uaybalam.adventio.domain.BallistaHudUi
 import com.uaybalam.adventio.domain.MinigameDirector
 import com.uaybalam.adventio.ecs.minigame.BallistaPart
@@ -150,6 +157,19 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /** The gate's HUD while its game is on (the room composes its attachment panel from it). */
     val gateHud: StateFlow<GateHudUi?> = _gateHud.asStateFlow()
+
+    /**
+     * Hold the Gate (2026-11-27): the run's breach, for a story with one, offered while the run waits in BREACH after the
+     * scene it follows and started by "Hold the gate". Like the gate it hides the window while it's played.
+     */
+    private var breach: BreachDirector? = null
+    private val _breachHud = MutableStateFlow<BreachHudUi?>(null)
+
+    /** DBG `breach_tune`'s figures for the breach's next game (not saved): BreachConfigCore's until tuned. */
+    private var breachTuning = BreachTuning.DEFAULT
+
+    /** The breach's HUD while its game is on (the room composes its attachment panel from it). */
+    val breachHud: StateFlow<BreachHudUi?> = _breachHud.asStateFlow()
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -204,6 +224,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 director?.setMusic(saved.music)
                 minigame?.refresh()
                 gate?.refresh()
+                breach?.refresh()
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -273,8 +294,10 @@ class TheaterViewModel(private val container: AppContainer) {
         room.setMesh(roomMesh)
         room.onBallistaReady = { minigame?.refresh() }
         room.onGateReady = { gate?.refresh() }
+        room.onBreachReady = { breach?.refresh() }
         if (minigame != null) room.preloadBallista()
         if (gate != null) room.preloadGate()
+        if (breach != null) room.preloadBreach()
         CyLog.evt("room_ready", "space" to door.spaceState())
         reduceRoom(RoomInput.Ready)
     }
@@ -332,6 +355,7 @@ class TheaterViewModel(private val container: AppContainer) {
         session?.route(roomStage.space, room, roomSettings)
         minigame?.refresh()
         gate?.refresh()
+        breach?.refresh()
     }
 
     fun onWindowShown() {
@@ -353,6 +377,7 @@ class TheaterViewModel(private val container: AppContainer) {
     fun onLifecycle(foreground: Boolean) {
         CyLog.evt("lifecycle", "container" to "theater", "state" to if (foreground) "foreground" else "background")
         if (gate?.onWindow(foreground) == true) return
+        if (breach?.onWindow(foreground) == true) return
         if (minigame?.onWindow(foreground) == true) return
         val run = director ?: return
         if (run.finished) return
@@ -375,9 +400,18 @@ class TheaterViewModel(private val container: AppContainer) {
         gate?.onGesture(hit, gesture)
     }
 
+    /** A gesture on one of the breach's parts in the room (2026-11-27). */
+    fun onBreachGesture(
+        target: BreachTarget,
+        gesture: BallistaGesture,
+    ) {
+        breach?.onGesture(target, gesture)
+    }
+
     /** The room Stage's ON_START and ON_STOP (2026-11-23): while a mini-game hides the window, they pause and resume the run. */
     fun onRoomLifecycle(foreground: Boolean) {
         gate?.onRoom(foreground)
+        breach?.onRoom(foreground)
         minigame?.onRoom(foreground)
     }
 
@@ -398,8 +432,14 @@ class TheaterViewModel(private val container: AppContainer) {
             TheaterEvent.BeginStory -> beginStory()
             TheaterEvent.ContinueRun -> director?.continueRun()
             is TheaterEvent.ChooseOption -> director?.choose(event.optionId)
-            // "Man the ballista" in its scene, "Bar the gate" while the run waits on the story's gate (2026-11-25).
-            TheaterEvent.StartMinigame -> if (director?.phase == RunPhase.Gate) gate?.start() else minigame?.start()
+            // "Man the ballista" in its scene, "Bar the gate" while the run waits on the story's gate (2026-11-25), and
+            // "Hold the gate" while it waits on its breach (2026-11-27).
+            TheaterEvent.StartMinigame ->
+                when (director?.phase) {
+                    RunPhase.Gate -> gate?.start()
+                    is RunPhase.Breach -> breach?.start()
+                    else -> minigame?.start()
+                }
             TheaterEvent.UseAbility -> director?.useAbility()
             TheaterEvent.PauseRun -> director?.pause(PauseReason.USER)
             TheaterEvent.ResumeRun -> {
@@ -657,6 +697,9 @@ class TheaterViewModel(private val container: AppContainer) {
         gate?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
         gate = null
         _gateHud.value = null
+        breach?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
+        breach = null
+        _breachHud.value = null
         directorJob?.cancel()
         director?.dispose()
         val setup =
@@ -687,10 +730,13 @@ class TheaterViewModel(private val container: AppContainer) {
         if (minigame != null) room?.preloadBallista()
         gate = gateFor(run)
         if (gate != null) room?.preloadGate()
-        // The run's every step reaches its mini-games: the ballista's scene, and the gate (DBG, phase 1).
+        breach = breachFor(run)
+        if (breach != null) room?.preloadBreach()
+        // The run's every step reaches its mini-games: the ballista's scene, the gate (DBG, phase 1) and the breach.
         run.onStep = {
             minigame?.refresh()
             gate?.refresh()
+            breach?.refresh()
         }
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
@@ -793,6 +839,9 @@ class TheaterViewModel(private val container: AppContainer) {
         gate?.dispose(MinigameMachine.STOP_EXIT)
         gate = null
         _gateHud.value = null
+        breach?.dispose(MinigameMachine.STOP_EXIT)
+        breach = null
+        _breachHud.value = null
         directorJob?.cancel()
         director?.dispose()
         director = null
@@ -916,6 +965,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "gate" -> gateCommand(arg)
             "gate_input" -> gateInput(arg)
             "gate_tune" -> gateTune(arg)
+            "breach" -> breachCommand(arg)
+            "breach_input" -> breachInput(arg)
+            "breach_tune" -> breachTune(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -1247,6 +1299,77 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    /**
+     * DBG `breach start|stop|win|lose` (Hold the Gate, 2026-11-27), as `gate` does for the gate: start presses "Hold the
+     * gate" while the run waits on the story's breach; win and lose end the game the way playing it would; stop ends it
+     * without a result (it's offered again).
+     */
+    private fun breachCommand(arg: String) {
+        when (arg.lowercase()) {
+            "start" -> breach?.start() ?: CyLog.evt("breach_rejected", "action" to arg, "reason" to "no_game")
+            "win" -> breach?.end(MinigameResult.WIN) ?: CyLog.evt("breach_rejected", "action" to arg, "reason" to "no_game")
+            "lose" -> breach?.end(MinigameResult.LOSE) ?: CyLog.evt("breach_rejected", "action" to arg, "reason" to "no_game")
+            "stop" -> breach?.stop(MinigameMachine.STOP_USER) ?: CyLog.evt("breach_rejected", "action" to arg, "reason" to "no_game")
+            else -> CyLog.evt("breach_rejected", "action" to arg, "reason" to "bad_arg")
+        }
+    }
+
+    /** DBG `breach_input <part>:press|release|hit|fix|ram|time:<s>|integrity:<v>` (BreachInputs). */
+    private fun breachInput(arg: String) {
+        val game = breach ?: return CyLog.evt("breach_rejected", "action" to "input", "reason" to "no_game")
+        if (BreachInputs.parse(arg)?.let(game::input) == null) CyLog.evt("breach_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
+    }
+
+    /**
+     * DBG `breach_tune key=value[,key=value…]|reset|show` (2026-11-27): the breach's figures for its next game
+     * (BreachTuning's knobs; not saved). A game keeps what it was placed with, so `breach stop` then `breach start` plays
+     * the new ones. It logs `breach_tune changed tuned all`, or `breach_tune_rejected arg reason key` (nothing changed).
+     */
+    private fun breachTune(arg: String) {
+        when (val tune = BreachTunings.parse(breachTuning, arg)) {
+            is BreachTune.Applied -> {
+                breachTuning = tune.tuning
+                CyLog.evt(
+                    "breach_tune",
+                    "changed" to tune.changed.joinToString("|").ifEmpty { BreachTunings.NONE },
+                    "tuned" to BreachTunings.describe(breachTuning, onlyTuned = true),
+                    "all" to BreachTunings.describe(breachTuning),
+                    "applies" to "next_game",
+                )
+            }
+            is BreachTune.Refused -> CyLog.evt("breach_tune_rejected", "arg" to arg, "reason" to tune.reason, "key" to tune.key)
+        }
+    }
+
+    /** The run's breach, when its story has one (2026-11-27): it follows the run's every step, as the gate's does. */
+    private fun breachFor(run: StoryDirector): BreachDirector? {
+        if (run.story.breach == null) return null
+        return BreachDirector(
+            run = run,
+            scope = scope,
+            clock = clock,
+            door = door,
+            blocked = ::breachBlock,
+            minimizeMode = { minimizeMode },
+            windowPose = { room?.lastPose },
+            holdLayout = { on -> room?.holdLayout(on) },
+            room = { room },
+            hud = _breachHud,
+            tuning = { breachTuning },
+        )
+    }
+
+    /** What keeps the breach's game from starting now: the gate's reasons, with the breach's own models. */
+    private fun breachBlock(): GateBlock? =
+        when {
+            _state.value.settings.reduceMotion -> GateBlock(MinigameMachine.BLOCK_REDUCE_MOTION, final = true)
+            roomStage.space == StoryPropsSpace.HOLD -> GateBlock(BLOCK_ROOM_OPENING, final = false)
+            roomStage.space != StoryPropsSpace.ROOM || room == null -> GateBlock(MinigameMachine.BLOCK_NO_ROOM, final = true)
+            room?.breach?.failed == true -> GateBlock(BLOCK_UNAVAILABLE, final = true)
+            room?.breach?.ready != true -> GateBlock(MinigameMachine.BLOCK_LOADING, final = false)
+            else -> null
+        }
+
     /** The run's gate, when its story has one (2026-11-25); like the ballista's director, it follows the run's every step. */
     private fun gateFor(run: StoryDirector): GateDirector? {
         if (run.story.gate == null) return null
@@ -1403,6 +1526,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "gate" to (gate?.summary ?: NO_MINIGAME),
             "gate_model" to room?.gate?.summary,
             "gate_tune" to GateTunings.describe(gateTuning, onlyTuned = true),
+            "breach" to (breach?.summary ?: NO_MINIGAME),
+            "breach_model" to room?.breach?.summary,
+            "breach_tune" to BreachTunings.describe(breachTuning, onlyTuned = true),
         )
     }
 

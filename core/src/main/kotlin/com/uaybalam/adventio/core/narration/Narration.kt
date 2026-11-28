@@ -10,8 +10,9 @@ import com.uaybalam.adventio.core.run.RunPhase
  * Voice narration (the human's decisions, 2026-10-27; a deviation from PRD D-02, D-27 and AUD-03): the console text of
  * a beat can have a voice track named like the beat's clip (`intro`, `gate-offer` for the gate's offer and `gate` for its
  * loss in a story with a gate (2026-11-25), `prelude` in a story with one, a scene id for its situation, an option id for
- * its outcome, `epilogue`). A track starts when its text appears, plays once, and stops when the player moves on:
- * Continue, a card pick for a scene, or "Bar the gate" for the gate's offer ([NarrationHold]). A losing outcome keeps its
+ * its outcome, `breach-offer` and `breach` in a story with a breach (2026-11-27), `epilogue`). A track starts when its
+ * text appears, plays once, and stops when the player moves on: Continue, a card pick for a scene, "Bar the gate" for the
+ * gate's offer or "Hold the gate" for the breach's ([NarrationHold]). A losing outcome keeps its
  * voice from DANGER into LOST, where the same text stays; the rescue line, the flip and the results have none.
  */
 object NarrationBeats {
@@ -19,6 +20,7 @@ object NarrationBeats {
         when (phase) {
             RunPhase.Intro -> ClipIds.INTRO
             RunPhase.Gate -> ClipIds.GATE_OFFER
+            is RunPhase.Breach -> ClipIds.BREACH_OFFER
             RunPhase.Prelude -> ClipIds.PRELUDE
             is RunPhase.Present, is RunPhase.Choose -> phase.scene?.let { story.scenes.getOrNull(it)?.id }
             is RunPhase.Safe -> phase.optionId
@@ -34,16 +36,17 @@ object NarrationBeats {
  * played (starting, running or ending: its window is hidden or about to be); after a scene game's result until that
  * result is the scene's pick; and after the gate's result until it reaches the run (the gate settles just before its
  * pick does, and its offer's voice would start again for an instant). "Readying the gate…" doesn't hold it: the offer is
- * read while the gate gets ready.
+ * read while the gate gets ready. The breach's game (2026-11-27) holds it as the gate's does.
  */
 object NarrationHold {
     fun held(
         minigame: MinigameView,
         gate: MinigameView,
         phase: RunPhase,
+        breach: MinigameView = MinigameView(),
     ): Boolean =
-        minigame.holdsNarration || gate.holdsNarration || (minigame.result != null && phase is RunPhase.Choose) ||
-            (gate.result != null && phase == RunPhase.Gate)
+        minigame.holdsNarration || gate.holdsNarration || breach.holdsNarration || (minigame.result != null && phase is RunPhase.Choose) ||
+            (gate.result != null && phase == RunPhase.Gate) || (breach.result != null && phase is RunPhase.Breach)
 }
 
 /** What the run wants from the narration: the [track] of the current beat (null for none, or with narration off) and whether the run is [paused]. */

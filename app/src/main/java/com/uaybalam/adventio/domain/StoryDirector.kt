@@ -100,6 +100,13 @@ class StoryDirector(
      */
     private var gate = MinigameView()
 
+    /**
+     * The story's breach as BreachDirector last said (Hold the Gate, 2026-11-27), its own slot as the gate's: it holds the
+     * window and shows the console's row while the run waits on it, never directs the creature, and its result is the
+     * run's breach action.
+     */
+    private var breach = MinigameView()
+
     /** The voice the run asked the player for; declared before [_ui], whose first projection reads it (NarrationGate). */
     private var narrated = NarrationState()
     private val _ui = MutableStateFlow(project())
@@ -152,7 +159,7 @@ class StoryDirector(
         session.swing(swinging)
         session.display(displayOn)
         session.creature(creatureAct)
-        session.holdClip(minigame.holdsWindow || gate.holdsWindow)
+        session.holdClip(holdsWindow())
     }
 
     fun detach(session: TheaterSession) {
@@ -205,6 +212,9 @@ class StoryDirector(
     /** The story's gate is over (GateDirector, 2026-11-25): won, lost, or skipped when it couldn't run. */
     fun gateEnded(outcome: GateOutcome) = dispatch(RunAction.GateEnded(outcome, clock()))
 
+    /** The story's breach is over (BreachDirector, 2026-11-27): held, breached, or skipped when it couldn't run. */
+    fun breachEnded(outcome: GateOutcome) = dispatch(RunAction.BreachEnded(outcome, clock()))
+
     fun pause(reason: PauseReason) = dispatch(RunAction.Pause(reason, clock()))
 
     fun resume(reason: PauseReason) = dispatch(RunAction.Resume(reason, clock()))
@@ -248,7 +258,7 @@ class StoryDirector(
         val before = minigame
         val heldBefore = narrationHeld()
         minigame = next
-        if (next.holdsWindow != before.holdsWindow) session?.holdClip(next.holdsWindow || gate.holdsWindow)
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(holdsWindow())
         updateCreature()
         val held = narrationHeld()
         if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
@@ -264,14 +274,32 @@ class StoryDirector(
         val before = gate
         val heldBefore = narrationHeld()
         gate = next
-        if (next.holdsWindow != before.holdsWindow) session?.holdClip(minigame.holdsWindow || next.holdsWindow)
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(holdsWindow())
         val held = narrationHeld()
         if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
         publish()
     }
 
+    /**
+     * Where the story's breach stands (BreachDirector, 2026-11-27), as [setGate] does for the gate: the console's row while
+     * the run waits on it, and whether it holds the window (and the narration while it's played).
+     */
+    fun setBreach(next: MinigameView) {
+        if (next == breach) return
+        val before = breach
+        val heldBefore = narrationHeld()
+        breach = next
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(holdsWindow())
+        val held = narrationHeld()
+        if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
+        publish()
+    }
+
+    /** Whether a game holds the window (the hidden screen's clip waits). */
+    private fun holdsWindow(): Boolean = minigame.holdsWindow || gate.holdsWindow || breach.holdsWindow
+
     /** The narration waits while a game is played, and after a game's result until the run hears it (NarrationHold). */
-    private fun narrationHeld(): Boolean = NarrationHold.held(minigame, gate, state.phase)
+    private fun narrationHeld(): Boolean = NarrationHold.held(minigame, gate, state.phase, breach)
 
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
@@ -437,6 +465,7 @@ class StoryDirector(
                 // Continue waits for the beat's voice like the button (2026-11-27); onVoice presses it once it's heard out.
                 is AutoplayMove.Continue -> if (voiceHolds()) awaitingVoice = true else continueRun()
                 is AutoplayMove.Gate -> gateEnded(move.outcome)
+                is AutoplayMove.Breach -> breachEnded(move.outcome)
             }
         }
     }
@@ -481,7 +510,7 @@ class StoryDirector(
     }
 
     private fun project(holds: Boolean = voiceHolds()): RunUi =
-        RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status, holds)
+        RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status, holds, breach = breach.status)
 }
 
 private const val RUN_IGNORED = "run_ignored"

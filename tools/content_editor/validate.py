@@ -39,6 +39,8 @@ class Report:
 
 # The game a story's gate plays (MinigameKind.GATE, 2026-11-25): never a scene's.
 GATE_KIND = "GATE"
+# The game a story's breach plays between two scenes (MinigameKind.BREACH, Hold the Gate, 2026-11-27): never a scene's.
+BREACH_KIND = "BREACH"
 
 
 def _is_number(value):
@@ -220,6 +222,9 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
         prelude = _object(report, f"{base}.prelude", s.get("prelude"))
         for key in ("text", "video"):
             _text(report, f"{base}.prelude.{key}", prelude.get(key), limits.get(f"prelude.{key}"))
+    # A story's breach (Hold the Gate, 2026-11-27): optional; its mini-game after one of its scenes.
+    if "breach" in s:
+        validate_breach(report, base, s.get("breach"), scenes, facts)
     epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
     for key in ("text", "video"):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
@@ -235,6 +240,21 @@ def validate_gate(report, base, gate, facts):
         report.error(f"{path}.kind", f"a story's opening game is the {GATE_KIND}")
     for key in ("offer", "offerVideo", "outcome", "video"):
         _text(report, f"{path}.{key}", g.get(key), facts.story_limits.get(f"gate.{key}"))
+
+
+def validate_breach(report, base, breach, scenes, facts):
+    """A story's breach (Hold the Gate, 2026-11-27; the app's ContentValidator.breach): the BREACH game after one of the
+    story's [scenes], with the console's offer and its own clip's shot brief, its loss's outcome and that clip's shot
+    brief, none of them blank (a story without a breach leaves the key out)."""
+    path = f"{base}.breach"
+    b = _object(report, path, breach)
+    if b.get("kind") != BREACH_KIND:
+        report.error(f"{path}.kind", f"a story's game between two scenes is the {BREACH_KIND}")
+    scene_ids = [sc.get("id") for sc in scenes if isinstance(sc, dict)] if isinstance(scenes, list) else []
+    if b.get("after") not in scene_ids:
+        report.error(f"{path}.after", f"must be one of the story's scenes: {', '.join(str(i) for i in scene_ids)}")
+    for key in ("offer", "offerVideo", "outcome", "video"):
+        _text(report, f"{path}.{key}", b.get(key), facts.story_limits.get(f"breach.{key}"))
 
 
 def validate_briefs(report, stories, genres):
@@ -402,6 +422,8 @@ def validate_minigames(report, base, scenes, creature, facts):
             report.error(f"{path}.kind", f"must be one of {', '.join(facts.minigame_kinds)}")
         elif kind == GATE_KIND:
             report.error(f"{path}.kind", f"the {GATE_KIND} is a story's opening game (its gate), never a scene's")
+        elif kind == BREACH_KIND:
+            report.error(f"{path}.kind", f"the {BREACH_KIND} is a story's game between two scenes (its breach), never a scene's")
         options = {o["id"]: bool(o.get("losing")) for o in scene.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
         for key, wants_losing in (("win", False), ("lose", True)):
             option_id = game.get(key)

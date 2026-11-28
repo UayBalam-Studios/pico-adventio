@@ -141,6 +141,7 @@ class AutoplayTest {
                         is AutoplayMove.Choose -> choose(move.optionId, move.by)
                         is AutoplayMove.Continue -> press()
                         is AutoplayMove.Gate -> gate(move.outcome)
+                        is AutoplayMove.Breach -> breach(move.outcome)
                     }
                 }
                 tickAt != null -> at(maxOf(now, tickAt)).tick()

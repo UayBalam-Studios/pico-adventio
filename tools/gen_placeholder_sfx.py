@@ -34,13 +34,15 @@ PROP_SOUNDS = ["swing_bell", "fireflies", "a9_hum", "a9_power_down"]
 MINIGAME_SOUNDS = ["ballista_click", "ballista_lock", "ballista_load", "ballista_twang", "bolt_head", "bolt_chest", "fireball_flight", "fireball_burst"]
 # Gatehouse Lockdown, the gate mini-game (2026-11-25; SoundConfigCore.GATE_SOUNDS).
 GATE_SOUNDS = ["gate_tick", "gate_click", "gate_clunk", "gate_latch", "gate_buzz", "gate_thud", "gate_chime", "gate_drums"]
+# Hold the Gate, the breach mini-game (2026-11-27; SoundConfigCore.BREACH_SOUNDS), after the web prototype's synthesised ones.
+BREACH_SOUNDS = ["breach_ram", "breach_crack", "breach_creak", "breach_clink", "breach_knock", "breach_chop", "breach_burst"]
 
 # Loops start and end near silence, or repeat whole cycles, so they repeat without a click.
 LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum", "fireball_flight", "gate_drums"}
 
 
 def names():
-    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS + GATE_SOUNDS
+    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS
 
 
 def seconds(n):
@@ -352,6 +354,105 @@ def gate_drums(rng):
     return out
 
 
+def sweep(f0, f1, t, length):
+    """The phase of a sine sweeping exponentially from f0 to f1 Hz over [length] seconds, at time t."""
+    k = math.log(f1 / f0) / length
+    return 2 * math.pi * f0 * (math.exp(k * t) - 1) / k
+
+
+def highpass(samples, cutoff_hz):
+    low = lowpass(samples, cutoff_hz)
+    return [a - b for a, b in zip(samples, low)]
+
+
+def breach_ram(rng):
+    """The battering ram's blow behind the gate: a deep thump sliding down, a wooden knock and a rumble."""
+    n = seconds(0.9)
+    rumble = lowpass(noise(rng, n), 350)
+    wood = lowpass(highpass(noise(rng, n), 500), 1400)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        thump = math.sin(sweep(58.0, 34.0, t, 0.75)) * math.exp(-t / 0.28)
+        knock = 0.35 * math.sin(sweep(96.0, 50.0, t, 0.3)) * math.exp(-t / 0.08)
+        out.append(thump + knock + rumble[i] * 1.6 * math.exp(-t / 0.18) + wood[i] * 0.8 * math.exp(-t / 0.04))
+    return out
+
+
+def breach_crack(rng):
+    """Planks cracking: a bright splintering snap, then a shorter one."""
+    n = seconds(0.32)
+    grit = highpass(noise(rng, n), 900)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        snap = math.exp(-t / 0.05) + 0.6 * math.exp(-max(0.0, t - 0.06) / 0.02) * (1 if t >= 0.06 else 0)
+        out.append(grit[i] * snap)
+    return out
+
+
+def breach_creak(rng):
+    """A hinge pin working loose: a low creak sliding down, with a little grit."""
+    n = seconds(0.5)
+    grit = lowpass(noise(rng, n), 900)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        phase = sweep(190.0, 120.0, t, 0.45)
+        saw = sum(math.sin(k * phase) / k for k in range(1, 7))
+        env = math.sin(math.pi * min(1.0, t / 0.45)) * (0.7 + 0.3 * math.sin(2 * math.pi * 23 * t))
+        out.append(0.4 * saw * env + grit[i] * 0.3 * env)
+    return out
+
+
+def breach_clink(rng):
+    """The hammer striking iron or wood: a short bright clink."""
+    n = seconds(0.3)
+    click = highpass(noise(rng, n), 2500)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        ring = math.sin(2 * math.pi * 2100 * t) * math.exp(-t / 0.02) + 0.3 * math.sin(2 * math.pi * 3300 * t) * math.exp(-t / 0.012)
+        out.append(ring + click[i] * 1.4 * math.exp(-t / 0.006))
+    return out
+
+
+def breach_knock(rng):
+    """A board knocked onto the planks: a hollow wooden knock."""
+    n = seconds(0.3)
+    grit = lowpass(noise(rng, n), 2000)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        out.append(math.sin(sweep(300.0, 180.0, t, 0.12)) * math.exp(-t / 0.04) + grit[i] * 0.9 * math.exp(-t / 0.012))
+    return out
+
+
+def breach_chop(rng):
+    """An axe biting into the planks: a dull chop with a splintering edge."""
+    n = seconds(0.3)
+    edge = highpass(noise(rng, n), 1500)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        out.append(edge[i] * math.exp(-t / 0.035) + 0.6 * math.sin(2 * math.pi * 160 * t) * math.exp(-t / 0.05))
+    return out
+
+
+def breach_burst(rng):
+    """The gate bursting open: a huge low boom, a wash of breaking wood, and splinters."""
+    n = seconds(1.5)
+    wash = lowpass(noise(rng, n), 700)
+    splinters = highpass(noise(rng, n), 1800)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        boom = math.sin(sweep(46.0, 26.0, t, 1.4)) * math.exp(-t / 0.5)
+        late = max(0.0, t - 0.05)
+        out.append(boom + wash[i] * 1.5 * math.exp(-t / 0.4) + splinters[i] * 0.5 * math.exp(-late / 0.2) * (1 if t >= 0.05 else 0))
+    return out
+
+
 MAKERS = {
     "wings": wings,
     "roar": roar,
@@ -377,6 +478,13 @@ MAKERS = {
     "gate_thud": gate_thud,
     "gate_chime": gate_chime,
     "gate_drums": gate_drums,
+    "breach_ram": breach_ram,
+    "breach_crack": breach_crack,
+    "breach_creak": breach_creak,
+    "breach_clink": breach_clink,
+    "breach_knock": breach_knock,
+    "breach_chop": breach_chop,
+    "breach_burst": breach_burst,
 }
 
 

@@ -156,6 +156,45 @@ class ServiceTest(unittest.TestCase):
         self.assertNotIn("docs/content/genres.json", self.editor.save(payload)["written"])
         self.assertEqual(before, self.docs("genres.json").read_bytes())
 
+    def test_a_breach_saves_after_the_prelude_in_both_copies(self):
+        # A story's breach (Hold the Gate, 2026-11-27), as the Stories tab's card posts it: keys in any order, written in
+        # StoryBreach's, after the prelude; its two clips join the shot list and the Clips tab after s2's options.
+        payload = self.payload()
+        story = self.story(payload, "fantasy-sunlit-grove")
+        story["prelude"] = {"video": "a dragon circles the castle at sunset", "text": "The siege has begun."}
+        story["breach"] = {
+            "video": "the castle gate splinters under a battering ram at dusk",
+            "outcome": "The gate splinters and the goblins pour in.",
+            "offerVideo": "a battering ram rolls toward the barred castle gate at dusk",
+            "offer": "The ram is coming. Hold the gate!",
+            "after": "s2",
+            "kind": "BREACH",
+        }
+        self.editor.save(payload)
+        rel = "stories/fantasy-sunlit-grove.json"
+        self.assertEqual(self.docs(rel).read_bytes(), self.assets(rel).read_bytes())
+        saved = helpers.load_json(self.docs(rel))
+        keys = list(saved)
+        self.assertEqual(keys.index("prelude") + 1, keys.index("breach"))
+        self.assertEqual(keys.index("breach") + 1, keys.index("props"))
+        self.assertEqual(["kind", "after", "offer", "offerVideo", "outcome", "video"], list(saved["breach"]))
+        self.assertIn('  "breach": {\n    "kind": "BREACH",\n    "after": "s2",\n', self.docs(rel).read_text(encoding="utf-8"))
+        shot = (self.root / config.SHOTLIST).read_text(encoding="utf-8")
+        self.assertIn("fantasy-sunlit-grove/breach-offer,app/src/main/assets/video/fantasy-sunlit-grove/breach-offer.mp4", shot)
+        self.assertIn("fantasy-sunlit-grove/breach,", shot)
+        pending = (self.root / config.PENDING).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(["fantasy-sunlit-grove/breach-offer", "fantasy-sunlit-grove/breach"], [p for p in pending if "/breach" in p])
+        group = next(g for g in self.editor.clips()["groups"] if g["id"] == "fantasy-sunlit-grove")
+        names = [c["name"] for c in group["clips"]]
+        self.assertEqual(names.index("s2-c") + 1, names.index("breach-offer"))
+        self.assertEqual(names.index("breach-offer") + 1, names.index("breach"))
+        self.assertEqual(names.index("breach") + 1, names.index("s3"))
+        # A breach after a scene the story doesn't have blocks the save.
+        payload = self.payload()
+        self.story(payload, "fantasy-sunlit-grove")["breach"]["after"] = "s4"
+        error = self.assert_api_error(422, "invalid", lambda: self.editor.save(payload))
+        self.assertTrue(any(e["path"].endswith(".breach.after") for e in error.extra["errors"]))
+
     def test_validation_errors_block(self):
         payload = self.payload()
         self.story(payload, "scifi-red-dust")["title"] = "x" * 41

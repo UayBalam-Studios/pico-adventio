@@ -19,13 +19,19 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(["a", "b", "c"], facts.option_letters)
         self.assertEqual(["s2-a", "s2-b", "s2-c"], facts.option_ids("s2"))
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (facts.difficulties, facts.default_difficulty))
-        # The mini-games: a scene's, one scene a story (2026-11-23), and a story's gate (2026-11-25), whose loss clip is `gate`.
-        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.minigame_kinds, facts.max_minigames))
-        self.assertEqual((["BALLISTA", "GATE"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        # The mini-games: a scene's, one scene a story (2026-11-23), a story's gate (2026-11-25), whose loss clip is `gate`,
+        # and its breach between two scenes (Hold the Gate, 2026-11-27), whose loss clip is `breach`.
+        self.assertEqual((["BALLISTA", "GATE", "BREACH"], 1), (facts.minigame_kinds, facts.max_minigames))
+        self.assertEqual((["BALLISTA", "GATE", "BREACH"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
         self.assertEqual(("gate", "gate"), (facts.gate, facts.to_json()["gate"]))
         # Its offer's own clip (2026-11-25), which plays while the gate waits.
         self.assertEqual(("gate-offer", "gate-offer"), (facts.gate_offer, facts.to_json()["gateOffer"]))
         self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"gate.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
+        # The breach's two clips, its offer's and its loss's, and its limits (the gate's).
+        self.assertEqual(("breach", "breach"), (facts.breach, facts.to_json()["breach"]))
+        self.assertEqual(("breach-offer", "breach-offer"), (facts.breach_offer, facts.to_json()["breachOffer"]))
+        self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"breach.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
+        self.assertEqual(170, facts.to_json()["storyLimits"]["breach.offerVideo"])
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
         self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
         self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))
@@ -37,6 +43,48 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual("^[a-z][a-z0-9_]*$", facts.effect_pattern)
         self.assertEqual("^[a-z][a-z0-9_]*$", facts.music_pattern)
         self.assertEqual(facts.music_pattern, facts.to_json()["musicPattern"])
+
+    def test_an_enums_comments_hide_none_of_its_entries(self):
+        # MinigameKind.BREACH's KDoc holds a `;` (2026-11-27), which used to end the entries before BREACH.
+        text = (
+            "enum class Kind(val n: Int) {\n"
+            "    /** One; the first. */\n"
+            "    ONE(1),\n"
+            "    // TWO(2); a line comment\n"
+            "    /**\n"
+            "     * Three (a { brace and } another; then NOT_AN_ENTRY,\n"
+            "     */\n"
+            '    THREE(3, "a; b } c"),\n'
+            "    FOUR(\n"
+            "        4,\n"
+            "    ),\n"
+            "    ;\n"
+            "\n"
+            "    val AFTER = 1\n"
+            "}\n"
+        )
+        self.assertEqual(["ONE", "THREE", "FOUR"], kotlin_facts._enum_entries(text, "Kind", "Kind.kt"))
+        # Without a `;`, the entries end at the enum's closing brace.
+        self.assertEqual(["A", "B"], kotlin_facts._enum_entries("enum class Kind {\n    A,\n    B,\n}\n\nenum class Other {\n    C,\n}\n", "Kind", "Kind.kt"))
+
+    def test_a_missing_breach_limit_or_clip_name_refuses(self):
+        # A story's breach (Hold the Gate, 2026-11-27): its limits and its two clips' names come from the Kotlin.
+        for relative, old, name in (
+            (config.CONTENT_LIMITS_KT, "const val BREACH_OUTCOME = 260", "BREACH_OUTCOME"),
+            (config.CLIP_IDS_KT, 'const val BREACH_OFFER = "breach-offer"', "val BREACH_OFFER = "),
+            (config.CLIP_IDS_KT, 'const val BREACH = "breach"', "val BREACH = "),
+        ):
+            with self.subTest(name):
+                root = helpers.make_root(with_stills=False)
+                try:
+                    path = root / relative
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, ""), encoding="utf-8")
+                    with self.assertRaisesRegex(kotlin_facts.ParseError, name):
+                        kotlin_facts.load(root)
+                finally:
+                    helpers.remove_root(root)
 
     def test_a_missing_effect_pattern_refuses(self):
         root = helpers.make_root(with_stills=False)

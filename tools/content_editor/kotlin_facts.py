@@ -6,7 +6,7 @@
 - ContentValidator.kt: which limits the app checks. Every one must map to a field below, or loading fails. Also the
   pattern a prop effect's name must match (2026-10-26).
 - ClipIds.kt: the intro's, the prelude's and the epilogue's names, which with the scene ids are a story's swing moments,
-  and the gate's two clips' names, its offer's and its loss's (2026-11-25).
+  the gate's two clips' names, its offer's and its loss's (2026-11-25), and the breach's (Hold the Gate, 2026-11-27).
 - TheaterConfigCore.kt: the TheaterSlot names, sides and kinds, the slot rules, the window's size and depth, the console,
   and the screen sizes with their default (2026-11-07). `theater_for` lays a size out as TheaterLayout.kt does: the
   screen and console centered, the props' ground line and the slots' dx; `theater` holds the default size's.
@@ -17,7 +17,7 @@
 - UiTheme.kt: the genre UI themes, whose screen and console corners the 3D preview takes for a story of that genre.
 - AbilityKind.kt: the kinds, and which one can't rescue.
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets; Story.kt also the
-  mini-games a scene can play (MinigameKind, 2026-11-23).
+  mini-games (MinigameKind, 2026-11-23): a scene's, a story's gate and its breach.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
 - RoomConfigCore.kt and the app's RoomConfig.kt (branch room-stage-props, 2026-10-26): each slot's default room spot,
   the spots' limits, where the user is taken to stand, and the size props stand at in the room.
@@ -42,6 +42,11 @@ STORY_LIMITS = {
     "gate.offerVideo": "GATE_OFFER_VIDEO",
     "gate.outcome": "GATE_OUTCOME",
     "gate.video": "GATE_VIDEO",
+    # A story's breach (Hold the Gate, 2026-11-27): the game between two scenes, with the gate's limits.
+    "breach.offer": "BREACH_OFFER",
+    "breach.offerVideo": "BREACH_OFFER_VIDEO",
+    "breach.outcome": "BREACH_OUTCOME",
+    "breach.video": "BREACH_VIDEO",
     "scene.situation": "SITUATION",
     "scene.video": "SCENE_VIDEO",
     "scene.hint": "HINT",
@@ -103,6 +108,10 @@ class Facts:
     gate: str = ""
     # The gate's offer's clip name (2026-11-25), which loops while the gate waits, before the loss's.
     gate_offer: str = ""
+    # A story's breach (Hold the Gate, 2026-11-27), after one of its scenes: its loss's clip name, and its offer's, which
+    # plays while the game waits.
+    breach: str = ""
+    breach_offer: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
@@ -158,6 +167,8 @@ class Facts:
             "prelude": self.prelude,
             "gate": self.gate,
             "gateOffer": self.gate_offer,
+            "breach": self.breach,
+            "breachOffer": self.breach_offer,
             "epilogue": self.epilogue,
             "slots": self.slots,
             "kinds": self.kinds,
@@ -215,13 +226,50 @@ def _read(root, relative):
 
 
 def _enum_entries(text, name, relative):
-    match = re.search(r"enum class " + name + r"\b[^{]*\{(.*?)(?:;|\n\})", text, re.S)
+    match = re.search(r"enum class " + name + r"\b[^{]*\{", text)
     if not match:
         raise ParseError(f"{relative}: enum class {name} not found")
-    entries = re.findall(r"^\s*([A-Z][A-Z0-9_]*)\s*(?:\(|,|$)", match.group(1), re.M)
+    entries = re.findall(r"^\s*([A-Z][A-Z0-9_]*)\s*(?:\(|,|$)", _enum_body(text, match.end()), re.M)
     if not entries:
         raise ParseError(f"{relative}: enum class {name} has no entries the editor can read")
     return entries
+
+
+def _enum_body(text, start):
+    """An enum's entry list: [text] from [start], just after the enum's `{`, up to the `;` that ends the entries or the
+    enum's closing `}`, without its comments. A KDoc can hold a `;` (MinigameKind.BREACH's does), a brace or a capital
+    word; string and character literals are kept whole, and brackets in an entry's arguments or body don't end it."""
+    out, depth, i, n = [], 0, start, len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("\n" * text.count("\n", i, end))  # its line breaks stay: entries are read a line at a time
+            i = end
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+            continue
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] not in (c, "\n"):
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i : j + 1])
+            i = j + 1
+            continue
+        if c in "({[":
+            depth += 1
+        elif c in ")}]":
+            if depth == 0:
+                break
+            depth -= 1
+        elif c == ";" and depth == 0:
+            break
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def _theme_corners(theme_text, theater_text, ui_text):
@@ -417,6 +465,8 @@ def load(root):
     facts.prelude = _string_const(clip_ids_text, "PRELUDE", config.CLIP_IDS_KT)
     facts.gate = _string_const(clip_ids_text, "GATE", config.CLIP_IDS_KT)
     facts.gate_offer = _string_const(clip_ids_text, "GATE_OFFER", config.CLIP_IDS_KT)
+    facts.breach = _string_const(clip_ids_text, "BREACH", config.CLIP_IDS_KT)
+    facts.breach_offer = _string_const(clip_ids_text, "BREACH_OFFER", config.CLIP_IDS_KT)
     facts.epilogue = _string_const(clip_ids_text, "EPILOGUE", config.CLIP_IDS_KT)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)

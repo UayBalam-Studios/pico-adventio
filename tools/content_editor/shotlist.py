@@ -1,9 +1,9 @@
 """The studio's shot list (PRD §6.5): one row per clip with its file names, beat, timing and shot brief.
 
 Brief: "{genre.style}: {camera} of {setting.anchor}. {Action}."  (the action is the beat's `video` field)
-Rows: stories by id (intro, a gate's offer and loss, a prelude, each scene followed by its options, epilogue). Companions have no clips: their
-entrance and rescue clips were descoped on 2026-10-19. The CSV uses Python's default dialect (CRLF, minimal
-quoting), like the v1.4 file.
+Rows: stories by id (intro, a gate's offer and loss, a prelude, each scene followed by its options, a breach's offer and
+loss after the options of the scene it follows, epilogue). Companions have no clips: their entrance and rescue clips
+were descoped on 2026-10-19. The CSV uses Python's default dialect (CRLF, minimal quoting), like the v1.4 file.
 
 Standalone, this is the PRD's `clips.py shotlist`:
     python3.11 -I -B tools/content_editor/shotlist.py --self-test
@@ -154,6 +154,17 @@ def story_rows(story, style):
         add("gate", "DANGER", "gate.video", _s(g.get("video")))
     if "prelude" in story:
         add("prelude", "PRELUDE", "prelude.video", _s(_dict(story.get("prelude")).get("video")))
+    # A story's breach (Hold the Gate, 2026-11-27): its offer's clip and its loss's, framed and timed as the gate's,
+    # after the options of the scene it follows, where it plays; for a scene the story doesn't have (the checks report
+    # it), before the epilogue, where ClipIds.story lists them.
+    breach, after = [], ""
+    if "breach" in story:
+        b = _dict(story.get("breach"))
+        breach = [
+            ("breach-offer", "SCENARIO", "breach.offerVideo", _s(b.get("offerVideo"))),
+            ("breach", "DANGER", "breach.video", _s(b.get("video"))),
+        ]
+        after = _s(b.get("after"))
     for k, scene in enumerate(_list(story.get("scenes"))):
         scene = _dict(scene)
         add(_s(scene.get("id")), "SCENARIO", f"scenes[{k}].video", _s(scene.get("video")))
@@ -161,6 +172,12 @@ def story_rows(story, style):
             option = _dict(option)
             beat = "DANGER" if option.get("losing") is True else "SAFE"
             add(_s(option.get("id")), beat, f"scenes[{k}].options[{j}].video", _s(option.get("video")))
+        if after and scene.get("id") == after:
+            for row in breach:
+                add(*row)
+            breach = []
+    for row in breach:
+        add(*row)
     add("epilogue", "EPILOGUE", "epilogue.video", _s(_dict(story.get("epilogue")).get("video")))
     return rows
 

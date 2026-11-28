@@ -6,6 +6,12 @@ package com.uaybalam.adventio.core.config
  * from tools/blender/build_rukul.py, drawn around Rukul's Wrath's props with the window's center PATH_WINDOW_HEIGHT_M up.
  */
 object CreatureConfigCore {
+    /**
+     * The creature stays away from the story's breach (Hold the Gate, the human's decision, 2026-11-27): his roam was
+     * fitted to the room's props, not to the gate that stands there for the game. False keeps him circling instead.
+     */
+    const val AWAY_AT_BREACH = true
+
     /** The window height the roam path was drawn for (RoomConfigCore.FALLBACK_HEIGHT_M). */
     const val PATH_WINDOW_HEIGHT_M = RoomConfigCore.FALLBACK_HEIGHT_M
 

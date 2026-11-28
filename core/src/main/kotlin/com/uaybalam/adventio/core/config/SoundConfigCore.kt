@@ -64,6 +64,20 @@ object SoundConfigCore {
     const val GATE_DRUMS = "gate_drums"
     val GATE_SOUNDS = listOf(GATE_TICK, GATE_CLICK, GATE_CLUNK, GATE_LATCH, GATE_BUZZ, GATE_THUD, GATE_CHIME, GATE_DRUMS)
 
+    /**
+     * Hold the Gate's own sounds (2026-11-27): the ram's blow behind the gate, planks cracking, a hinge creaking loose,
+     * the hammer's clink, a board knocked onto the planks, an axe chopping, and the gate bursting. It also plays the
+     * gate's clunk (a bolt knocked out or back), tick (the last seconds) and chime (the gate held).
+     */
+    const val BREACH_RAM = "breach_ram"
+    const val BREACH_CRACK = "breach_crack"
+    const val BREACH_CREAK = "breach_creak"
+    const val BREACH_CLINK = "breach_clink"
+    const val BREACH_KNOCK = "breach_knock"
+    const val BREACH_CHOP = "breach_chop"
+    const val BREACH_BURST = "breach_burst"
+    val BREACH_SOUNDS = listOf(BREACH_RAM, BREACH_CRACK, BREACH_CREAK, BREACH_CLINK, BREACH_KNOCK, BREACH_CHOP, BREACH_BURST)
+
     fun creatureSound(
         model: String,
         kind: String,
@@ -72,7 +86,7 @@ object SoundConfigCore {
     /** Every sound the app plays for [creatureModels], the props and the mini-games. */
     fun names(creatureModels: Collection<String>): Set<String> =
         creatureModels.flatMap { model -> CREATURE_KINDS.map { creatureSound(model, it) } }.toSet() +
-            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS + GATE_SOUNDS
+            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS
 
     /** A sound's file among [files] (the folder's names): the final one first, then its placeholder; null for none. */
     fun fileFor(

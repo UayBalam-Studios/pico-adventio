@@ -1,0 +1,1574 @@
+{
+ "about": "Hold the Gate's breach kit (the ram mini-game at the castle gate): facts for the app, written by tools/blender/build_breach_kit.py, measured on gate.glb (gateSha256).",
+ "frame": "glTF's: +y up, the gate's lock side toward +z (the player), +x to the player's right; meters. The gate shut, the top bolt and the drawbar slid barred (gate.json travel), the floor bolts down. Panels and locks: in their leaf's frame (the gate's minus the leaf's position; the leaves unrotated); rect = x0, x1, y0, y1 on the plank face; locks' boxes clipped at the floor. Hinges: in the Gate root's frame, the pin at rest; a hinge's strike is its head's front at rest (add knock.pinRiseM[level] in y). Kit nodes: Crack_* (origin at the cracks' centre on the planks) and Hole_* (origin at the same centre, on the hole's plane) carry their place on their leaf, HingePin_* its rest in the Gate frame; Board, Nail, Hammer and AxeHead stand at the origin. Board: thickness along z, nails' heads on its front (+z). Hammer: grip at the origin, handle +y, face +x. AxeHead: origin at the eye, edge +z; axe.backZ is its origin's rest in the leaf frame, thrustM its travel along +z.",
+ "files": {
+  "gate": "gate.glb",
+  "kit": "breach_kit.glb"
+ },
+ "gateSha256": "7c7179ffabac0ccfec1b026523cc974b1568732921d067a95c26438c34776813",
+ "panels": {
+  "pL1": {
+   "node": "LeafL",
+   "row": 1,
+   "weight": 1.2,
+   "rect": [
+    0.12,
+    1.05,
+    0.165,
+    0.555
+   ],
+   "faceZ": -0.0547,
+   "frontZ": -0.0006,
+   "center": [
+    0.6267,
+    0.4219
+   ],
+   "strike": [
+    0.6267,
+    0.4219,
+    -0.0552
+   ],
+   "box": {
+    "center": [
+     0.585,
+     0.36,
+     -0.0427
+    ],
+    "size": [
+     0.93,
+     0.39,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pL1_1",
+    "Crack_pL1_2",
+    "Crack_pL1_3"
+   ],
+   "hole": "Hole_pL1"
+  },
+  "pL2": {
+   "node": "LeafL",
+   "row": 2,
+   "weight": 2.0,
+   "rect": [
+    0.12,
+    1.05,
+    0.675,
+    1.185
+   ],
+   "faceZ": -0.0545,
+   "frontZ": -0.0009,
+   "center": [
+    0.235,
+    1.1
+   ],
+   "strike": [
+    0.235,
+    1.1,
+    -0.0544
+   ],
+   "box": {
+    "center": [
+     0.585,
+     0.93,
+     -0.0425
+    ],
+    "size": [
+     0.93,
+     0.51,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pL2_1",
+    "Crack_pL2_2",
+    "Crack_pL2_3"
+   ],
+   "hole": "Hole_pL2"
+  },
+  "pL3": {
+   "node": "LeafL",
+   "row": 3,
+   "weight": 2.0,
+   "rect": [
+    0.12,
+    1.05,
+    1.275,
+    1.725
+   ],
+   "faceZ": -0.0545,
+   "frontZ": 0.0002,
+   "center": [
+    0.6552,
+    1.4277
+   ],
+   "strike": [
+    0.6552,
+    1.4277,
+    -0.0544
+   ],
+   "box": {
+    "center": [
+     0.585,
+     1.5,
+     -0.0425
+    ],
+    "size": [
+     0.93,
+     0.45,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pL3_1",
+    "Crack_pL3_2",
+    "Crack_pL3_3"
+   ],
+   "hole": "Hole_pL3"
+  },
+  "pL4": {
+   "node": "LeafL",
+   "row": 4,
+   "weight": 1.0,
+   "rect": [
+    0.255,
+    1.005,
+    1.815,
+    2.22
+   ],
+   "faceZ": -0.0549,
+   "frontZ": 0.0001,
+   "center": [
+    0.6499,
+    2.074
+   ],
+   "strike": [
+    0.6499,
+    2.074,
+    -0.0552
+   ],
+   "box": {
+    "center": [
+     0.63,
+     2.0175,
+     -0.0429
+    ],
+    "size": [
+     0.75,
+     0.405,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pL4_1",
+    "Crack_pL4_2",
+    "Crack_pL4_3"
+   ],
+   "hole": "Hole_pL4"
+  },
+  "pR1": {
+   "node": "LeafR",
+   "row": 1,
+   "weight": 1.2,
+   "rect": [
+    -1.05,
+    -0.12,
+    0.165,
+    0.555
+   ],
+   "faceZ": -0.0546,
+   "frontZ": -0.0006,
+   "center": [
+    -0.4386,
+    0.3675
+   ],
+   "strike": [
+    -0.4386,
+    0.3675,
+    -0.0558
+   ],
+   "box": {
+    "center": [
+     -0.585,
+     0.36,
+     -0.0426
+    ],
+    "size": [
+     0.93,
+     0.39,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pR1_1",
+    "Crack_pR1_2",
+    "Crack_pR1_3"
+   ],
+   "hole": "Hole_pR1"
+  },
+  "pR2": {
+   "node": "LeafR",
+   "row": 2,
+   "weight": 2.0,
+   "rect": [
+    -1.05,
+    -0.12,
+    0.675,
+    1.185
+   ],
+   "faceZ": -0.0545,
+   "frontZ": -0.0012,
+   "center": [
+    -0.235,
+    0.94
+   ],
+   "strike": [
+    -0.235,
+    0.94,
+    -0.0543
+   ],
+   "box": {
+    "center": [
+     -0.585,
+     0.93,
+     -0.0425
+    ],
+    "size": [
+     0.93,
+     0.51,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pR2_1",
+    "Crack_pR2_2",
+    "Crack_pR2_3"
+   ],
+   "hole": "Hole_pR2"
+  },
+  "pR3": {
+   "node": "LeafR",
+   "row": 3,
+   "weight": 2.0,
+   "rect": [
+    -1.05,
+    -0.12,
+    1.275,
+    1.725
+   ],
+   "faceZ": -0.0546,
+   "frontZ": 0.0003,
+   "center": [
+    -0.455,
+    1.5452
+   ],
+   "strike": [
+    -0.455,
+    1.5452,
+    -0.0546
+   ],
+   "box": {
+    "center": [
+     -0.585,
+     1.5,
+     -0.0426
+    ],
+    "size": [
+     0.93,
+     0.45,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pR3_1",
+    "Crack_pR3_2",
+    "Crack_pR3_3"
+   ],
+   "hole": "Hole_pR3"
+  },
+  "pR4": {
+   "node": "LeafR",
+   "row": 4,
+   "weight": 1.0,
+   "rect": [
+    -1.005,
+    -0.255,
+    1.815,
+    2.22
+   ],
+   "faceZ": -0.0547,
+   "frontZ": 0.0005,
+   "center": [
+    -0.6915,
+    2.0968
+   ],
+   "strike": [
+    -0.6915,
+    2.0968,
+    -0.0557
+   ],
+   "box": {
+    "center": [
+     -0.63,
+     2.0175,
+     -0.0427
+    ],
+    "size": [
+     0.75,
+     0.405,
+     0.02
+    ]
+   },
+   "cracks": [
+    "Crack_pR4_1",
+    "Crack_pR4_2",
+    "Crack_pR4_3"
+   ],
+   "hole": "Hole_pR4"
+  }
+ },
+ "hinges": {
+  "hLU": {
+   "node": "Gate",
+   "pin": "HingePin_LU",
+   "rest": [
+    -1.1844,
+    1.8566,
+    0.0637
+   ],
+   "box": {
+    "center": [
+     -1.1844,
+     1.8971,
+     0.0637
+    ],
+    "size": [
+     0.0408,
+     0.101,
+     0.0408
+    ]
+   },
+   "strike": [
+    -1.1844,
+    1.8614,
+    0.0841
+   ]
+  },
+  "hLL": {
+   "node": "Gate",
+   "pin": "HingePin_LL",
+   "rest": [
+    -1.1849,
+    0.7356,
+    0.0623
+   ],
+   "box": {
+    "center": [
+     -1.1849,
+     0.7761,
+     0.0623
+    ],
+    "size": [
+     0.0408,
+     0.101,
+     0.0408
+    ]
+   },
+   "strike": [
+    -1.1849,
+    0.7404,
+    0.0827
+   ]
+  },
+  "hRU": {
+   "node": "Gate",
+   "pin": "HingePin_RU",
+   "rest": [
+    1.1854,
+    1.8569,
+    0.0622
+   ],
+   "box": {
+    "center": [
+     1.1854,
+     1.8974,
+     0.0622
+    ],
+    "size": [
+     0.0408,
+     0.101,
+     0.0408
+    ]
+   },
+   "strike": [
+    1.1854,
+    1.8617,
+    0.0826
+   ]
+  },
+  "hRL": {
+   "node": "Gate",
+   "pin": "HingePin_RL",
+   "rest": [
+    1.1849,
+    0.7352,
+    0.0616
+   ],
+   "box": {
+    "center": [
+     1.1849,
+     0.7757,
+     0.0616
+    ],
+    "size": [
+     0.0408,
+     0.101,
+     0.0408
+    ]
+   },
+   "strike": [
+    1.1849,
+    0.74,
+    0.082
+   ]
+  }
+ },
+ "locks": {
+  "topBolt": {
+   "node": "LeafL",
+   "part": "TopBolt_Bar",
+   "box": {
+    "center": [
+     1.068,
+     2.07,
+     0.0559
+    ],
+    "size": [
+     0.546,
+     0.102,
+     0.1237
+    ]
+   },
+   "strike": [
+    1.08,
+    2.07,
+    0.1177
+   ]
+  },
+  "drawbar": {
+   "node": "LeafL",
+   "part": "Drawbar",
+   "box": {
+    "center": [
+     1.02,
+     0.93,
+     0.0818
+    ],
+    "size": [
+     1.95,
+     0.168,
+     0.1756
+    ]
+   },
+   "strike": [
+    1.689,
+    0.93,
+    0.0465
+   ]
+  },
+  "floorL": {
+   "node": "LeafL",
+   "part": "FloorBolt_L",
+   "box": {
+    "center": [
+     0.87,
+     0.2193,
+     0.0581
+    ],
+    "size": [
+     0.06,
+     0.4386,
+     0.1281
+    ]
+   },
+   "strike": [
+    0.87,
+    0.42,
+    0.1221
+   ]
+  },
+  "floorR": {
+   "node": "LeafR",
+   "part": "FloorBolt_R",
+   "box": {
+    "center": [
+     -0.87,
+     0.2193,
+     0.0581
+    ],
+    "size": [
+     0.06,
+     0.4386,
+     0.1281
+    ]
+   },
+   "strike": [
+    -0.87,
+    0.42,
+    0.1221
+   ]
+  }
+ },
+ "pieces": {
+  "board": "Board",
+  "nail": "Nail",
+  "hammer": "Hammer",
+  "axe": "AxeHead"
+ },
+ "board": {
+  "size": [
+   0.9,
+   0.138,
+   0.03
+  ],
+  "nails": [
+   [
+    -0.375,
+    0.036,
+    0.015
+   ],
+   [
+    -0.375,
+    -0.036,
+    0.015
+   ],
+   [
+    0.375,
+    0.036,
+    0.015
+   ],
+   [
+    0.375,
+    -0.036,
+    0.015
+   ]
+  ]
+ },
+ "hammer": {
+  "headM": [
+   0.081,
+   0.312,
+   0.0
+  ]
+ },
+ "axe": {
+  "backZ": -0.3,
+  "thrustM": 0.315
+ },
+ "knock": {
+  "topBoltM": 0.18,
+  "drawbarM": 0.36,
+  "crankDeg": 194.8,
+  "floorM": 0.18,
+  "floorDeg": 90.0,
+  "pinRiseM": [
+   0.0,
+   0.036,
+   0.075
+  ]
+ },
+ "neighbours": {
+  "pL1": [
+   "floorL"
+  ],
+  "pL2": [
+   "hLL",
+   "drawbar"
+  ],
+  "pL3": [],
+  "pL4": [
+   "topBolt"
+  ],
+  "pR1": [
+   "floorR"
+  ],
+  "pR2": [
+   "hRL",
+   "drawbar"
+  ],
+  "pR3": [],
+  "pR4": [],
+  "hLU": [],
+  "hLL": [
+   "pL2"
+  ],
+  "hRU": [],
+  "hRL": [
+   "pR2"
+  ],
+  "topBolt": [
+   "pL4"
+  ],
+  "drawbar": [
+   "pR2",
+   "pL2"
+  ],
+  "floorL": [
+   "pL1"
+  ],
+  "floorR": [
+   "pR1"
+  ]
+ },
+ "measured": {
+  "panels": {
+   "pL1": {
+    "faceZ": {
+     "p5": -0.0586,
+     "p50": -0.0547,
+     "p95": -0.0537,
+     "rays": 3256
+    },
+    "frontZ": {
+     "p25": -0.0084,
+     "p50": -0.0006,
+     "p75": 0.0005,
+     "rays": 1148
+    },
+    "coveredBy": {
+     "FloorBolt_L": 100,
+     "FloorGuides_L": 16,
+     "LeafL_c_handles_low": 1,
+     "LeafL_frame": 184,
+     "PadL_Hasp": 6,
+     "PadL_HingePlate": 64
+    },
+    "centre": {
+     "how": "pickCenter, try 1",
+     "u": 0.5448,
+     "v": 0.3412,
+     "x": -0.5583,
+     "y": 0.4219,
+     "clearanceM": 0.1481
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.117,
+    "holeReachM": 0.1587,
+    "holePlaneZ": -0.0503,
+    "holePlaneRaisedForCracksM": 0.0,
+    "cracks": {
+     "level1": {
+      "faces": 153,
+      "seen": 139,
+      "slantRays": 1112,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.0006,
+      "bridged": 17,
+      "maxBridgeM": 0.00761,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 54,
+      "mostLiftM": 0.00061
+     },
+     "level2": {
+      "faces": 350,
+      "seen": 336,
+      "slantRays": 2688,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00096,
+      "bridged": 51,
+      "maxBridgeM": 0.01238,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 99,
+      "mostLiftM": 0.00058
+     },
+     "level3": {
+      "faces": 389,
+      "seen": 374,
+      "slantRays": 2992,
+      "sunk": 2,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00103,
+      "bridged": 65,
+      "maxBridgeM": 0.01008,
+      "sunk35": 0,
+      "sunk60": 2,
+      "liftedVerts": 138,
+      "mostLiftM": 0.00062
+     }
+    }
+   },
+   "pL2": {
+    "faceZ": {
+     "p5": -0.0599,
+     "p50": -0.0545,
+     "p95": -0.0534,
+     "rays": 3194
+    },
+    "frontZ": {
+     "p25": -0.0087,
+     "p50": -0.0009,
+     "p75": 0.0004,
+     "rays": 1036
+    },
+    "coveredBy": {
+     "BarHousing_L": 1274,
+     "Crank_Arm": 45,
+     "Crank_Gearbox": 92,
+     "Drawbar": 35,
+     "LeafL_frame": 102
+    },
+    "centre": {
+     "how": "largest free strip",
+     "x": -0.95,
+     "y": 1.1,
+     "clearanceM": 0.1,
+     "stripY": [
+      1.04,
+      1.14
+     ],
+     "stripX": [
+      -1.03,
+      -0.16
+     ],
+     "stripCells": 716
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.153,
+    "holeReachM": 0.2078,
+    "holePlaneZ": -0.0506,
+    "holePlaneRaisedForCracksM": 0.0,
+    "cracks": {
+     "level1": {
+      "faces": 69,
+      "seen": 69,
+      "slantRays": 552,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.0008,
+      "bridged": 12,
+      "maxBridgeM": 0.00681,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 25,
+      "mostLiftM": 0.00045
+     },
+     "level2": {
+      "faces": 145,
+      "seen": 137,
+      "slantRays": 1096,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00128,
+      "bridged": 17,
+      "maxBridgeM": 0.00681,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 73,
+      "mostLiftM": 0.00079
+     },
+     "level3": {
+      "faces": 106,
+      "seen": 63,
+      "slantRays": 504,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00046,
+      "bridged": 10,
+      "maxBridgeM": 0.0078,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 47,
+      "mostLiftM": 0.00069
+     }
+    }
+   },
+   "pL3": {
+    "faceZ": {
+     "p5": -0.0596,
+     "p50": -0.0545,
+     "p95": -0.0535,
+     "rays": 3855
+    },
+    "frontZ": {
+     "p25": -0.0069,
+     "p50": 0.0002,
+     "p75": 0.0011,
+     "rays": 1259
+    },
+    "coveredBy": {
+     "LeafL_c_handles_up": 3,
+     "LeafL_frame": 264,
+     "PadU_Hasp": 7,
+     "PadU_HingePlate": 56
+    },
+    "centre": {
+     "how": "pickCenter, try 1",
+     "u": 0.5755,
+     "v": 0.6607,
+     "x": -0.5298,
+     "y": 1.4277,
+     "clearanceM": 0.1377
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.135,
+    "holeReachM": 0.1798,
+    "holePlaneZ": -0.0499,
+    "holePlaneRaisedForCracksM": 0.00052,
+    "cracks": {
+     "level1": {
+      "faces": 150,
+      "seen": 129,
+      "slantRays": 1032,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00064,
+      "bridged": 35,
+      "maxBridgeM": 0.01062,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 44,
+      "mostLiftM": 0.00086
+     },
+     "level2": {
+      "faces": 355,
+      "seen": 333,
+      "slantRays": 2664,
+      "sunk": 1,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.0017,
+      "bridged": 74,
+      "maxBridgeM": 0.01349,
+      "sunk35": 0,
+      "sunk60": 1,
+      "liftedVerts": 113,
+      "mostLiftM": 0.00137
+     },
+     "level3": {
+      "faces": 496,
+      "seen": 494,
+      "slantRays": 3952,
+      "sunk": 6,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00132,
+      "bridged": 87,
+      "maxBridgeM": 0.00987,
+      "sunk35": 0,
+      "sunk60": 6,
+      "liftedVerts": 177,
+      "mostLiftM": 0.00155
+     }
+    }
+   },
+   "pL4": {
+    "faceZ": {
+     "p5": -0.06,
+     "p50": -0.0549,
+     "p95": -0.0539,
+     "rays": 2459
+    },
+    "frontZ": {
+     "p25": -0.0047,
+     "p50": 0.0001,
+     "p75": 0.0016,
+     "rays": 629
+    },
+    "coveredBy": {
+     "Arch_L": 6,
+     "LeafL_frame": 304,
+     "TopBolt_Bar": 6,
+     "TopBolt_Plate": 225
+    },
+    "centre": {
+     "how": "pickCenter, try 1",
+     "u": 0.5265,
+     "v": 0.3606,
+     "x": -0.5351,
+     "y": 2.074,
+     "clearanceM": 0.1501
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.1215,
+    "holeReachM": 0.1607,
+    "holePlaneZ": -0.0501,
+    "holePlaneRaisedForCracksM": 0.0,
+    "cracks": {
+     "level1": {
+      "faces": 116,
+      "seen": 110,
+      "slantRays": 880,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00054,
+      "bridged": 27,
+      "maxBridgeM": 0.0079,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 43,
+      "mostLiftM": 0.00025
+     },
+     "level2": {
+      "faces": 267,
+      "seen": 261,
+      "slantRays": 2088,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00063,
+      "bridged": 54,
+      "maxBridgeM": 0.0087,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 91,
+      "mostLiftM": 0.00063
+     },
+     "level3": {
+      "faces": 243,
+      "seen": 233,
+      "slantRays": 1864,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.0007,
+      "bridged": 56,
+      "maxBridgeM": 0.00891,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 110,
+      "mostLiftM": 0.00064
+     }
+    }
+   },
+   "pR1": {
+    "faceZ": {
+     "p5": -0.06,
+     "p50": -0.0546,
+     "p95": -0.0537,
+     "rays": 3386
+    },
+    "frontZ": {
+     "p25": -0.0059,
+     "p50": -0.0006,
+     "p75": 0.0005,
+     "rays": 1094
+    },
+    "coveredBy": {
+     "FloorBolt_R": 100,
+     "FloorGuides_R": 16,
+     "LeafR_frame": 125
+    },
+    "centre": {
+     "how": "pickCenter, try 2",
+     "u": 0.6574,
+     "v": 0.4808,
+     "x": 0.7464,
+     "y": 0.3675,
+     "clearanceM": 0.1323
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.117,
+    "holeReachM": 0.1535,
+    "holePlaneZ": -0.0503,
+    "holePlaneRaisedForCracksM": 0.00059,
+    "cracks": {
+     "level1": {
+      "faces": 164,
+      "seen": 163,
+      "slantRays": 1304,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00068,
+      "bridged": 30,
+      "maxBridgeM": 0.00994,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 61,
+      "mostLiftM": 0.00055
+     },
+     "level2": {
+      "faces": 317,
+      "seen": 316,
+      "slantRays": 2528,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00072,
+      "bridged": 59,
+      "maxBridgeM": 0.00994,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 120,
+      "mostLiftM": 0.00064
+     },
+     "level3": {
+      "faces": 421,
+      "seen": 407,
+      "slantRays": 3256,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00087,
+      "bridged": 70,
+      "maxBridgeM": 0.00847,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 176,
+      "mostLiftM": 0.00076
+     }
+    }
+   },
+   "pR2": {
+    "faceZ": {
+     "p5": -0.0598,
+     "p50": -0.0545,
+     "p95": -0.0537,
+     "rays": 3442
+    },
+    "frontZ": {
+     "p25": -0.0086,
+     "p50": -0.0012,
+     "p75": 0.0005,
+     "rays": 1159
+    },
+    "coveredBy": {
+     "BarHousing_R": 817,
+     "Drawbar": 322,
+     "LeafR_c_handles_low": 8,
+     "LeafR_frame": 154
+    },
+    "centre": {
+     "how": "largest free strip",
+     "x": 0.95,
+     "y": 0.94,
+     "clearanceM": 0.14,
+     "stripY": [
+      0.73,
+      1.14
+     ],
+     "stripX": [
+      0.53,
+      1.02
+     ],
+     "stripCells": 783
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.153,
+    "holeReachM": 0.2035,
+    "holePlaneZ": -0.0508,
+    "holePlaneRaisedForCracksM": 3e-05,
+    "cracks": {
+     "level1": {
+      "faces": 169,
+      "seen": 167,
+      "slantRays": 1336,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00087,
+      "bridged": 28,
+      "maxBridgeM": 0.00865,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 41,
+      "mostLiftM": 0.00057
+     },
+     "level2": {
+      "faces": 286,
+      "seen": 276,
+      "slantRays": 2208,
+      "sunk": 3,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00088,
+      "bridged": 38,
+      "maxBridgeM": 0.00865,
+      "sunk35": 0,
+      "sunk60": 3,
+      "liftedVerts": 96,
+      "mostLiftM": 0.00052
+     },
+     "level3": {
+      "faces": 325,
+      "seen": 296,
+      "slantRays": 2368,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00088,
+      "bridged": 53,
+      "maxBridgeM": 0.00918,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 96,
+      "mostLiftM": 0.00094
+     }
+    }
+   },
+   "pR3": {
+    "faceZ": {
+     "p5": -0.0596,
+     "p50": -0.0546,
+     "p95": -0.0536,
+     "rays": 3796
+    },
+    "frontZ": {
+     "p25": -0.0065,
+     "p50": 0.0003,
+     "p75": 0.0011,
+     "rays": 1283
+    },
+    "coveredBy": {
+     "LeafR_frame": 372,
+     "LeafR_iron_c": 15
+    },
+    "centre": {
+     "how": "pickCenter, try 1",
+     "u": 0.6398,
+     "v": 0.3995,
+     "x": 0.73,
+     "y": 1.5452,
+     "clearanceM": 0.1122
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.135,
+    "holeReachM": 0.176,
+    "holePlaneZ": -0.05,
+    "holePlaneRaisedForCracksM": 0.00051,
+    "cracks": {
+     "level1": {
+      "faces": 211,
+      "seen": 203,
+      "slantRays": 1624,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00068,
+      "bridged": 45,
+      "maxBridgeM": 0.00807,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 50,
+      "mostLiftM": 0.00035
+     },
+     "level2": {
+      "faces": 388,
+      "seen": 378,
+      "slantRays": 3024,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00076,
+      "bridged": 71,
+      "maxBridgeM": 0.01004,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 108,
+      "mostLiftM": 0.00054
+     },
+     "level3": {
+      "faces": 331,
+      "seen": 320,
+      "slantRays": 2560,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00099,
+      "bridged": 50,
+      "maxBridgeM": 0.00984,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 105,
+      "mostLiftM": 0.00094
+     }
+    }
+   },
+   "pR4": {
+    "faceZ": {
+     "p5": -0.0597,
+     "p50": -0.0547,
+     "p95": -0.0538,
+     "rays": 2683
+    },
+    "frontZ": {
+     "p25": -0.0036,
+     "p50": 0.0005,
+     "p75": 0.0019,
+     "rays": 614
+    },
+    "coveredBy": {
+     "Arch_R": 6,
+     "LeafR_c_handles_up": 5,
+     "LeafR_frame": 298
+    },
+    "centre": {
+     "how": "pickCenter, try 1",
+     "u": 0.418,
+     "v": 0.3041,
+     "x": 0.4935,
+     "y": 2.0968,
+     "clearanceM": 0.2376
+    },
+    "centreSeesPlanks": "9/9",
+    "holeRadiusM": 0.1215,
+    "holeReachM": 0.1324,
+    "holePlaneZ": -0.0505,
+    "holePlaneRaisedForCracksM": 0.0,
+    "cracks": {
+     "level1": {
+      "faces": 163,
+      "seen": 162,
+      "slantRays": 1296,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.0006,
+      "bridged": 28,
+      "maxBridgeM": 0.01124,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 32,
+      "mostLiftM": 0.0005
+     },
+     "level2": {
+      "faces": 355,
+      "seen": 354,
+      "slantRays": 2832,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00062,
+      "bridged": 69,
+      "maxBridgeM": 0.01192,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 99,
+      "mostLiftM": 0.00069
+     },
+     "level3": {
+      "faces": 387,
+      "seen": 387,
+      "slantRays": 3096,
+      "sunk": 0,
+      "minAboveM": 0.0007,
+      "maxDevM": 0.00111,
+      "bridged": 69,
+      "maxBridgeM": 0.01111,
+      "sunk35": 0,
+      "sunk60": 0,
+      "liftedVerts": 90,
+      "mostLiftM": 0.00073
+     }
+    }
+   }
+  },
+  "hinges": {
+   "hLU": {
+    "knuckleBox": {
+     "x": -1.1856,
+     "y": -0.0447,
+     "zlo": 1.6371,
+     "zhi": 1.8572
+    },
+    "barrel": {
+     "x": -1.1844,
+     "y": -0.0637,
+     "r": 0.0391,
+     "inliers": "131/135"
+    },
+    "topZ": 1.8566
+   },
+   "hLL": {
+    "knuckleBox": {
+     "x": -1.1763,
+     "y": -0.0431,
+     "zlo": 0.5108,
+     "zhi": 0.7392
+    },
+    "barrel": {
+     "x": -1.1849,
+     "y": -0.0623,
+     "r": 0.0392,
+     "inliers": "142/157"
+    },
+    "topZ": 0.7356
+   },
+   "hRU": {
+    "knuckleBox": {
+     "x": 1.1987,
+     "y": 0.0021,
+     "zlo": 1.6279,
+     "zhi": 1.8685
+    },
+    "barrel": {
+     "x": 1.1854,
+     "y": -0.0622,
+     "r": 0.0402,
+     "inliers": "117/123"
+    },
+    "topZ": 1.8569
+   },
+   "hRL": {
+    "knuckleBox": {
+     "x": 1.1959,
+     "y": 0.013,
+     "zlo": 0.5056,
+     "zhi": 0.7426
+    },
+    "barrel": {
+     "x": 1.1849,
+     "y": -0.0616,
+     "r": 0.0395,
+     "inliers": "108/201"
+    },
+    "topZ": 0.7352
+   }
+  },
+  "locks": {
+   "topBolt": {
+    "anchor": [
+     1.08,
+     2.07,
+     0.1065
+    ],
+    "strikeOn": "TopBolt_Bar"
+   },
+   "drawbar": {
+    "anchor": [
+     1.689,
+     0.93,
+     0.069
+    ],
+    "strikeOn": "Drawbar"
+   },
+   "floorL": {
+    "anchor": [
+     0.87,
+     0.42,
+     0.1095
+    ],
+    "strikeOn": "FloorBolt_L"
+   },
+   "floorR": {
+    "anchor": [
+     -0.87,
+     0.42,
+     0.1095
+    ],
+    "strikeOn": "FloorBolt_R"
+   }
+  },
+  "axe": {
+   "edgeFromEyeM": 0.198,
+   "edgeRestZ": -0.102,
+   "edgeThrustZ": 0.213
+  },
+  "crackChecks": {
+   "faces": 6356,
+   "seen": 6107,
+   "slantRays": 48856,
+   "sunk": 12,
+   "minAboveM": 0.0007,
+   "maxDevM": 0.0017,
+   "bridged": 1115,
+   "maxBridgeM": 0.01349,
+   "liftedVerts": 2088,
+   "mostLiftM": 0.00155,
+   "sunk35": 0,
+   "sunk60": 12
+  },
+  "wood": {
+   "woodMean255": [
+    85.5795,
+    59.3167,
+    40.1434
+   ],
+   "woodPx": 512
+  }
+ },
+ "seed": 20261127,
+ "triangles": {
+  "total": 18443,
+  "groups": {
+   "cracks1": 2317,
+   "cracks2": 5736,
+   "cracks3": 6854,
+   "holes": 1656,
+   "pins": 1120,
+   "templates": 760
+  },
+  "nodes": {
+   "AxeHead": 140,
+   "Board": 108,
+   "Crack_pL1_1": 297,
+   "Crack_pL1_2": 797,
+   "Crack_pL1_3": 961,
+   "Crack_pL2_1": 136,
+   "Crack_pL2_2": 405,
+   "Crack_pL2_3": 400,
+   "Crack_pL3_1": 294,
+   "Crack_pL3_2": 814,
+   "Crack_pL3_3": 1169,
+   "Crack_pL4_1": 224,
+   "Crack_pL4_2": 635,
+   "Crack_pL4_3": 677,
+   "Crack_pR1_1": 321,
+   "Crack_pR1_2": 742,
+   "Crack_pR1_3": 1021,
+   "Crack_pR2_1": 325,
+   "Crack_pR2_2": 672,
+   "Crack_pR2_3": 834,
+   "Crack_pR3_1": 409,
+   "Crack_pR3_2": 868,
+   "Crack_pR3_3": 844,
+   "Crack_pR4_1": 311,
+   "Crack_pR4_2": 803,
+   "Crack_pR4_3": 948,
+   "Hammer": 312,
+   "HingePin_LL": 280,
+   "HingePin_LU": 280,
+   "HingePin_RL": 280,
+   "HingePin_RU": 280,
+   "Hole_pL1": 207,
+   "Hole_pL2": 207,
+   "Hole_pL3": 207,
+   "Hole_pL4": 207,
+   "Hole_pR1": 207,
+   "Hole_pR2": 207,
+   "Hole_pR3": 207,
+   "Hole_pR4": 207,
+   "Nail": 200
+  }
+ },
+ "glbBytes": 826120,
+ "materials": {
+  "breach_steel": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.3,
+    0.29,
+    0.27
+   ]
+  },
+  "breach_wood": {
+   "texture": true,
+   "emissive": null,
+   "base": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "breach_crack": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.0086,
+    0.0044,
+    0.0027
+   ]
+  },
+  "breach_crack_edge": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.2195,
+    0.1248,
+    0.063
+   ]
+  },
+  "breach_iron": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.035,
+    0.033,
+    0.032
+   ]
+  },
+  "breach_iron_worn": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.09,
+    0.085,
+    0.08
+   ]
+  },
+  "breach_hole_glow_0": {
+   "texture": false,
+   "emissive": [
+    0.3498,
+    0.08,
+    0.0091
+   ],
+   "base": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "breach_hole_glow_1": {
+   "texture": false,
+   "emissive": [
+    0.5966,
+    0.1467,
+    0.0149
+   ],
+   "base": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "breach_hole_glow_2": {
+   "texture": false,
+   "emissive": [
+    0.8769,
+    0.2374,
+    0.0257
+   ],
+   "base": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "breach_hole_glow_3": {
+   "texture": false,
+   "emissive": [
+    0.9159,
+    0.3509,
+    0.0714
+   ],
+   "base": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "breach_hole_glow_4": {
+   "texture": false,
+   "emissive": [
+    0.9676,
+    0.5362,
+    0.1732
+   ],
+   "base": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "breach_hole_rim": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.0052,
+    0.0024,
+    0.0012
+   ]
+  },
+  "breach_hole_teeth": {
+   "texture": false,
+   "emissive": null,
+   "base": [
+    0.5647,
+    0.305,
+    0.117
+   ]
+  }
+ }
+}

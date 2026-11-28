@@ -20,6 +20,15 @@ object ContentLimits {
     const val GATE_OUTCOME = 260
     const val GATE_VIDEO = 170
 
+    /**
+     * A story's breach (Hold the Gate, 2026-11-27), the game between two scenes: its texts and briefs share the gate's
+     * limits, for the same reasons.
+     */
+    const val BREACH_OFFER = 300
+    const val BREACH_OFFER_VIDEO = 170
+    const val BREACH_OUTCOME = 260
+    const val BREACH_VIDEO = 170
+
     const val SITUATION = 300
     const val SCENE_VIDEO = 170
     const val HINT = 130

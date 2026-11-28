@@ -7,6 +7,7 @@ import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.core.run.RunPhase
+import com.uaybalam.adventio.core.run.atBreach
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.acos
@@ -71,7 +72,9 @@ object CreatureMoments {
      * hovers there through the flip, then breathes his fire as a losing pick's creature does.
      *
      * Before the moment he [StoryCreature.arrives] at (2026-11-25), he isn't there: in Rukul's Wrath he arrives in the
-     * prelude, so the intro, the gate and a gate loss have none.
+     * prelude, so the intro, the gate and a gate loss have none. He stays away from the story's breach (the human's
+     * decision, 2026-11-27: from its offer through its loss's rescue or the results, CreatureConfigCore.AWAY_AT_BREACH),
+     * so his flight never crosses the gate, and comes back with the next scene.
      */
     fun act(
         phase: RunPhase,
@@ -81,6 +84,7 @@ object CreatureMoments {
     ): CreatureAct {
         if (creature == null || phase is RunPhase.Abandoned) return CreatureAct.NONE
         if (stage(phase) < arrivalStage(creature.arrives)) return CreatureAct.NONE
+        if (CreatureConfigCore.AWAY_AT_BREACH && phase.atBreach) return CreatureAct.NONE
         when (game) {
             MinigameCreature.NONE -> Unit
             MinigameCreature.RUNNING -> if (phase is RunPhase.Choose) return CreatureAct.DIRECTED

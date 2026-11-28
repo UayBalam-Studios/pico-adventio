@@ -209,6 +209,46 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s.update(gate=dict(gate, offerVideo="v" * 171))), ".gate.offerVideo", "171 characters, at most 170")
         self.assert_error(self.broken_story(lambda s: s.update(gate="soon")), ".gate", "must be an object")
 
+    def test_breach(self):
+        # A story's breach (Hold the Gate, 2026-11-27): optional; the BREACH game after one of the story's scenes, its
+        # offer and that clip's brief, its loss's outcome and that clip's brief, with the gate's limits.
+        breach = {
+            "kind": "BREACH",
+            "after": "s1",
+            "offer": "The ram is coming. Hold the gate!",
+            "offerVideo": "a battering ram rolls toward the barred castle gate at dusk",
+            "outcome": "The gate splinters and the goblins pour in.",
+            "video": "the castle gate splinters under a battering ram at dusk",
+        }
+
+        def run(**fields):
+            return self.broken_story(lambda s: s.update(breach=dict(breach, **fields)))
+
+        for after in ("s1", "s2", "s3"):
+            self.assertEqual([], run(after=after).errors, after)
+        gate = {"kind": "GATE", "offer": "Bar it!", "offerVideo": "running to the open gate", "outcome": "They pour in.", "video": "the gate bursts open"}
+        self.assertEqual([], self.broken_story(lambda s: s.update(gate=gate, breach=dict(breach))).errors)
+        self.assert_error(run(kind="GATE"), ".breach.kind", "a story's game between two scenes is the BREACH")
+        self.assert_error(self.broken_story(lambda s: s.update(breach={k: v for k, v in breach.items() if k != "kind"})), ".breach.kind", "is the BREACH")
+        self.assert_error(run(after="s4"), ".breach.after", "must be one of the story's scenes: s1, s2, s3")
+        self.assert_error(run(after="intro"), ".breach.after", "must be one of")
+        self.assert_error(self.broken_story(lambda s: s.update(breach={k: v for k, v in breach.items() if k != "after"})), ".breach.after", "must be one of")
+        self.assert_error(run(offer=" "), ".breach.offer", "can't be empty")
+        self.assert_error(run(offer="o" * 301), ".breach.offer", "301 characters, at most 300")
+        self.assert_error(run(offerVideo=""), ".breach.offerVideo", "can't be empty")
+        self.assert_error(self.broken_story(lambda s: s.update(breach={k: v for k, v in breach.items() if k != "offerVideo"})), ".breach.offerVideo", "is missing")
+        self.assert_error(run(offerVideo="v" * 171), ".breach.offerVideo", "171 characters, at most 170")
+        self.assert_error(run(outcome=""), ".breach.outcome", "can't be empty")
+        self.assert_error(run(outcome="o" * 261), ".breach.outcome", "261 characters, at most 260")
+        self.assert_error(self.broken_story(lambda s: s.update(breach={k: v for k, v in breach.items() if k != "video"})), ".breach.video", "is missing")
+        self.assert_error(run(video="v" * 171), ".breach.video", "171 characters, at most 170")
+        self.assert_error(self.broken_story(lambda s: s.update(breach="soon")), ".breach", "must be an object")
+        # Its two clips' briefs are shot briefs: previewed, and checked against the deny-list.
+        report = run()
+        self.assertIn("A battering ram rolls toward the barred castle gate at dusk.", report.briefs[f"stories[{self.grove}].breach.offerVideo"])
+        self.assertIn("The castle gate splinters under a battering ram at dusk.", report.briefs[f"stories[{self.grove}].breach.video"])
+        self.assert_error(run(video="the goblins attack the gate"), ".breach.video", "shot briefs can't use attack")
+
     def test_music(self):
         # A story's score (2026-10-28): the app's MUSIC_NAME, and with the scores on disk given, one of them.
         self.assertEqual([], self.broken_story(lambda s: s.update(music="stone_against_sky")).errors)
@@ -268,6 +308,9 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(game(dict(ballista, kind="TETRIS")), ".scenes[2].minigame.kind", "must be one of BALLISTA")
         # The gate is a story's opening game (2026-11-25), never a scene's.
         self.assert_error(game(dict(ballista, kind="GATE")), ".scenes[2].minigame.kind", "never a scene's")
+        # The breach is a story's game between two scenes (Hold the Gate, 2026-11-27), never a scene's either.
+        self.assert_error(game(dict(ballista, kind="BREACH")), ".scenes[2].minigame.kind", "the BREACH is a story's game between two scenes (its breach), never a scene's")
+        self.assert_error(game(dict(ballista, kind="TETRIS")), ".scenes[2].minigame.kind", "must be one of BALLISTA, GATE, BREACH")
         self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.win", "s3-a is a losing option")
         self.assert_error(game(dict(ballista, win="s3-a", lose="s3-b")), ".minigame.lose", "s3-b is a safe option")
         self.assert_error(game(dict(ballista, win="s1-a")), ".minigame.win", "must be one of this scene's options")

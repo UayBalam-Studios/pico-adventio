@@ -1,0 +1,114 @@
+# Hold the Gate on the emulator, 2026-11-27 (Adventio EVT lines; run ids shortened)
+
+## 1. Before the kit existed: the breach skipped, the story went on (autoplay safe, Rook)
+breach_missing file=breach.json reason=FileNotFoundException
+creature_appear act=roam fade_ms=400
+run_phase run=2467ca88 from=FLIP to=SAFE scene=0
+run_phase run=2467ca88 from=SAFE to=BREACH scene=0
+creature_leave fade_ms=400
+breach_offer offered=false reason=unavailable moment=choose
+breach_skipped run=2467ca88 reason=unavailable
+breach_ended run=2467ca88 scene=0 outcome=skipped
+run_phase run=2467ca88 from=BREACH to=PRESENT scene=1
+creature_appear act=roam fade_ms=400
+run_phase run=2467ca88 from=FLIP to=SAFE scene=1
+run_phase run=2467ca88 from=SAFE to=PRESENT scene=2
+
+## 2. The game by DBG (Rook): offered, started, damaged, hammered, a DBG loss rescued; then Aldric's loss
+creature_appear act=roam fade_ms=400
+run_phase run=5cbf26e8 from=SAFE to=BREACH scene=0
+creature_leave fade_ms=400
+breach_state from=idle to=offered reason=offer attempt=0
+breach_offer offered=true reason=- moment=choose
+breach_state from=offered to=starting reason=start attempt=1
+breach_window action=minimize ok=true hidden=true phase=starting
+breach_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.665,2.800 head=hmd window=window hud=0.000,2.300,-1.200 tuned=-
+breach_show origin=0.000,0.000,-2.800 yaw=-0.0 eye=0.000,1.665,2.800
+breach_state from=starting to=running reason=ready attempt=1
+breach_start run=5cbf26e8 seed=1789494445 attempt=1 time_s=60.00 tuned=-
+breach_damage part=pL2 level=1 cause=test
+breach_damage part=pL2 level=2 cause=test
+breach_damage part=pL2 level=3 cause=test
+breach_damage part=hLU level=1 cause=test
+breach_damage part=hLU level=2 cause=test
+breach_damage part=drawbar level=1 cause=test
+breach_damage part=pR3 level=1 cause=test
+breach_hold part=pL2 pressed=pL2
+breach_damage part=pL4 level=1 cause=ram
+breach_repair part=pL2 level=2 repairs=1
+breach_end result=lose reason=dbg ms=60240
+breach_state from=running to=ending reason=dbg attempt=1
+breach_window action=restore ok=true phase=ending
+breach_state from=ending to=done reason=pick attempt=1
+breach_result result=lose run=5cbf26e8
+breach_ended run=5cbf26e8 scene=0 outcome=lose
+run_phase run=5cbf26e8 from=BREACH to=DANGER scene=0
+run_phase run=5cbf26e8 from=DANGER to=RESCUE scene=0
+run_phase run=5cbf26e8 from=RESCUE to=PRESENT scene=1
+creature_appear act=roam fade_ms=400
+creature_leave fade_ms=400
+creature_appear act=roam fade_ms=400
+run_phase run=daa6dad2 from=SAFE to=BREACH scene=0
+creature_leave fade_ms=400
+breach_state from=idle to=offered reason=offer attempt=0
+breach_offer offered=true reason=- moment=choose
+breach_state from=offered to=starting reason=start attempt=1
+breach_window action=minimize ok=true hidden=true phase=starting
+breach_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.665,2.800 head=hmd window=window hud=0.000,2.300,-1.200 tuned=-
+breach_show origin=0.000,0.000,-2.800 yaw=-0.0 eye=0.000,1.665,2.800
+breach_state from=starting to=running reason=ready attempt=1
+breach_start run=daa6dad2 seed=2117955124 attempt=1 time_s=60.00 tuned=-
+breach_end result=lose reason=dbg ms=1792
+breach_state from=running to=ending reason=dbg attempt=1
+breach_window action=restore ok=true phase=ending
+breach_state from=ending to=done reason=pick attempt=1
+breach_result result=lose run=daa6dad2
+breach_ended run=daa6dad2 scene=0 outcome=lose
+run_phase run=daa6dad2 from=BREACH to=DANGER scene=0
+run_phase run=daa6dad2 from=DANGER to=LOST scene=0
+creature_appear act=roam fade_ms=400
+run_phase run=44ced716 from=SAFE to=BREACH scene=0
+creature_leave fade_ms=400
+breach_state from=idle to=offered reason=offer attempt=0
+breach_offer offered=true reason=- moment=choose
+breach_state from=offered to=starting reason=start attempt=1
+breach_window action=minimize ok=true hidden=true phase=starting
+breach_place origin=0.000,0.000,-2.800 facing_deg=-0.00 eye=0.000,1.665,2.800 head=hmd window=window hud=0.000,2.300,-1.200 tuned=-
+breach_show origin=0.000,0.000,-2.800 yaw=-0.0 eye=0.000,1.665,2.800
+
+## 3. Compressed checks at 1 fps (F155): a board, a breach by itself, a held gate, an idle round
+creature_appear act=roam fade_ms=400
+run_phase run=dca8e166 from=SAFE to=BREACH scene=0
+breach_start run=dca8e166 seed=1246435061 attempt=1 time_s=60.00 tuned=repair=0.2
+breach_board part=pL2 state=on boards=1
+breach_board part=pL2 state=broke cause=ram
+breach_over result=lose at_s=1.70 integrity=0.00 at=pL1 repairs=3 boards=1 rating=-
+breach_frames frames=85 fps_real=1.01 game_per_real=0.10
+breach_result result=lose run=dca8e166
+breach_ended run=dca8e166 scene=0 outcome=lose
+run_phase run=dca8e166 from=BREACH to=DANGER scene=0
+run_phase run=dca8e166 from=DANGER to=RESCUE scene=0
+run_phase run=dca8e166 from=RESCUE to=PRESENT scene=1
+creature_appear act=roam fade_ms=400
+creature_appear act=roam fade_ms=400
+run_phase run=a689b62d from=SAFE to=BREACH scene=0
+breach_start run=a689b62d seed=799727099 attempt=1 time_s=60.00 tuned=-
+breach_over result=win at_s=60.00 integrity=100.00 at=- repairs=0 boards=0 rating=unbreakable
+breach_frames frames=60 fps_real=0.82 game_per_real=0.08
+breach_result result=win run=a689b62d
+breach_ended run=a689b62d scene=0 outcome=win
+run_phase run=a689b62d from=BREACH to=PRESENT scene=1
+creature_appear act=roam fade_ms=400
+creature_appear act=roam fade_ms=400
+run_phase run=49901454 from=SAFE to=BREACH scene=0
+breach_start run=49901454 seed=216874678 attempt=1 time_s=60.00 tuned=-
+breach_axe part=pR1 at_s=26.05
+breach_axe part=pL3 at_s=31.20
+breach_over result=lose at_s=34.35 integrity=0.00 at=pR3 repairs=0 boards=0 rating=-
+breach_frames frames=738 fps_real=1.00 game_per_real=0.10
+breach_result result=lose run=49901454
+breach_ended run=49901454 scene=0 outcome=lose
+run_phase run=49901454 from=BREACH to=DANGER scene=0
+run_phase run=49901454 from=DANGER to=RESCUE scene=0
+run_phase run=49901454 from=RESCUE to=PRESENT scene=1
+creature_appear act=roam fade_ms=400
