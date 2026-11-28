@@ -98,7 +98,7 @@ class ContentIoTest(unittest.TestCase):
 
     def test_normalize_orders_keys_and_drops_null_optionals(self):
         companion = {
-            "ability": {"failLine": None, "name": "N", "kind": "REVEAL", "rescueLine": None},
+            "ability": {"name": "N", "kind": "REVEAL", "rescueLine": None},
             "extra": 1,
             "id": "x",
         }
@@ -107,18 +107,20 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["id", "ability", "extra"], list(out["companions"][0]))
         self.assertEqual({"kind": "REVEAL", "name": "N"}, out["companions"][0]["ability"])
 
-    def test_normalize_drops_the_descoped_clip_briefs(self):
-        # The companion clips are descoped (2026-10-19): their briefs go on save; other unknown keys stay.
+    def test_normalize_drops_the_descoped_clip_briefs_and_the_fail_line(self):
+        # The companion clips are descoped (2026-10-19), and GAMBLE's fail line went with its rescue (2026-11-28): they go
+        # on save; other unknown keys stay.
         companion = {
             "id": "x",
             "visual": "a look",
             "equipment": {"name": "E", "visual": "a prop", "note": 2},
-            "ability": {"kind": "GUARD", "name": "N", "rescueLine": "R", "videoCue": "a rescue"},
+            "ability": {"failLine": "F", "rescueLine": "R", "kind": "GUARD", "name": "N", "videoCue": "a rescue"},
             "extra": 1,
         }
         out = content_io.normalize({"version": 1, "companions": [companion]}, content_io.COMPANIONS_FILE)["companions"][0]
         self.assertEqual(["id", "equipment", "ability", "extra"], list(out))
         self.assertEqual({"name": "E", "note": 2}, out["equipment"])
+        self.assertEqual(["kind", "name", "rescueLine"], list(out["ability"]))
         self.assertEqual({"kind": "GUARD", "name": "N", "rescueLine": "R"}, out["ability"])
 
     def test_spec_for_names(self):

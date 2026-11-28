@@ -9,6 +9,12 @@ package com.uaybalam.adventio.core.config
 object BreachConfigCore {
     // ---- the round ----
     const val TIME_S = 60f
+
+    /**
+     * The shortest hold: DBG `breach_tune time` can't go under it, nor a TIME companion's shorter hold (2026-11-28: the
+     * reinforcements come RunConfig.TIME_BONUS_S sooner, AbilityRules.breachRules).
+     */
+    const val MIN_TIME_S = 10f
     const val INTEGRITY = 100f
 
     /** The ram's first blow after the start, then its gap between blows: GAP_S[i] until UNTIL_S[i] into the round, then the last. */
@@ -157,7 +163,7 @@ object BreachConfigCore {
     // ---- DBG breach_tune: the range each knob of BreachTunings takes; a value outside it is refused ----
     val TUNE_RANGES: Map<String, ClosedFloatingPointRange<Float>> =
         mapOf(
-            "time" to 10f..600f,
+            "time" to MIN_TIME_S..600f,
             "first_hit" to 0f..30f,
             "pace" to 0.25f..4f,
             "hit" to 0f..20f,

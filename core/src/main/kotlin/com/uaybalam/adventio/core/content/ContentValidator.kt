@@ -78,18 +78,12 @@ object ContentValidator {
         buildList {
             val id = companion.id
             val ability = companion.ability
-            when (ability.abilityKind) {
-                null -> add(ValidationError(id, "ability.kind", "unknown kind ${ability.kind}"))
-                AbilityKind.REVEAL ->
-                    if (ability.rescueLine != null || ability.failLine != null) {
-                        add(ValidationError(id, "ability", "REVEAL has no rescueLine or failLine"))
-                    }
-                AbilityKind.GUARD, AbilityKind.GAMBLE -> {
-                    if (ability.rescueLine.isNullOrBlank()) add(ValidationError(id, "ability.rescueLine", "${ability.kind} needs a rescueLine"))
-                    if (ability.abilityKind == AbilityKind.GAMBLE && ability.failLine.isNullOrBlank()) {
-                        add(ValidationError(id, "ability.failLine", "GAMBLE needs a failLine"))
-                    }
-                }
+            val kind = ability.abilityKind
+            when {
+                kind == null -> add(ValidationError(id, "ability.kind", "unknown kind ${ability.kind}"))
+                // AbilityKind.rescues is the rule: GUARD has a rescue line, REVEAL and TIME have none (2026-11-28).
+                kind.rescues -> if (ability.rescueLine.isNullOrBlank()) add(ValidationError(id, "ability.rescueLine", "${ability.kind} needs a rescueLine"))
+                ability.rescueLine != null -> add(ValidationError(id, "ability.rescueLine", "${ability.kind} has no rescueLine"))
             }
             length(id, "name", companion.name, ContentLimits.COMPANION_NAME)
             length(id, "title", companion.title, ContentLimits.COMPANION_TITLE)
@@ -100,7 +94,6 @@ object ContentValidator {
             length(id, "presentation", companion.presentation, ContentLimits.PRESENTATION)
             length(id, "ability.name", ability.name, ContentLimits.ABILITY_NAME)
             length(id, "ability.rescueLine", ability.rescueLine, ContentLimits.RESCUE_LINE)
-            length(id, "ability.failLine", ability.failLine, ContentLimits.FAIL_LINE)
         }
 
     /**

@@ -2,7 +2,6 @@ package com.uaybalam.adventio.core.progress
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.ContentBundle
-import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.run.AbilityRules
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.RunSetup
@@ -11,8 +10,9 @@ import kotlin.math.abs
 
 /**
  * A run saved for Resume (FR-22, DATA-04): its setup and the run as it stood when scene [scene] began, so it is
- * restored at PRESENT([scene]). [rngDraws] counts only FR-05 step-2 draws (GAMBLE rolls and Hard-timeout picks);
- * the option orders are drawn again from [seed]. Achievements are descoped, so there is no `earned` list.
+ * restored at PRESENT([scene]). [rngDraws] counts only FR-05 step-2 draws (Hard-timeout picks; GAMBLE's rolls went
+ * with its rescue, 2026-11-28); the option orders are drawn again from [seed]. Achievements are descoped, so there is no
+ * `earned` list.
  */
 data class RunSnapshot(
     val runId: String,
@@ -59,14 +59,11 @@ object SnapshotPolicy {
     const val COMPANION_MISSING = "companion_missing"
     const val INVALID = "invalid"
 
-    /** A scene draws at most one Hard-timeout pick and one GAMBLE roll (FR-05 step 2). */
+    /**
+     * A scene draws at most two Hard-timeout picks (FR-05 step 2): one before GUARD's catch and one after it (2026-11-28;
+     * Hard has one charge). The gate and the breach draw nothing: nothing rolls a rescue there any more.
+     */
     private const val MAX_DRAWS_PER_SCENE = 2
-
-    /** A story's gate (2026-11-25) draws at most one GAMBLE roll, when its loss is rescued, before scene 1. */
-    private const val MAX_GATE_DRAWS = 1
-
-    /** A story's breach (2026-11-27) draws at most one GAMBLE roll too, before the scene after it. */
-    private const val MAX_BREACH_DRAWS = 1
 
     /**
      * Null when [snapshot] can be resumed; otherwise the `snapshot_cleared` reason. A snapshot is too old more
@@ -79,18 +76,12 @@ object SnapshotPolicy {
         val story = bundle.story(snapshot.storyId) ?: return STORY_MISSING
         if (story.level != snapshot.difficulty) return DIFFICULTY_CHANGED
         val companion = bundle.companion(snapshot.companionId) ?: return COMPANION_MISSING
+        val kind = companion.ability.abilityKind ?: return INVALID
         val fits =
             snapshot.scene in story.scenes.indices &&
-                snapshot.chargesLeft in 0..AbilityRules.charges(snapshot.difficulty) &&
+                snapshot.chargesLeft in 0..AbilityRules.charges(kind, snapshot.difficulty) &&
                 snapshot.revealedScenes.all { it in 0 until snapshot.scene } &&
-                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene + (if (story.gate != null) MAX_GATE_DRAWS else 0) + breachDraws(story, snapshot.scene) &&
-                companion.ability.abilityKind != null
+                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene
         return if (fits) null else INVALID
     }
-
-    /** The breach's roll counts for the scenes after it (2026-11-27). */
-    private fun breachDraws(
-        story: Story,
-        scene: Int,
-    ): Int = if ((story.breachScene ?: Int.MAX_VALUE) < scene) MAX_BREACH_DRAWS else 0
 }

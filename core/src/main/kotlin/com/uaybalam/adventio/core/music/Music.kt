@@ -11,7 +11,7 @@ import com.uaybalam.adventio.core.run.RunPhase
  * Play again and Try again begin a new run of the same story, and the player carries the score on through them.
  *
  * A story's `openingMusic` (the human's request, 2026-11-26) plays instead through its opening ([opening]): the intro,
- * the gate, and a gate loss (through its results, if no one comes to the rescue, since the story never started). The
+ * the gate, and a gate loss (through its results, since the story never started; no one rescues it, 2026-11-28). The
  * score takes over at the prelude, or scene 1, with a crossfade; a new run goes back to the opening music the same way.
  */
 object MusicMoments {
@@ -22,7 +22,7 @@ object MusicMoments {
     fun opening(phase: RunPhase): Boolean =
         when (phase) {
             RunPhase.Intro, RunPhase.Gate -> true
-            is RunPhase.Danger, is RunPhase.Rescue, is RunPhase.Lost -> phase.scene == null
+            is RunPhase.Danger, is RunPhase.Lost -> phase.scene == null
             else -> false
         }
 }

@@ -3,6 +3,7 @@ package com.uaybalam.adventio.core.minigame
 import com.uaybalam.adventio.core.creature.MinigameCreature
 import com.uaybalam.adventio.core.log.Evt
 import com.uaybalam.adventio.core.run.PauseReason
+import com.uaybalam.adventio.core.run.RunPhase
 
 /** A scene's mini-game, from offer to pick (2026-11-23). */
 enum class MinigamePhase {
@@ -26,6 +27,23 @@ enum class MinigamePhase {
 
 /** Where the run stands for the game's scene. */
 enum class GameMoment { NONE, PRESENT, CHOOSE }
+
+/** The [GameMoment] of a scene's game (the app's MinigameDirector). */
+object MinigameMoments {
+    /**
+     * The game of [scene] is on in that scene's PRESENT and CHOOSE, but not once its cards are dealt again after GUARD took
+     * the fall for one (2026-11-28): only a card can be picked then, so a game that finishes loading isn't offered.
+     */
+    fun of(
+        phase: RunPhase,
+        scene: Int,
+    ): GameMoment =
+        when {
+            phase is RunPhase.Present && phase.scene == scene -> GameMoment.PRESENT
+            phase is RunPhase.Choose && phase.scene == scene && !phase.again -> GameMoment.CHOOSE
+            else -> GameMoment.NONE
+        }
+}
 
 /**
  * The run as the game needs it: the [moment] in the game's scene, whether the run is [paused], and what [blocked] it

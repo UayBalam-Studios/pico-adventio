@@ -32,6 +32,7 @@ import com.uaybalam.adventio.core.minigame.gate.GateStaging
 import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
+import com.uaybalam.adventio.core.run.AbilityRules
 import com.uaybalam.adventio.core.run.GateOutcome
 import com.uaybalam.adventio.core.run.RunPhase
 import com.uaybalam.adventio.ecs.awaitFrameNanos
@@ -49,12 +50,23 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** What the breach's HUD says on its status line: the start, a blow's damage, a board taking it, a repair, a sound part, the end. */
 enum class BreachNoticeKind { START, DAMAGED, BOARD_BROKE, OVER_HIT, REPAIRED, SOUND, HOLD }
 
-/** A status line: its [kind], the part it's about, that part's level now, and whether axes did it. */
-data class BreachNotice(val kind: BreachNoticeKind, val target: BreachTarget? = null, val level: Int = 0, val axe: Boolean = false)
+/**
+ * A status line: its [kind], the part it's about, that part's level now, and whether axes did it. The START line also
+ * says what a TIME companion bought (2026-11-28): [bonusS] whole seconds off the hold, by the ability [bonusBy].
+ */
+data class BreachNotice(
+    val kind: BreachNoticeKind,
+    val target: BreachTarget? = null,
+    val level: Int = 0,
+    val axe: Boolean = false,
+    val bonusS: Int = 0,
+    val bonusBy: String = "",
+)
 
 /**
  * The breach's HUD (2026-11-27): the whole seconds left and whether they're the last ones, the gate's integrity (a whole
@@ -364,16 +376,24 @@ class BreachDirector(
     private fun begin() {
         val at = placement ?: return
         val seed = run.setup.seed
-        val first = BreachGame.start(seed, played.rules, room()?.breach?.neighbours.orEmpty())
+        // A TIME companion shortens the hold on top of the tuning the game was placed with (2026-11-28; AbilityRules.breachRules).
+        val rules = run.companion.ability.abilityKind?.let { AbilityRules.breachRules(played.rules, it) } ?: played.rules
+        val bonusS = (played.rules.timeS - rules.timeS).roundToInt()
+        val first = BreachGame.start(seed, rules, room()?.breach?.neighbours.orEmpty())
         game = first
         notice = null
         noticeUntilS = 0f
-        notify(BreachNotice(BreachNoticeKind.START), first)
+        if (bonusS > 0) {
+            notify(BreachNotice(BreachNoticeKind.START, bonusS = bonusS, bonusBy = run.companion.ability.name), first)
+            noticeUntilS = first.timeS + BreachConfig.BONUS_NOTICE_S
+        } else {
+            notify(BreachNotice(BreachNoticeKind.START), first)
+        }
         pending.clear()
         frames = 0
         framesS = 0f
         firstFrameNanos = 0L
-        CyLog.evt("breach_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to played.timeS, "tuned" to BreachTunings.describe(played, onlyTuned = true))
+        CyLog.evt("breach_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to rules.timeS, "bonus_s" to bonusS, "tuned" to BreachTunings.describe(played, onlyTuned = true))
         frameJob?.cancel()
         frameJob =
             scope.launch {

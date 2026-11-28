@@ -123,7 +123,8 @@ private fun noticeText(notice: BreachNotice): String {
     val part = target?.let { partName(it) }.orEmpty()
     val cause = stringResource(if (notice.axe) R.string.breach_cause_axe else R.string.breach_cause_ram)
     return when (notice.kind) {
-        BreachNoticeKind.START -> stringResource(R.string.breach_notice_start)
+        BreachNoticeKind.START ->
+            if (notice.bonusS > 0) stringResource(R.string.breach_notice_start_bonus, notice.bonusBy, notice.bonusS) else stringResource(R.string.breach_notice_start)
         BreachNoticeKind.HOLD -> stringResource(R.string.breach_notice_hold)
         BreachNoticeKind.DAMAGED ->
             when (target?.kind) {

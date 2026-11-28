@@ -33,8 +33,13 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"breach.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
         self.assertEqual(170, facts.to_json()["storyLimits"]["breach.offerVideo"])
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
-        self.assertEqual(["REVEAL", "GUARD", "GAMBLE"], facts.kinds)
-        self.assertTrue(facts.rescues("GUARD") and facts.rescues("GAMBLE") and not facts.rescues("REVEAL"))
+        # The abilities since 2026-11-28: only GUARD rescues, so only it has a rescue line; GAMBLE and its fail line are gone.
+        self.assertEqual(["REVEAL", "GUARD", "TIME"], facts.kinds)
+        self.assertEqual((["GUARD"], ["REVEAL", "TIME"]), (facts.rescue_kinds, facts.non_rescue_kinds))
+        self.assertEqual([False, True, False, False], [facts.rescues(kind) for kind in ("REVEAL", "GUARD", "TIME", "GAMBLE")])
+        self.assertEqual((["REVEAL", "GUARD", "TIME"], ["REVEAL", "TIME"]), (facts.to_json()["kinds"], facts.to_json()["nonRescueKinds"]))
+        self.assertEqual(140, facts.companion_limits["ability.rescueLine"])
+        self.assertNotIn("ability.failLine", facts.companion_limits)
         self.assertIn("video/fantasy-sunlit-grove/s1-a.mov", facts.probe_paths)
         # A swinging part's limits and a story's swing moments (2026-10-22).
         self.assertEqual({"maxDegrees": 45, "minPeriodS": 1, "maxPeriodS": 10}, facts.swing)
@@ -82,6 +87,23 @@ class KotlinFactsTest(unittest.TestCase):
                     self.assertIn(old, text)
                     path.write_text(text.replace(old, ""), encoding="utf-8")
                     with self.assertRaisesRegex(kotlin_facts.ParseError, name):
+                        kotlin_facts.load(root)
+                finally:
+                    helpers.remove_root(root)
+
+    def test_a_rescues_rule_of_another_shape_refuses(self):
+        # The rule is `this == <KIND>` since 2026-11-28: the old `this != REVEAL`, a rule naming two kinds or an unknown kind
+        # make the editor refuse to start rather than guess.
+        old = "val rescues: Boolean get() = this == GUARD"
+        for new in ("val rescues: Boolean get() = this != REVEAL", f"{old} || this == TIME", "val rescues: Boolean get() = this == GAMBLE"):
+            with self.subTest(new):
+                root = helpers.make_root(with_stills=False)
+                try:
+                    path = root / config.ABILITY_KIND_KT
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, new), encoding="utf-8")
+                    with self.assertRaisesRegex(kotlin_facts.ParseError, "`rescues` rule"):
                         kotlin_facts.load(root)
                 finally:
                     helpers.remove_root(root)

@@ -16,6 +16,7 @@ import com.uaybalam.adventio.core.minigame.MinigameMachine
 import com.uaybalam.adventio.core.minigame.MinigamePhase
 import com.uaybalam.adventio.core.minigame.MinigameResult
 import com.uaybalam.adventio.core.minigame.RangePlacement
+import com.uaybalam.adventio.core.run.AbilityRules
 import com.uaybalam.adventio.core.run.RunPhase
 import com.uaybalam.adventio.core.run.GateOutcome
 import com.uaybalam.adventio.core.minigame.MinigameView
@@ -53,8 +54,11 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** What the gate's HUD says now, beside a step: a wrong key's cost, a part not yet (or done), or to hold a part. */
-enum class GateNotice { WRONG_KEY, NOT_YET, DONE, HOLD }
+/**
+ * What the gate's HUD says now, beside a step: a wrong key's cost, a part not yet (or done), to hold a part, or at the
+ * start what a TIME companion bought (2026-11-28).
+ */
+enum class GateNotice { WRONG_KEY, NOT_YET, DONE, HOLD, BONUS }
 
 /**
  * The gate's HUD (2026-11-25): the step to do (GateStep.entries' index; their count once barred), a spin step's share
@@ -72,6 +76,9 @@ data class GateHudUi(
     val penaltyS: Int,
     val result: MinigameResult?,
     val paused: Boolean,
+    /** The whole seconds a TIME companion added to the countdown (2026-11-28), and its ability's name, for [GateNotice.BONUS]. */
+    val bonusS: Int = 0,
+    val bonusBy: String = "",
 )
 
 /** Why the gate can't start now: [final] blocks skip it (the story goes on to the prelude); passing ones wait. */
@@ -123,6 +130,9 @@ class GateDirector(
     private val pending = ArrayDeque<GateInput>()
     private var notice: GateNotice? = null
     private var noticeUntilS = 0f
+
+    /** The seconds the run's TIME companion added to this game's countdown (2026-11-28), else 0. */
+    private var bonusS = 0f
     private val pressedAtMs = mutableMapOf<GateHit, Long>()
     private var frames = 0
     private var framesS = 0f
@@ -394,14 +404,22 @@ class GateDirector(
     private fun begin() {
         val setup = setup ?: return
         val seed = run.setup.seed
-        game = GateGame.start(seed, played.rules)
+        // A TIME companion buys time on top of the tuning the game was placed with (2026-11-28; AbilityRules.gateRules).
+        val rules = run.companion.ability.abilityKind?.let { AbilityRules.gateRules(played.rules, it) } ?: played.rules
+        bonusS = rules.timeS - played.rules.timeS
+        game = GateGame.start(seed, rules)
         notice = null
         noticeUntilS = 0f
+        // What it bought shows on the notice line at the start, so the HUD keeps its size (GateFilesTest's half height).
+        if (bonusS > 0f) {
+            notice = GateNotice.BONUS
+            noticeUntilS = GateConfig.BONUS_NOTICE_S
+        }
         pending.clear()
         frames = 0
         framesS = 0f
         firstFrameNanos = 0L
-        CyLog.evt("gate_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to played.timeS, "tuned" to GateTunings.describe(played, onlyTuned = true))
+        CyLog.evt("gate_start", "run" to run.setup.runId, "seed" to seed, "attempt" to life.attempt, "time_s" to rules.timeS, "bonus_s" to bonusS.roundToInt(), "tuned" to GateTunings.describe(played, onlyTuned = true))
         frameJob?.cancel()
         frameJob =
             scope.launch {
@@ -454,6 +472,8 @@ class GateDirector(
                 penaltyS = state.rules.wrongKeyPenaltyS.roundToInt(),
                 result = state.result,
                 paused = life.context.paused,
+                bonusS = bonusS.roundToInt(),
+                bonusBy = run.companion.ability.name,
             )
         if (hud.value != next) hud.value = next
     }

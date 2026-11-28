@@ -1,0 +1,122 @@
+# Gentler companion abilities on the emulator (2026-11-28): the app's EVT lines from three DBG flows, run ids shortened.
+
+## Rook in The Sunlit Grove: called, the catch, the cards again, then a spent loss
+11-28 11:39:39.271 debug_cmd cmd=companion arg=rook
+11-28 11:39:39.323 debug_cmd cmd=seed arg=4242
+11-28 11:39:39.367 debug_cmd cmd=begin arg=-
+11-28 11:39:45.454 run_started run=461ae732 story=fantasy-sunlit-grove companion=rook difficulty=NORMAL seed=4242
+11-28 11:39:45.454 run_phase run=461ae732 from=IDLE to=INTRO scene=-
+11-28 11:39:45.455 clip_cued run=461ae732 beat=SETTING clip=fantasy-sunlit-grove/intro loop=false
+11-28 11:39:45.457 narration_play run=461ae732 story=fantasy-sunlit-grove track=intro paused=false
+11-28 11:40:04.289 debug_cmd cmd=continue arg=-
+11-28 11:40:04.289 run_phase run=461ae732 from=INTRO to=PRESENT scene=0
+11-28 11:40:04.289 clip_cued run=461ae732 beat=SCENARIO clip=fantasy-sunlit-grove/s1 loop=false
+11-28 11:40:05.053 narration_stopped track=intro reason=continue pos_ms=17319 state=finished
+11-28 11:40:05.055 narration_play run=461ae732 story=fantasy-sunlit-grove track=s1 paused=false
+11-28 11:40:06.790 run_phase run=461ae732 from=PRESENT to=CHOOSE scene=0
+11-28 11:40:06.921 debug_cmd cmd=ability arg=-
+11-28 11:40:06.922 ability_used run=461ae732 kind=GUARD scene=0 charges_left=0
+11-28 11:40:16.853 debug_cmd cmd=dump_state arg=-
+11-28 11:40:16.855 state phase=CHOOSE charges=0 guard=s1 caught=-
+11-28 11:40:16.874 debug_cmd cmd=choose arg=s1-b
+11-28 11:40:16.874 choice_made run=461ae732 scene=0 option=s1-b losing=true by=user
+11-28 11:40:16.874 run_phase run=461ae732 from=CHOOSE to=FLIP scene=0
+11-28 11:40:16.874 narration_stopped track=s1 reason=choice pos_ms=11683 state=playing
+11-28 11:40:17.774 rescue run=461ae732 scene=0 option=s1-b kind=GUARD
+11-28 11:40:17.774 run_phase run=461ae732 from=FLIP to=RESCUE scene=0
+11-28 11:40:27.383 debug_cmd cmd=continue arg=-
+11-28 11:40:27.384 run_phase run=461ae732 from=RESCUE to=CHOOSE scene=0
+11-28 11:40:36.881 debug_cmd cmd=dump_state arg=-
+11-28 11:40:36.882 state phase=CHOOSE charges=0 guard=- caught=s1-b
+11-28 11:40:36.901 debug_cmd cmd=choose arg=s1-b
+11-28 11:40:36.901 run_ignored action=choose phase=CHOOSE
+11-28 11:40:36.919 debug_cmd cmd=choose arg=s1-a
+11-28 11:40:36.919 choice_made run=461ae732 scene=0 option=s1-a losing=false by=user
+11-28 11:40:36.919 run_phase run=461ae732 from=CHOOSE to=FLIP scene=0
+11-28 11:40:37.819 run_phase run=461ae732 from=FLIP to=SAFE scene=0
+11-28 11:40:37.819 clip_cued run=461ae732 beat=SAFE clip=fantasy-sunlit-grove/s1-a loop=false
+11-28 11:40:38.038 narration_play run=461ae732 story=fantasy-sunlit-grove track=s1-a paused=false
+11-28 11:40:49.516 debug_cmd cmd=continue arg=-
+11-28 11:40:49.516 run_phase run=461ae732 from=SAFE to=PRESENT scene=1
+11-28 11:40:49.516 clip_cued run=461ae732 beat=SCENARIO clip=fantasy-sunlit-grove/s2 loop=false
+11-28 11:40:50.078 narration_stopped track=s1-a reason=continue pos_ms=11154 state=finished
+11-28 11:40:50.080 narration_play run=461ae732 story=fantasy-sunlit-grove track=s2 paused=false
+11-28 11:40:52.016 run_phase run=461ae732 from=PRESENT to=CHOOSE scene=1
+11-28 11:40:52.142 debug_cmd cmd=ability arg=-
+11-28 11:40:52.142 ability_refused run=461ae732 phase=CHOOSE
+11-28 11:40:52.161 debug_cmd cmd=choose arg=s2-c
+11-28 11:40:52.161 choice_made run=461ae732 scene=1 option=s2-c losing=true by=user
+11-28 11:40:52.162 run_phase run=461ae732 from=CHOOSE to=FLIP scene=1
+11-28 11:40:52.162 narration_stopped track=s2 reason=choice pos_ms=1971 state=playing
+11-28 11:40:53.061 run_phase run=461ae732 from=FLIP to=DANGER scene=1
+11-28 11:40:53.061 clip_cued run=461ae732 beat=DANGER clip=fantasy-sunlit-grove/s2-c loop=false
+11-28 11:40:53.101 narration_play run=461ae732 story=fantasy-sunlit-grove track=s2-c paused=false
+11-28 11:40:56.562 run_phase run=461ae732 from=DANGER to=LOST scene=1
+11-28 11:40:56.562 clip_cued run=461ae732 beat=LOSS clip=fantasy-sunlit-grove/s2-c loop=false
+11-28 11:40:56.562 run_lost run=461ae732 story=fantasy-sunlit-grove scene=1 ms=71109
+
+## Mara in Rukul's Wrath: the gate at 105 s, the breach's hold at 45 s
+11-28 11:45:16.999 debug_cmd cmd=gate arg=start
+11-28 11:45:17.068 gate_start run=cb2b3c6d seed=2032037757 attempt=1 time_s=105.00 bonus_s=15 tuned=ahead=4
+11-28 11:45:17.226 debug_cmd cmd=pause arg=-
+11-28 11:45:31.323 debug_cmd cmd=dump_state arg=-
+11-28 11:45:31.328 state phase=GATE charges=0 guard=- caught=-
+11-28 11:45:31.362 debug_cmd cmd=resume arg=-
+11-28 11:45:31.419 debug_cmd cmd=gate arg=win
+11-28 11:45:31.445 gate_ended run=cb2b3c6d outcome=win
+11-28 11:45:31.445 run_phase run=cb2b3c6d from=GATE to=PRELUDE scene=-
+11-28 11:45:31.446 clip_cued run=cb2b3c6d beat=PRELUDE clip=fantasy-castle-defense/prelude loop=false
+11-28 11:45:35.539 debug_cmd cmd=continue arg=-
+11-28 11:45:35.539 run_phase run=cb2b3c6d from=PRELUDE to=PRESENT scene=0
+11-28 11:45:35.539 clip_cued run=cb2b3c6d beat=SCENARIO clip=fantasy-castle-defense/s1 loop=false
+11-28 11:45:38.039 run_phase run=cb2b3c6d from=PRESENT to=CHOOSE scene=0
+11-28 11:45:38.118 debug_cmd cmd=choose arg=s1-a
+11-28 11:45:38.118 choice_made run=cb2b3c6d scene=0 option=s1-a losing=false by=user
+11-28 11:45:38.118 run_phase run=cb2b3c6d from=CHOOSE to=FLIP scene=0
+11-28 11:45:39.019 run_phase run=cb2b3c6d from=FLIP to=SAFE scene=0
+11-28 11:45:39.019 clip_cued run=cb2b3c6d beat=SAFE clip=fantasy-castle-defense/s1-a loop=false
+11-28 11:45:41.596 debug_cmd cmd=continue arg=-
+11-28 11:45:41.596 run_phase run=cb2b3c6d from=SAFE to=BREACH scene=0
+11-28 11:45:41.596 clip_cued run=cb2b3c6d beat=BREACH clip=fantasy-castle-defense/breach-offer loop=false
+11-28 11:45:42.063 breach_state from=idle to=offered reason=offer attempt=0
+11-28 11:45:42.083 debug_cmd cmd=breach_tune arg=ahead=4
+11-28 11:45:42.105 debug_cmd cmd=breach arg=start
+11-28 11:45:42.106 breach_state from=offered to=starting reason=start attempt=1
+11-28 11:45:43.067 breach_state from=starting to=running reason=ready attempt=1
+11-28 11:45:43.067 breach_start run=cb2b3c6d seed=2032037757 attempt=1 time_s=45.00 bonus_s=15 tuned=ahead=4
+11-28 11:45:43.139 debug_cmd cmd=pause arg=-
+11-28 11:45:56.819 debug_cmd cmd=dump_state arg=-
+11-28 11:45:56.823 state phase=BREACH charges=0 guard=- caught=-
+11-28 11:45:56.857 debug_cmd cmd=resume arg=-
+11-28 11:45:56.914 debug_cmd cmd=breach arg=stop
+11-28 11:45:56.915 breach_state from=running to=ending reason=user attempt=1
+11-28 11:45:56.933 breach_state from=ending to=idle reason=user attempt=1
+11-28 11:45:56.933 breach_state from=idle to=offered reason=offer attempt=1
+11-28 11:45:59.955 debug_cmd cmd=gate_tune arg=reset
+11-28 11:45:59.974 debug_cmd cmd=breach_tune arg=reset
+
+## Rook in Rukul's Wrath: the gate at 90 s, and its loss ends the story
+11-28 11:46:33.496 debug_cmd cmd=exit_story arg=-
+11-28 11:46:33.496 run_phase run=cb2b3c6d from=BREACH to=ABANDONED scene=0
+11-28 11:46:33.499 breach_state from=offered to=idle reason=left_scene attempt=1
+11-28 11:46:40.066 debug_cmd cmd=genre arg=FANTASY
+11-28 11:46:46.132 debug_cmd cmd=story arg=fantasy-castle-defense
+11-28 11:46:52.208 debug_cmd cmd=companion arg=rook
+11-28 11:46:52.261 debug_cmd cmd=begin arg=-
+11-28 11:46:58.320 run_started run=0c22690c story=fantasy-castle-defense companion=rook difficulty=NORMAL seed=1639558342
+11-28 11:46:58.320 run_phase run=0c22690c from=IDLE to=INTRO scene=-
+11-28 11:46:58.320 clip_cued run=0c22690c beat=SETTING clip=fantasy-castle-defense/intro loop=false
+11-28 11:47:02.524 debug_cmd cmd=continue arg=-
+11-28 11:47:02.524 run_phase run=0c22690c from=INTRO to=GATE scene=-
+11-28 11:47:02.524 clip_cued run=0c22690c beat=GATE clip=fantasy-castle-defense/gate-offer loop=false
+11-28 11:47:26.124 debug_cmd cmd=gate arg=start
+11-28 11:47:27.083 gate_start run=0c22690c seed=1639558342 attempt=1 time_s=90.00 bonus_s=0 tuned=-
+11-28 11:47:27.153 debug_cmd cmd=gate arg=lose
+11-28 11:47:27.160 gate_ended run=0c22690c outcome=lose
+11-28 11:47:27.160 run_phase run=0c22690c from=GATE to=DANGER scene=-
+11-28 11:47:27.160 clip_cued run=0c22690c beat=DANGER clip=fantasy-castle-defense/gate loop=false
+11-28 11:47:30.660 run_phase run=0c22690c from=DANGER to=LOST scene=-
+11-28 11:47:30.660 clip_cued run=0c22690c beat=LOSS clip=fantasy-castle-defense/gate loop=false
+11-28 11:47:30.660 run_lost run=0c22690c story=fantasy-castle-defense scene=- ms=32341
+11-28 11:47:41.476 debug_cmd cmd=results arg=lobby
+11-28 11:47:42.072 debug_cmd cmd=narration arg=on

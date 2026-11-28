@@ -63,7 +63,8 @@ object CreatureMoments {
     /**
      * What the creature does in [phase], given the options [chosen] so far in the run: he falls on a safe pick in
      * `fallOn` and stays down for the rest of the run; on a losing pick in `breatheOn` he breathes fire through DANGER
-     * and hovers there through LOST; a rescue sends him back to roaming. An abandoned run, or a story without one, has none.
+     * and hovers there through LOST. GUARD's catch (2026-11-28) comes at the flip, before any DANGER, so a caught pick
+     * leaves him roaming. An abandoned run, or a story without one, has none.
      * The engine records a pick as it enters FLIP, but the pick's moment starts with its outcome, so FLIP still shows
      * what came before it (2026-11-23: a winning pick laid him down at the flip, then replayed his fall).
      *
@@ -73,7 +74,7 @@ object CreatureMoments {
      *
      * Before the moment he [StoryCreature.arrives] at (2026-11-25), he isn't there: in Rukul's Wrath he arrives in the
      * prelude, so the intro, the gate and a gate loss have none. He stays away from the story's breach (the human's
-     * decision, 2026-11-27: from its offer through its loss's rescue or the results, CreatureConfigCore.AWAY_AT_BREACH),
+     * decision, 2026-11-27: from its offer through its loss's results, CreatureConfigCore.AWAY_AT_BREACH),
      * so his flight never crosses the gate, and comes back with the next scene.
      */
     fun act(

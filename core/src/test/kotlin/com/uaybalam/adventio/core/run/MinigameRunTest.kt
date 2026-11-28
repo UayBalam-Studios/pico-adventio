@@ -6,6 +6,8 @@ import com.uaybalam.adventio.core.content.MinigameKind
 import com.uaybalam.adventio.core.content.SceneMinigame
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.content.StoryCreature
+import com.uaybalam.adventio.core.minigame.GameMoment
+import com.uaybalam.adventio.core.minigame.MinigameMoments
 import com.uaybalam.adventio.core.minigame.MinigameStatus
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -121,7 +123,7 @@ class MinigameRunTest {
         val choose = ui(run, MinigameStatus.OFFERED)
         assertEquals(MinigameUi(MinigameKind.BALLISTA, MinigameStatus.OFFERED, enabled = true), choose.minigame)
         assertTrue(choose.cards.isEmpty())
-        assertFalse("REVEAL waits with the cards", choose.revealVisible)
+        assertFalse("REVEAL waits with the cards", choose.abilityVisible)
         assertEquals("the hint still shows on Easy", run.story.scenes[2].hint, choose.hint)
         // Starting, being played, ending: shown, but no press.
         for (status in listOf(MinigameStatus.PREPARING, MinigameStatus.RUNNING, MinigameStatus.ENDING)) {
@@ -136,7 +138,7 @@ class MinigameRunTest {
         val cards = ui(run, null)
         assertNull(cards.minigame)
         assertEquals(3, cards.cards.size)
-        assertTrue(cards.revealVisible)
+        assertTrue(cards.abilityVisible)
     }
 
     @Test
@@ -153,5 +155,41 @@ class MinigameRunTest {
         // A card loss keeps its note.
         val card = toTheGame(companion = "mara", difficulty = Difficulty.HARD).choose("s3-a").elapse()
         assertNotNull(ui(card, null).losingChoice)
+    }
+
+    /** Rook doesn't help in mini-games (2026-11-28): a lost game ends the story, even with him called (DBG) before it. */
+    @Test
+    fun withRookCalled_theGamesLossIsntCaught() {
+        val run = toTheGame(companion = "rook").ability()
+        assertEquals(2, run.state.guardedScene)
+        run.choose("s3-a", ChoiceBy.MINIGAME).elapse()
+        assertEquals(RunPhase.Danger(2, "s3-a"), run.phase)
+        run.elapse()
+        assertEquals(RunPhase.Lost(2, "s3-a"), run.phase)
+        assertTrue(run.eventsNamed("rescue").isEmpty())
+    }
+
+    /**
+     * A catch in the game's scene, while its cards show because the game can't run (2026-11-28): the cards are dealt again,
+     * the game isn't offered any more, a game's result is refused there, and autoplay picks a card.
+     */
+    @Test
+    fun aCatchInTheGamesScene_dealsCardsAgain_withoutTheGame() {
+        val run = toTheGame(companion = "rook").ability().pick("s3-a")
+        assertEquals(RunPhase.Rescue(2, "s3-a"), run.phase)
+        run.again()
+        assertEquals(RunPhase.Choose(2, again = true), run.phase)
+        assertEquals(GameMoment.NONE, MinigameMoments.of(run.phase, 2))
+        assertEquals(GameMoment.CHOOSE, MinigameMoments.of(RunPhase.Choose(2), 2))
+        assertEquals(GameMoment.PRESENT, MinigameMoments.of(RunPhase.Present(2), 2))
+        assertEquals(GameMoment.NONE, MinigameMoments.of(RunPhase.Choose(1), 2))
+        run.choose("s3-b", ChoiceBy.MINIGAME)
+        assertEquals(RunPhase.Choose(2, again = true), run.phase)
+        val move = Autoplay.next(run.state, AutoplayMode.LOSING, RunConfig.AUTOPLAY_CHOOSE_DELAY_MS) as AutoplayMove.Choose
+        assertEquals(ChoiceBy.USER, move.by)
+        assertTrue(move.optionId != "s3-a")
+        assertEquals(3, ui(run, null).cards.size)
+        run.pick("s3-b")
+        assertEquals(RunPhase.Safe(2, "s3-b"), run.phase)
     }
 }

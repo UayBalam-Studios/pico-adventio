@@ -94,14 +94,20 @@ class RunDriver(
         elapse() // PRESENT(0) → CHOOSE(0)
     }
 
-    /** In CHOOSE(k): picks [optionId], lets the flip end, and for a losing pick lets DANGER resolve too. */
+    /**
+     * In CHOOSE(k): picks [optionId] and lets the flip end (SAFE, DANGER, or RESCUE when GUARD was called for a losing
+     * card), and for a losing pick lets DANGER end in LOST too (nothing rescues after a danger, 2026-11-28).
+     */
     fun pick(optionId: String): RunDriver = apply {
         choose(optionId)
-        elapse() // FLIP → SAFE or DANGER
-        if (state.phase is RunPhase.Danger) elapse() // DANGER → RESCUE or LOST
+        elapse() // FLIP → SAFE, DANGER or RESCUE
+        if (state.phase is RunPhase.Danger) elapse() // DANGER → LOST
     }
 
-    /** From SAFE(k) or RESCUE(k) to CHOOSE(k + 1), through a held breach when the story has one after scene k. */
+    /** From RESCUE(k), GUARD's catch (2026-11-28): Continue deals scene k's cards again, CHOOSE(k, again). */
+    fun again(): RunDriver = apply { proceed() }
+
+    /** From SAFE(k) to CHOOSE(k + 1), through a held breach when the story has one after scene k. */
     fun toNextChoice(): RunDriver = apply {
         proceed()
         if (state.phase is RunPhase.Breach) breach(GateOutcome.WIN) // BREACH(k) → PRESENT(k + 1)

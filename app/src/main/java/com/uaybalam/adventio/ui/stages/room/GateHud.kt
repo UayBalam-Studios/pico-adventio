@@ -160,6 +160,7 @@ private fun noticeText(ui: GateHudUi): String? =
         ui.notice == GateNotice.NOT_YET -> stringResource(R.string.gate_notice_not_yet)
         ui.notice == GateNotice.DONE -> stringResource(R.string.gate_notice_done)
         ui.notice == GateNotice.HOLD -> stringResource(R.string.gate_notice_hold)
+        ui.notice == GateNotice.BONUS -> pluralStringResource(R.plurals.gate_notice_bonus, ui.bonusS, ui.bonusBy, ui.bonusS)
         else -> null
     }
 

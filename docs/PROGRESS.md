@@ -4388,7 +4388,7 @@ You asked to add the new Hold the Gate mini-game after the first scenario and be
 - [x] Supply the two clips (`breach-offer`, the goblins pounding on the barred gate, no battering ram; `breach`, the gate bursting) and their voices through the Clips tab; they replace `PH_breach-offer.jpg` and `PH_breach.jpg`. Done later on 2026-11-27.
 - [ ] On the headset, play a round: the gate's distance, how easily the ray finds the hinge pins and bolts, the difficulty (`breach_tune` changes it live), and the HUD (beside the gate's right jamb since the next section).
 - [ ] Check the upper hinges' damage reads well: those pins drop out of the bottom of their knuckles (F154).
-- [ ] Read scene 2's opening after a breach that Rook rescued: it says the troll smashes through the main gate, which the goblins have just broken.
+- [x] Read scene 2's opening after a breach that Rook rescued: it says the troll smashes through the main gate, which the goblins have just broken. No longer applies: since 2026-11-28 no companion rescues a breach ("Gentler companion abilities").
 
 ## Both gate HUDs beside the door (branch `sergio/instructions`, 2026-11-27)
 You asked for the instructions panel (HUD) of both gate mini-games to be closer to the door, with a screenshot whose arrow pointed from the panel to the door's right edge.
@@ -4415,3 +4415,43 @@ You asked for the instructions panel (HUD) of both gate mini-games to be closer 
 
 ### Human checklist
 - [ ] On the headset, look at both HUDs beside the gate: how easy they are to read, the head turn, and their size. `gate_tune` and `breach_tune` move them live (`hud_x`, `hud_z`, `hud_scale`); tell me the values that feel right and I'll put them in the config.
+
+## Gentler companion abilities (branch `sergio/instructions`, 2026-11-28)
+You found the companions' abilities too strong, and found that they broke the stories' flow. Rook (GUARD) always saved your first losing pick and Mara (GAMBLE) did on a 50/50, both after the danger clip had shown the disaster, and the next scene then carried on as if you'd picked the safe card. They also rescued lost mini-games. Your decisions: Aldric stays as he is; Rook is called before you pick and takes the fall at the flip; Mara buys 15 s in the timed mini-games; nobody rescues after a danger.
+
+### What changed
+- **Rook (GUARD, Stunt Double):**
+  - **The call:** the console's button, as Aldric's, in CHOOSE and only while the scene's cards are the pick. The use is spent at the press, so a safe pick wastes it. The button reads "Stunt Double ready" until the pick's flip ends.
+  - **The catch:** a losing pick ends its flip in RESCUE instead of DANGER. The console reads "Rook Alvarez took the fall with Stunt Double." and his new line, and no clip is cued, so the scene's clip keeps holding.
+  - **Picking again:** Continue deals the scene's cards again, the caught one face-up and out of play. The situation's voice doesn't play again; the Hard countdown starts over and never picks the caught card; one catch a scene. He doesn't help in any mini-game.
+- **Mara (TIME, Lucky Vector; the kind was GAMBLE):** no button and no uses.
+  - **Gatehouse Lockdown:** a 105 s countdown.
+  - **Hold the Gate:** a 45 s hold (the reinforcements come sooner), never under 10 s.
+  - **Both:** on top of DBG tuning, with a notice on the HUD at the start. Her companion card says when the chosen story has no timed mini-game.
+- **Nobody rescues after a danger:** a losing pick Rook didn't catch, or a lost gate, breach or ballista, ends the story.
+- **Code:**
+  - `:core`: `AbilityKind` (REVEAL, GUARD, TIME; only GUARD `rescues`), `AbilityRules` (`charges(kind, difficulty)`, `canGuard`, `canUse`, `guardReady`, `gateRules`, `breachRules`), `RunState.guardedScene`, `caught` and `pickable`, `RunPhase.Choose(again)`, `Rescue(scene, optionId)`, `Lost` without `gambleFailed`, `MinigameMoments`, `Story.hasTimedGame`, `SnapshotPolicy` (no gate or breach draws), `RunConfig.TIME_BONUS_S`, `BreachConfigCore.MIN_TIME_S`.
+  - App: `StoryDirector.useAbility` refuses a press the console doesn't allow (`ability_refused`); `GateDirector` and `BreachDirector` apply Mara's seconds (`bonus_s=`); the console's button, header and rescue row; the companion page; `dump_state` adds `guard=` and `caught=`.
+- **Content, through the content editor:** Mara's kind is TIME, with no lines; Rook's rescue line is rewritten (Claude's draft). The frozen test copy was updated by hand (Mara only). The editor knows the new kinds: `kotlin_facts`, `validate` and `content_io`, the Companions and Stories pages, its README and tests.
+- **Strings:** the card texts, "Stunt Double ready", the rescue lead-in, the HUD notices (plurals) and the book's guide items.
+- **Deviations** (recorded in CLAUDE.md, "Companion abilities"): PRD D-10, D-11, F2, FR-03, FR-05, FR-06, FR-08, §6.3 and the ability texts.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest`: 599 pass (`:core` 585, `:app` 14).<br>New or rewritten:<ul><li>RunEngineTest: Rook's call, catch and second deal; an unused and a spent use; Easy; Hard timeouts caught and never onto the caught card;</li><li>RunUiTest: the caught card face-up, out of play and undimmed; the button's readiness; none for TIME;</li><li>AutoplayTest: no caught pick; every move accepted with Rook called;</li><li>GateRunTest, BreachRunTest: every companion's loss ends the story, and neither draws;</li><li>RunEngineRestoreTest, AbilityRulesTest (the time helpers), MinigameRunTest (a game's loss never caught; the second deal without the game), BreachSimTest (an idle player still loses the 45 s hold), SnapshotPolicyTest, and the narration, music, creature, swing, display and content tests.</li></ul> | — |
+| Content editor | Its suite: 249 pass (1 skipped, Windows only). `serve.py --check`: 0 errors, kinds REVEAL, GUARD, TIME | — |
+| Build | Lint: 0 errors (39 warnings, as before). `check_apk.py`: ok | — |
+| Emulator, the companion page | Rukul's Wrath: Rook's text fits its 3 lines; Mara's reads "Buys you 15 seconds in timed mini-games." The Sunlit Grove adds "This story has none." The guide page names Reveal, Guard and Time | `01_companions_rukuls_wrath.jpg`, `02_companions_sunlit_grove.jpg` |
+| Emulator, Rook (The Sunlit Grove, seed 4242) | `ability` → `ability_used kind=GUARD charges_left=0`, the button "Stunt Double ready" (`guard=s1`). `choose s1-b` → `rescue … option=s1-b`, FLIP → RESCUE, no DANGER clip; `continue_ready by=time ms=2501`. Continue → CHOOSE with the trap face-up (`caught=s1-b`); no second `narration_play s1`. `choose s1-b` → `run_ignored`; `s1-a` → SAFE. Scene 2: `ability` → `ability_refused`; `s2-c` → DANGER → LOST | `03_rook_called.jpg`, `04_rook_takes_the_fall.jpg`, `05_rook_cards_again.jpg`, `06_rook_spent_loss.jpg`, `10_log.txt` |
+| Emulator, Mara (Rukul's Wrath) | `gate start` → `gate_start time_s=105.00 bonus_s=15`, the HUD at 1:45 with "Lucky Vector bought you 15 more seconds." After a won gate and `s1-a`: `breach start` → `breach_start time_s=45.00 bonus_s=15`, the HUD at 0:45 with "Lucky Vector: the reinforcements come 15 s sooner." (Both from 4 m back, `*_tune ahead=4`, paused for the capture; tunings reset afterward) | `07_mara_gate_105s.jpg`, `08_mara_breach_45s.jpg` |
+| Emulator, a lost gate with Rook | `gate_start time_s=90.00 bonus_s=0`; `gate lose` → DANGER → LOST, no `rescue`. No FATAL or ANR in any run; narration back on | `09_rook_gate_loss_ends.jpg` |
+
+### Findings
+- **F158. A run's first `gate_offer` can be `offered=false reason=loading`.** While the gate's models load (17 s on the emulator), DBG `gate start` is refused (`gate_rejected reason=not_offered`). A script should wait for `gate_offer offered=true`, as for `breach_offer`.
+
+### Human checklist
+- [ ] On the headset, call Rook and pick a trap: do "Stunt Double ready", the rescue row and the second deal read clearly?
+- [ ] Play Rukul's Wrath with each companion: how the new odds feel, and whether Mara's 15 s is right in both games (`RunConfig.TIME_BONUS_S`).
+- [ ] Read Rook's new rescue line (Claude's draft) in the content editor's Companions tab. Mara's name ("Lucky Vector"), backstory and line are still about luck; give her new copy there if you like.
+- [ ] Mara's type label, "Time", is my pick; rename it if you prefer (`ability_kind_time`).

@@ -55,6 +55,9 @@ object GateConfig {
     /** A notice (a wrong key, a part not yet) stays this long on the game's clock (it holds through a pause): shown once, never flashing (PRD SP-09). */
     const val NOTICE_S = 1.8f
 
+    /** What a TIME companion bought (2026-11-28) shows this long from the start, the same way. */
+    const val BONUS_NOTICE_S = 4f
+
     /**
      * While the run waits in GATE behind a passing block (the room still opening, the models still loading), the gate waits
      * this long, then the story goes on without it. The emulator in the background loaded the models in 37 s (F143).

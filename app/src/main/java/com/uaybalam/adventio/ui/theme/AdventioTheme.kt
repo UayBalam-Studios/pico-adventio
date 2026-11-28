@@ -121,7 +121,7 @@ object AdventioType {
 
     /**
      * UI-15: [style] at the Text size setting. Only reading text uses it: narration (with the hint and the rescue
-     * or fail line), option text and lobby body text. Titles, labels, buttons and the console's header don't grow.
+     * line), option text and lobby body text. Titles, labels, buttons and the console's header don't grow.
      */
     @Composable
     @ReadOnlyComposable

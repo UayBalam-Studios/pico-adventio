@@ -41,6 +41,8 @@ class NarrationTest {
 
         fun choose(optionId: String) = act(RunAction.Choose(optionId, run.now))
 
+        fun ability() = act(RunAction.UseAbility(run.now))
+
         fun pause(reason: PauseReason) = act(RunAction.Pause(reason, run.now))
 
         fun resume(reason: PauseReason) = act(RunAction.Resume(reason, run.now))
@@ -76,16 +78,25 @@ class NarrationTest {
         assertEquals(listOf(Stop("choice")), run.choose("s1-b").drain())
         assertEquals(listOf(Play("s1-b", paused = false)), run.tick().drain())
         assertEquals(emptyList<NarrationCommand>(), run.tick().drain())
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.run.phase)
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.run.phase)
     }
 
+    /**
+     * GUARD's catch (2026-11-28) has no voice, and nor have the cards dealt again after it: the situation's voice, stopped
+     * by the pick, doesn't play twice. The safe card's outcome is voiced as usual.
+     */
     @Test
-    fun aRescue_stopsTheOutcomesVoice_andItsLineHasNone() {
-        val run = Narrated(RunDriver(companionId = "rook")).start().proceed().tick().choose("s1-b").tick()
+    fun rooksCatch_isSilent_andTheSecondDealDoesntReplayTheSituation() {
+        val run = Narrated(RunDriver(companionId = "rook")).start().proceed().tick().ability()
         run.drain()
-        assertEquals(listOf(Stop("next")), run.tick().drain())
-        assertEquals(RunPhase.Rescue(0), run.run.phase)
-        assertEquals(listOf(Play("s2", paused = false)), run.proceed().drain())
+        assertEquals(listOf(Stop("choice")), run.choose("s1-b").drain())
+        assertEquals(emptyList<NarrationCommand>(), run.tick().drain())
+        assertEquals(RunPhase.Rescue(0, "s1-b"), run.run.phase)
+        assertEquals(emptyList<NarrationCommand>(), run.proceed().drain())
+        assertEquals(RunPhase.Choose(0, again = true), run.run.phase)
+        assertEquals(null, NarrationBeats.of(run.run.phase, run.run.story))
+        assertEquals(emptyList<NarrationCommand>(), run.choose("s1-a").drain())
+        assertEquals(listOf(Play("s1-a", paused = false)), run.tick().drain())
     }
 
     @Test

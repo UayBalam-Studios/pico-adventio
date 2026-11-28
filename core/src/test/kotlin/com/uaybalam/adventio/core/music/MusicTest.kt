@@ -81,7 +81,7 @@ class MusicTest {
     @Test
     fun aLoss_keepsTheScoreOnTheResults() {
         val run = Scored(RunDriver(companionId = "aldric", story = scored)).start().proceed().tick().choose("s1-b").tick().tick()
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.run.phase)
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.run.phase)
         assertEquals(listOf(Play(SCORE, paused = false)), run.drain())
     }
 
@@ -162,18 +162,14 @@ class MusicTest {
         assertEquals(emptyList<MusicCommand>(), run.drain())
     }
 
-    /** The story never started, so a gate loss keeps the opening music, through its results when no one rescues. */
+    /** The story never started, so a gate loss keeps the opening music through its results, whoever came along (2026-11-28). */
     @Test
-    fun aGateLoss_keepsTheOpeningMusic_andARescueHandsOverAtThePrelude() {
-        val lost = Scored(RunDriver(companionId = "aldric", story = opened)).start().proceed().gate(GateOutcome.LOSE).tick()
-        assertEquals(RunPhase.Lost(null, ClipIds.GATE, gambleFailed = false), lost.run.phase)
-        assertEquals(listOf(Play(OPENING, paused = false)), lost.drain())
-        val rescued = Scored(RunDriver(companionId = "rook", story = opened)).start().proceed().gate(GateOutcome.LOSE).tick()
-        assertEquals(RunPhase.Rescue(null), rescued.run.phase)
-        assertEquals(listOf(Play(OPENING, paused = false)), rescued.drain())
-        rescued.proceed()
-        assertEquals(RunPhase.Prelude, rescued.run.phase)
-        assertEquals(listOf(Play(SCORE, paused = false)), rescued.drain())
+    fun aGateLoss_keepsTheOpeningMusicThroughItsResults_forEveryCompanion() {
+        for (companion in listOf("aldric", "rook", "mara")) {
+            val lost = Scored(RunDriver(companionId = companion, story = opened)).start().proceed().gate(GateOutcome.LOSE).tick()
+            assertEquals(companion, RunPhase.Lost(null, ClipIds.GATE), lost.run.phase)
+            assertEquals(companion, listOf(Play(OPENING, paused = false)), lost.drain())
+        }
     }
 
     @Test
@@ -206,10 +202,10 @@ class MusicTest {
 
     @Test
     fun theOpening_isTheIntroTheGateAndAGateLoss() {
-        for (phase in listOf(RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, ClipIds.GATE), RunPhase.Rescue(null), RunPhase.Lost(null, ClipIds.GATE, false))) {
+        for (phase in listOf(RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, ClipIds.GATE), RunPhase.Lost(null, ClipIds.GATE))) {
             assertTrue("$phase", MusicMoments.opening(phase))
         }
-        for (phase in listOf(RunPhase.Prelude, RunPhase.Present(0), RunPhase.Danger(0, "s1-b"), RunPhase.Rescue(0), RunPhase.Epilogue, RunPhase.Won)) {
+        for (phase in listOf(RunPhase.Prelude, RunPhase.Present(0), RunPhase.Danger(0, "s1-b"), RunPhase.Rescue(0, "s1-b"), RunPhase.Choose(0, again = true), RunPhase.Epilogue, RunPhase.Won)) {
             assertFalse("$phase", MusicMoments.opening(phase))
         }
         // A story without opening music plays its score there.

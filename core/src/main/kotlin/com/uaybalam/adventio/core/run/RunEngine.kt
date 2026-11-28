@@ -1,7 +1,6 @@
 package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
-import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.director.Beat
 import com.uaybalam.adventio.core.director.BeatKind
@@ -17,8 +16,8 @@ object RunEngine {
     /**
      * FR-22 Resume: the run of [setup] at PRESENT([start].scene). The option orders are drawn from the seed
      * again, the RNG replays [start]'s step-2 draws, and the charges and revealed scenes are the scene's, so the
-     * same choices meet the same cards, Hard-timeout picks and GAMBLE rolls as before. Timestamps start at
-     * [nowMs] and the run isn't paused.
+     * same choices meet the same cards and Hard-timeout picks as before; a GUARD call or catch made in the scene
+     * is undone with it (2026-11-28). Timestamps start at [nowMs] and the run isn't paused.
      */
     fun restore(setup: RunSetup, script: RunScript, start: SceneStart, nowMs: Long): RunStep {
         require(start.scene in script.scenes.indices) { "scene ${start.scene} is out of range" }
@@ -82,7 +81,7 @@ private class Reduction(var state: RunState) {
         val rng = drawOrders(now)
         repeat(start.rngDraws) { rng.nextLong() }
         saveRng(rng)
-        state = state.copy(charges = start.charges, revealed = start.revealed)
+        state = state.copy(charges = start.charges.coerceIn(0, state.script.charges), revealed = start.revealed)
         log("snapshot_restored", "run" to run, "scene" to start.scene)
         enter(RunPhase.Present(start.scene), now)
     }
@@ -104,12 +103,9 @@ private class Reduction(var state: RunState) {
         when (val phase = state.phase) {
             is RunPhase.Present -> enter(RunPhase.Choose(phase.scene), now)
             is RunPhase.Choose -> timeout(phase.scene, now)
-            is RunPhase.Flip ->
-                enter(
-                    if (state.isLosing(phase.scene, phase.optionId)) RunPhase.Danger(phase.scene, phase.optionId) else RunPhase.Safe(phase.scene, phase.optionId),
-                    now,
-                )
-            is RunPhase.Danger -> resolveDanger(phase, now)
+            is RunPhase.Flip -> flipped(phase, now)
+            // Nothing rescues after a DANGER (2026-11-28): the story ends.
+            is RunPhase.Danger -> enter(RunPhase.Lost(phase.scene, phase.optionId), now)
             // Intro, Prelude, Safe, Rescue and Epilogue: Continue becomes allowed now; nothing else changes. (The gate has no deadline.)
             else -> state = state.copy(deadlineAtMs = null)
         }
@@ -123,18 +119,23 @@ private class Reduction(var state: RunState) {
             RunPhase.Intro -> afterIntro(now)
             RunPhase.Prelude -> enter(RunPhase.Present(0), now)
             is RunPhase.Safe -> afterScene(phase.scene, now)
-            is RunPhase.Rescue -> if (phase.breach) next(phase.scene, now) else afterScene(phase.scene, now)
+            is RunPhase.Rescue -> dealAgain(phase, now)
             RunPhase.Epilogue -> enter(RunPhase.Won, now)
             else -> return false
         }
         return true
     }
 
-    /** A pick in CHOOSE: any shown card; a mini-game's result only in its scene, and only its win or loss (2026-11-23). */
+    /**
+     * A pick in CHOOSE: any shown card but the one GUARD caught (2026-11-28); a mini-game's result only in its scene, only
+     * its win or loss (2026-11-23), and never once the cards are dealt again.
+     */
     fun choose(optionId: String, now: Long, by: ChoiceBy): Boolean {
-        val scene = (state.phase as? RunPhase.Choose)?.scene ?: return false
-        if (optionId !in state.order[scene]) return false
+        val phase = state.phase as? RunPhase.Choose ?: return false
+        val scene = phase.scene
+        if (optionId !in state.order[scene] || optionId == state.caught[scene]) return false
         if (by == ChoiceBy.MINIGAME) {
+            if (phase.again) return false
             val game = state.script.scenes[scene].minigame ?: return false
             if (optionId != game.win && optionId != game.lose) return false
             state = state.copy(minigamePicks = state.minigamePicks + scene)
@@ -154,8 +155,8 @@ private class Reduction(var state: RunState) {
 
     /**
      * The story's gate is over (2026-11-25), only while the run waits on it: a win, or a game that couldn't run, goes on to
-     * the story; a loss plays as a losing pick's does, from DANGER (there are no cards, so no FLIP): the companion's rescue
-     * and the rest, with the gate's outcome, its clip and its voice under the id `gate`.
+     * the story; a loss plays as a losing pick's does, from DANGER (there are no cards, so no FLIP) to LOST, with the gate's
+     * outcome, its clip and its voice under the id `gate`. No companion rescues it (2026-11-28).
      */
     fun gateEnded(outcome: GateOutcome, now: Long): Boolean {
         if (state.phase != RunPhase.Gate) return false
@@ -181,10 +182,18 @@ private class Reduction(var state: RunState) {
         return true
     }
 
+    /**
+     * The console's ability button in CHOOSE (FR-08): REVEAL marks the scene's losing card; GUARD is called for the scene's
+     * next pick (2026-11-28), and the charge is spent now, whatever that pick turns out to be.
+     */
     fun useAbility(): Boolean {
-        if (!AbilityRules.canReveal(state)) return false
-        val scene = (state.phase as RunPhase.Choose).scene
-        state = state.copy(charges = state.charges - 1, revealed = state.revealed + scene)
+        val scene = (state.phase as? RunPhase.Choose)?.scene ?: return false
+        state =
+            when {
+                AbilityRules.canReveal(state) -> state.copy(charges = state.charges - 1, revealed = state.revealed + scene)
+                AbilityRules.canGuard(state) -> state.copy(charges = state.charges - 1, guardedScene = scene)
+                else -> return false
+            }
         log("ability_used", "run" to run, "kind" to state.script.abilityKind.name, "scene" to scene, "charges_left" to state.charges)
         return true
     }
@@ -244,34 +253,37 @@ private class Reduction(var state: RunState) {
         if (action.reason == RunAction.Exit.USER && state.sceneStart != null) effects += RunEffect.DeleteSnapshot(DELETED_ON_EXIT)
     }
 
+    /** The Hard countdown ran out (FR-09): a random card, never the one GUARD caught (choose() would refuse it, and the run would wait at 0:00). */
     private fun timeout(scene: Int, now: Long) {
         val rng = rng()
-        val options = state.order[scene]
+        val options = state.pickable(scene)
         val pick = options[rng.nextInt(options.size)]
         saveRng(rng)
         choose(pick, now, ChoiceBy.TIMEOUT)
     }
 
-    private fun resolveDanger(phase: RunPhase.Danger, now: Long) {
-        if (!AbilityRules.canRescue(state)) {
-            enter(RunPhase.Lost(phase.scene, phase.optionId, gambleFailed = false), now)
-            return
-        }
-        val kind = state.script.abilityKind
-        val saved =
-            when (kind) {
-                AbilityKind.GAMBLE -> {
-                    val rng = rng()
-                    val win = rng.nextDouble() < state.script.gambleWinChance
-                    saveRng(rng)
-                    win
-                }
-                else -> true
+    /**
+     * The flip is over: a safe card's outcome, or a losing card's DANGER, unless GUARD was called for this pick and it's a
+     * card, not a mini-game's result (2026-11-28): then the companion takes the fall before the danger (RESCUE). The call
+     * is over either way.
+     */
+    private fun flipped(phase: RunPhase.Flip, now: Long) {
+        val guarded = state.guardedScene == phase.scene
+        state = state.copy(guardedScene = null)
+        when {
+            !state.isLosing(phase.scene, phase.optionId) -> enter(RunPhase.Safe(phase.scene, phase.optionId), now)
+            guarded && phase.scene !in state.minigamePicks -> {
+                log("rescue", "run" to run, "scene" to phase.scene, "option" to phase.optionId, "kind" to state.script.abilityKind.name)
+                enter(RunPhase.Rescue(phase.scene, phase.optionId), now)
             }
-        state = state.copy(charges = state.charges - 1)
-        log("rescue", "run" to run, "scene" to phase.scene, "kind" to kind.name, "result" to if (saved) "saved" else "failed")
-        val rescue = RunPhase.Rescue(phase.scene, breach = phase.optionId == ClipIds.BREACH)
-        enter(if (saved) rescue else RunPhase.Lost(phase.scene, phase.optionId, gambleFailed = true), now)
+            else -> enter(RunPhase.Danger(phase.scene, phase.optionId), now)
+        }
+    }
+
+    /** After the companion took the fall (2026-11-28): the scene's cards again, the caught one face-up and out of play. */
+    private fun dealAgain(phase: RunPhase.Rescue, now: Long) {
+        state = state.copy(chosen = state.chosen - phase.scene, caught = state.caught + (phase.scene to phase.optionId))
+        enter(RunPhase.Choose(phase.scene, again = true), now)
     }
 
     /**
@@ -283,21 +295,13 @@ private class Reduction(var state: RunState) {
     /** Where the story itself starts: its prelude, or scene 1. */
     private fun storyStart(): RunPhase = if (state.script.prelude) RunPhase.Prelude else RunPhase.Present(0)
 
-    /** Out of [scene] (a safe outcome, or a rescue from its loss): to the story's breach when it follows that scene, else on. */
-    private fun afterScene(scene: Int?, now: Long) {
-        if (scene != null && scene == state.script.breachAfter) enter(RunPhase.Breach(scene), now) else next(scene, now)
+    /** Out of [scene] (its safe outcome): to the story's breach when it follows that scene, else on. */
+    private fun afterScene(scene: Int, now: Long) {
+        if (scene == state.script.breachAfter) enter(RunPhase.Breach(scene), now) else next(scene, now)
     }
 
-    /** After [scene] (null: the gate's rescue), the next scene, or the epilogue after the last. */
-    private fun next(scene: Int?, now: Long) =
-        enter(
-            when {
-                scene == null -> storyStart()
-                scene + 1 < state.script.scenes.size -> RunPhase.Present(scene + 1)
-                else -> RunPhase.Epilogue
-            },
-            now,
-        )
+    /** After [scene], the next scene, or the epilogue after the last. */
+    private fun next(scene: Int, now: Long) = enter(if (scene + 1 < state.script.scenes.size) RunPhase.Present(scene + 1) else RunPhase.Epilogue, now)
 
     /**
      * A phase change: logs `run_phase` and applies the new phase's beat, events and next deadline. From PRESENT(0)
@@ -327,7 +331,7 @@ private class Reduction(var state: RunState) {
             is RunPhase.Flip -> deadline(now + RunConfig.FLIP_MS)
             is RunPhase.Safe -> cueWithDeadline(Beat(BeatKind.SAFE, phase.scene, phase.optionId), now + RunConfig.BEAT_MIN_MS)
             is RunPhase.Danger -> cueWithDeadline(Beat(BeatKind.DANGER, phase.scene, phase.optionId), now + RunConfig.DANGER_MS)
-            // The rescue has no clip (descoped 2026-10-19): the danger clip holds its last frame.
+            // The companion's catch (2026-11-28) has no clip: the scene's clip keeps holding, and the danger never plays.
             is RunPhase.Rescue -> deadline(now + RunConfig.BEAT_MIN_MS)
             RunPhase.Epilogue -> cueWithDeadline(Beat(BeatKind.EPILOGUE), now + RunConfig.EPILOGUE_MIN_MS)
             RunPhase.Won -> {

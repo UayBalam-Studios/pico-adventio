@@ -62,6 +62,9 @@ object BreachConfig {
     /** A status line stays this long on the game's clock (it holds through a pause): shown once, never flashing (PRD SP-09). */
     const val NOTICE_S = 2.4f
 
+    /** The start's line, when it says what a TIME companion bought (2026-11-28), stays this long, the same way. */
+    const val BONUS_NOTICE_S = 4f
+
     /**
      * While the run waits in BREACH behind a passing block (the room still opening, the models still loading), the breach
      * waits this long, then the story goes on without it, as the gate does (GateConfig.READY_WAIT_MS).

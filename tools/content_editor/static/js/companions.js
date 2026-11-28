@@ -1,9 +1,10 @@
-// The Companions tab: the companions in app order (up/down), and an editor whose ability fields follow the kind.
+// The Companions tab: the companions in app order (up/down), and an editor whose ability fields follow the kind: only
+// the kind that rescues (GUARD since 2026-11-28) has a rescue line.
 import { api, assetUrl } from "./api.js";
 import { clear, dialog, h, selectField, slug, textField, toast } from "./dom.js";
 import { companionIndex, markStructure, state } from "./state.js";
 
-// Text the user switched away from (e.g. GUARD -> REVEAL drops the rescue line); restored if they switch back.
+// Text the user switched away from (GUARD -> REVEAL or TIME drops the rescue line); restored if they switch back.
 const stash = new WeakMap();
 
 /** Selects the companion with this id, if there is one (the view falls back to the first). */
@@ -197,33 +198,35 @@ function abilityCard(companion, ability, base, limits, rescues) {
     ),
   ];
   if (rescues) {
-    fields.push(textField({ label: "Rescue line (after “Or so you thought —”)", path: `${base}.ability.rescueLine`, obj: ability, key: "rescueLine", max: limits["ability.rescueLine"], multiline: true }));
-    if (ability.kind === "GAMBLE") {
-      fields.push(textField({ label: "Fail line (the 50/50 goes wrong)", path: `${base}.ability.failLine`, obj: ability, key: "failLine", max: limits["ability.failLine"], multiline: true }));
-    }
+    fields.push(textField({ label: "Rescue line (after “{name} took the fall with {ability}.”)", path: `${base}.ability.rescueLine`, obj: ability, key: "rescueLine", max: limits["ability.rescueLine"], multiline: true }));
   } else {
-    fields.push(h("p", { class: "field-hint", text: "REVEAL marks a losing card; it has no rescue line." }));
+    fields.push(h("p", { class: "field-hint", text: kindHint(ability.kind) }));
   }
   return h("section", { class: "card" }, h("h2", { text: "Ability" }), fields);
 }
 
+// What each kind does in the app (the human's decisions, 2026-11-28).
 function kindLabel(kind) {
-  return { REVEAL: "REVEAL: marks a losing card", GUARD: "GUARD: saves you from a losing choice", GAMBLE: "GAMBLE: a 50/50 chance to save you" }[kind] || kind;
+  return { REVEAL: "REVEAL: marks a losing card", GUARD: "GUARD: called before a pick, takes the fall for a losing one", TIME: "TIME: buys 15 s in the timed mini-games" }[kind] || kind;
+}
+
+function kindHint(kind) {
+  return (
+    {
+      REVEAL: "REVEAL marks a losing card; it has no rescue line.",
+      TIME: "TIME buys 15 seconds in the timed mini-games: more time in the gate's countdown, and a shorter hold at the breach. It has no rescue line.",
+    }[kind] || `${kind} has no rescue line.`
+  );
 }
 
 function switchKind(companion, kind) {
   const ability = companion.ability;
   const kept = stash.get(companion) || {};
-  for (const key of ["rescueLine", "failLine"]) {
-    if (key in ability) kept[key] = ability[key];
-    delete ability[key];
-  }
+  if ("rescueLine" in ability) kept.rescueLine = ability.rescueLine;
+  delete ability.rescueLine;
   ability.kind = kind;
   const rescues = !state.facts.nonRescueKinds.includes(kind);
-  if (rescues) {
-    ability.rescueLine = kept.rescueLine ?? "";
-    if (kind === "GAMBLE") ability.failLine = kept.failLine ?? "";
-  }
+  if (rescues) ability.rescueLine = kept.rescueLine ?? "";
   stash.set(companion, kept);
   markStructure();
 }
@@ -252,10 +255,7 @@ async function newCompanion() {
   const used = new Set([...companions.map((c) => c.id), ...(state.content.companionsFile.companions || []).map((c) => c.id)]);
   if (used.has(newId)) return toast(`The id ${newId} is already used (or was just deleted; save first).`, "error");
   const ability = { kind: kind.value, name: "" };
-  if (!state.facts.nonRescueKinds.includes(kind.value)) {
-    ability.rescueLine = "";
-    if (kind.value === "GAMBLE") ability.failLine = "";
-  }
+  if (!state.facts.nonRescueKinds.includes(kind.value)) ability.rescueLine = "";
   const companion = {
     id: newId,
     name: name.value.trim(),

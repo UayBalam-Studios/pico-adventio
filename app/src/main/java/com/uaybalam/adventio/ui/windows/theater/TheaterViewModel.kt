@@ -1487,6 +1487,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "prop_swap" to propSwap?.let { "${it.first}:${it.second}" },
             "swing_tweens" to session?.swingControllers,
             "charges" to run?.charges,
+            // GUARD (2026-11-28): the scene it's called for, and the cards it caught.
+            "guard" to (run?.guardedScene?.let { "s${it + 1}" } ?: "-"),
+            "caught" to (run?.caught?.values?.joinToString(",")?.ifEmpty { null } ?: "-"),
             "selection" to listOf(s.selection.companionId, s.selection.genreId, s.selection.storyId).joinToString("/") { it ?: "-" },
             "last" to listOf(last.companionId, last.genreId).joinToString("/") { it ?: "-" },
             "saved_scene" to (snapshots.state.value as? SnapshotState.Saved)?.snapshot?.scene,

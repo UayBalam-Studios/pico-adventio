@@ -36,7 +36,7 @@ class CreatureTest {
     @Test
     fun beforeHeArrives_heIsntThere() {
         val late = rukul.copy(arrives = "prelude")
-        val before = listOf(RunPhase.Idle, RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, "gate"), RunPhase.Rescue(null), RunPhase.Lost(null, "gate", gambleFailed = false))
+        val before = listOf(RunPhase.Idle, RunPhase.Intro, RunPhase.Gate, RunPhase.Danger(null, "gate"), RunPhase.Lost(null, "gate"))
         before.forEach { assertEquals(it.label, CreatureAct.NONE, CreatureMoments.act(it, emptyList(), late)) }
         assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Prelude, emptyList(), late))
         assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Present(0), emptyList(), late))
@@ -52,16 +52,22 @@ class CreatureTest {
     @Test
     fun aLosingPickInBreatheOn_breathesFire_thenHovers() {
         assertEquals(CreatureAct.BREATH, act(RunPhase.Danger(0, "s1-c"), "s1-c"))
-        assertEquals(CreatureAct.HOVER, act(RunPhase.Lost(0, "s1-c", gambleFailed = false), "s1-c"))
-        // A rescue sends him back to his loop.
-        assertEquals(CreatureAct.ROAM, act(RunPhase.Rescue(0), "s1-c"))
+        assertEquals(CreatureAct.HOVER, act(RunPhase.Lost(0, "s1-c"), "s1-c"))
+    }
+
+    /** GUARD's catch (2026-11-28) comes at the flip, before any DANGER: a caught pick in `breatheOn` never brings him in. */
+    @Test
+    fun aCaughtPickInBreatheOn_neverBringsHimIn() {
+        assertEquals(CreatureAct.ROAM, act(RunPhase.Rescue(0, "s1-c"), "s1-c"))
+        assertEquals(CreatureAct.ROAM, act(RunPhase.Choose(0, again = true)))
+        assertEquals(CreatureAct.ROAM, act(RunPhase.Flip(0, "s1-a"), "s1-a"))
     }
 
     @Test
     fun aLosingPickNotInBreatheOn_leavesHimRoaming() {
         val calm = rukul.copy(breatheOn = listOf("s3-c"))
         assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Danger(0, "s1-c"), listOf("s1-c"), calm))
-        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Lost(0, "s1-c", false), listOf("s1-c"), calm))
+        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Lost(0, "s1-c"), listOf("s1-c"), calm))
     }
 
     @Test
@@ -119,8 +125,7 @@ class CreatureTest {
         assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Choose(2), picks.dropLast(1), rukul, survived))
         assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Flip(2, "s3-c"), picks, rukul, survived))
         assertEquals(CreatureAct.BREATH, CreatureMoments.act(RunPhase.Danger(2, "s3-c"), picks, rukul, survived))
-        assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Lost(2, "s3-c", false), picks, rukul, survived))
-        assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Rescue(2), picks, rukul, survived))
+        assertEquals(CreatureAct.HOVER, CreatureMoments.act(RunPhase.Lost(2, "s3-c"), picks, rukul, survived))
     }
 
     @Test

@@ -1,7 +1,7 @@
 # Test fixtures: frozen content
 
 A copy of the content and the prop catalog as they were on 2026-10-14:
-- `content/genres.json` and `content/companions.json`;
+- `content/genres.json` and `content/companions.json` (Mara's ability switched by hand to `TIME`, with no lines, on 2026-11-28, when GAMBLE was retired; Rook keeps his old rescue line);
 - the six `content/stories/*.json`;
 - `props/catalog.json`;
 - `content/lobby.json` (added 2026-10-20 with the lobby props: two lantern posts on the flanks).
@@ -10,7 +10,7 @@ A copy of the content and the prop catalog as they were on 2026-10-14:
 
 `Fixtures.kt` loads them from the test classpath.
 
-Tests that rely on particular content use these copies, so editing the real content can't break them. Examples are the Sunlit Grove's losing options, Mara's GAMBLE seeds and the companion order.
+Tests that rely on particular content use these copies, so editing the real content can't break them. Examples are the Sunlit Grove's losing options and the companion order.
 
 `TestContent.kt` still checks the real files in `app/src/main/assets/`.
 

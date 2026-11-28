@@ -1,5 +1,6 @@
 package com.uaybalam.adventio.core.run
 
+import com.uaybalam.adventio.core.content.Fixtures
 import com.uaybalam.adventio.core.log.Evt
 import com.uaybalam.adventio.core.run.RunDriver.Companion.fieldOf
 import org.junit.Assert.assertEquals
@@ -8,9 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * FR-22 Resume. A run saved at PRESENT(k) and restored from its scene start meets the same cards, Hard-timeout
- * picks and GAMBLE rolls as the uninterrupted run with the same seed and choices. The PRD's single test (one
- * REVEAL, then a later GAMBLE roll) needs two companions, so it is split. Options are chosen by id.
+ * FR-22 Resume. A run saved at PRESENT(k) and restored from its scene start meets the same cards and Hard-timeout
+ * picks as the uninterrupted run with the same seed and choices; a GUARD call or catch made in the scene is undone
+ * with it (2026-11-28). Options are chosen by id.
  */
 class RunEngineRestoreTest {
     /** The effects after [mark], without the `ms` fields: a restored run counts its time from the restore. */
@@ -50,35 +51,44 @@ class RunEngineRestoreTest {
         assertEquals(RunPhase.Won, restored.phase)
     }
 
+    /** GUARD (2026-11-28): a run interrupted after Rook's catch resumes at the scene's start, its charge back and nothing caught. */
     @Test
-    fun gamble_restoredAtScene2_rollsLikeTheUninterruptedRun() {
-        val seeds = GambleSeeds.seeds
-        val outcomes =
-            listOf(seeds.win, seeds.loss).map { seed ->
-                val full = RunDriver("mara", seed = seed).toFirstChoice().pick("s1-a").proceed()
-                val start = full.saved.last()
-                assertEquals(SceneStart(scene = 1, charges = 1, revealed = emptySet(), rngDraws = 0), start)
-                val restored = RunDriver("mara", seed = seed).at(full.now).restore(start)
-                assertSamePlay(full, restored) { elapse().pick("s2-c") }
-                restored.phase
-            }
-        // A safe scene 1 leaves the roll at the same draw as GambleSeeds' scene-1 roll, so both outcomes are covered.
-        assertEquals(listOf(RunPhase.Rescue(1), RunPhase.Lost(1, "s2-c", gambleFailed = true)), outcomes)
+    fun guard_interruptedAfterTheCatch_replaysTheSceneWithTheChargeBack() {
+        val full = RunDriver("rook").toFirstChoice().pick("s1-a").toNextChoice().ability().pick("s2-c").again()
+        assertEquals(RunPhase.Choose(1, again = true), full.phase)
+        val start = full.saved.last()
+        assertEquals(SceneStart(scene = 1, charges = 1, revealed = emptySet(), rngDraws = 0), start)
+        val restored = RunDriver("rook").at(full.now).restore(start)
+        assertEquals(RunPhase.Present(1), restored.phase)
+        assertEquals(1, restored.state.charges)
+        assertEquals(emptyMap<Int, String>(), restored.state.caught)
+        assertEquals(null, restored.state.guardedScene)
+        // The same call and catch play again from there.
+        restored.elapse().ability().pick("s2-c")
+        assertEquals(RunPhase.Rescue(1, "s2-c"), restored.phase)
     }
 
+    /** Hard (the flexible story): a timeout before Rook's catch and one after it are two draws, replayed by the next scene's snapshot. */
     @Test
-    fun hard_restoredAfterATimeout_timesOutOnTheSameCard() {
-        val full = RunDriver("rook", Difficulty.HARD).toFirstChoice()
-        full.elapse() // scene 1's timeout picks a card: one step-2 draw
-        full.elapse() // FLIP → SAFE or DANGER
-        if (full.phase is RunPhase.Danger) full.elapse() // GUARD saves it
+    fun hard_restoredAfterTwoTimeouts_timesOutOnTheSameCard() {
+        val seed =
+            (1L..60L).first { candidate ->
+                val probe = RunDriver("rook", seed = candidate, story = Fixtures.flexible).toFirstChoice().ability()
+                probe.elapse()
+                fieldOf(probe.eventsNamed("choice_made").last(), "losing") == true
+            }
+        val full = RunDriver("rook", seed = seed, story = Fixtures.flexible).toFirstChoice().ability()
+        full.elapse().elapse() // scene 1's timeout picks the losing card, and Rook catches it: one draw
+        assertTrue(full.phase is RunPhase.Rescue)
+        full.again().elapse().elapse() // the second deal's timeout: the safe card, a second draw
+        assertTrue(full.phase is RunPhase.Safe)
         full.proceed()
         assertEquals(RunPhase.Present(1), full.phase)
         val start = full.saved.last()
-        assertEquals(1, start.rngDraws)
-        assertEquals(full.state.orderDraws + 1, full.state.rngDraws)
+        assertEquals(2, start.rngDraws)
+        assertEquals(full.state.orderDraws + 2, full.state.rngDraws)
 
-        val restored = RunDriver("rook", Difficulty.HARD).at(full.now).restore(start)
+        val restored = RunDriver("rook", seed = seed, story = Fixtures.flexible).at(full.now).restore(start)
         assertEquals(full.state.rngState, restored.state.rngState)
         assertSamePlay(full, restored) { elapse().elapse() } // PRESENT(1) → CHOOSE(1) → the timeout pick
         assertEquals("timeout", fieldOf(restored.eventsNamed("choice_made").single(), "by"))
@@ -93,12 +103,12 @@ class RunEngineRestoreTest {
         assertEquals(SceneStart(scene = 1, charges = 2, revealed = emptySet(), rngDraws = 0), reveal.saved.last())
         assertEquals(1, reveal.state.charges)
 
-        // Mara: the GAMBLE roll in scene 2 spends a charge and a draw; RESCUE(1)'s snapshot still has the scene start.
-        val gamble = RunDriver("mara", seed = GambleSeeds.seeds.win).toFirstChoice().pick("s1-a").toNextChoice().pick("s2-c")
-        assertEquals(RunPhase.Rescue(1), gamble.phase)
-        assertEquals(SceneStart(scene = 1, charges = 1, revealed = emptySet(), rngDraws = 0), gamble.saved.last())
-        assertEquals(0, gamble.state.charges)
-        assertEquals(gamble.state.orderDraws + 1, gamble.state.rngDraws)
+        // Rook: calling GUARD in scene 2 spends his charge; RESCUE(1)'s snapshot still has the scene start.
+        val guard = RunDriver("rook").toFirstChoice().pick("s1-a").toNextChoice().ability().pick("s2-c")
+        assertEquals(RunPhase.Rescue(1, "s2-c"), guard.phase)
+        assertEquals(SceneStart(scene = 1, charges = 1, revealed = emptySet(), rngDraws = 0), guard.saved.last())
+        assertEquals(0, guard.state.charges)
+        assertEquals(guard.state.orderDraws, guard.state.rngDraws)
     }
 
     @Test

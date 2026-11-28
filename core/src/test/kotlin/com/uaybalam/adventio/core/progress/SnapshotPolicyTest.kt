@@ -70,28 +70,27 @@ class SnapshotPolicyTest {
         assertNull(check(snapshot.copy(scene = 2, rngDraws = 4, revealedScenes = setOf(0, 1))))
     }
 
-    /** A story's gate (2026-11-25) may draw one GAMBLE roll before scene 1, so its saved runs may carry one more draw. */
+    /** A story's gate and breach draw nothing (2026-11-28: nothing rolls a rescue there), so their saved runs carry no extra draw. */
     @Test
-    fun aGatesRoll_fitsTheRules() {
+    fun aGateOrABreach_allowsNoExtraDraws() {
         val gated = Fixtures.sunlitGrove.copy(gate = StoryGate("GATE", "Bar it!", "They pour in.", "the gate bursts open"))
-        val withGate = ContentBundle(Fixtures.genres, Fixtures.companions, listOf(gated), Fixtures.catalog)
-        val atScene1 = snapshot.copy(scene = 0, revealedScenes = emptySet(), rngDraws = 1)
-        assertEquals(SnapshotPolicy.INVALID, check(atScene1))
-        assertNull(SnapshotPolicy.check(atScene1, savedAt, withGate))
-        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene1.copy(rngDraws = 2), savedAt, withGate))
+        val breach = StoryBreach("BREACH", "s1", "Hold it!", "a ram pounds the gate", "It bursts.", "goblins pour through")
+        for (story in listOf(gated, Fixtures.sunlitGrove.copy(breach = breach))) {
+            val withGame = ContentBundle(Fixtures.genres, Fixtures.companions, listOf(story), Fixtures.catalog)
+            assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(snapshot.copy(scene = 0, revealedScenes = emptySet(), rngDraws = 1), savedAt, withGame))
+            assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(snapshot.copy(scene = 1, revealedScenes = emptySet(), rngDraws = 3), savedAt, withGame))
+            assertNull(SnapshotPolicy.check(snapshot.copy(scene = 1, revealedScenes = emptySet(), rngDraws = 2), savedAt, withGame))
+        }
     }
 
-    /** A story's breach (2026-11-27) may draw one GAMBLE roll after the scene it follows: the scenes after it may carry one more. */
+    /** The charges fit the companion (2026-11-28): REVEAL's and GUARD's by difficulty, none for TIME. */
     @Test
-    fun aBreachsRoll_fitsTheRules_onlyAfterIt() {
-        val breach = StoryBreach("BREACH", "s1", "Hold it!", "a ram pounds the gate", "It bursts.", "goblins pour through")
-        val withBreach = ContentBundle(Fixtures.genres, Fixtures.companions, listOf(Fixtures.sunlitGrove.copy(breach = breach)), Fixtures.catalog)
-        val atScene2 = snapshot.copy(scene = 1, revealedScenes = emptySet(), rngDraws = 3)
-        assertEquals(SnapshotPolicy.INVALID, check(atScene2))
-        assertNull(SnapshotPolicy.check(atScene2, savedAt, withBreach))
-        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene2.copy(rngDraws = 4), savedAt, withBreach))
-        // Scene 1 comes before it, so it may not.
-        val atScene1 = snapshot.copy(scene = 0, revealedScenes = emptySet(), rngDraws = 1)
-        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene1, savedAt, withBreach))
+    fun theChargesFitTheCompanion() {
+        val rook = snapshot.copy(companionId = "rook", revealedScenes = emptySet())
+        assertNull(check(rook.copy(chargesLeft = 1)))
+        assertEquals(SnapshotPolicy.INVALID, check(rook.copy(chargesLeft = 2)))
+        val mara = snapshot.copy(companionId = "mara", revealedScenes = emptySet())
+        assertNull(check(mara.copy(chargesLeft = 0)))
+        assertEquals(SnapshotPolicy.INVALID, check(mara.copy(chargesLeft = 1)))
     }
 }

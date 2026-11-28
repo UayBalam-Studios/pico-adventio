@@ -17,12 +17,13 @@ data class CardUi(
     val enabled: Boolean,
     /** REVEAL marked this losing card (one per scene): warning icon + "Danger" + error border (UI-10). */
     val marked: Boolean,
+    /** The back after the flip; the card GUARD caught (2026-11-28) keeps its LOSING back, and can't be picked, when the cards are dealt again. */
     val face: CardFace,
     /** Not the chosen card, from FLIP on: 40% opacity (FR-10). */
     val dimmed: Boolean,
 )
 
-/** The RESCUE beat's lead-in, "Or so you thought — {name} came to your rescue with {ability}." (§6.9 `rescue_line`). */
+/** The RESCUE beat's lead-in, "{name} took the fall with {ability}." (`rescue_line`; GUARD's catch at the flip, 2026-11-28). */
 data class RescueUi(val companionName: String, val abilityName: String)
 
 /** The Hard countdown (FR-09): frozen while paused; [warning] at ≤ 5 s. */
@@ -50,13 +51,14 @@ data class RunUi(
     val hint: String?,
     /** DANGER and LOST: the losing option's text, for the "A losing choice · {text}" note. */
     val losingChoice: String?,
-    /** LOST after a failed GAMBLE: the companion's fail line. */
-    val failLine: String?,
     val cards: List<CardUi>,
     val continueVisible: Boolean,
     val continueEnabled: Boolean,
-    val revealVisible: Boolean,
-    val revealEnabled: Boolean,
+    /** The ability button: REVEAL's and GUARD's (2026-11-28; TIME has none), in a scene's beats while its cards are the pick. */
+    val abilityVisible: Boolean,
+    val abilityEnabled: Boolean,
+    /** GUARD is called for the scene's pick (2026-11-28): the button shows it ready until the pick's flip is over. */
+    val abilityReady: Boolean,
     val charges: Int,
     val maxCharges: Int,
     val timer: TimerUi?,
@@ -64,8 +66,8 @@ data class RunUi(
     val userPaused: Boolean,
     val outcome: RunOutcome?,
     /**
-     * The mini-game row: a scene's while its game is on offer in PRESENT and CHOOSE (the cards and REVEAL don't show then),
-     * the gate's in GATE, or the breach's in BREACH (2026-11-27).
+     * The mini-game row: a scene's while its game is on offer in PRESENT and CHOOSE (the cards and the ability button don't
+     * show then), the gate's in GATE, or the breach's in BREACH (2026-11-27).
      */
     val minigame: MinigameUi? = null,
 )
@@ -113,7 +115,9 @@ object RunUiProjection {
             }
         val showHint = state.script.hints && scene != null && scene in state.hinted && (phase is RunPhase.Present || phase is RunPhase.Choose)
         val byGame = scene != null && scene in state.minigamePicks
-        val reveal = state.script.abilityKind == AbilityKind.REVEAL && scene != null && !atBreach && phase !is RunPhase.Lost && game == null && !byGame
+        // REVEAL's and GUARD's button (TIME works by itself), only while the scene's cards are the pick: never at the gate or
+        // the breach, nor while a scene's game is on offer or after its result (2026-11-28: Rook doesn't help in mini-games).
+        val ability = state.script.abilityKind != AbilityKind.TIME && scene != null && !atBreach && phase !is RunPhase.Lost && game == null && !byGame
         return RunUi(
             phase = phase.label,
             scene = scene,
@@ -122,12 +126,12 @@ object RunUiProjection {
             hint = if (showHint) sceneData?.hint else null,
             // A mini-game's loss wasn't a card the player chose, so it has no "A losing choice" note (nor has the gate's).
             losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && scene != null && !byGame && !atBreach) chosenOption?.text else null,
-            failLine = if ((phase as? RunPhase.Lost)?.gambleFailed == true) companion.ability.failLine else null,
             cards = if (game != null || byGame || atBreach) emptyList() else cards(state, story),
             continueVisible = minContinue != null,
             continueEnabled = minContinue != null && !state.paused && nowMs - state.phaseAtMs >= minContinue && !voiceHolds,
-            revealVisible = reveal,
-            revealEnabled = reveal && AbilityRules.canReveal(state),
+            abilityVisible = ability,
+            abilityEnabled = ability && AbilityRules.canUse(state),
+            abilityReady = ability && AbilityRules.guardReady(state),
             charges = state.charges,
             maxCharges = state.script.charges,
             timer =
@@ -197,6 +201,7 @@ object RunUiProjection {
         val scene = phase.scene ?: return emptyList()
         if (phase is RunPhase.Lost) return emptyList()
         val chosen = state.chosen[scene]
+        val caught = state.caught[scene]
         val choosing = phase is RunPhase.Choose && !state.paused
         val marked = state.revealedCard(scene)
         return state.order[scene].map { optionId ->
@@ -204,9 +209,14 @@ object RunUiProjection {
             CardUi(
                 optionId = optionId,
                 text = requireNotNull(story.option(optionId)).text,
-                enabled = choosing,
+                enabled = choosing && optionId != caught,
                 marked = optionId == marked,
-                face = if (isChosen) (if (state.isLosing(scene, optionId)) CardFace.LOSING else CardFace.SAFE) else CardFace.FRONT,
+                face =
+                    when {
+                        isChosen -> if (state.isLosing(scene, optionId)) CardFace.LOSING else CardFace.SAFE
+                        optionId == caught -> CardFace.LOSING
+                        else -> CardFace.FRONT
+                    },
                 dimmed = chosen != null && !isChosen,
             )
         }

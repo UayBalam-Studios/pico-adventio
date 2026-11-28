@@ -241,10 +241,23 @@ class ContentValidatorTest {
         assertRejected(storyErrors(broken), "duplicate slot LEFT_FLANK")
     }
 
+    /** AbilityKind.rescues is the rule (2026-11-28): GUARD needs a rescue line, and REVEAL and TIME have none. */
     @Test
-    fun gambleWithoutFailLine_fails() {
-        val broken = Fixtures.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(failLine = null)) else it }
-        assertRejected(ContentValidator.companions(broken), "mara.ability.failLine")
+    fun aRescueLine_onlyForGuard() {
+        assertEquals(emptyList<ValidationError>(), ContentValidator.companions(Fixtures.companions))
+        val timeWithLine = Fixtures.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(rescueLine = "She pulls you back.")) else it }
+        assertRejected(ContentValidator.companions(timeWithLine), "mara")
+        assertRejected(ContentValidator.companions(timeWithLine), "TIME has no rescueLine")
+        val revealWithLine = Fixtures.companions.map { if (it.id == "aldric") it.copy(ability = it.ability.copy(rescueLine = "He tells you.")) else it }
+        assertRejected(ContentValidator.companions(revealWithLine), "REVEAL has no rescueLine")
+        val guardWithout = Fixtures.companions.map { if (it.id == "rook") it.copy(ability = it.ability.copy(rescueLine = null)) else it }
+        assertRejected(ContentValidator.companions(guardWithout), "GUARD needs a rescueLine")
+    }
+
+    @Test
+    fun gamble_isNoLongerAKind() {
+        val broken = Fixtures.companions.map { if (it.id == "mara") it.copy(ability = it.ability.copy(kind = "GAMBLE")) else it }
+        assertRejected(ContentValidator.companions(broken), "unknown kind GAMBLE")
     }
 
     @Test

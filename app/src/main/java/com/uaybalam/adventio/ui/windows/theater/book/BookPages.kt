@@ -27,7 +27,7 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.BookUiConfig
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.book.BookPage
-import com.uaybalam.adventio.core.config.RunConfig
+import com.uaybalam.adventio.core.run.AbilityRules
 import com.uaybalam.adventio.core.config.ScreenSize
 import com.uaybalam.adventio.core.config.SettingsConfig
 import com.uaybalam.adventio.core.run.Difficulty
@@ -206,7 +206,8 @@ private fun CompanionsPage(
     onEvent: (TheaterEvent) -> Unit,
     modifier: Modifier,
 ) {
-    val level = state.catalog.story(state.selection.storyId)?.story?.level ?: Difficulty.NORMAL
+    val story = state.catalog.story(state.selection.storyId)?.story
+    val level = story?.level ?: Difficulty.NORMAL
     BookPageFrame(PageSide.RIGHT, FOLIO_COMPANION + 1, modifier) {
         Kicker(stringResource(R.string.book_companions))
         Spacer(Modifier.height(UiConfig.CHIP_GAP_DP.dp))
@@ -234,7 +235,14 @@ private fun CompanionsPage(
                                 Storybook.Navy,
                                 maxLines = 1,
                             )
-                            CardText(abilityEffect(companion.abilityKindOrReveal, RunConfig.charges(level)), StorybookType.AbilityText, Storybook.Ink, maxLines = 3, reading = true)
+                            val kind = companion.abilityKindOrReveal
+                            CardText(
+                                abilityEffect(kind, AbilityRules.charges(kind, level), timedGame = story?.hasTimedGame == true),
+                                StorybookType.AbilityText,
+                                Storybook.Ink,
+                                maxLines = 3,
+                                reading = true,
+                            )
                         }
                     }
                 }

@@ -1,4 +1,5 @@
 import copy
+import json
 import unittest
 from unittest import mock
 
@@ -280,12 +281,39 @@ class ServiceTest(unittest.TestCase):
         rook.update(visual="old look brief", note="kept")
         rook["equipment"]["visual"] = "old equipment brief"
         rook["ability"]["videoCue"] = "old rescue brief"
+        rook["ability"]["failLine"] = "old fail line"  # GAMBLE's, gone with its rescue (2026-11-28)
         self.editor.save(payload)
         saved = next(c for c in helpers.load_json(self.root / config.DOCS_CONTENT / config.COMPANIONS_FILE)["companions"] if c["id"] == "rook")
         self.assertNotIn("visual", saved)
         self.assertEqual({"name"}, set(saved["equipment"]))
-        self.assertNotIn("videoCue", saved["ability"])
+        self.assertEqual(["kind", "name", "rescueLine"], list(saved["ability"]))
         self.assertEqual("kept", saved["note"])  # other unknown keys stay
+
+    def test_a_gamble_companion_is_switched_to_time(self):
+        # GAMBLE went with its 50/50 rescue (2026-11-28). A companions.json from before still loads, and --check names her
+        # kind and the fail line a save drops. The page's kind switch puts her rescue line aside and leaves the stray
+        # failLine, which is no error, and Save writes her ability as its kind and name.
+        old = helpers.load_json(self.docs(config.COMPANIONS_FILE))
+        index = next(i for i, c in enumerate(old["companions"]) if c["id"] == "mara")
+        old["companions"][index]["ability"] = {"kind": "GAMBLE", "name": "Lucky Vector", "rescueLine": "Her needle snaps still.", "failLine": "Her luck runs out."}
+        data = (json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        for path in (self.docs(config.COMPANIONS_FILE), self.assets(config.COMPANIONS_FILE)):
+            path.write_bytes(data)
+        ok, lines = self.editor.check()
+        self.assertFalse(ok)
+        self.assertIn(f"ERROR companions[{index}].ability.kind: must be one of REVEAL, GUARD, TIME", lines)
+        self.assertIn("ERROR docs/content/companions.json: not in the canonical form the editor writes (saving would reformat it)", lines)
+        payload = self.payload()
+        ability = payload["companionsFile"]["companions"][index]["ability"]
+        ability["kind"] = "TIME"
+        del ability["rescueLine"]
+        self.assertEqual([], self.editor.validate_payload(payload).errors)
+        self.editor.save(payload)
+        saved = helpers.load_json(self.docs(config.COMPANIONS_FILE))["companions"][index]["ability"]
+        self.assertEqual(["kind", "name"], list(saved))
+        self.assertEqual({"kind": "TIME", "name": "Lucky Vector"}, saved)
+        self.assertEqual(self.docs(config.COMPANIONS_FILE).read_bytes(), self.assets(config.COMPANIONS_FILE).read_bytes())
+        self.assertTrue(self.editor.check()[0])
 
     def test_losing_flip_redraws_two_stills(self):
         folder = self.root / config.VIDEO_DIR / "scifi-red-dust"

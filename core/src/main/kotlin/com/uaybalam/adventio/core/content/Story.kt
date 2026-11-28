@@ -60,6 +60,12 @@ data class Story(
     /** The 0-based index of the scene the story's [breach] follows, or null without one (or one naming no scene). */
     val breachScene: Int? get() = breach?.let { breach -> scenes.indexOfFirst { it.id == breach.after }.takeIf { it >= 0 } }
 
+    /**
+     * Whether the story has a timed mini-game, where a TIME companion's bonus counts (2026-11-28): the gate's countdown
+     * or the breach's hold. A scene's ballista isn't timed.
+     */
+    val hasTimedGame: Boolean get() = gate != null || breach != null
+
     fun scene(index: Int): Scene = scenes[index]
 
     fun option(optionId: String): Option? = scenes.firstNotNullOfOrNull { scene -> scene.options.firstOrNull { it.id == optionId } }
@@ -78,7 +84,7 @@ data class Prelude(val text: String, val video: String)
 /**
  * The story's opening mini-game, between the intro and the prelude (Gatehouse Lockdown, 2026-11-25): [kind] names the
  * game (GATE), [offer] is the console's text while it's on offer, [outcome] the console's text when the player loses it
- * (through DANGER, and the results if no one comes to the rescue), and [video] the shot brief of that loss's clip (clip
+ * (through DANGER and the results; no companion rescues it, 2026-11-28), and [video] the shot brief of that loss's clip (clip
  * `gate`, ClipIds.GATE). [offerVideo] is the shot brief of the offer's own clip (clip `gate-offer`, ClipIds.GATE_OFFER),
  * which loops while the gate waits, as a scene's does (the human's request, 2026-11-25); it comes last so the class's
  * older positional uses keep their meaning, and the files write it after [offer]. A win, or a game that can't run, goes
@@ -93,7 +99,7 @@ data class StoryGate(val kind: String, val offer: String, val outcome: String, v
  * The story's mini-game between two scenes (Hold the Gate, 2026-11-27), laid out as [StoryGate]: [kind] names the game
  * (BREACH), [after] the id of the scene it follows, [offer] the console's text while it's on offer and [offerVideo] the
  * shot brief of its offer's clip (clip `breach-offer`, ClipIds.BREACH_OFFER), [outcome] the console's text when the gate
- * is breached (through DANGER, and the results if no one comes to the rescue) and [video] that loss's clip's shot brief
+ * is breached (through DANGER and the results; no companion rescues it, 2026-11-28) and [video] that loss's clip's shot brief
  * (clip `breach`, ClipIds.BREACH). A win, or a game that can't run, goes on to the next scene. [kind] stays a string so
  * an unknown game is a validation error; [game] is null then.
  */
