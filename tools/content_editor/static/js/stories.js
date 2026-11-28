@@ -30,6 +30,13 @@ const FIELD_LABELS = {
   "gate.offerVideo": "Gate offer clip brief",
   "gate.outcome": "Gate loss outcome",
   "gate.video": "Gate loss clip brief",
+  breach: "Hold the Gate",
+  "breach.kind": "Hold the Gate game",
+  "breach.after": "Hold the Gate after scene",
+  "breach.offer": "Hold the Gate offer",
+  "breach.offerVideo": "Hold the Gate offer clip brief",
+  "breach.outcome": "Hold the Gate loss outcome",
+  "breach.video": "Hold the Gate loss clip brief",
   situation: "Situation",
   hint: "Hint",
   video: "Clip brief",
@@ -328,6 +335,7 @@ function editor(entry) {
     ),
     gateCard(s, base, limits),
     preludeCard(s, base, limits),
+    breachCard(s, base, limits),
     musicCard(s, base),
     propsCard(s, base, { kind: "story", storyId: entry.origin }),
     roomCard(s, base),
@@ -428,6 +436,79 @@ function preludeCard(s, base, limits) {
           s.swingDuring = s.swingDuring.filter((m) => m !== state.facts.prelude);
           if (!s.swingDuring.length) delete s.swingDuring;
         }
+        markStructure();
+      },
+    }),
+  );
+  return card;
+}
+
+/**
+ * The story's breach (Hold the Gate, 2026-11-27): an optional mini-game between two scenes, after the scene it names
+ * (`after`), laid out as the gate. The console shows its offer over its own clip (`breach-offer`); a win goes on to the
+ * next scene, and a loss plays its outcome and its clip (`breach`) like a losing choice's, with the companion's one
+ * rescue. The shot list puts its two clips after that scene's choices.
+ */
+function breachCard(s, base, limits) {
+  const card = h("section", { class: "card breach-card" }, h("h2", { text: "Hold the Gate" }));
+  const scenes = Array.isArray(s.scenes) ? s.scenes : [];
+  if (!s.breach) {
+    card.append(
+      h("p", {
+        class: "field-hint",
+        text: "An optional mini-game between two scenes: after the scene you pick, the player holds the barred castle gate against a battering ram in the room. Losing it plays like a losing choice.",
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        text: "+ Add Hold the Gate",
+        onclick: () => {
+          s.breach = { kind: "BREACH", after: scenes[0]?.id ?? state.facts.sceneIds[0], offer: "", offerVideo: "", outcome: "", video: "" };
+          markStructure();
+        },
+      }),
+    );
+    return card;
+  }
+  const after = typeof s.breach.after === "string" ? s.breach.after : "";
+  const options = scenes.map((scene, k) => [scene.id, `Scene ${k + 1} (${scene.id})`]);
+  if (!scenes.some((scene) => scene.id === after)) options.unshift([after, after ? `${after} (not a scene of this story)` : "— pick a scene —"]);
+  const { breachOffer, breach } = state.facts;
+  card.append(
+    h(
+      "div",
+      { class: "grid3" },
+      selectField({
+        label: "After scene",
+        path: `${base}.breach.after`,
+        value: after,
+        options,
+        onChange: (value) => {
+          s.breach.after = value;
+          markEdited();
+        },
+      }),
+    ),
+    h("p", {
+      class: "field-hint",
+      text: `Played once that scene's choice has played out, before the next scene: its offer clip (${breachOffer}) plays while it waits, and a win goes on to the next scene. The gate breached plays its loss clip (${breach}) like a losing choice's, with the companion's one rescue.`,
+    }),
+    textField({ label: "Offer (the console's text while the game waits)", path: `${base}.breach.offer`, obj: s.breach, key: "offer", max: limits["breach.offer"], multiline: true }),
+    briefDetails(
+      "Shot brief for the Hold the Gate offer clip",
+      textField({ label: "Offer clip action", path: `${base}.breach.offerVideo`, obj: s.breach, key: "offerVideo", max: limits["breach.offerVideo"], multiline: true, brief: true }),
+    ),
+    textField({ label: "Outcome when the gate is breached (like a losing choice's)", path: `${base}.breach.outcome`, obj: s.breach, key: "outcome", max: limits["breach.outcome"], multiline: true }),
+    briefDetails(
+      "Shot brief for the Hold the Gate loss clip",
+      textField({ label: "Loss clip action", path: `${base}.breach.video`, obj: s.breach, key: "video", max: limits["breach.video"], multiline: true, brief: true }),
+    ),
+    h("button", {
+      type: "button",
+      class: "btn small danger",
+      text: "Remove Hold the Gate",
+      onclick: () => {
+        delete s.breach;
         markStructure();
       },
     }),

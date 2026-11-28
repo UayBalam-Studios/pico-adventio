@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.SceneMinigame
 import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.director.Beat
@@ -48,6 +49,16 @@ sealed interface RunPhase {
     }
 
     /**
+     * A story's breach (Hold the Gate, 2026-11-27): the run waits here after scene [scene] (0-based), the one the breach
+     * follows, while its game is offered and played. Its result ([RunAction.BreachEnded]) goes on to the next scene (or
+     * the epilogue), or plays a loss from DANGER as the gate's does. Like the gate it has no Continue, and it's never
+     * saved: the run is saved as scene [scene] began, so Resume replays that scene.
+     */
+    data class Breach(override val scene: Int) : RunPhase {
+        override val label = "BREACH"
+    }
+
+    /**
      * A story's prelude (2026-11-25): a beat between the intro and scene 1, played like the intro (its clip looped,
      * Continue after the intro's minimum, never saved).
      */
@@ -71,13 +82,19 @@ sealed interface RunPhase {
         override val label = "SAFE"
     }
 
-    /** A losing pick's outcome; [scene] is null for the gate's loss (2026-11-25), which comes before scene 1. */
+    /**
+     * A losing pick's outcome; [scene] is null for the gate's loss (2026-11-25), which comes before scene 1. The breach's
+     * loss (2026-11-27) carries the scene it follows and the option id `breach` (ClipIds.BREACH).
+     */
     data class Danger(override val scene: Int?, val optionId: String) : RunPhase {
         override val label = "DANGER"
     }
 
-    /** The companion's rescue; [scene] is null after the gate's loss, and Continue then goes on to the story. */
-    data class Rescue(override val scene: Int?) : RunPhase {
+    /**
+     * The companion's rescue; [scene] is null after the gate's loss, and Continue then goes on to the story. After the
+     * breach's loss (2026-11-27) [breach] is set, and Continue goes on to the scene after [scene], not into the breach again.
+     */
+    data class Rescue(override val scene: Int?, val breach: Boolean = false) : RunPhase {
         override val label = "RESCUE"
     }
 
@@ -130,6 +147,11 @@ sealed interface RunAction {
         override val label = "gate"
     }
 
+    /** The story's breach is over (Hold the Gate, 2026-11-27): held, breached, or skipped when it couldn't run. Only in BREACH. */
+    data class BreachEnded(val outcome: GateOutcome, override val nowMs: Long) : RunAction {
+        override val label = "breach"
+    }
+
     data class Pause(val reason: PauseReason, override val nowMs: Long) : RunAction {
         override val label = "pause"
     }
@@ -152,8 +174,25 @@ sealed interface RunAction {
     }
 }
 
-/** How the story's gate ended (2026-11-25): SKIPPED when it couldn't run (Reduce Motion, no room, a refused window). */
+/**
+ * How the story's gate ended (2026-11-25), and its breach (2026-11-27): SKIPPED when it couldn't run (Reduce Motion, no
+ * room, a refused window).
+ */
 enum class GateOutcome { WIN, LOSE, SKIPPED }
+
+/**
+ * Whether this phase is one of the breach's (2026-11-27): the game on offer, or its loss's DANGER, RESCUE or LOST. They
+ * carry the scene the breach follows, but none of that scene's cards, hint or Reveal belong to them.
+ */
+val RunPhase.atBreach: Boolean
+    get() =
+        when (this) {
+            is RunPhase.Breach -> true
+            is RunPhase.Rescue -> breach
+            is RunPhase.Danger -> optionId == ClipIds.BREACH
+            is RunPhase.Lost -> optionId == ClipIds.BREACH
+            else -> false
+        }
 
 /**
  * Where a pick came from (`choice_made by=`): a card, the Hard countdown running out (FR-09), or a scene's mini-game
@@ -215,6 +254,8 @@ data class RunScript(
     val prelude: Boolean = false,
     /** The story has a gate (2026-11-25): the intro's Continue leads to it, and its result to the prelude (or scene 1). */
     val gate: Boolean = false,
+    /** The scene the story's breach follows (2026-11-27), 0-based: that scene's Continue leads to it. Null without one. */
+    val breachAfter: Int? = null,
 ) {
     companion object {
         /** [story] has passed FR-21, so its difficulty is a known one. */
@@ -237,6 +278,7 @@ data class RunScript(
                 gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
                 prelude = story.prelude != null,
                 gate = story.gate != null,
+                breachAfter = story.breachScene,
             )
         }
     }

@@ -44,6 +44,9 @@ PRELUDE = Obj(("text", None), ("video", None))
 # A story's gate (2026-11-25): its opening mini-game, between the intro and the prelude: the game, the console's offer
 # and its own clip's shot brief (looping like a scene's, 2026-11-25), the loss's outcome and that clip's shot brief.
 GATE = Obj(("kind", None), ("offer", None), ("offerVideo", None), ("outcome", None), ("video", None))
+# A story's breach (Hold the Gate, 2026-11-27): its mini-game between two scenes, laid out as the gate: the game, the
+# scene it follows, the console's offer and its own clip's shot brief, the loss's outcome and that clip's shot brief.
+BREACH = Obj(("kind", None), ("after", None), ("offer", None), ("offerVideo", None), ("outcome", None), ("video", None))
 STORY = Obj(
     ("version", None),
     ("draft", None),
@@ -57,6 +60,7 @@ STORY = Obj(
     ("setting", SETTING),
     ("gate", GATE),
     ("prelude", PRELUDE),
+    ("breach", BREACH),
     ("props", ListOf(PROP)),
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.

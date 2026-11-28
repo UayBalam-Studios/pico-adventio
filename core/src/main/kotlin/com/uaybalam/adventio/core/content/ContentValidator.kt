@@ -153,6 +153,7 @@ object ContentValidator {
                 length(id, "prelude.video", prelude.video, ContentLimits.PRELUDE_VIDEO)
             }
             story.gate?.let { addAll(gate(id, it)) }
+            story.breach?.let { addAll(breach(story, it)) }
             listOf("music" to story.music, "openingMusic" to story.openingMusic).forEach { (field, music) ->
                 if (music != null && !MUSIC_NAME.matches(music)) add(ValidationError(id, field, "$music: expected a lower-case name of letters, digits and underscores"))
             }
@@ -277,6 +278,30 @@ object ContentValidator {
         }
 
     /**
+     * A story's breach (Hold the Gate, 2026-11-27): the BREACH game after one of the story's scenes, with its offer and
+     * that clip's shot brief, its loss's outcome and that clip's shot brief, none of them blank (a story without one
+     * leaves the key out).
+     */
+    private fun breach(
+        story: Story,
+        breach: StoryBreach,
+    ): List<ValidationError> =
+        buildList {
+            val id = story.id
+            if (breach.game != MinigameKind.BREACH) add(ValidationError(id, "breach.kind", "${breach.kind}: a story's game between two scenes is the ${MinigameKind.BREACH}"))
+            val scenes = story.scenes.map { it.id }
+            if (breach.after !in scenes) add(ValidationError(id, "breach.after", "${breach.after}: expected one of ${scenes.joinToString()}"))
+            if (breach.offer.isBlank()) add(ValidationError(id, "breach.offer", "empty: a story without a breach leaves the key out"))
+            if (breach.offerVideo.isBlank()) add(ValidationError(id, "breach.offerVideo", "empty shot brief"))
+            if (breach.outcome.isBlank()) add(ValidationError(id, "breach.outcome", "empty: the console's text when the gate is breached"))
+            if (breach.video.isBlank()) add(ValidationError(id, "breach.video", "empty shot brief"))
+            length(id, "breach.offer", breach.offer, ContentLimits.BREACH_OFFER)
+            length(id, "breach.offerVideo", breach.offerVideo, ContentLimits.BREACH_OFFER_VIDEO)
+            length(id, "breach.outcome", breach.outcome, ContentLimits.BREACH_OUTCOME)
+            length(id, "breach.video", breach.video, ContentLimits.BREACH_VIDEO)
+        }
+
+    /**
      * A story's creature (2026-10-29): a model name like an effect's, falling only on the story's safe options and
      * breathing fire only on its losing ones, each option listed once. It arrives at a moment the story has (2026-11-25):
      * `intro`, `prelude` (only in a story with one) or a scene's id.
@@ -322,6 +347,7 @@ object ContentValidator {
                 val field = "${scene.id}.minigame"
                 if (game.game == null) add(ValidationError(id, "$field.kind", "unknown mini-game ${game.kind}, expected one of ${MinigameKind.entries.joinToString()}"))
                 if (game.game == MinigameKind.GATE) add(ValidationError(id, "$field.kind", "the ${MinigameKind.GATE} is a story's opening game (its gate), never a scene's"))
+                if (game.game == MinigameKind.BREACH) add(ValidationError(id, "$field.kind", "the ${MinigameKind.BREACH} is a story's game between two scenes (its breach), never a scene's"))
                 for ((key, optionId, losing) in listOf(Triple("win", game.win, false), Triple("lose", game.lose, true))) {
                     val option = scene.options.firstOrNull { it.id == optionId }
                     when {

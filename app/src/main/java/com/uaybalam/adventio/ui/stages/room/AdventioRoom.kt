@@ -29,6 +29,7 @@ import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.uaybalam.adventio.config.RoomConfig
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.domain.BallistaGesture
+import com.uaybalam.adventio.core.minigame.breach.BreachTarget
 import com.uaybalam.adventio.ecs.minigame.BallistaPart
 import com.uaybalam.adventio.ecs.minigame.GateHit
 import com.uaybalam.adventio.log.CyLog
@@ -41,7 +42,8 @@ import com.uaybalam.adventio.ui.windows.theater.uiTheme
  * Stage closes or its Activity is recreated. Its Activity's lifecycle is logged as `lifecycle container=room`, and its
  * ON_START and ON_STOP go to the view model (the ballista mini-game pauses the run on them, 2026-11-23). The ballista's
  * parts and the gate's (2026-11-25) take the standard spatial input (gaze + pinch, the hand and controller rays) through
- * the SpatialView's detectors, and a game's HUD is an attachment panel while it's on.
+ * the SpatialView's detectors, as do the breach's (Hold the Gate, 2026-11-27), and a game's HUD is an attachment panel
+ * while it's on.
  */
 @Composable
 fun AdventioRoom() {
@@ -59,9 +61,10 @@ fun AdventioRoom() {
     RoomLifecycleEffect(viewModel::onRoomLifecycle)
     val hud by viewModel.minigameHud.collectAsStateWithLifecycle()
     val gateHud by viewModel.gateHud.collectAsStateWithLifecycle()
+    val breachHud by viewModel.breachHud.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     SpatialView(
-        modifier = Modifier.size(RoomConfig.SPATIAL_VIEW_DP.dp).then(minigameGestures(room, viewModel::onBallistaGesture, viewModel::onGateGesture)),
+        modifier = Modifier.size(RoomConfig.SPATIAL_VIEW_DP.dp).then(minigameGestures(room, viewModel::onBallistaGesture, viewModel::onGateGesture, viewModel::onBreachGesture)),
         attachments = {
             hud?.let { ui ->
                 AttachmentPanel(MinigameHud.PANEL_ID) {
@@ -71,6 +74,11 @@ fun AdventioRoom() {
             gateHud?.let { ui ->
                 AttachmentPanel(GateHudPanel.PANEL_ID) {
                     GateHud(ui, state.uiTheme(), state.story?.pauseMenu?.exitArmed == true, viewModel::onEvent)
+                }
+            }
+            breachHud?.let { ui ->
+                AttachmentPanel(BreachHudPanel.PANEL_ID) {
+                    BreachHud(ui, state.uiTheme(), state.story?.pauseMenu?.exitArmed == true, viewModel::onEvent)
                 }
             }
         },
@@ -84,29 +92,33 @@ fun AdventioRoom() {
 
 /**
  * The standard-input detectors on the room's SpatialView, one per pointerInput (spike S1: all three fire on one
- * gesture), aimed at the mini-games' parts only (the ballista's, and the gate's parts and keys, 2026-11-25): a tap, a
- * press and its release (tracked per pointer, since a drag can end off the part), and a drag (the ballista's), whose
- * delta goes to Stage meters through px → dp → m with y turned up.
+ * gesture), aimed at the mini-games' parts only (the ballista's, the gate's parts and keys, 2026-11-25, and the breach's
+ * parts, 2026-11-27): a tap, a press and its release (tracked per pointer, since a drag can end off the part), and a drag
+ * (the ballista's), whose delta goes to Stage meters through px → dp → m with y turned up.
  */
 @Composable
 private fun minigameGestures(
     room: RoomSession,
     onBallista: (BallistaPart, BallistaGesture) -> Unit,
     onGate: (GateHit, BallistaGesture) -> Unit,
+    onBreach: (BreachTarget, BallistaGesture) -> Unit,
 ): Modifier {
     val context = LocalContext.current
     val density = LocalDensity.current
     val converter = LocalPhysicalLengthConverter.current
     val gesture by rememberUpdatedState(onBallista)
     val gateGesture by rememberUpdatedState(onGate)
+    val breachGesture by rememberUpdatedState(onBreach)
     val toMeters: (Float) -> Float = { px -> converter.dpToLength(with(density) { px.toDp() }, LengthUnit.Meters) }
-    val target = TargetEntity.any { room.ballista?.partOf(it) != null || room.gate?.hitOf(it) != null }
+    val target = TargetEntity.any { room.ballista?.partOf(it) != null || room.gate?.hitOf(it) != null || room.breach?.hitOf(it) != null }
     val pressed = remember { mutableMapOf<String, BallistaPart>() }
     val gatePressed = remember { mutableMapOf<String, GateHit>() }
+    val breachPressed = remember { mutableMapOf<String, BreachTarget>() }
     return Modifier
         .pointerInput(Unit) {
             detectSpatialTapGesture(context, target) { v ->
-                room.gate?.hitOf(v.targetEntity)?.let { gateGesture(it, BallistaGesture.Tap) }
+                room.breach?.hitOf(v.targetEntity)?.let { breachGesture(it, BallistaGesture.Tap) }
+                    ?: room.gate?.hitOf(v.targetEntity)?.let { gateGesture(it, BallistaGesture.Tap) }
                     ?: room.ballista?.partOf(v.targetEntity)?.let { gesture(it, BallistaGesture.Tap) }
             }
         }
@@ -116,8 +128,12 @@ private fun minigameGestures(
                     val id = i.pointerId.toString()
                     when {
                         i.isDownEvent() -> {
-                            val hit = room.gate?.hitOf(i.targetedEntity)
-                            if (hit != null) {
+                            val part = room.breach?.hitOf(i.targetedEntity)
+                            val hit = if (part == null) room.gate?.hitOf(i.targetedEntity) else null
+                            if (part != null) {
+                                breachPressed[id] = part
+                                breachGesture(part, BallistaGesture.Press(true))
+                            } else if (hit != null) {
                                 gatePressed[id] = hit
                                 gateGesture(hit, BallistaGesture.Press(true))
                             } else {
@@ -128,6 +144,7 @@ private fun minigameGestures(
                             }
                         }
                         i.isUpEvent() -> {
+                            breachPressed.remove(id)?.let { part -> breachGesture(part, BallistaGesture.Press(false)) }
                             gatePressed.remove(id)?.let { hit -> gateGesture(hit, BallistaGesture.Press(false)) }
                             pressed.remove(id)?.let { part -> gesture(part, BallistaGesture.Press(false)) }
                         }

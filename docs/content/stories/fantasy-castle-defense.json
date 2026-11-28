@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's. 2026-11-25: the gate (its offer, its loss's outcome and its clip brief) is Claude's draft; Rukul now arrives in the prelude (creature.arrives, the human's decision). Later on 2026-11-25: Claude made the intro longer and more descriptive at the human's request, keeping their lines. Later still: the intro's second sentence and the gate offer's closing line are the human's; the offer's opening line and the brief of its own clip (gate.offerVideo, clip gate-offer, the human's request) are Claude's drafts.",
+  "draft": "Claude draft (2026-10-19) from the human's outline, replacing The Glass Wyrm's Pass (the human's decision, 2026-10-19). The human's: the premise, Rukul and the goblin army, the three scenes, the option ideas, the losing options (s1-c, s2-a, s3-c) and the ending. Drafted: the title wording, Highcrest Castle, logline, intro, situations, hints, option texts, outcomes, epilogue text, the shot-brief fields (anchor, setting.video, setting.audio, scenes[].video, options[].video, epilogue.video) and the props. 2026-11-25: the new intro is the human's draft, polished; the prelude is Claude's rewrite of the old intro, and the intro's shot brief is Claude's. 2026-11-25: the gate (its offer, its loss's outcome and its clip brief) is Claude's draft; Rukul now arrives in the prelude (creature.arrives, the human's decision). Later on 2026-11-25: Claude made the intro longer and more descriptive at the human's request, keeping their lines. Later still: the intro's second sentence and the gate offer's closing line are the human's; the offer's opening line and the brief of its own clip (gate.offerVideo, clip gate-offer, the human's request) are Claude's drafts. 2026-11-27: Hold the Gate, the breach after s1 (the human's request), is Claude's draft: its offer, the brief of its offer's clip (breach-offer), its breach's outcome and that clip's brief (breach). Later on 2026-11-27: the offer is the human's draft, polished, with Claude's closing sentence (the hammer). There's no battering ram (the human's decision): the breach's outcome and both clip briefs no longer mention one, and the outcome says the gate fell before the reinforcements were ready.",
   "id": "fantasy-castle-defense",
   "genre": "FANTASY",
   "difficulty": "NORMAL",
@@ -22,6 +22,14 @@
   "prelude": {
     "text": "From the walls, you watch the sunset turn the sky blood red. Out of it comes Rukul, the crimson dragon of legend, flying straight for Highcrest, while below, the goblin army pours out of the forest, beating drums and waving ragged banners. The siege has begun, and the kingdom is counting on you.",
     "video": "a great red dragon circles in the sunset sky above the castle as a goblin army marches out of the dark forest below"
+  },
+  "breach": {
+    "kind": "BREACH",
+    "after": "s1",
+    "offer": "The goblins are pushing hard, trying to get through the main gate. You rush to hold the defenses while the reinforcements gather in the courtyard.",
+    "offerVideo": "first-person view inside the gatehouse at dusk as goblins push and pound on the barred gate, the doors shuddering and dust raining from the arch",
+    "outcome": "With a thunderous crash the last planks splinter, and the gate bursts inward before the reinforcements are ready. Goblins pour through the breach and swarm the courtyard!",
+    "video": "the barred gate bursts inward under the goblins' weight, and they pour through the splintered breach into the torchlit courtyard"
   },
   "props": [
     {

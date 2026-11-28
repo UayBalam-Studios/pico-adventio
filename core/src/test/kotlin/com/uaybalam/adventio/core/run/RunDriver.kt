@@ -66,6 +66,9 @@ class RunDriver(
     /** The story's gate ends with [outcome] (2026-11-25). */
     fun gate(outcome: GateOutcome): RunDriver = apply { act(RunAction.GateEnded(outcome, now)) }
 
+    /** The story's breach ends with [outcome] (2026-11-27). */
+    fun breach(outcome: GateOutcome): RunDriver = apply { act(RunAction.BreachEnded(outcome, now)) }
+
     fun pause(reason: PauseReason): RunDriver = apply { act(RunAction.Pause(reason, now)) }
 
     fun resume(reason: PauseReason): RunDriver = apply { act(RunAction.Resume(reason, now)) }
@@ -98,9 +101,10 @@ class RunDriver(
         if (state.phase is RunPhase.Danger) elapse() // DANGER → RESCUE or LOST
     }
 
-    /** From SAFE(k) or RESCUE(k) to CHOOSE(k + 1). */
+    /** From SAFE(k) or RESCUE(k) to CHOOSE(k + 1), through a held breach when the story has one after scene k. */
     fun toNextChoice(): RunDriver = apply {
         proceed()
+        if (state.phase is RunPhase.Breach) breach(GateOutcome.WIN) // BREACH(k) → PRESENT(k + 1)
         elapse()
     }
 

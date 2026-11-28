@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -126,11 +124,7 @@ private fun StepRow(
 }
 
 @Composable
-private fun Meter(progress: Float) {
-    Box(modifier = Modifier.fillMaxWidth().height(GateConfig.HUD_METER_HEIGHT_DP.dp).clip(CircleShape).background(GateConfig.HUD_METER_TRACK)) {
-        Box(modifier = Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(GateConfig.HUD_METER_HEIGHT_DP.dp).background(GateConfig.HUD_METER_FILL))
-    }
-}
+private fun Meter(progress: Float) = HudMeter(progress, GateConfig.HUD_METER_FILL, GateConfig.HUD_METER_TRACK, GateConfig.HUD_METER_HEIGHT_DP)
 
 private fun stepName(step: GateStep): Int =
     when (step) {

@@ -30,6 +30,7 @@ import com.uaybalam.adventio.ecs.PropRenderer
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.ecs.RoomOccluder
 import com.uaybalam.adventio.ecs.minigame.BallistaRenderer
+import com.uaybalam.adventio.ecs.minigame.BreachRenderer
 import com.uaybalam.adventio.ecs.minigame.GateRenderer
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +87,13 @@ class RoomSession(
 
     /** Gatehouse Lockdown's gate, windlass and keys (2026-11-25), loaded when its game is asked for. */
     var gate: GateRenderer? = null
+        private set
+
+    /** Called once the breach's gate has loaded, or failed to (its game can start then, or the story goes on without it). */
+    var onBreachReady: (() -> Unit)? = null
+
+    /** Hold the Gate's barred gate and its kit (2026-11-27), loaded when a story with a breach enters the room. */
+    var breach: BreachRenderer? = null
         private set
 
     /** The SpatialView's attachments: a mini-game's HUD panel hangs on its ballista or its gate. */
@@ -146,6 +154,11 @@ class RoomSession(
             GateRenderer(root, assets, scope, clock, sounds).also {
                 it.onReady = { onGateReady?.invoke() }
                 it.onFailed = { onGateReady?.invoke() }
+            }
+        breach =
+            BreachRenderer(root, assets, scope, clock, sounds).also {
+                it.onReady = { onBreachReady?.invoke() }
+                it.onFailed = { onBreachReady?.invoke() }
             }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
@@ -311,6 +324,12 @@ class RoomSession(
         gate?.preload()
     }
 
+    /** Loads the breach's gate and kit ahead of its game. */
+    @MainThread
+    fun preloadBreach() {
+        breach?.preload()
+    }
+
     /**
      * Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED); his breath flares
      * toward [target] (Stage meters), where the game's fireball flies.
@@ -363,6 +382,8 @@ class RoomSession(
         hudJob?.cancel()
         ballista?.dispose()
         ballista = null
+        breach?.dispose()
+        breach = null
         gate?.dispose()
         gate = null
         clearProps()

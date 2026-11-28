@@ -44,6 +44,21 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["id", "setting", "gate", "prelude"], list(out))
         self.assertEqual(["kind", "offer", "offerVideo", "outcome", "video"], list(out["gate"]))
 
+    def test_a_breach_follows_the_prelude(self):
+        # A story's breach (Hold the Gate, 2026-11-27): after the prelude, before the props, as the app's files write it;
+        # in StoryBreach's order.
+        breach = {"video": "v", "outcome": "o", "offerVideo": "w", "offer": "f", "after": "s1", "kind": "BREACH"}
+        story = {"props": [], "breach": breach, "prelude": {"text": "t", "video": "v"}, "gate": {"kind": "GATE"}, "setting": {}, "id": "x"}
+        out = content_io.normalize(story, content_io.STORY)
+        self.assertEqual(["id", "setting", "gate", "prelude", "breach", "props"], list(out))
+        self.assertEqual(["kind", "after", "offer", "offerVideo", "outcome", "video"], list(out["breach"]))
+        # The whole order the app's Story keeps (Story.kt's KDoc: breach written after prelude).
+        self.assertEqual(
+            ["version", "draft", "id", "genre", "difficulty", "hidden", "title", "logline", "setting", "gate", "prelude", "breach", "props",
+             "swingDuring", "music", "openingMusic", "creature", "scenes", "epilogue"],
+            content_io.STORY.keys,
+        )
+
     def test_a_creature_arrives_after_its_model(self):
         # The moment a story's creature arrives at (2026-11-25): after its model, before the options it falls and breathes on.
         out = content_io.normalize({"creature": {"breatheOn": [], "fallOn": [], "arrives": "prelude", "model": "rukul"}, "id": "x"}, content_io.STORY)

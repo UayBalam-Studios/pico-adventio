@@ -4322,3 +4322,70 @@ You asked for Continue to stay inactive until the narration ends. Your picks: di
 ### Human checklist
 - [ ] On the headset, play a story from launch: Continue should stay dimmed until each voice ends, and on Try again it should unlock after the usual few seconds.
 
+
+## Hold the Gate, between scenes 1 and 2 (branch `sergio/enh/polish`, 2026-11-27)
+You asked to add the new Hold the Gate mini-game after the first scenario and before the second. The game is your prototype (claude.ai/artifact/ErvyJwx9sbqL4TVVpEnTAf): a ram outside pounds the barred gate for 60 s while you press and hold damaged planks, hinge pins and bolts to hammer them back. Your answers:
+- **Rukul stays away:** he fades out when Hold the Gate is offered and comes back at scene 2.
+- **A breach plays like Gatehouse Lockdown's loss:** the breach clip plays, then your companion can rescue you once (Rook always, Mara on a coin flip); otherwise the story ends at the gate. After a rescue, scene 2 starts.
+
+### What changed
+- **Content (`:core`):** an optional `Story.breach` block (`StoryBreach`: `kind` BREACH, `after` the scene it follows, `offer`, `offerVideo`, `outcome`, `video`), written after `prelude`; `MinigameKind.BREACH`, never a scene's game; `ContentLimits.BREACH_*` (the gate's); clips and voice tracks `breach-offer` and `breach` (`ClipIds`).
+- **Run (`:core`):**
+  - **The phase:** `RunPhase.Breach(scene)` after the `after` scene's safe outcome or rescue (`RunScript.breachAfter`).
+  - **Its result:** `RunAction.BreachEnded(WIN | LOSE | SKIPPED)`, only in BREACH and not while paused. A win or a skip goes to the next scene; a loss to `Danger(scene, "breach")`, and the losing chain does the rest. The breach's rescue (`Rescue(scene, breach = true)`) goes on to the next scene, not back into the breach.
+  - **The console:** the breach's beats carry the scene before them but none of its cards, hint, Reveal or losing-choice note (`RunPhase.atBreach`); a "Hold the gate" row while it waits; its header stays "Scene 1 of 3".
+  - **Never saved:** Resume replays scene 1; `SnapshotPolicy` allows its one GAMBLE draw for the scenes after it.
+  - **The mappers:** `Director` (`BeatKind.BREACH` cues `breach-offer`), `NarrationBeats` and `NarrationHold`, `Autoplay` (`AutoplayMove.Breach`), and `CreatureMoments`: NONE through the breach's beats (`CreatureConfigCore.AWAY_AT_BREACH`). The score keeps playing and the bells swing as in scene 1.
+- **The game (`:core`, `minigame/breach/`):** `BreachGame`, a pure, seeded port of the prototype's round (`BreachConfigCore` holds its final TUNING); `BreachPoses` (the leaves' jolt, knocked bolts and drawbar, rising pins, cracks, holes, boards and nails, the axe, beacons under 3 Hz, the hammer's swing); `BreachTuning` (DBG `breach_tune`); `BreachInfo` (`breach.json`); `BreachStaging` (the hammer's grip and turn, the ram behind the gate, the HUD's sight line). A press on a sound part goes to its most damaged neighbour, as the prototype's snap did: breach.json lists the parts whose strike points lie within 0.5 m, or whose boxes overlap, since the drawbar's box covers both leaves' row 2. An upper hinge pin drops out of the bottom of its knuckle as it works loose, where a lower one rises: the arch leaves only 10 to 16 mm above the upper knuckles (F154).
+- **The app:** `BreachDirector` (GateDirector's lifecycle on `MinigameMachine`, events `breach_*`), `BreachRenderer` (its own copy of `gate.glb`, barred, with the kit's pieces hung on its nodes), `BreachHud` (above the player's line to the gate: the clock, the integrity bar, the status line, the hammering meter, Pause and Exit; GateHud's meter now shared as `HudMeter`), `StoryDirector.setBreach`, `TheaterViewModel` (DBG `breach`, `breach_input`, `breach_tune`, `dump_state`'s `breach=`, `breach_model=`, `breach_tune=`), `RoomSession`, `AdventioRoom` (gestures and the HUD panel), `StoryConsole` (the row's words by game). `CreatureRenderer` now fades Rukul out as he flies on (`creature_leave`) when his act turns NONE mid-run; it used to remove him at once.
+- **Sounds:** `SoundConfigCore.BREACH_SOUNDS`, placeholders `PH_breach_ram|crack|creak|clink|knock|chop|burst.wav` from `tools/gen_placeholder_sfx.py` (after the prototype's synthesised ones), plus the gate's clunk, tick and chime.
+- **Content editor:** a Hold the Gate card (add or remove, an "after scene" select, the four texts with counters), `content_io`'s `BREACH` spec, `validate.py`'s mirror, the shot list's two rows after the `after` scene's options, `kotlin_facts` (whose enum reader no longer stops at a `;` inside a comment), tests and the README.
+- **The story:** Rukul's Wrath has a breach after `s1`, written through the editor's save (both copies identical). Its texts are Claude's draft, flagged in the story's draft note; its two clips are labelled stills (`PH_breach-offer.jpg`, `PH_breach.jpg`, drawn with `ph_still.py`) until yours arrive. The shot list has 80 rows, Rukul's Wrath 16.
+  - **Why you go to the gate** (your requests, later on 2026-11-27):
+    - **The offer** is your draft, polished, with one sentence added (the hammer): the goblins push to get through the main gate, and you rush to hold the defenses while the reinforcements gather in the courtyard.
+    - **No battering ram:** the breach's outcome and both clip briefs (and so the shot list's rows) no longer mention one, and the outcome says the gate fell before the reinforcements were ready.
+    - **The game's own lines:** the console's and the HUD's say the reinforcements are getting ready instead of the garrison coming; "Ram hit!" became "Slam!" and "The ram falls silent." became "The pounding stops.". The code still calls the blows the ram's.
+    - The draft note says what's yours.
+  - **Your clips and voices** (later on 2026-11-27, through the content editor's Clips tab):
+    - `breach-offer` is a new clip (2560×1440, 10.0 s): first-person, running across the courtyard to the gate.
+    - `breach` reuses the gate's loss clip (`gate.mp4`, 12.0 s).
+    - Their voices run 8.1 s and 10.2 s. The placeholder stills are gone, and all 16 of Rukul's Wrath's beats have a clip and a voice.
+    - `tools/clips.py check` passes. It warns that `breach` runs past the shot list's 10 s and that both clips' bitrates are over PERF-08's, which only warn.
+- **The kit (`tools/blender/build_breach_kit.py`, a helper's port of the prototype session's scratch script):** it imports the shipped `gate.glb`, measures it, and writes `minigame/breach_kit.glb` (826 KB, 18,443 triangles, one 512² JPEG) and `breach.json`, in about 4 s, byte for byte the same each run.
+  - **Measured (gate barred):**
+    - The plank faces lie at z −0.055 m.
+    - The frame's front is at about 0; a board lies there, 5.5 cm in front of the planks, as in the prototype.
+    - The pins sit on the knuckles: their axes are fitted to the barrels and their heights measured on the knuckle tops.
+    - The crack centres keep 0.10 m clear of the hardware.
+    - The lower panels' centres (pL2, pR2) are moved to the largest free strip, since the drawbar's housings cover row 2.
+  - **Neighbours** for the press snap are the parts whose strike points lie within 0.5 m, or whose boxes overlap: the drawbar's box (1.95 m wide) reaches both lower panels.
+  - **Checks:** 48,856 slanted rays show the cracks lying on the planks (none sunk at 35°, 12 faces at 60°), and every name round-trips through a re-import.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `sh ./gradlew :core:test testDebugUnitTest :app:assembleDebug :app:lintDebug`: 582 pass (`:core` 568, `:app` 14).<br>New tests:<ul><li>`BreachGameTest` (21, one per rule);</li><li>`BreachSimTest` (3: an idle player loses at 33.5 s on average, 30–37 s; players reacting in 0.3, 0.8 and 1.5 s all hold, the slowest with 12 % left);</li><li>`BreachPosesTest` (9), `BreachTuningTest` (4), `BreachFilesTest` (6: the kit's nodes and the gate's, the gate's sha256, the knocks against gate.json, the panels on their leaves, the HUD hiding no part from eyes 1.1 to 1.9 m high);</li><li>`BreachRunTest` (14), `BreachContentTest` (5), and cases in `SnapshotPolicyTest`, `ObjectSoundPlanTest` and `AutoplayTest`.</li></ul>Lint: no errors, the same 39 warnings. `check_apk.py`: no compressed bundle, no LFS pointer | — |
+| Editor | 247 tests pass (1 skipped, as before). `serve.py --check` passes. `tools/clips.py check --story fantasy-castle-defense`: 16 clips, 14 final and the two new stills. `gen_placeholder_sfx.py --self-test`: ok | — |
+| The kit | The build's contact render: the barred gate with every panel at level 3, a board, the axe, the hammer and the pins | `01_build.jpg` |
+| Emulator, before the kit | Rukul's Wrath as Rook under autoplay: SAFE → BREACH, Rukul faded out (`creature_leave`), the breach was skipped (`reason=unavailable`, its models missing) → PRESENT(1), and Rukul faded back in; on to WON | `09_emulator_log.txt` |
+| Emulator, the game | Rook at the breach:<ul><li>the console showed the offer and "Hold the gate";</li><li>`breach start` minimized the window and stood the barred gate in the room, its HUD above it;</li><li>damage by DBG showed cracks, a hole, beacons by severity and the status line;</li><li>holding the lower left planks swung the hammer at them, and three levels later a board went on ("…boarded up");</li><li>a breach from integrity draining showed the grown hole and "The enemy broke through!", then DANGER, Rook's rescue and scene 2, with Rukul back;</li><li>the clock run out to 60 s held the gate ("Unbreakable") and went on to scene 2;</li><li>a whole round with no input played 12 blows and two axes and was breached at 34.35 s, then rescued.</li></ul>As Aldric, a breach ended the story. No FATAL, ANR or sound over the limit. The emulator gave about 1 frame a second throughout (F155) | `02_offer.jpg` to `08_aldric_lost.jpg`, `09_emulator_log.txt` |
+
+### Findings
+- **F154. The arch leaves no room above the upper hinge pins.** Between the upper knuckles' tops and the arch's underside there are only 10 mm (right) and 16 mm (left), and a pin's head is 16 mm tall. A pin rising 3.6 or 7.5 cm, as in the prototype, would go inside the stone. So an upper pin drops out of the bottom of its knuckle as it works loose (`BreachTarget.drops`), while a lower one rises.
+- **F155. With the Mac's display asleep, the emulator plays the game at a tenth of real time, even "in front".** The user had been idle for 72 minutes, and `osascript` couldn't make the emulator frontmost (the Claude app stayed so), so it gave about 1 frame a second (`breach_frames fps_real=0.91 game_per_real=0.09`), as in F143. The timed checks ran with the round compressed by DBG instead (`breach_tune repair=0.2`, `breach_input integrity:1` and `time:59.6`); the balance itself is checked on the JVM (`BreachSimTest`).
+- **F156. `Entity.clone` returns `Entity?` in SDK 6.1.9.** `BreachRenderer.copy` treats a null as a failed load (`breach_missing`), as PropRenderer falls back to a second load.
+
+### Deviations
+- **PRD:** FR-06's phase table and FR-15's beat table gain BREACH; D-04's clip count per story (Rukul's Wrath has 16); §6.2's schema gains `breach`; §6.5's inventory gains the breach's two rows.
+- **From the prototype:**
+  - **Dropped:** the translucent bruise round a crack, the dust puffs (they'd need hand-made Spatial Editor particles), the camera shake (never in VR) and the torchlight flooding in at the breach.
+  - **Moved:** the upper pins drop instead of rising (F154).
+  - **Replaced:** the damaged hardware's emissive glow gives way to the beacons, which show the severity.
+- **Content:** the story's breach went in through the editor's save, from a script rather than its page (as the prelude's did), so the draft note could say what's Claude's.
+
+### Human checklist
+- [ ] Read Hold the Gate's texts in the content editor's Hold the Gate card (Rukul's Wrath): the offer, its clip's brief, the breach's outcome and its clip's brief are Claude's draft.
+- [x] Supply the two clips (`breach-offer`, the goblins pounding on the barred gate, no battering ram; `breach`, the gate bursting) and their voices through the Clips tab; they replace `PH_breach-offer.jpg` and `PH_breach.jpg`. Done later on 2026-11-27.
+- [ ] On the headset, play a round: the gate's distance, how easily the ray finds the hinge pins and bolts, the difficulty (`breach_tune` changes it live), and the HUD above your line to the gate.
+- [ ] Check the upper hinges' damage reads well: those pins drop out of the bottom of their knuckles (F154).
+- [ ] Read scene 2's opening after a breach that Rook rescued: it says the troll smashes through the main gate, which the goblins have just broken.

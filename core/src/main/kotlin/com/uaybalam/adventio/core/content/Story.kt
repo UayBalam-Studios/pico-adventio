@@ -30,6 +30,10 @@ import kotlinx.serialization.Serializable
  * A [hidden] story (the human's request, 2026-11-27) stays in the files and passes validation, but the app leaves it out
  * ([ContentBundle.shown]), so the lobby never offers it; so does a story whose genre is hidden. It comes last so the
  * class's positional uses keep their meaning; the files write it after `difficulty`.
+ *
+ * [breach] is an optional mini-game between two scenes (Hold the Gate, the human's request, 2026-11-27): after the scene
+ * it names, the run waits on it; win it and the next scene starts, lose it and its outcome plays like a losing pick's.
+ * It comes after [hidden] for the same reason; the files write it after `prelude`.
  */
 @Serializable
 data class Story(
@@ -49,8 +53,12 @@ data class Story(
     val scenes: List<Scene>,
     val epilogue: Epilogue,
     val hidden: Boolean = false,
+    val breach: StoryBreach? = null,
 ) {
     val level: Difficulty? get() = Difficulty.entries.firstOrNull { it.name == difficulty }
+
+    /** The 0-based index of the scene the story's [breach] follows, or null without one (or one naming no scene). */
+    val breachScene: Int? get() = breach?.let { breach -> scenes.indexOfFirst { it.id == breach.after }.takeIf { it >= 0 } }
 
     fun scene(index: Int): Scene = scenes[index]
 
@@ -82,6 +90,19 @@ data class StoryGate(val kind: String, val offer: String, val outcome: String, v
 }
 
 /**
+ * The story's mini-game between two scenes (Hold the Gate, 2026-11-27), laid out as [StoryGate]: [kind] names the game
+ * (BREACH), [after] the id of the scene it follows, [offer] the console's text while it's on offer and [offerVideo] the
+ * shot brief of its offer's clip (clip `breach-offer`, ClipIds.BREACH_OFFER), [outcome] the console's text when the gate
+ * is breached (through DANGER, and the results if no one comes to the rescue) and [video] that loss's clip's shot brief
+ * (clip `breach`, ClipIds.BREACH). A win, or a game that can't run, goes on to the next scene. [kind] stays a string so
+ * an unknown game is a validation error; [game] is null then.
+ */
+@Serializable
+data class StoryBreach(val kind: String, val after: String, val offer: String, val offerVideo: String, val outcome: String, val video: String) {
+    val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
+}
+
+/**
  * A scene shows 2 or 3 options, at least one safe and one losing (2026-10-20). A scene with a [minigame] (2026-11-23)
  * offers that game in place of its cards; the cards come back when the game can't run.
  */
@@ -106,13 +127,19 @@ data class SceneMinigame(val kind: String, val win: String, val lose: String) {
     val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
 }
 
-/** The mini-games: a scene can play the ballista, and a story can open with the gate. */
+/** The mini-games: a scene can play the ballista, a story can open with the gate, and hold it between two scenes. */
 enum class MinigameKind {
     /** Shoot the story's creature down with a ballista: three head hits win, his fifth fireball loses. */
     BALLISTA,
 
     /** Bar the castle gate in six steps before the goblin army arrives (a story's opening game, never a scene's). */
     GATE,
+
+    /**
+     * Hold the barred gate against a battering ram for 60 s, hammering its damage back (Hold the Gate, 2026-11-27; a
+     * story's game between two scenes, never a scene's).
+     */
+    BREACH,
 }
 
 @Serializable

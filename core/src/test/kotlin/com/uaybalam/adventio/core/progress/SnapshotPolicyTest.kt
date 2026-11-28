@@ -3,6 +3,7 @@ package com.uaybalam.adventio.core.progress
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.ContentBundle
 import com.uaybalam.adventio.core.content.Fixtures
+import com.uaybalam.adventio.core.content.StoryBreach
 import com.uaybalam.adventio.core.content.StoryGate
 import com.uaybalam.adventio.core.run.Difficulty
 import org.junit.Assert.assertEquals
@@ -78,5 +79,19 @@ class SnapshotPolicyTest {
         assertEquals(SnapshotPolicy.INVALID, check(atScene1))
         assertNull(SnapshotPolicy.check(atScene1, savedAt, withGate))
         assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene1.copy(rngDraws = 2), savedAt, withGate))
+    }
+
+    /** A story's breach (2026-11-27) may draw one GAMBLE roll after the scene it follows: the scenes after it may carry one more. */
+    @Test
+    fun aBreachsRoll_fitsTheRules_onlyAfterIt() {
+        val breach = StoryBreach("BREACH", "s1", "Hold it!", "a ram pounds the gate", "It bursts.", "goblins pour through")
+        val withBreach = ContentBundle(Fixtures.genres, Fixtures.companions, listOf(Fixtures.sunlitGrove.copy(breach = breach)), Fixtures.catalog)
+        val atScene2 = snapshot.copy(scene = 1, revealedScenes = emptySet(), rngDraws = 3)
+        assertEquals(SnapshotPolicy.INVALID, check(atScene2))
+        assertNull(SnapshotPolicy.check(atScene2, savedAt, withBreach))
+        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene2.copy(rngDraws = 4), savedAt, withBreach))
+        // Scene 1 comes before it, so it may not.
+        val atScene1 = snapshot.copy(scene = 0, revealedScenes = emptySet(), rngDraws = 1)
+        assertEquals(SnapshotPolicy.INVALID, SnapshotPolicy.check(atScene1, savedAt, withBreach))
     }
 }

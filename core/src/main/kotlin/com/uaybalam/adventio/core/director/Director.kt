@@ -7,9 +7,11 @@ import com.uaybalam.adventio.core.content.ClipIds
  * The story beats that cue a clip (FR-06, FR-15). The rescue (RESCUE) cues none: its clip is descoped
  * (2026-10-19), so the danger clip holds. There's no companion entrance beat any more (2026-10-20). PRELUDE is a
  * story's prelude, between its intro and scene 1 (2026-11-25). GATE is the run waiting at a story's gate: its offer's
- * clip plays like a scene's (2026-11-25); the gate's loss is a DANGER beat with the option id `gate`.
+ * clip plays like a scene's (2026-11-25); the gate's loss is a DANGER beat with the option id `gate`. BREACH is the run
+ * waiting at a story's breach between two scenes (2026-11-27), as at the gate; its loss is a DANGER beat with the option
+ * id `breach`.
  */
-enum class BeatKind { SETTING, GATE, PRELUDE, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE }
+enum class BeatKind { SETTING, GATE, PRELUDE, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE, BREACH }
 
 /** A beat of the run; [scene] is 0-based, [optionId] is set for SAFE, DANGER and LOSS. */
 data class Beat(val kind: BeatKind, val scene: Int? = null, val optionId: String? = null)
@@ -26,6 +28,7 @@ object Director {
         when (beat.kind) {
             BeatKind.SETTING -> ClipCue(ClipIds.storyClip(storyId, ClipIds.INTRO), loop = false)
             BeatKind.GATE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.GATE_OFFER), loop = false)
+            BeatKind.BREACH -> ClipCue(ClipIds.storyClip(storyId, ClipIds.BREACH_OFFER), loop = false)
             BeatKind.PRELUDE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.PRELUDE), loop = false)
             BeatKind.SCENARIO -> ClipCue(ClipIds.storyClip(storyId, "s${requireNotNull(beat.scene) + 1}"), loop = false)
             BeatKind.SAFE -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = false)

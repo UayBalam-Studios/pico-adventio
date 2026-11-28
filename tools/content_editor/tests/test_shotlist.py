@@ -81,6 +81,35 @@ class ShotlistTest(unittest.TestCase):
         self.assertEqual(("DANGER", "gate.video", "fantasy-sunlit-grove/gate"), (row.beat, row.action_path, row.clip_id))
         self.assertIn("The castle gate bursts open at dusk.", row.brief)
 
+    def test_a_breach_has_its_rows_after_its_scenes_options(self):
+        # A story's breach (Hold the Gate, 2026-11-27): after the options of the scene it follows, before the next scene, its
+        # offer's clip, framed and timed like a scene's, then its loss's, framed and timed like a losing choice's.
+        story = copy.deepcopy(next(s for s in self.stories if s["id"] == "fantasy-sunlit-grove"))
+        story["breach"] = {
+            "kind": "BREACH",
+            "after": "s1",
+            "offer": "Hold it!",
+            "offerVideo": "a battering ram rolls toward the barred castle gate at dusk",
+            "outcome": "The gate splinters.",
+            "video": "the castle gate splinters under a battering ram at dusk",
+        }
+        rows = shotlist.rows_for([story], self.genres)
+        names = [row.name for row in rows]
+        self.assertEqual(["intro", "s1", "s1-a", "s1-b", "s1-c", "breach-offer", "breach", "s2", "s2-a"], names[:9])
+        self.assertEqual(16, len(names))
+        offer, loss = rows[5], rows[6]
+        self.assertEqual(("SCENARIO", "breach.offerVideo", "fantasy-sunlit-grove/breach-offer", False), (offer.beat, offer.action_path, offer.clip_id, offer.loop))
+        self.assertEqual("app/src/main/assets/video/fantasy-sunlit-grove/breach-offer.mp4", offer.file)
+        self.assertIn("A battering ram rolls toward the barred castle gate at dusk.", offer.brief)
+        self.assertEqual(("DANGER", "breach.video", "fantasy-sunlit-grove/breach"), (loss.beat, loss.action_path, loss.clip_id))
+        self.assertIn("The castle gate splinters under a battering ram at dusk.", loss.brief)
+        # After the last scene, its rows come before the epilogue; for a scene the story doesn't have, too (once each).
+        for after in ("s3", "s9", None):
+            story["breach"]["after"] = after
+            names = [row.name for row in shotlist.rows_for([story], self.genres)]
+            self.assertEqual(["s3-c", "breach-offer", "breach", "epilogue"], names[-4:], after)
+            self.assertEqual(1, names.count("breach"), after)
+
     def test_a_two_choice_scene_has_one_row_less(self):
         # core's flexible fixture: s1 keeps s1-b (losing) and s1-c, and s2 has two losing cards (2026-10-20).
         flexible = helpers.load_json(helpers.FIXTURES / "variants" / "fantasy-flexible.json")

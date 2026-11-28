@@ -85,6 +85,9 @@ class CreatureRenderer(
     private var loadJob: Job? = null
     private var sequence: Job? = null
     private var fade: Job? = null
+
+    /** His fade out of the room (2026-11-27), flying on until he's gone; another act on the way calls it off. */
+    private var leaving: Job? = null
     private var pose: TheaterPose? = null
     private var state = CreatureState()
     private var begun = false
@@ -539,6 +542,17 @@ class CreatureRenderer(
         shown = act
         val running = sequence?.isActive == true
         CyLog.evt("creature_act", "model" to l.model, "from" to from.name.lowercase(), "to" to act.name.lowercase(), "still" to still, "running" to running)
+        // Leaving mid-run (the story's breach, 2026-11-27), he fades out as he flies on, as he faded in; an act that
+        // comes while he fades brings him back.
+        if (act == CreatureAct.NONE && inRoom) {
+            leave()
+            return
+        }
+        if (leaving?.isActive == true) {
+            leaving?.cancel()
+            leaving = null
+            fadeIn()
+        }
         if (running && ((from == CreatureAct.FALL && act == CreatureAct.DOWN) || (from == CreatureAct.BREATH && act == CreatureAct.HOVER))) return
         sequence?.cancel()
         stopMove()
@@ -791,6 +805,24 @@ class CreatureRenderer(
         }
     }
 
+    /** From where he is to clear over APPEAR_FADE_MS, his flight going on meanwhile; then he leaves the room. */
+    private fun leave() {
+        fade?.cancel()
+        leaving?.cancel()
+        val from = holder.components.get<OpacityControllerComponent>()?.opacity ?: 1f
+        CyLog.evt("creature_leave", "fade_ms" to CreatureConfig.APPEAR_FADE_MS)
+        leaving =
+            scope.launch {
+                val steps = (CreatureConfig.APPEAR_FADE_MS / CreatureConfig.APPEAR_STEP_MS).toInt().coerceAtLeast(1)
+                for (step in 1..steps) {
+                    delay(CreatureConfig.APPEAR_STEP_MS)
+                    setOpacity(from * (1f - step / steps.toFloat()))
+                }
+                leaving = null
+                leaveRoom()
+            }
+    }
+
     /** From clear to solid over APPEAR_FADE_MS, as PropRenderer fades a prop in. */
     private fun fadeIn() {
         fade?.cancel()
@@ -818,6 +850,8 @@ class CreatureRenderer(
     private fun leaveRoom() {
         fade?.cancel()
         fade = null
+        leaving?.cancel()
+        leaving = null
         setFire(false)
         stopMove()
         (clips + staleClips).filter { it.valid }.forEach { it.close() }

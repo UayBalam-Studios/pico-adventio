@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.run
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.core.content.ClipIds
 import com.uaybalam.adventio.core.content.Companion
 import com.uaybalam.adventio.core.content.MinigameKind
 import com.uaybalam.adventio.core.content.Story
@@ -64,7 +65,7 @@ data class RunUi(
     val outcome: RunOutcome?,
     /**
      * The mini-game row: a scene's while its game is on offer in PRESENT and CHOOSE (the cards and REVEAL don't show then),
-     * or the gate's in GATE.
+     * the gate's in GATE, or the breach's in BREACH (2026-11-27).
      */
     val minigame: MinigameUi? = null,
 )
@@ -75,7 +76,9 @@ object RunUiProjection {
      * [minigame] is where the current scene's mini-game stands (the app's MinigameDirector), or null when it isn't on
      * offer: then the scene shows its cards as any other does (2026-11-23). [gate] is where the story's gate stands (the
      * app's GateDirector, 2026-11-25), shown while the run waits on it in GATE. [voiceHolds] is the beat's voice holding
-     * Continue (NarrationGate, 2026-11-27): the button stays dimmed until it's heard out.
+     * Continue (NarrationGate, 2026-11-27): the button stays dimmed until it's heard out. [breach] is where the story's
+     * breach stands (the app's BreachDirector, 2026-11-27), shown while the run waits on it in BREACH; the breach's beats
+     * carry the scene before them but none of its cards, hint, Reveal or losing-choice note.
      */
     fun project(
         state: RunState,
@@ -85,10 +88,12 @@ object RunUiProjection {
         minigame: MinigameStatus? = null,
         gate: MinigameStatus? = null,
         voiceHolds: Boolean = false,
+        breach: MinigameStatus? = null,
     ): RunUi {
         val phase = state.phase
         val scene = phase.scene
-        val game = minigameUi(state, minigame) ?: gateUi(state, gate)
+        val atBreach = phase.atBreach
+        val game = minigameUi(state, minigame) ?: gateUi(state, gate) ?: breachUi(state, breach)
         val sceneData = scene?.let { story.scene(it) }
         val chosenOption = scene?.let { state.chosen[it] }?.let { story.option(it) }
         val effectiveNow = state.pausedAtMs ?: nowMs
@@ -97,6 +102,7 @@ object RunUiProjection {
             when (phase) {
                 RunPhase.Idle, RunPhase.Intro, is RunPhase.Abandoned -> story.setting.intro
                 RunPhase.Gate -> story.gate?.offer.orEmpty()
+                is RunPhase.Breach -> story.breach?.offer.orEmpty()
                 RunPhase.Prelude -> story.prelude?.text.orEmpty()
                 is RunPhase.Present, is RunPhase.Choose, is RunPhase.Flip -> sceneData?.situation.orEmpty()
                 is RunPhase.Safe -> chosenOption?.outcome.orEmpty()
@@ -107,7 +113,7 @@ object RunUiProjection {
             }
         val showHint = state.script.hints && scene != null && scene in state.hinted && (phase is RunPhase.Present || phase is RunPhase.Choose)
         val byGame = scene != null && scene in state.minigamePicks
-        val reveal = state.script.abilityKind == AbilityKind.REVEAL && scene != null && phase !is RunPhase.Lost && game == null && !byGame
+        val reveal = state.script.abilityKind == AbilityKind.REVEAL && scene != null && !atBreach && phase !is RunPhase.Lost && game == null && !byGame
         return RunUi(
             phase = phase.label,
             scene = scene,
@@ -115,9 +121,9 @@ object RunUiProjection {
             rescue = if (phase is RunPhase.Rescue) RescueUi(companion.name, companion.ability.name) else null,
             hint = if (showHint) sceneData?.hint else null,
             // A mini-game's loss wasn't a card the player chose, so it has no "A losing choice" note (nor has the gate's).
-            losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && scene != null && !byGame) chosenOption?.text else null,
+            losingChoice = if ((phase is RunPhase.Danger || phase is RunPhase.Lost) && scene != null && !byGame && !atBreach) chosenOption?.text else null,
             failLine = if ((phase as? RunPhase.Lost)?.gambleFailed == true) companion.ability.failLine else null,
-            cards = if (game != null || byGame) emptyList() else cards(state, story),
+            cards = if (game != null || byGame || atBreach) emptyList() else cards(state, story),
             continueVisible = minContinue != null,
             continueEnabled = minContinue != null && !state.paused && nowMs - state.phaseAtMs >= minContinue && !voiceHolds,
             revealVisible = reveal,
@@ -165,12 +171,26 @@ object RunUiProjection {
         return MinigameUi(MinigameKind.GATE, status, enabled = !state.paused && status == MinigameStatus.OFFERED)
     }
 
-    /** A loss's outcome text: the losing option's, or the gate's ([scene] null, 2026-11-25). */
+    /** The breach's row (2026-11-27): while the run waits on it in BREACH ([status] given), its button live when offered. */
+    private fun breachUi(
+        state: RunState,
+        status: MinigameStatus?,
+    ): MinigameUi? {
+        if (status == null || state.phase !is RunPhase.Breach) return null
+        return MinigameUi(MinigameKind.BREACH, status, enabled = !state.paused && status == MinigameStatus.OFFERED)
+    }
+
+    /** A loss's outcome text: the losing option's, the gate's ([scene] null, 2026-11-25) or the breach's (2026-11-27). */
     private fun outcome(
         story: Story,
         scene: Int?,
         optionId: String,
-    ): String = if (scene == null) story.gate?.outcome.orEmpty() else story.option(optionId)?.outcome.orEmpty()
+    ): String =
+        when {
+            scene == null -> story.gate?.outcome.orEmpty()
+            optionId == ClipIds.BREACH -> story.breach?.outcome.orEmpty()
+            else -> story.option(optionId)?.outcome.orEmpty()
+        }
 
     private fun cards(state: RunState, story: Story): List<CardUi> {
         val phase = state.phase

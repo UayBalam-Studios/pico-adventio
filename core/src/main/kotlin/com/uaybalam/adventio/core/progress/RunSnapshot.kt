@@ -2,6 +2,7 @@ package com.uaybalam.adventio.core.progress
 
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.ContentBundle
+import com.uaybalam.adventio.core.content.Story
 import com.uaybalam.adventio.core.run.AbilityRules
 import com.uaybalam.adventio.core.run.Difficulty
 import com.uaybalam.adventio.core.run.RunSetup
@@ -64,6 +65,9 @@ object SnapshotPolicy {
     /** A story's gate (2026-11-25) draws at most one GAMBLE roll, when its loss is rescued, before scene 1. */
     private const val MAX_GATE_DRAWS = 1
 
+    /** A story's breach (2026-11-27) draws at most one GAMBLE roll too, before the scene after it. */
+    private const val MAX_BREACH_DRAWS = 1
+
     /**
      * Null when [snapshot] can be resumed; otherwise the `snapshot_cleared` reason. A snapshot is too old more
      * than RESUME_MAX_AGE_MS after it was saved, or more than that before (the clock was changed since). Its
@@ -79,8 +83,14 @@ object SnapshotPolicy {
             snapshot.scene in story.scenes.indices &&
                 snapshot.chargesLeft in 0..AbilityRules.charges(snapshot.difficulty) &&
                 snapshot.revealedScenes.all { it in 0 until snapshot.scene } &&
-                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene + (if (story.gate != null) MAX_GATE_DRAWS else 0) &&
+                snapshot.rngDraws in 0..MAX_DRAWS_PER_SCENE * snapshot.scene + (if (story.gate != null) MAX_GATE_DRAWS else 0) + breachDraws(story, snapshot.scene) &&
                 companion.ability.abilityKind != null
         return if (fits) null else INVALID
     }
+
+    /** The breach's roll counts for the scenes after it (2026-11-27). */
+    private fun breachDraws(
+        story: Story,
+        scene: Int,
+    ): Int = if ((story.breachScene ?: Int.MAX_VALUE) < scene) MAX_BREACH_DRAWS else 0
 }
