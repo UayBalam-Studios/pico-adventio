@@ -27,18 +27,24 @@
     <string name="companion_ability">%1$s · %2$s</string>
     <string name="ability_kind_reveal">Reveal</string>
     <string name="ability_kind_guard">Guard</string>
-    <string name="ability_kind_gamble">Gamble</string>
+    <string name="ability_kind_time">Time</string>
     <plurals name="ability_effect_reveal">
         <item quantity="one">Marks a losing option. %1$d use per story.</item>
         <item quantity="other">Marks a losing option. %1$d uses per story.</item>
     </plurals>
+    <!-- GUARD (2026-11-28): called before a pick; a losing card is caught at the flip and the player picks again. -->
     <plurals name="ability_effect_guard">
-        <item quantity="one">Saves you from a losing choice. %1$d save per story.</item>
-        <item quantity="other">Saves you from a losing choice. %1$d saves per story.</item>
+        <item quantity="one">Call before you pick: if it\'s a trap, pick again. %1$d use per story.</item>
+        <item quantity="other">Call before you pick: if it\'s a trap, pick again. %1$d uses per story.</item>
     </plurals>
-    <plurals name="ability_effect_gamble">
-        <item quantity="one">On a losing choice, a 50/50 chance to save you. %1$d try per story.</item>
-        <item quantity="other">On a losing choice, a 50/50 chance to save you. %1$d tries per story.</item>
+    <!-- TIME (2026-11-28): the seconds it buys in the timed mini-games; the second says the chosen story has none. -->
+    <plurals name="ability_effect_time">
+        <item quantity="one">Buys you %1$d second in timed mini-games.</item>
+        <item quantity="other">Buys you %1$d seconds in timed mini-games.</item>
+    </plurals>
+    <plurals name="ability_effect_time_none">
+        <item quantity="one">Buys you %1$d second in timed mini-games. This story has none.</item>
+        <item quantity="other">Buys you %1$d seconds in timed mini-games. This story has none.</item>
     </plurals>
 
     <!-- UI-04 Genre -->
@@ -106,9 +112,9 @@
     </string-array>
     <string name="book_companion_intro">A companion travels with you through the whole story and brings one special ability.</string>
     <string-array name="book_companion_items">
-        <item>Each ability has a type: Reveal, Guard or Gamble.</item>
+        <item>Each ability has a type: Reveal, Guard or Time.</item>
         <item>All three companions are with you from the start.</item>
-        <item>Use the ability from the console under the screen when you need it.</item>
+        <item>Reveal and Guard are used from the console under the screen; Time works by itself.</item>
     </string-array>
     <string name="book_genres">The genres</string>
     <string name="book_stories">The stories · %1$s</string>
@@ -135,13 +141,16 @@
     <string name="use_ability">Use %1$s (%2$d left)</string>
     <!-- A genre theme's ability button, as in the mockups: the uses left are on the line beside it. -->
     <string name="use_ability_short">Use %1$s</string>
+    <!-- GUARD called for the pick (2026-11-28): the button, disabled, until the pick's flip is over. -->
+    <string name="ability_ready">%1$s ready</string>
     <string name="hurry">Hurry</string>
     <string name="countdown">%1$d:%2$02d</string>
     <string name="danger">Danger</string>
     <string name="you_press_on">You press on</string>
     <string name="losing_choice">A losing choice</string>
     <string name="losing_choice_note">A losing choice · %1$s</string>
-    <string name="rescue_line">Or so you thought — %1$s came to your rescue with %2$s.</string>
+    <!-- GUARD's catch at the flip (2026-11-28): the lead-in before the companion's rescue line. -->
+    <string name="rescue_line">%1$s took the fall with %2$s.</string>
     <!-- A scene's mini-game in place of its cards (2026-11-23): the ballista. -->
     <string name="minigame_ballista_start">Man the ballista</string>
     <string name="minigame_ballista_offer">Load a bolt, wind the windlass, then aim by the handles and fire. Three hits to the head bring the dragon down; its fifth fireball ends the fight.</string>
@@ -168,6 +177,8 @@
     <string name="breach_cause_ram">Slam!</string>
     <string name="breach_cause_axe">Axes!</string>
     <string name="breach_notice_start">Here they come. Watch for cracks.</string>
+    <!-- The start's line with a TIME companion (2026-11-28): its ability's name, and the seconds off the hold. -->
+    <string name="breach_notice_start_bonus">%1$s: the reinforcements come %2$d s sooner. Watch for cracks.</string>
     <string name="breach_notice_hold">Press and hold to hammer.</string>
     <string name="breach_notice_panel_1">%1$s The %2$s are cracking.</string>
     <string name="breach_notice_panel_2">%1$s The %2$s are splitting.</string>
@@ -235,6 +246,11 @@
     <string name="gate_notice_not_yet">Not yet: the glowing part comes first.</string>
     <string name="gate_notice_done">That one is already done.</string>
     <string name="gate_notice_hold">Pinch and hold it to turn it.</string>
+    <!-- At the start with a TIME companion (2026-11-28): its ability's name, and the seconds it added to the countdown. -->
+    <plurals name="gate_notice_bonus">
+        <item quantity="one">%1$s bought you %2$d more second.</item>
+        <item quantity="other">%1$s bought you %2$d more seconds.</item>
+    </plurals>
     <string name="gate_result_win">The gate is barred!</string>
     <string name="gate_result_lose">The gate fell. The goblins are through.</string>
     <string name="paused">Paused</string>
@@ -257,12 +273,8 @@
         <item quantity="other">%1$s · %2$d uses left</item>
     </plurals>
     <plurals name="ability_left_guard">
-        <item quantity="one">%1$s · %2$d save left</item>
-        <item quantity="other">%1$s · %2$d saves left</item>
-    </plurals>
-    <plurals name="ability_left_gamble">
-        <item quantity="one">%1$s · %2$d try left</item>
-        <item quantity="other">%1$s · %2$d tries left</item>
+        <item quantity="one">%1$s · %2$d use left</item>
+        <item quantity="other">%1$s · %2$d uses left</item>
     </plurals>
     <string name="clip_missing_debug">Clip missing: %1$s</string>
     <string name="pause">Pause</string>

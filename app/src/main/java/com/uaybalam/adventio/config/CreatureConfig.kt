@@ -22,7 +22,7 @@ object CreatureConfig {
      */
     val BAKED_FIRE_CLEAR = Color4(0f, 0f, 0f, 0f)
 
-    /** Gliding in from his loop to breathe fire beside the user, and back to the loop after a rescue. */
+    /** Gliding in from his loop to breathe fire beside the user (a losing pick's DANGER; nothing rescues it since 2026-11-28). */
     const val APPROACH_S = 1.3f
     const val RETURN_S = 1.5f
 

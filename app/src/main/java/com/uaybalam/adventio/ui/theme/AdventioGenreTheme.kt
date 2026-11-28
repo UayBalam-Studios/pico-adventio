@@ -77,7 +77,7 @@ object StoryType {
 
     val narration: TextStyle @Composable get() = type?.narration ?: PicoTheme.typography.bodyLarge
 
-    /** The companion's rescue or fail line. */
+    /** The companion's rescue line. */
     val notice: TextStyle @Composable get() = type?.notice ?: PicoTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
 
     val hint: TextStyle @Composable get() = type?.hint ?: PicoTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic)

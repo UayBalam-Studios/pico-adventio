@@ -24,7 +24,8 @@ class SwingTest {
         assertEquals("s2", SwingMoments.of(RunPhase.Flip(1, "s2-a"), story))
         assertEquals("s2", SwingMoments.of(RunPhase.Safe(1, "s2-a"), story))
         assertEquals("s3", SwingMoments.of(RunPhase.Danger(2, "s3-b"), story))
-        assertEquals("s3", SwingMoments.of(RunPhase.Rescue(2), story))
+        assertEquals("s3", SwingMoments.of(RunPhase.Rescue(2, "s3-b"), story))
+        assertEquals("s3", SwingMoments.of(RunPhase.Choose(2, again = true), story))
         assertEquals("epilogue", SwingMoments.of(RunPhase.Epilogue, story))
     }
 
@@ -33,7 +34,7 @@ class SwingTest {
     fun resultsAndOutsideARun_areNoMoment() {
         assertNull(SwingMoments.of(RunPhase.Idle, story))
         assertNull(SwingMoments.of(RunPhase.Won, story))
-        assertNull(SwingMoments.of(RunPhase.Lost(1, "s2-b", gambleFailed = false), story))
+        assertNull(SwingMoments.of(RunPhase.Lost(1, "s2-b"), story))
         assertNull(SwingMoments.of(RunPhase.Abandoned("exit"), story))
     }
 
@@ -43,7 +44,7 @@ class SwingTest {
         assertFalse(SwingMoments.on(RunPhase.Present(0), story))
         assertTrue(SwingMoments.on(RunPhase.Danger(1, "s2-b"), story))
         assertTrue(SwingMoments.on(RunPhase.Epilogue, story))
-        assertFalse(SwingMoments.on(RunPhase.Lost(1, "s2-b", gambleFailed = false), story))
+        assertFalse(SwingMoments.on(RunPhase.Lost(1, "s2-b"), story))
         assertFalse(SwingMoments.on(RunPhase.Intro, Fixtures.sunlitGrove))
         assertTrue(SwingMoments.on(RunPhase.Choose(0), story, during = listOf("s1")))
         assertFalse(SwingMoments.on(RunPhase.Intro, story, during = emptyList()))

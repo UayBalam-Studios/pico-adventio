@@ -51,6 +51,7 @@ import com.uaybalam.adventio.R
 import com.uaybalam.adventio.config.UiConfig
 import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
+import com.uaybalam.adventio.ui.common.abilityKindName
 import com.uaybalam.adventio.core.content.MinigameKind
 import com.uaybalam.adventio.core.minigame.MinigameStatus
 import com.uaybalam.adventio.core.run.RunOutcome
@@ -127,7 +128,7 @@ private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
             Text(text = name.text(header.companionName), color = colors.labelPrimary, style = name.style, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_INLINE_GAP_DP.dp)) {
                 Text(
-                    text = pluralStringResource(abilityLeftRes(header.abilityKind), run.charges, header.abilityName, run.charges),
+                    text = abilityLine(header.abilityKind, header.abilityName, run.charges),
                     color = colors.labelSecondary,
                     style = StoryType.abilityLine,
                     maxLines = 1,
@@ -135,9 +136,11 @@ private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
                 Pips(total = run.maxCharges, filled = run.charges, width = UiConfig.CHARGE_PIP_DP, height = UiConfig.CHARGE_PIP_DP, gap = UiConfig.CHARGE_PIP_GAP_DP)
             }
         }
-        if (run.revealVisible) {
+        if (run.abilityVisible) {
+            // GUARD called for the pick (2026-11-28): the button stays, disabled, saying so until the pick's flip is over.
+            val ready = if (run.abilityReady) stringResource(R.string.ability_ready, header.abilityName) else null
             if (look == null) {
-                val label = stringResource(R.string.use_ability, header.abilityName, run.charges)
+                val label = ready ?: stringResource(R.string.use_ability, header.abilityName, run.charges)
                 ButtonChip(
                     label = {
                         // design-style: inherited-content-color ButtonChip
@@ -148,11 +151,11 @@ private fun HeaderRow(header: StoryHeader, run: RunUi, onEvent: (TheaterEvent) -
                         // design-style: inherited-content-color ButtonChip
                         Icon(painter = painterResource(R.drawable.ic_ability), contentDescription = null, modifier = Modifier.size(UiConfig.CONSOLE_NOTE_ICON_DP.dp))
                     },
-                    enabled = run.revealEnabled,
+                    enabled = run.abilityEnabled,
                     chipSize = ChipsDefaults.chipSize(UiConfig.ABILITY_CHIP_HEIGHT_DP.dp),
                 )
             } else {
-                AbilityButton(stringResource(R.string.use_ability_short, header.abilityName), run.revealEnabled, look) { onEvent(TheaterEvent.UseAbility) }
+                AbilityButton(ready ?: stringResource(R.string.use_ability_short, header.abilityName), run.abilityEnabled, look) { onEvent(TheaterEvent.UseAbility) }
             }
         }
         // The progress takes the room between the ability and the countdown, centered in it; when a theme's wider type
@@ -358,7 +361,7 @@ private fun StoryBody(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp),
         ) {
-            // RESCUE: the lead-in (§6.9 rescue_line) is the narration; the companion's own line follows, bold.
+            // RESCUE (GUARD's catch, 2026-11-28): the lead-in (rescue_line) is the narration; the companion's own line follows, bold.
             val narration = run.rescue?.let { stringResource(R.string.rescue_line, it.companionName, it.abilityName) } ?: run.narration
             val notice = run.narration.takeIf { run.rescue != null && it.isNotEmpty() }
             NarrationBlock(narration, notice, Modifier.weight(1f))
@@ -402,7 +405,7 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        NarrationBlock(run.narration, notice = run.failLine, modifier = Modifier.weight(1f, fill = false))
+        NarrationBlock(run.narration, notice = null, modifier = Modifier.weight(1f, fill = false))
         run.losingChoice?.let { LosingNote(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.RESULT_BUTTON_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
             val actions =
@@ -421,7 +424,7 @@ private fun ResultsPanel(story: StoryUi, onEvent: (TheaterEvent) -> Unit) {
 }
 
 /**
- * The narration (UI-09) and the companion's rescue or fail line that ends it (FR-06). Both follow the Text size
+ * The narration (UI-09) and the companion's rescue line that ends it (FR-06). Both follow the Text size
  * (UI-15) and scroll together in the room the other rows leave; while more text follows below, the block fades out
  * at its foot. Easy's hint keeps its own row, so it always shows.
  */
@@ -535,7 +538,7 @@ private fun rowWords(kind: MinigameKind): RowWords =
             RowWords(R.string.minigame_breach_start, R.string.minigame_breach_offer, R.string.minigame_gate_preparing, R.string.minigame_breach_running, R.string.minigame_breach_ending)
     }
 
-/** The companion's rescue or fail line: body role, bold (UI-09), at the Text size like the narration it ends. */
+/** The companion's rescue line: body role, bold (UI-09), at the Text size like the narration it ends. */
 @Composable
 private fun Notice(text: String) {
     Text(text = text, color = PicoTheme.colorScheme.labelPrimary, style = AdventioType.reading(StoryType.notice))
@@ -591,11 +594,17 @@ private fun Pips(
     }
 }
 
-private fun abilityLeftRes(kind: AbilityKind): Int =
+/** The header's ability line: REVEAL's and GUARD's uses left, or TIME's name and type (2026-11-28: it has no uses, it's always on). */
+@Composable
+private fun abilityLine(
+    kind: AbilityKind,
+    name: String,
+    charges: Int,
+): String =
     when (kind) {
-        AbilityKind.REVEAL -> R.plurals.ability_left_reveal
-        AbilityKind.GUARD -> R.plurals.ability_left_guard
-        AbilityKind.GAMBLE -> R.plurals.ability_left_gamble
+        AbilityKind.REVEAL -> pluralStringResource(R.plurals.ability_left_reveal, charges, name, charges)
+        AbilityKind.GUARD -> pluralStringResource(R.plurals.ability_left_guard, charges, name, charges)
+        AbilityKind.TIME -> stringResource(R.string.companion_ability, name, abilityKindName(kind))
     }
 
 private fun resultLabel(action: ResultAction): Int =

@@ -25,7 +25,7 @@ import com.uaybalam.adventio.core.minigame.BallistaInput
 import com.uaybalam.adventio.core.minigame.BallistaSetup
 import com.uaybalam.adventio.core.minigame.BallistaStaging
 import com.uaybalam.adventio.core.minigame.BallistaState
-import com.uaybalam.adventio.core.minigame.GameMoment
+import com.uaybalam.adventio.core.minigame.MinigameMoments
 import com.uaybalam.adventio.core.minigame.HitPart
 import com.uaybalam.adventio.core.minigame.HitTrack
 import com.uaybalam.adventio.core.minigame.HitTrackCodec
@@ -43,7 +43,6 @@ import com.uaybalam.adventio.core.props.RoomPlanner
 import com.uaybalam.adventio.core.props.TheaterPose
 import com.uaybalam.adventio.core.props.Vec3
 import com.uaybalam.adventio.core.run.ChoiceBy
-import com.uaybalam.adventio.core.run.RunPhase
 import com.uaybalam.adventio.ecs.awaitFrameNanos
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.HeadPose
@@ -214,16 +213,7 @@ class MinigameDirector(
         if (published.holdsWindow) holdLayout(false)
     }
 
-    private fun context(): MinigameContext {
-        val phase = run.phase
-        val moment =
-            when {
-                phase is RunPhase.Present && phase.scene == scene -> GameMoment.PRESENT
-                phase is RunPhase.Choose && phase.scene == scene -> GameMoment.CHOOSE
-                else -> GameMoment.NONE
-            }
-        return MinigameContext(moment, run.paused, blocked())
-    }
+    private fun context(): MinigameContext = MinigameContext(MinigameMoments.of(run.phase, scene), run.paused, blocked())
 
     /** Whether the game takes [input] (as the machine would say now), then feeds it. */
     private fun feedHandled(input: MinigameInput): Boolean {

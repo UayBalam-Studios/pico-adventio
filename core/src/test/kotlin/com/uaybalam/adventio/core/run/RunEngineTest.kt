@@ -64,41 +64,99 @@ class RunEngineTest {
     @Test
     fun losingPick_withRevealCompanion_isLost() {
         val run = RunDriver(companionId = "aldric").toFirstChoice().pick("s1-b")
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.phase)
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.phase)
         assertEquals(RunEffect.Finished(won = false, scene = 0), run.effects.filterIsInstance<RunEffect.Finished>().single())
         assertEquals(BeatKind.LOSS, run.beats.last())
         assertTrue(run.eventsNamed("rescue").isEmpty())
     }
 
+    /** GUARD (2026-11-28): called before the pick, it catches a losing card at the flip, and the scene deals its cards again. */
     @Test
-    fun guard_normal_rescuesOnce_thenLost() {
-        val run = RunDriver(companionId = "rook").toFirstChoice().pick("s1-b")
-        assertEquals(RunPhase.Rescue(0), run.phase)
+    fun guard_called_takesTheFallAtTheFlip_andTheSceneDealsAgain() {
+        val run = RunDriver(companionId = "rook").toFirstChoice().ability()
         assertEquals(0, run.state.charges)
+        assertEquals(0, run.state.guardedScene)
+        assertEquals(0, fieldOf(run.eventsNamed("ability_used").single(), "charges_left"))
+        run.pick("s1-b")
+        assertEquals(RunPhase.Rescue(0, "s1-b"), run.phase)
+        assertEquals(null, run.state.guardedScene)
+        assertFalse(BeatKind.DANGER in run.beats)
+        run.again()
+        assertEquals(RunPhase.Choose(0, again = true), run.phase)
+        assertEquals(null, run.state.chosen[0])
+        assertEquals(mapOf(0 to "s1-b"), run.state.caught)
+        run.choose("s1-b")
+        assertEquals(RunPhase.Choose(0, again = true), run.phase)
+        assertEquals("choose", fieldOf(run.eventsNamed("run_ignored").last(), "action"))
+        run.pick("s1-a")
+        assertEquals(RunPhase.Safe(0, "s1-a"), run.phase)
+        // Its one use is spent: the next losing pick ends the story.
         run.toNextChoice().pick("s2-c")
-        assertEquals(RunPhase.Lost(1, "s2-c", gambleFailed = false), run.phase)
+        assertEquals(RunPhase.Lost(1, "s2-c"), run.phase)
     }
 
     @Test
-    fun guard_easy_rescuesTwice() {
-        val run = RunDriver(companionId = "rook", difficulty = Difficulty.EASY).toFirstChoice().pick("s1-b")
-        assertEquals(RunPhase.Rescue(0), run.phase)
-        run.toNextChoice().pick("s2-c")
-        assertEquals(RunPhase.Rescue(1), run.phase)
+    fun guard_notCalled_isLost_andKeepsItsCharge() {
+        val run = RunDriver(companionId = "rook").toFirstChoice().pick("s1-b")
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.phase)
+        assertEquals(1, run.state.charges)
+        assertTrue(run.eventsNamed("rescue").isEmpty())
+        assertEquals(listOf(BeatKind.SETTING, BeatKind.SCENARIO, BeatKind.DANGER, BeatKind.LOSS), run.beats)
+    }
+
+    @Test
+    fun guard_calledThenSafe_spendsTheCharge() {
+        val run = RunDriver(companionId = "rook").toFirstChoice().ability().pick("s1-a")
+        assertEquals(RunPhase.Safe(0, "s1-a"), run.phase)
         assertEquals(0, run.state.charges)
-        run.toNextChoice().pick("s3-a")
-        assertTrue(run.phase is RunPhase.Lost)
+        assertEquals(null, run.state.guardedScene)
+        run.toNextChoice().ability()
+        assertEquals("ability", fieldOf(run.eventsNamed("run_ignored").last(), "action"))
+        run.pick("s2-c")
+        assertEquals(RunPhase.Lost(1, "s2-c"), run.phase)
+    }
+
+    @Test
+    fun guard_easy_twoUses_onePerScene() {
+        val run = RunDriver(companionId = "rook", difficulty = Difficulty.EASY).toFirstChoice().ability()
+        // Called once for the pick: pressing again changes nothing.
+        run.ability()
+        assertEquals(1, run.state.charges)
+        run.pick("s1-b").again()
+        // One catch a scene: the second deal can't call it again.
+        run.ability()
+        assertEquals(1, run.state.charges)
+        run.pick("s1-a").toNextChoice().ability().pick("s2-c")
+        assertEquals(RunPhase.Rescue(1, "s2-c"), run.phase)
+        assertEquals(0, run.state.charges)
+        run.again().pick("s2-a").toNextChoice().pick("s3-a")
+        assertEquals(RunPhase.Lost(2, "s3-a"), run.phase)
+    }
+
+    @Test
+    fun guard_isCalledOnlyInChoose_beforeThePick() {
+        val run = RunDriver(companionId = "rook").start().proceed()
+        assertEquals(RunPhase.Present(0), run.phase)
+        run.ability()
+        assertEquals(1, run.state.charges)
+        assertEquals(null, run.state.guardedScene)
+        run.elapse().choose("s1-b").ability()
+        assertTrue(run.phase is RunPhase.Flip)
+        assertEquals(1, run.state.charges)
+        run.elapse().elapse()
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.phase)
     }
 
     @Test
     fun rescue_logsRescueEvent() {
-        val run = RunDriver(companionId = "rook").toFirstChoice().pick("s1-b")
+        val run = RunDriver(companionId = "rook").toFirstChoice().ability().pick("s1-b")
         val rescue = run.eventsNamed("rescue").single()
         assertEquals("GUARD", fieldOf(rescue, "kind"))
-        assertEquals("saved", fieldOf(rescue, "result"))
-        // The rescue cues no clip (descoped 2026-10-19): the danger clip holds its last frame.
-        assertEquals(RunPhase.Rescue(0), run.phase)
-        assertEquals(BeatKind.DANGER, run.beats.last())
+        assertEquals("s1-b", fieldOf(rescue, "option"))
+        assertEquals(0, fieldOf(rescue, "scene"))
+        // The catch cues no clip and comes before the danger: the scene's clip keeps holding.
+        assertEquals(RunPhase.Rescue(0, "s1-b"), run.phase)
+        assertEquals(BeatKind.SCENARIO, run.beats.last())
     }
 
     @Test
@@ -112,23 +170,20 @@ class RunEngineTest {
         assertEquals(listOf("IDLE" to "INTRO", "INTRO" to "PRESENT"), phases)
     }
 
+    /** TIME (2026-11-28) buys time in the timed mini-games only: no charges, no button, and a losing card ends the story. */
     @Test
-    fun gamble_win_rescues() {
-        val run = RunDriver(companionId = "mara", seed = GambleSeeds.seeds.win).toFirstChoice().pick("s1-b")
-        assertEquals(RunPhase.Rescue(0), run.phase)
-        val rescue = run.eventsNamed("rescue").single()
-        assertEquals("GAMBLE", fieldOf(rescue, "kind"))
-        assertEquals("saved", fieldOf(rescue, "result"))
-    }
-
-    @Test
-    fun gamble_loss_showsFailLine() {
-        val run = RunDriver(companionId = "mara", seed = GambleSeeds.seeds.loss).toFirstChoice().pick("s1-b")
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = true), run.phase)
-        assertEquals("failed", fieldOf(run.eventsNamed("rescue").single(), "result"))
+    fun time_hasNoCharges_andALosingPickEndsTheStory() {
+        val run = RunDriver(companionId = "mara").toFirstChoice()
+        assertEquals(0, run.state.script.charges)
+        run.ability()
+        assertEquals("ability", fieldOf(run.eventsNamed("run_ignored").last(), "action"))
         val ui = RunUiProjection.project(run.state, run.story, run.companion, run.now)
-        assertEquals(run.companion.ability.failLine, ui.failLine)
-        assertEquals(RunOutcome.LOST, ui.outcome)
+        assertFalse(ui.abilityVisible)
+        assertEquals(0, ui.maxCharges)
+        run.pick("s1-b")
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.phase)
+        assertTrue(run.eventsNamed("rescue").isEmpty())
+        assertEquals(RunOutcome.LOST, RunUiProjection.project(run.state, run.story, run.companion, run.now).outcome)
     }
 
     @Test
@@ -222,7 +277,13 @@ class RunEngineTest {
 
     @Test
     fun sameSeedSameChoices_sameEffects() {
-        fun play() = RunDriver(companionId = "mara", seed = 777L).toFirstChoice().pick("s1-b").effects.toList()
+        // Hard's timeouts draw from the seed, before and after GUARD's catch (2026-11-28).
+        fun play(): List<RunEffect> {
+            val run = RunDriver(companionId = "rook", seed = 777L, story = Fixtures.flexible).toFirstChoice().ability()
+            run.elapse().elapse() // a timeout pick, then its flip
+            if (run.phase is RunPhase.Rescue) run.again().elapse().elapse()
+            return run.effects.toList()
+        }
         assertEquals(play(), play())
     }
 
@@ -250,11 +311,14 @@ class RunEngineTest {
     fun flexible_eitherLosingCardEndsTheRun_theSafeOneGoesOn() {
         for (losing in listOf("s2-b", "s2-c")) {
             val run = RunDriver(story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick(losing)
-            assertEquals(RunPhase.Lost(1, losing, gambleFailed = false), run.phase)
+            assertEquals(RunPhase.Lost(1, losing), run.phase)
             assertEquals(true, fieldOf(run.eventsNamed("choice_made").last(), "losing"))
         }
-        val rescued = RunDriver("rook", story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick("s2-b")
-        assertEquals(RunPhase.Rescue(1), rescued.phase)
+        // GUARD catches one of the two losing cards; the other still ends the story in the second deal (one catch a scene).
+        val caught = RunDriver("rook", story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().ability().pick("s2-b")
+        assertEquals(RunPhase.Rescue(1, "s2-b"), caught.phase)
+        caught.again().pick("s2-c")
+        assertEquals(RunPhase.Lost(1, "s2-c"), caught.phase)
         val safe = RunDriver(story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().pick("s2-a")
         assertEquals(RunPhase.Safe(1, "s2-a"), safe.phase)
     }
@@ -267,7 +331,7 @@ class RunEngineTest {
         assertEquals(2, run.state.order[0].size)
         assertEquals(2, RunUiProjection.project(run.state, run.story, run.companion, run.now).cards.size)
         run.pick("s1-b")
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), run.phase)
+        assertEquals(RunPhase.Lost(0, "s1-b"), run.phase)
     }
 
     @Test
@@ -313,10 +377,34 @@ class RunEngineTest {
         }
     }
 
+    /** GUARD (2026-11-28) catches a losing card the Hard countdown picked, as one the player picked. */
     @Test
-    fun gambleSeeds_areFound() {
-        val seeds = GambleSeeds.seeds
-        assertTrue(seeds.win >= 1 && seeds.loss >= 1 && seeds.win != seeds.loss)
-        println("GambleSeeds win=${seeds.win} loss=${seeds.loss}")
+    fun guard_catchesAHardTimeoutPick() {
+        val caught =
+            (1L..40L).filter { seed ->
+                val run = RunDriver("rook", seed = seed, story = Fixtures.flexible).toFirstChoice().ability()
+                run.elapse() // the countdown runs out: a random card
+                val losing = fieldOf(run.eventsNamed("choice_made").last(), "losing") == true
+                run.elapse() // the flip
+                assertTrue(if (losing) run.phase is RunPhase.Rescue else run.phase is RunPhase.Safe)
+                losing
+            }
+        assertTrue(caught.isNotEmpty())
+    }
+
+    /** The second deal counts down again, and its timeout never picks the caught card (choose() would refuse it). */
+    @Test
+    fun hard_theSecondDeal_countsDownAgain_andNeverTimesOutOntoTheCaughtCard() {
+        val picks =
+            (1L..30L).map { seed ->
+                val run = RunDriver("rook", seed = seed, story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().ability().pick("s2-b").again()
+                assertEquals(run.state.phaseAtMs + RunConfig.DECISION_MS, run.state.deadlineAtMs)
+                run.elapse()
+                val choice = run.eventsNamed("choice_made").last()
+                assertEquals("timeout", fieldOf(choice, "by"))
+                assertTrue(run.phase is RunPhase.Flip)
+                fieldOf(choice, "option")
+            }
+        assertEquals(setOf("s2-a", "s2-c"), picks.toSet())
     }
 }

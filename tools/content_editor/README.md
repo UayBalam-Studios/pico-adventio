@@ -28,7 +28,7 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 - **Hidden from players** (2026-11-27): the app leaves the story out of the lobby. It stays here, in the checks, in the shot list and in the app's files. Save writes `"hidden": true` after `difficulty`, and nothing when it's shown. The sidebar tags a hidden story, and a hidden genre's heading, `hidden`.
 - **Choices:** a scene has 2 or 3. **Remove** (on each choice while a scene has 3) takes one out; on Save its clip and thumbnail move to the trash and its placeholder still is deleted. **+ Add choice** (while a scene has 2) brings one back under the free letter, and Save draws its placeholder still. The other choices keep their ids (`s1-a` and `s1-c` stay when `s1-b` goes), so their clips stay theirs. A letter removed since the last save stays taken until you save.
 - **Losing cards:** tick "Losing?" on one or two of a scene's choices; every scene needs a safe card and a losing card.
-- **Hold the Gate** (2026-11-27): an optional mini-game between two scenes, in its own card after the Prelude card. After the scene it follows, the player holds the barred castle gate against a battering ram; a win goes on to the next scene, and a loss plays like a losing choice's.
+- **Hold the Gate** (2026-11-27): an optional mini-game between two scenes, in its own card after the Prelude card. After the scene it follows, the player holds the barred castle gate against a battering ram; a win goes on to the next scene, and a loss ends the story, whoever the companion is (2026-11-28).
   - **+ Add Hold the Gate** adds one after the first scene, and **After scene** picks any of the story's scenes. The card holds the console's offer, the shot brief of its offer clip (`breach-offer`), the outcome when the gate is breached and the shot brief of its loss clip (`breach`), each with its counter (300, 170, 260 and 170, `ContentLimits.kt`'s `BREACH_*`). **Remove Hold the Gate** takes it out.
   - Save writes it as `"breach": {"kind": "BREACH", "after", "offer", "offerVideo", "outcome", "video"}`, in that order, after `prelude`, and leaves it out when there's none.
   - The shot list puts its two clips right after the chosen scene's choices: `breach-offer` framed and timed like a scene's clip, `breach` like a losing choice's. The Clips tab shows them there, each with its voice track (`voice/<story>/breach-offer.mp3`, `breach.mp3`). Save draws no placeholder stills for them (`tools/gen_placeholder_stills.ps1` doesn't list them, as for a gate's and a prelude's clips), so `--check` reports them until each has a thumbnail. Removing the block leaves their media in place, under Unused media.
@@ -46,8 +46,12 @@ This opens `http://127.0.0.1:8766/`. In the Claude desktop app you can also star
 **Companions**
 - Edit them, and add, delete or reorder them. The order is the app's order.
 - The entrance line (`presentation`) isn't shown in the app since the entrance beat was removed (2026-10-20); it stays in `companions.json` in case the beat comes back.
-- The ability fields follow the kind: REVEAL has no rescue line, and only GAMBLE has a fail line.
-- Companions have no clips (descoped 2026-10-19): the screen keeps the story's danger clip through the rescue. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
+- The ability fields follow the kind (the human's decisions, 2026-11-28):
+  - **REVEAL** marks a losing card. It has no rescue line.
+  - **GUARD** is called from the console before a pick. If the pick is a losing card, the companion takes the fall at the flip and the player picks again. Its rescue line follows the console's "{name} took the fall with {ability}." Only GUARD has one.
+  - **TIME** buys 15 seconds in the timed mini-games: more time in the gate's countdown, a shorter hold at the breach. It has no rescue line.
+  - Nobody rescues after a danger: a lost gate, breach or ballista, or a losing pick GUARD didn't catch, ends the story. GAMBLE is gone with its 50/50 rescue, and Save drops an old `failLine`.
+- Companions have no clips (descoped 2026-10-19): the scene's clip keeps holding while GUARD takes the fall. So there are no look, equipment or rescue briefs, and Save drops the old `visual`, `equipment.visual` and `ability.videoCue` fields.
 
 **Lobby**
 - **Genres** (2026-11-27): tick a genre to hide it. The app then leaves it and all its stories out of the lobby. Each row says what the Genre page shows of it: its stories, or Coming soon when it has none shown. Save writes `"hidden": true` on that genre in `genres.json` (the only change the editor makes there), and nothing when it's shown.
@@ -168,7 +172,8 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
 ## Rules it checks
 
 `validate.py` runs on the server for every edit; the page only counts characters.
-- **The app's rules:** it mirrors `ContentValidator`. Length limits and the 2–3 choices a scene come from `ContentLimits.kt`, read at start-up, along with the slots, the ability kinds, the difficulties (`Difficulty.kt`, and `Story.kt`'s default) and the debug probe's clip paths. If a Kotlin source changes shape, the editor refuses to start rather than guess.
+- **The app's rules:** it mirrors `ContentValidator`. Length limits and the 2–3 choices a scene come from `ContentLimits.kt`, read at start-up, along with the slots, the ability kinds and the one that rescues (`AbilityKind.kt`'s `rescues`), the difficulties (`Difficulty.kt`, and `Story.kt`'s default) and the debug probe's clip paths. If a Kotlin source changes shape, the editor refuses to start rather than guess.
+  - a companion's ability kind is one of `AbilityKind.kt`'s (REVEAL, GUARD, TIME since 2026-11-28); the kind that rescues (GUARD) needs a rescue line, and the others have none. An old `failLine` isn't checked: the app ignores it, and Save drops it;
   - a scene has 2 or 3 choices, with ids from `sN-a`, `sN-b`, `sN-c` in letter order;
   - every scene has at least one safe card and one losing card;
   - `difficulty`, when present, is EASY, NORMAL or HARD;
@@ -183,8 +188,7 @@ Nothing is deleted outright: replaced and deleted media move to `.content-editor
 - **Stricter rules:**
   - text can't be empty or contain line breaks;
   - scene ids are exactly `s1`…`s3`;
-  - ids are slugs;
-  - a GUARD companion has no fail line.
+  - ids are slugs.
 - **Shot briefs (PRD §6.5):** at most 450 characters, and no deny-list word in any field a brief is built from. Only stories have briefs.
 - **Warnings:** more than 4 companions or more than 3 shown stories in a genre gets cramped in the lobby. A shown genre whose stories are all hidden shows as Coming soon, and a lobby with every story hidden has nothing to play.
 

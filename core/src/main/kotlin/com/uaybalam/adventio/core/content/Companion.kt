@@ -24,13 +24,15 @@ data class Personality(val tag: String, val line: String)
 @Serializable
 data class Equipment(val name: String)
 
-/** `kind` stays a string so an unknown kind is a validation error, not a decoding failure (FR-21). */
+/**
+ * `kind` stays a string so an unknown kind is a validation error, not a decoding failure (FR-21). GAMBLE's `failLine`
+ * went with its 50/50 rescue (2026-11-28); older files that still have one load, as unknown keys are ignored.
+ */
 @Serializable
 data class Ability(
     val kind: String,
     val name: String,
     val rescueLine: String? = null,
-    val failLine: String? = null,
 ) {
     val abilityKind: AbilityKind? get() = AbilityKind.parse(kind)
 }

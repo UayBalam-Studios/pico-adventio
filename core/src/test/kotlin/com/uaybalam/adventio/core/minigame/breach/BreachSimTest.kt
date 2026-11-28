@@ -1,6 +1,8 @@
 package com.uaybalam.adventio.core.minigame.breach
 
+import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.minigame.MinigameResult
+import com.uaybalam.adventio.core.run.AbilityRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +21,15 @@ class BreachSimTest {
         val mean = times.average()
         assertTrue("mean $mean", mean in 31.0..37.0)
         assertTrue("from ${times.min()} to ${times.max()}", times.all { it in 26f..42f })
+    }
+
+    /** Mara's shorter hold (45 s, 2026-11-28) still beats an idle player: the blows break the gate before the reinforcements come. */
+    @Test
+    fun anIdlePlayer_stillLoses_withMarasShorterHold() {
+        val rules = AbilityRules.breachRules(BreachRules.DEFAULT, AbilityKind.TIME)
+        assertEquals(45f, rules.timeS, 0f)
+        val ends = SEEDS.map { play(it, react = null, rules = rules) }
+        assertTrue(ends.all { it.result == MinigameResult.LOSE })
     }
 
     @Test
@@ -40,8 +51,9 @@ class BreachSimTest {
     private fun play(
         seed: Long,
         react: Float?,
+        rules: BreachRules = BreachRules.DEFAULT,
     ): BreachState {
-        var state = BreachGame.start(seed)
+        var state = BreachGame.start(seed, rules)
         var target: BreachTarget? = null
         var noticedAt: Float? = null
         while (state.result == null) {

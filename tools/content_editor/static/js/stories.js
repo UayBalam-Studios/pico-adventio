@@ -67,7 +67,6 @@ const FIELD_LABELS = {
   "ability.kind": "Ability kind",
   "ability.name": "Ability name",
   "ability.rescueLine": "Rescue line",
-  "ability.failLine": "Fail line",
 };
 
 export function storyLabel(entry) {
@@ -360,13 +359,14 @@ function editor(entry) {
 /**
  * The story's gate (2026-11-25): an optional opening mini-game after the intro and before the prelude, Gatehouse Lockdown.
  * The console shows its offer with "Bar the gate" over its own clip (`gate-offer`, looping like a scene's); a win goes on
- * to the story, and a loss plays its outcome and its clip (`gate`) like a losing choice's, with the companion's one rescue.
+ * to the story, and a loss plays its outcome and its clip (`gate`) like a losing choice's danger, and the story ends there,
+ * whoever the companion is (nobody rescues after a danger since 2026-11-28).
  */
 function gateCard(s, base, limits) {
   const card = h("section", { class: "card gate-card" }, h("h2", { text: "Gate" }));
   if (!s.gate) {
     card.append(
-      h("p", { class: "field-hint", text: "An optional mini-game after the intro and before the prelude: the player bars the castle gate in the room. Losing it plays like a losing choice." }),
+      h("p", { class: "field-hint", text: "An optional mini-game after the intro and before the prelude: the player bars the castle gate in the room. Losing it ends the story, whoever the companion is." }),
       h("button", {
         type: "button",
         class: "btn small",
@@ -446,8 +446,9 @@ function preludeCard(s, base, limits) {
 /**
  * The story's breach (Hold the Gate, 2026-11-27): an optional mini-game between two scenes, after the scene it names
  * (`after`), laid out as the gate. The console shows its offer over its own clip (`breach-offer`); a win goes on to the
- * next scene, and a loss plays its outcome and its clip (`breach`) like a losing choice's, with the companion's one
- * rescue. The shot list puts its two clips after that scene's choices.
+ * next scene, and a loss plays its outcome and its clip (`breach`) like a losing choice's danger, and the story ends
+ * there, whoever the companion is (nobody rescues after a danger since 2026-11-28). The shot list puts its two clips
+ * after that scene's choices.
  */
 function breachCard(s, base, limits) {
   const card = h("section", { class: "card breach-card" }, h("h2", { text: "Hold the Gate" }));
@@ -456,7 +457,7 @@ function breachCard(s, base, limits) {
     card.append(
       h("p", {
         class: "field-hint",
-        text: "An optional mini-game between two scenes: after the scene you pick, the player holds the barred castle gate against a battering ram in the room. Losing it plays like a losing choice.",
+        text: "An optional mini-game between two scenes: after the scene you pick, the player holds the barred castle gate against a battering ram in the room. Losing it ends the story, whoever the companion is.",
       }),
       h("button", {
         type: "button",
@@ -491,7 +492,7 @@ function breachCard(s, base, limits) {
     ),
     h("p", {
       class: "field-hint",
-      text: `Played once that scene's choice has played out, before the next scene: its offer clip (${breachOffer}) plays while it waits, and a win goes on to the next scene. The gate breached plays its loss clip (${breach}) like a losing choice's, with the companion's one rescue.`,
+      text: `Played once that scene's choice has played out, before the next scene: its offer clip (${breachOffer}) plays while it waits, and a win goes on to the next scene. The gate breached plays its loss clip (${breach}) like a losing choice's danger, and the story ends there, whoever the companion is.`,
     }),
     textField({ label: "Offer (the console's text while the game waits)", path: `${base}.breach.offer`, obj: s.breach, key: "offer", max: limits["breach.offer"], multiline: true }),
     briefDetails(
@@ -926,7 +927,7 @@ function optionCard(scene, option, j, spath, limits, removable) {
       h("span", { class: "option-tools" }, h("label", { class: "losing-toggle" }, losing, option.losing ? "Losing card" : "Losing?"), remove),
     ),
     textField({ label: "Card text", path: `${opath}.text`, obj: option, key: "text", max: limits["option.text"] }),
-    textField({ label: option.losing ? "Outcome (the danger, before any rescue)" : "Outcome", path: `${opath}.outcome`, obj: option, key: "outcome", max: limits["option.outcome"], multiline: true }),
+    textField({ label: option.losing ? "Outcome (the danger, then the story ends; not shown when a GUARD companion takes the fall)" : "Outcome", path: `${opath}.outcome`, obj: option, key: "outcome", max: limits["option.outcome"], multiline: true }),
     briefDetails(`Shot brief (${option.losing ? "DANGER, 4 s, plays once" : "SAFE, 6 s loop"})`, textField({ label: "Clip action", path: `${opath}.video`, obj: option, key: "video", max: limits["option.video"], multiline: true, brief: true })),
   );
 }

@@ -189,7 +189,7 @@ data class GenreFontSpec(
  */
 @Immutable
 class GenreType(spec: GenreFontSpec) {
-    /** Narration (narrSize, line-height 1.45) and the companion's rescue or fail line, bold. */
+    /** Narration (narrSize, line-height 1.45) and the companion's rescue line, bold. */
     val narration = TextStyle(fontFamily = spec.body, fontWeight = spec.bodyWeight, fontSize = consoleSp(spec.narrPx), lineHeight = consoleSp(spec.narrPx * NARRATION_LINE))
     val notice = narration.copy(fontWeight = FontWeight.Bold)
 

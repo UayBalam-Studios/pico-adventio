@@ -59,7 +59,7 @@ class DisplayTest {
     fun theDisplay_isOffOnlyFromAWonRunsEpilogue() {
         val on = listOf(
             RunPhase.Idle, RunPhase.Intro, RunPhase.Present(0), RunPhase.Choose(0), RunPhase.Flip(0, "s1-a"), RunPhase.Safe(0, "s1-a"),
-            RunPhase.Danger(0, "s1-b"), RunPhase.Rescue(0), RunPhase.Lost(0, "s1-b", gambleFailed = false), RunPhase.Abandoned("user"),
+            RunPhase.Danger(0, "s1-b"), RunPhase.Rescue(0, "s1-b"), RunPhase.Lost(0, "s1-b"), RunPhase.Abandoned("user"),
         )
         on.forEach { assertTrue("$it", DisplayMoments.on(it)) }
         listOf(RunPhase.Epilogue, RunPhase.Won).forEach { assertEquals("$it", false, DisplayMoments.on(it)) }
@@ -93,7 +93,7 @@ class DisplayTest {
     @Test
     fun aLoss_leavesTheDisplayOn_throughTryAgain() {
         val lost = Lit(RunDriver(companionId = "aldric")).start().proceed().tick().choose("s1-b").tick().tick()
-        assertEquals(RunPhase.Lost(0, "s1-b", gambleFailed = false), lost.run.phase)
+        assertEquals(RunPhase.Lost(0, "s1-b"), lost.run.phase)
         assertEquals(emptyList<DisplayCommand>(), lost.drain())
         val again = Lit(RunDriver(companionId = "aldric"), lost.state).start()
         assertEquals(emptyList<DisplayCommand>(), again.drain())

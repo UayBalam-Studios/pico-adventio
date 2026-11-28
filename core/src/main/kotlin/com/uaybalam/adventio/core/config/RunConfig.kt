@@ -5,7 +5,12 @@ import com.uaybalam.adventio.core.run.Difficulty
 /** Difficulty rules (FR-03) and the run engine's timings (FR-06). */
 object RunConfig {
     const val DECISION_MS = 20_000L
-    const val GAMBLE_WIN_CHANCE = 0.5
+
+    /**
+     * What a TIME companion buys in the timed mini-games (the human's decisions, 2026-11-28): this much more time in the
+     * gate's countdown, and the breach's hold this much shorter (AbilityRules.gateRules, breachRules).
+     */
+    const val TIME_BONUS_S = 15f
 
     const val INTRO_MIN_MS = 4_000L
     const val BEAT_MIN_MS = 2_500L

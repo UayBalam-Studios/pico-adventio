@@ -13,7 +13,8 @@ import com.uaybalam.adventio.core.run.RunPhase
  * its outcome, `breach-offer` and `breach` in a story with a breach (2026-11-27), `epilogue`). A track starts when its
  * text appears, plays once, and stops when the player moves on: Continue, a card pick for a scene, "Bar the gate" for the
  * gate's offer or "Hold the gate" for the breach's ([NarrationHold]). A losing outcome keeps its
- * voice from DANGER into LOST, where the same text stays; the rescue line, the flip and the results have none.
+ * voice from DANGER into LOST, where the same text stays; the rescue line, the flip and the results have none, nor have
+ * the cards dealt again after GUARD took the fall (2026-11-28), so the situation's voice doesn't play twice.
  */
 object NarrationBeats {
     fun of(phase: RunPhase, story: Story): String? =
@@ -22,7 +23,8 @@ object NarrationBeats {
             RunPhase.Gate -> ClipIds.GATE_OFFER
             is RunPhase.Breach -> ClipIds.BREACH_OFFER
             RunPhase.Prelude -> ClipIds.PRELUDE
-            is RunPhase.Present, is RunPhase.Choose -> phase.scene?.let { story.scenes.getOrNull(it)?.id }
+            is RunPhase.Present -> story.scenes.getOrNull(phase.scene)?.id
+            is RunPhase.Choose -> if (phase.again) null else story.scenes.getOrNull(phase.scene)?.id
             is RunPhase.Safe -> phase.optionId
             is RunPhase.Danger -> phase.optionId
             is RunPhase.Lost -> phase.optionId

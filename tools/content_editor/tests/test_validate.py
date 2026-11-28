@@ -367,10 +367,23 @@ class ValidateTest(unittest.TestCase):
         self.assert_error(self.broken_story(lambda s: s["setting"].update(anchor="a dead forest")), "setting.anchor", "dead")
 
     def test_ability_rules(self):
-        self.assert_error(self.broken_companion("aldric", lambda c: c["ability"].update(rescueLine="")), "ability.rescueLine", "leave it out")
-        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(failLine="no")), "ability.failLine", "only GAMBLE")
-        self.assert_error(self.broken_companion("mara", lambda c: c["ability"].pop("failLine")), "ability.failLine", "missing")
-        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(kind="WHISPER")), "ability.kind", "must be one of")
+        # Only the kind that rescues has a rescue line (GUARD since 2026-11-28); REVEAL (Aldric) and TIME (Mara) have none.
+        self.assert_error(self.broken_companion("aldric", lambda c: c["ability"].update(rescueLine="")), "ability.rescueLine", "REVEAL has no rescueLine; leave it out")
+        self.assert_error(self.broken_companion("mara", lambda c: c["ability"].update(rescueLine="Her needle snaps still.")), "ability.rescueLine", "TIME has no rescueLine; leave it out")
+        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].pop("rescueLine")), "ability.rescueLine", "missing")
+        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(rescueLine=" ")), "ability.rescueLine", "empty")
+        self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(rescueLine="x" * 141)), "ability.rescueLine", "141 characters, at most 140")
+        # GAMBLE's fail line went with its rescue: a stray one is no error on any kind (the app ignores it; Save drops it).
+        for cid in ("aldric", "rook", "mara"):
+            with self.subTest(cid):
+                self.assertEqual([], self.broken_companion(cid, lambda c: c["ability"].update(failLine="Her luck runs out.")).errors)
+        for kind in ("GAMBLE", "WHISPER"):
+            with self.subTest(kind):
+                self.assert_error(self.broken_companion("rook", lambda c: c["ability"].update(kind=kind)), "ability.kind", "must be one of REVEAL, GUARD, TIME")
+        # Mara as she was (GAMBLE, with both lines) has one problem: her kind. Her lines aren't judged until it's known.
+        report = self.broken_companion("mara", lambda c: c["ability"].update(kind="GAMBLE", rescueLine="Her needle snaps still.", failLine="Her luck runs out."))
+        mara = next(i for i, c in enumerate(self.companions_file["companions"]) if c["id"] == "mara")
+        self.assertEqual([f"companions[{mara}].ability.kind"], [e["path"] for e in report.errors])
 
     def test_companion_uniqueness_and_minimum(self):
         self.assert_error(self.broken_companion("rook", lambda c: c.update(name="Sir Aldric")), ".name", "same name")

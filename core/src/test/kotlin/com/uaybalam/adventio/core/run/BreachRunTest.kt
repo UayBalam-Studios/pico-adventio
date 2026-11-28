@@ -60,7 +60,7 @@ class BreachRunTest {
         assertEquals(MinigameUi(MinigameKind.BREACH, MinigameStatus.OFFERED, enabled = true), offered.minigame)
         assertFalse(offered.continueVisible)
         assertTrue(offered.cards.isEmpty())
-        assertFalse(offered.revealVisible)
+        assertFalse(offered.abilityVisible)
         assertEquals(0, offered.scene)
         assertEquals(false, ui(run, MinigameStatus.PREPARING).minigame?.enabled)
         assertNull(ui(run).minigame)
@@ -76,12 +76,15 @@ class BreachRunTest {
         assertEquals(RunPhase.Present(1), toBreach().breach(GateOutcome.SKIPPED).phase)
     }
 
+    /** GUARD's catch in the breach's scene (2026-11-28) deals its cards again; the safe pick then leads to the breach. */
     @Test
-    fun aRescueInItsScene_stillLeadsToTheBreach() {
-        val run = RunDriver(companionId = "rook", story = story).toFirstChoice()
-        run.pick(run.state.script.scenes[0].losingIds.first())
-        assertEquals(RunPhase.Rescue(0), run.phase)
-        run.proceed()
+    fun aCatchInItsScene_dealsAgain_thenTheSafePickLeadsToTheBreach() {
+        val run = RunDriver(companionId = "rook", story = story).toFirstChoice().ability()
+        val losing = run.state.script.scenes[0].losingIds.first()
+        run.pick(losing)
+        assertEquals(RunPhase.Rescue(0, losing), run.phase)
+        assertFalse(run.phase.atBreach)
+        run.again().pick(SAFE_S1).proceed()
         assertEquals(RunPhase.Breach(0), run.phase)
     }
 
@@ -98,13 +101,13 @@ class BreachRunTest {
         // Scene 1's cards, its pick and Aldric's Reveal aren't the breach's.
         assertNull(danger.losingChoice)
         assertTrue(danger.cards.isEmpty())
-        assertFalse(danger.revealVisible)
+        assertFalse(danger.abilityVisible)
     }
 
     @Test
     fun withAldric_aBreach_endsTheStory() {
         val run = toBreach("aldric").breach(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Lost(0, ClipIds.BREACH, gambleFailed = false), run.phase)
+        assertEquals(RunPhase.Lost(0, ClipIds.BREACH), run.phase)
         assertTrue(run.state.finished)
         assertEquals(BeatKind.LOSS, run.beats.last())
         val results = ui(run)
@@ -114,42 +117,26 @@ class BreachRunTest {
         assertTrue(results.cards.isEmpty())
     }
 
-    /** Rook's GUARD saves him, and his Continue goes on to scene 2, not back into the breach. */
+    /** No companion rescues a breach (2026-11-28): the story ends there whoever came along, and Rook keeps his charge. */
     @Test
-    fun withRook_aBreach_isRescued_thenTheNextScene() {
-        val run = toBreach("rook").breach(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Rescue(0, breach = true), run.phase)
-        assertTrue(run.phase.atBreach)
-        assertEquals(0, run.state.charges)
-        assertEquals(run.companion.ability.rescueLine, ui(run).narration)
-        assertTrue(ui(run).cards.isEmpty())
-        run.proceed()
-        assertEquals(RunPhase.Present(1), run.phase)
+    fun aBreach_endsTheStory_forEveryCompanion() {
+        for (companion in listOf("aldric", "rook", "mara")) {
+            val run = toBreach(companion).breach(GateOutcome.LOSE).elapse()
+            assertEquals(companion, RunPhase.Lost(0, ClipIds.BREACH), run.phase)
+            assertTrue(companion, run.eventsNamed("rescue").isEmpty())
+            assertEquals(companion, run.state.script.charges, run.state.charges)
+        }
     }
 
     @Test
-    fun withMara_aBreach_rollsHerGamble() {
-        val (winSeed, lossSeed) = GambleSeeds.seeds
-        assertEquals(RunPhase.Rescue(0, breach = true), toBreach("mara", winSeed).breach(GateOutcome.LOSE).elapse().phase)
-        val failed = toBreach("mara", lossSeed).breach(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Lost(0, ClipIds.BREACH, gambleFailed = true), failed.phase)
-        assertEquals(failed.companion.ability.failLine, ui(failed).failLine)
-    }
-
-    @Test
-    fun theBreach_isNeverSaved_soResumeReplaysItsScene_andItsRollCountsForTheNext() {
-        val (winSeed, _) = GambleSeeds.seeds
-        val run = toBreach("mara", winSeed)
+    fun theBreach_isNeverSaved_soResumeReplaysItsScene_andItDrawsNothing() {
+        val run = toBreach("rook")
         val sceneOne = run.saved.first()
         assertEquals(0, sceneOne.scene)
         assertEquals(setOf(sceneOne), run.saved.toSet())
-        run.breach(GateOutcome.LOSE).elapse().proceed()
+        run.breach(GateOutcome.WIN)
         assertEquals(RunPhase.Present(1), run.phase)
-        val sceneTwo = run.saved.last()
-        assertEquals(SceneStart(scene = 1, charges = 0, revealed = emptySet(), rngDraws = 1), sceneTwo)
-        val resumed = RunDriver(companionId = "mara", seed = winSeed, story = story).restore(sceneTwo)
-        assertEquals(RunPhase.Present(1), resumed.phase)
-        assertEquals(run.state.rngState to run.state.rngDraws, resumed.state.rngState to resumed.state.rngDraws)
+        assertEquals(SceneStart(scene = 1, charges = 1, revealed = emptySet(), rngDraws = 0), run.saved.last())
     }
 
     @Test
@@ -180,7 +167,7 @@ class BreachRunTest {
         assertFalse(MusicMoments.opening(RunPhase.Danger(0, ClipIds.BREACH)))
         val creature = StoryCreature("rukul")
         val withCreature = story.copy(creature = creature)
-        listOf(RunPhase.Breach(0), RunPhase.Danger(0, ClipIds.BREACH), RunPhase.Rescue(0, breach = true), RunPhase.Lost(0, ClipIds.BREACH, false)).forEach {
+        listOf(RunPhase.Breach(0), RunPhase.Danger(0, ClipIds.BREACH), RunPhase.Lost(0, ClipIds.BREACH)).forEach {
             assertEquals("$it", CreatureAct.NONE, CreatureMoments.act(it, listOf(SAFE_S1), withCreature.creature))
         }
         assertEquals(CreatureAct.ROAM, CreatureMoments.act(RunPhase.Safe(0, SAFE_S1), listOf(SAFE_S1), withCreature.creature))

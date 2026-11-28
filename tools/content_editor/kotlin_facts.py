@@ -15,7 +15,8 @@
   editor's FR-24 fits and its 3D preview match the app's.
 - UiConfig.kt: the console's corner radius, for the 3D preview.
 - UiTheme.kt: the genre UI themes, whose screen and console corners the 3D preview takes for a story of that genre.
-- AbilityKind.kt: the kinds, and which one can't rescue.
+- AbilityKind.kt: the kinds, and the one that rescues, so it has a rescue line (GUARD since 2026-11-28: REVEAL and TIME
+  have none).
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets; Story.kt also the
   mini-games (MinigameKind, 2026-11-23): a scene's, a story's gate and its breach.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
@@ -66,7 +67,7 @@ COMPANION_LIMITS = {
     "presentation": "PRESENTATION",
     "ability.name": "ABILITY_NAME",
     "ability.rescueLine": "RESCUE_LINE",
-    "ability.failLine": "FAIL_LINE",
+    # No ability.failLine since 2026-11-28: GAMBLE's fail line (FAIL_LINE) went with its 50/50 rescue.
 }
 STRUCTURE_LIMITS = (
     "SCENES_PER_STORY",
@@ -115,6 +116,8 @@ class Facts:
     epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
+    # AbilityKind.rescues (2026-11-28): the kind that rescues, and every other kind, which has no rescue line.
+    rescue_kinds: list = field(default_factory=list)
     non_rescue_kinds: list = field(default_factory=list)
     difficulties: list = field(default_factory=list)
     default_difficulty: str = ""
@@ -147,7 +150,7 @@ class Facts:
         return [f"{scene_id}-{letter}" for letter in self.option_letters]
 
     def rescues(self, kind):
-        return kind in self.kinds and kind not in self.non_rescue_kinds
+        return kind in self.rescue_kinds
 
     def to_json(self):
         return {
@@ -446,10 +449,12 @@ def load(root):
 
     kinds_text = _read(root, config.ABILITY_KIND_KT)
     facts.kinds = _enum_entries(kinds_text, "AbilityKind", config.ABILITY_KIND_KT)
-    rescue = re.search(r"val rescues: Boolean get\(\) = this != (\w+)", kinds_text)
+    # One kind rescues (GUARD since 2026-11-28, `this == GUARD`; it was `this != REVEAL` while GAMBLE rescued too).
+    rescue = re.search(r"val rescues: Boolean get\(\) = this == (\w+)[ \t]*$", kinds_text, re.M)
     if not rescue or rescue.group(1) not in facts.kinds:
-        raise ParseError(f"{config.ABILITY_KIND_KT}: the `rescues` rule isn't `this != <KIND>` any more")
-    facts.non_rescue_kinds = [rescue.group(1)]
+        raise ParseError(f"{config.ABILITY_KIND_KT}: the `rescues` rule isn't `this == <KIND>` any more")
+    facts.rescue_kinds = [rescue.group(1)]
+    facts.non_rescue_kinds = [kind for kind in facts.kinds if kind not in facts.rescue_kinds]
 
     difficulty_text = _read(root, config.DIFFICULTY_KT)
     facts.difficulties = _enum_entries(difficulty_text, "Difficulty", config.DIFFICULTY_KT)

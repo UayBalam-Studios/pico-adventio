@@ -54,8 +54,8 @@ import kotlinx.coroutines.withContext
  * roam path (`creatures/<model>.json`). One holder entity under the room's root carries him: at the window's floor
  * point while `roam` flies him around the props from there, or where he is for the clips played in place, which PICO
  * tweens move and turn from spot to spot. Each act is a short sequence: the fire breath glides him in beside the user,
- * breathes and hovers; the fall tumbles him while a tween drops him to the floor, then lays him down; a rescue flies him
- * back to where he left his loop. [setState] takes the run's act, pause and Reduce Motion (CreatureControl); a pause
+ * breathes and hovers; the fall tumbles him while a tween drops him to the floor, then lays him down; going back to
+ * roaming flies him to where he left his loop. [setState] takes the run's act, pause and Reduce Motion (CreatureControl); a pause
  * holds every clip and move. Each time he appears in the room he fades in, as the room's props do (the holder's
  * OpacityControllerComponent covers the model). His fire breath is particles baked into the model; when his folder also
  * has `<model>_fire.bundle` (Spatial Editor particles, 2026-10-30; textured flipbooks since 2026-11-24), its scene stands

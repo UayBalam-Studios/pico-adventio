@@ -146,6 +146,10 @@ class StoryDirector(
     val phase: RunPhase get() = state.phase
     val currentClipId: String? get() = currentCue?.clipId
     val charges: Int get() = state.charges
+
+    /** `dump_state` (2026-11-28): the scene GUARD is called for, and the card it caught in each scene. */
+    val guardedScene: Int? get() = state.guardedScene
+    val caught: Map<Int, String> get() = state.caught
     val finished: Boolean get() = state.finished
     val paused: Boolean get() = state.paused
 
@@ -207,7 +211,17 @@ class StoryDirector(
     /** DBG `choose 1|2|3`: the option at that position in the shown order of the current scene. */
     fun optionAt(position: Int): String? = state.phase.scene?.let { state.order.getOrNull(it)?.getOrNull(position - 1) }
 
-    fun useAbility() = dispatch(RunAction.UseAbility(clock()))
+    /**
+     * The console's ability button, or DBG `ability`: only while the console has it enabled (2026-11-28), so no charge is
+     * spent on cards a scene's game hides (`ability_refused`).
+     */
+    fun useAbility() {
+        if (!project().abilityEnabled) {
+            CyLog.evt("ability_refused", "run" to setup.runId, "phase" to state.phase.label)
+            return
+        }
+        dispatch(RunAction.UseAbility(clock()))
+    }
 
     /** The story's gate is over (GateDirector, 2026-11-25): won, lost, or skipped when it couldn't run. */
     fun gateEnded(outcome: GateOutcome) = dispatch(RunAction.GateEnded(outcome, clock()))

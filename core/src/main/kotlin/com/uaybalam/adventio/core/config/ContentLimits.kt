@@ -47,7 +47,6 @@ object ContentLimits {
     const val PRESENTATION = 170
     const val ABILITY_NAME = 24
     const val RESCUE_LINE = 140
-    const val FAIL_LINE = 100
 
     const val SCENES_PER_STORY = 3
 

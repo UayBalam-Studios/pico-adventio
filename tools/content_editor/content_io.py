@@ -3,7 +3,8 @@
 Files are written exactly as `json.dumps(obj, indent=2, ensure_ascii=False) + "\\n"` in UTF-8 with LF, which is
 how every content file already looks, so untouched files round-trip byte for byte. Keys follow the Kotlin
 data classes' order; unknown keys are kept after the known ones, except an object's `dropped` keys: fields that
-were removed from the app, which a save leaves out (the companion clips' shot-brief fields, descoped 2026-10-19).
+were removed from the app, which a save leaves out (the companion clips' shot-brief fields, descoped 2026-10-19, and
+GAMBLE's fail line, gone with its rescue 2026-11-28).
 """
 import hashlib
 import json
@@ -74,7 +75,8 @@ STORY = Obj(
 )
 PERSONALITY = Obj(("tag", None), ("line", None))
 EQUIPMENT = Obj(("name", None), dropped=("visual",))
-ABILITY = Obj(("kind", None), ("name", None), ("rescueLine", None), ("failLine", None), dropped=("videoCue",))
+# Only GUARD has a rescue line (2026-11-28); GAMBLE's `failLine` went with its 50/50 rescue, so a save drops it.
+ABILITY = Obj(("kind", None), ("name", None), ("rescueLine", None), dropped=("videoCue", "failLine"))
 COMPANION = Obj(
     ("id", None),
     ("name", None),

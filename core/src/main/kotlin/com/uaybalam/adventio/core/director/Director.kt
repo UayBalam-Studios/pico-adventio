@@ -4,8 +4,8 @@ import com.uaybalam.adventio.core.config.PlaybackConfig
 import com.uaybalam.adventio.core.content.ClipIds
 
 /**
- * The story beats that cue a clip (FR-06, FR-15). The rescue (RESCUE) cues none: its clip is descoped
- * (2026-10-19), so the danger clip holds. There's no companion entrance beat any more (2026-10-20). PRELUDE is a
+ * The story beats that cue a clip (FR-06, FR-15). GUARD's catch (RESCUE, 2026-11-28) cues none: it comes at the
+ * flip, before any danger, so the scene's clip keeps holding. There's no companion entrance beat any more (2026-10-20). PRELUDE is a
  * story's prelude, between its intro and scene 1 (2026-11-25). GATE is the run waiting at a story's gate: its offer's
  * clip plays like a scene's (2026-11-25); the gate's loss is a DANGER beat with the option id `gate`. BREACH is the run
  * waiting at a story's breach between two scenes (2026-11-27), as at the gate; its loss is a DANGER beat with the option

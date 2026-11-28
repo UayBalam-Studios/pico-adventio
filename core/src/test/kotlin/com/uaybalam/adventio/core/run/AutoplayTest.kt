@@ -51,14 +51,43 @@ class AutoplayTest {
         }
     }
 
+    /** Autoplay never calls the ability, and nothing rescues after a danger (2026-11-28): the first losing pick ends every run. */
     @Test
-    fun losingAutoplay_endsWhereTheAbilityRunsOut() {
-        // Aldric reveals instead of rescuing, so the first losing pick ends the run.
-        assertEquals(0, (RunDriver("aldric").autoplay(AutoplayMode.LOSING).phase as RunPhase.Lost).scene)
-        // Rook's one Normal guard saves scene 0, then scene 1 is lost.
-        val rook = RunDriver("rook").autoplay(AutoplayMode.LOSING)
-        assertEquals(1, rook.eventsNamed("rescue").size)
-        assertEquals(1, (rook.phase as RunPhase.Lost).scene)
+    fun losingAutoplay_losesAtTheFirstLosingPick_forEveryCompanion() {
+        for (companion in companions) {
+            val run = RunDriver(companion).autoplay(AutoplayMode.LOSING)
+            assertEquals(companion, 0, (run.phase as RunPhase.Lost).scene)
+            assertTrue(companion, run.eventsNamed("rescue").isEmpty())
+        }
+    }
+
+    /** After GUARD's catch (2026-11-28) autoplay picks among the cards left: the wanted kind if one is left, else the first. */
+    @Test
+    fun afterACatch_autoplayNeverPicksTheCaughtCard() {
+        val grove = RunDriver("rook").toFirstChoice().ability().pick("s1-b").again()
+        val fallback = Autoplay.next(grove.state, AutoplayMode.LOSING, CHOOSE_DELAY_MS) as AutoplayMove.Choose
+        assertEquals(grove.state.pickable(0).first(), fallback.optionId)
+        assertTrue(fallback.optionId != "s1-b")
+        val twoCards = RunDriver("rook", story = Fixtures.flexible).toFirstChoice().ability().pick("s1-b").again()
+        assertEquals("s1-c", (Autoplay.next(twoCards.state, AutoplayMode.LOSING, CHOOSE_DELAY_MS) as AutoplayMove.Choose).optionId)
+        val twoTraps = RunDriver("rook", story = Fixtures.flexible).toFirstChoice().pick("s1-c").toNextChoice().ability().pick("s2-b").again()
+        assertEquals("s2-c", (Autoplay.next(twoTraps.state, AutoplayMode.LOSING, CHOOSE_DELAY_MS) as AutoplayMove.Choose).optionId)
+        assertEquals("s2-a", (Autoplay.next(twoTraps.state, AutoplayMode.SAFE, CHOOSE_DELAY_MS) as AutoplayMove.Choose).optionId)
+    }
+
+    /** Every move autoplay plans is one the engine takes, with Rook called wherever he can be (no stuck or refused pick). */
+    @Test
+    fun everyAutoplayMove_isAccepted_withRookCalledWhereverHeCanBe() {
+        for (story in listOf(Fixtures.sunlitGrove, Fixtures.flexible, Fixtures.sunlitGrove.copy(difficulty = Difficulty.EASY.name))) {
+            for (mode in AutoplayMode.entries) {
+                for (seed in 1L..8L) {
+                    val run = RunDriver("rook", seed = seed, story = story).autoplay(mode, callGuard = true)
+                    val label = "${story.id} ${story.difficulty} $mode $seed"
+                    assertTrue(label, run.state.finished)
+                    assertTrue(label, run.eventsNamed("run_ignored").isEmpty())
+                }
+            }
+        }
     }
 
     @Test
@@ -128,10 +157,15 @@ class AutoplayTest {
      * Plays the run the way StoryDirector does: the engine's tick and autoplay's move are both scheduled, and the
      * earlier one runs (the move first on a tie, which the engine accepts since Continue unlocks at that time).
      */
-    private fun RunDriver.autoplay(mode: AutoplayMode): RunDriver = apply {
+    private fun RunDriver.autoplay(
+        mode: AutoplayMode,
+        callGuard: Boolean = false,
+    ): RunDriver = apply {
         if (state.phase == RunPhase.Idle) start()
         repeat(MAX_STEPS) {
             if (state.finished) return@apply
+            // The player calls Rook whenever the button would take it (2026-11-28); autoplay itself never does.
+            if (callGuard && AbilityRules.canGuard(state)) ability()
             val move = Autoplay.next(state, mode, CHOOSE_DELAY_MS)
             val tickAt = state.deadlineAtMs
             when {

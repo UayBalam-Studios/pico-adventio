@@ -1,9 +1,10 @@
 """Content rules: the app's ContentValidator (FR-21), plus the editor's stricter rules and the shot-brief checks.
 
 Anything the editor accepts must also pass the app. The extra rules only ever reject more: text can't be
-empty or contain line breaks, scene ids must be exactly s1..s3, ids are slugs, a GUARD companion has no failLine.
-Option ids are 2 or 3 of sN-a..sN-c in letter order, and a scene has a safe and a losing card, as in the app
-(2026-10-20). A malformed companions file stops the whole app from loading content, so types are checked first.
+empty or contain line breaks, scene ids must be exactly s1..s3, ids are slugs. Option ids are 2 or 3 of sN-a..sN-c in
+letter order, and a scene has a safe and a losing card, as in the app (2026-10-20). Only the kind that rescues (GUARD
+since 2026-11-28) has a rescue line; a stray `failLine` (GAMBLE's, gone with its 50/50 rescue) isn't checked, as the
+app ignores it and Save drops it. A malformed companions file stops the whole app from loading content, so types are checked first.
 `realFiles_pass` in `:core:test` remains the final word.
 
 Errors and warnings carry index paths into the posted arrays, e.g. `stories[2].scenes[0].options[1].video`.
@@ -17,8 +18,6 @@ import shotlist
 
 _ID = re.compile(config.ID_PATTERN)
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-# Kotlin requires a failLine for this kind (ContentValidator: `abilityKind == AbilityKind.GAMBLE`).
-FAIL_LINE_KIND = "GAMBLE"
 
 
 class Report:
@@ -110,15 +109,10 @@ def validate_companions(report, companions_file, facts):
         if kind not in facts.kinds:
             report.error(f"{base}.ability.kind", f"must be one of {', '.join(facts.kinds)}")
         elif not facts.rescues(kind):
-            for key in ("rescueLine", "failLine"):
-                if key in ability:
-                    report.error(f"{base}.ability.{key}", f"{kind} has no {key}; leave it out")
+            if "rescueLine" in ability:
+                report.error(f"{base}.ability.rescueLine", f"{kind} has no rescueLine; leave it out")
         else:
             _text(report, f"{base}.ability.rescueLine", ability.get("rescueLine"), limits["ability.rescueLine"])
-            if kind == FAIL_LINE_KIND:
-                _text(report, f"{base}.ability.failLine", ability.get("failLine"), limits["ability.failLine"])
-            elif "failLine" in ability:
-                report.error(f"{base}.ability.failLine", f"only {FAIL_LINE_KIND} has a failLine")
     for key, what in (("id", "id"), ("name", "name")):
         values = [c.get(key) for c in companions if isinstance(c, dict) and isinstance(c.get(key), str)]
         for dup in _duplicates(values):

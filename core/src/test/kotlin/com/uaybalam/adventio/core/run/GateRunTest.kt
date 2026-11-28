@@ -88,11 +88,11 @@ class GateRunTest {
         assertNull(danger.scene)
     }
 
-    /** Aldric's REVEAL marks cards; it can't rescue, so a gate loss ends the story at the gate. */
+    /** A gate loss ends the story at the gate. */
     @Test
     fun withAldric_aGateLoss_endsTheStory() {
         val run = toGate("aldric").gate(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Lost(null, ClipIds.GATE, gambleFailed = false), run.phase)
+        assertEquals(RunPhase.Lost(null, ClipIds.GATE), run.phase)
         assertTrue(run.state.finished)
         assertEquals(BeatKind.LOSS, run.beats.last())
         assertEquals(listOf(false), run.effects.filterIsInstance<RunEffect.Finished>().map { it.won })
@@ -102,46 +102,35 @@ class GateRunTest {
         assertNull(results.losingChoice)
     }
 
-    /** Rook's GUARD saves him, spending his one charge (Normal): a losing pick in scene 1 then ends the story. */
+    /** No companion rescues a gate loss (2026-11-28): the story ends at the gate whoever came along, and Rook keeps his charge. */
     @Test
-    fun withRook_aGateLoss_isRescued_thenThePrelude() {
-        val run = toGate("rook").gate(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Rescue(null), run.phase)
-        assertEquals(0, run.state.charges)
-        assertEquals(run.companion.ability.rescueLine, ui(run).narration)
-        run.proceed()
-        assertEquals(RunPhase.Prelude, run.phase)
-        run.proceed().elapse()
-        assertEquals(RunPhase.Choose(0), run.phase)
-        run.pick(run.state.script.scenes[0].losingIds.first())
-        assertTrue(run.phase is RunPhase.Lost)
+    fun aGateLoss_endsTheStory_forEveryCompanion() {
+        for (companion in listOf("aldric", "rook", "mara")) {
+            val run = toGate(companion).gate(GateOutcome.LOSE).elapse()
+            assertEquals(companion, RunPhase.Lost(null, ClipIds.GATE), run.phase)
+            assertTrue(companion, run.eventsNamed("rescue").isEmpty())
+            assertEquals(companion, run.state.script.charges, run.state.charges)
+        }
     }
 
-    /** Mara's GAMBLE rolls: the gate's roll is the run's first after the cards are dealt, as scene 1's would be. */
+    /** The gate has no cards, so no ability button: Rook can't be called there (2026-11-28). */
     @Test
-    fun withMara_aGateLoss_rollsHerGamble() {
-        val (winSeed, lossSeed) = GambleSeeds.seeds
-        assertEquals(RunPhase.Rescue(null), toGate("mara", winSeed).gate(GateOutcome.LOSE).elapse().phase)
-        val failed = toGate("mara", lossSeed).gate(GateOutcome.LOSE).elapse()
-        assertEquals(RunPhase.Lost(null, ClipIds.GATE, gambleFailed = true), failed.phase)
-        assertEquals(failed.companion.ability.failLine, ui(failed).failLine)
+    fun theAbility_isIgnoredAtTheGate() {
+        val run = toGate("rook").ability()
+        assertEquals(RunPhase.Gate, run.phase)
+        assertEquals(1, run.state.charges)
+        assertFalse(ui(run, MinigameStatus.OFFERED).abilityVisible)
     }
 
     @Test
-    fun theGate_isNeverSaved_andAGateRoll_replaysOnResume() {
-        val (winSeed, _) = GambleSeeds.seeds
-        val run = toGate("mara", winSeed)
+    fun theGate_isNeverSaved_andDrawsNothing() {
+        val run = toGate("rook")
         assertEquals(emptyList<SceneStart>(), run.saved)
-        run.gate(GateOutcome.LOSE).elapse().proceed()
+        run.gate(GateOutcome.WIN)
         assertEquals(RunPhase.Prelude, run.phase)
         assertEquals(emptyList<SceneStart>(), run.saved)
         run.proceed()
-        val start = run.saved.first()
-        assertEquals(SceneStart(scene = 0, charges = 0, revealed = emptySet(), rngDraws = 1), start)
-        // Resume starts scene 1 with the same random numbers the uninterrupted run has there.
-        val resumed = RunDriver(companionId = "mara", seed = winSeed, story = story).restore(start)
-        assertEquals(RunPhase.Present(0), resumed.phase)
-        assertEquals(run.state.rngState to run.state.rngDraws, resumed.state.rngState to resumed.state.rngDraws)
+        assertEquals(SceneStart(scene = 0, charges = 1, revealed = emptySet(), rngDraws = 0), run.saved.first())
     }
 
     @Test
@@ -176,7 +165,6 @@ class GateRunTest {
     fun theGate_keepsTheIntrosSwing_andReadsItsOffer() {
         assertEquals(ClipIds.INTRO, SwingMoments.of(RunPhase.Gate, story))
         assertNull(SwingMoments.of(RunPhase.Danger(null, ClipIds.GATE), story))
-        assertNull(SwingMoments.of(RunPhase.Rescue(null), story))
         assertEquals(ClipIds.GATE_OFFER, NarrationBeats.of(RunPhase.Gate, story))
         assertEquals(ClipIds.GATE, NarrationBeats.of(RunPhase.Danger(null, ClipIds.GATE), story))
     }

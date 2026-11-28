@@ -70,7 +70,12 @@ sealed interface RunPhase {
         override val label = "PRESENT"
     }
 
-    data class Choose(override val scene: Int) : RunPhase {
+    /**
+     * The scene's cards are up for a pick. [again] (2026-11-28): they're dealt again after GUARD took the fall for a
+     * losing pick ([RunState.caught]): the situation's voice doesn't play again, the scene's mini-game isn't offered
+     * again, and only a card can be picked.
+     */
+    data class Choose(override val scene: Int, val again: Boolean = false) : RunPhase {
         override val label = "CHOOSE"
     }
 
@@ -91,10 +96,11 @@ sealed interface RunPhase {
     }
 
     /**
-     * The companion's rescue; [scene] is null after the gate's loss, and Continue then goes on to the story. After the
-     * breach's loss (2026-11-27) [breach] is set, and Continue goes on to the scene after [scene], not into the breach again.
+     * The companion took the fall (the human's decisions, 2026-11-28): GUARD was called before the pick, and [optionId]
+     * in [scene] was a losing card, so the run never reaches DANGER. Continue deals the scene's cards again, with that card
+     * face-up and out of play (`Choose(scene, again = true)`). Nothing rescues after a DANGER any more.
      */
-    data class Rescue(override val scene: Int?, val breach: Boolean = false) : RunPhase {
+    data class Rescue(override val scene: Int, val optionId: String) : RunPhase {
         override val label = "RESCUE"
     }
 
@@ -106,8 +112,8 @@ sealed interface RunPhase {
         override val label = "WON"
     }
 
-    /** [gambleFailed]: a GAMBLE rescue was rolled and lost, so the console adds the fail line. [scene] is null at the gate. */
-    data class Lost(override val scene: Int?, val optionId: String, val gambleFailed: Boolean) : RunPhase {
+    /** The story ends: a losing pick, or a lost gate or breach. [scene] is null at the gate. */
+    data class Lost(override val scene: Int?, val optionId: String) : RunPhase {
         override val label = "LOST"
     }
 
@@ -181,14 +187,13 @@ sealed interface RunAction {
 enum class GateOutcome { WIN, LOSE, SKIPPED }
 
 /**
- * Whether this phase is one of the breach's (2026-11-27): the game on offer, or its loss's DANGER, RESCUE or LOST. They
- * carry the scene the breach follows, but none of that scene's cards, hint or Reveal belong to them.
+ * Whether this phase is one of the breach's (2026-11-27): the game on offer, or its loss's DANGER or LOST. They carry the
+ * scene the breach follows, but none of that scene's cards, hint or Reveal belong to them.
  */
 val RunPhase.atBreach: Boolean
     get() =
         when (this) {
             is RunPhase.Breach -> true
-            is RunPhase.Rescue -> breach
             is RunPhase.Danger -> optionId == ClipIds.BREACH
             is RunPhase.Lost -> optionId == ClipIds.BREACH
             else -> false
@@ -231,8 +236,8 @@ sealed interface RunEffect {
 
 /**
  * The run as it stood when scene [scene] began (FR-22): a snapshot restores the run at PRESENT([scene]) from it,
- * so a scene interrupted anywhere replays from its start. [rngDraws] counts only FR-05 step-2 draws (GAMBLE
- * rolls and Hard-timeout picks).
+ * so a scene interrupted anywhere replays from its start, with the charges it began with. [rngDraws] counts only
+ * FR-05 step-2 draws: Hard-timeout picks (GAMBLE's rolls went with its rescue, 2026-11-28).
  */
 data class SceneStart(val scene: Int, val charges: Int, val revealed: Set<Int>, val rngDraws: Int)
 
@@ -249,7 +254,6 @@ data class RunScript(
     val charges: Int,
     val hints: Boolean,
     val decisionMs: Long?,
-    val gambleWinChance: Double,
     /** The story has a prelude (2026-11-25): the intro's Continue leads to it, and its Continue to scene 1. */
     val prelude: Boolean = false,
     /** The story has a gate (2026-11-25): the intro's Continue leads to it, and its result to the prelude (or scene 1). */
@@ -272,10 +276,9 @@ data class RunScript(
                         )
                     },
                 abilityKind = abilityKind,
-                charges = AbilityRules.charges(difficulty),
+                charges = AbilityRules.charges(abilityKind, difficulty),
                 hints = AbilityRules.hintsShown(difficulty),
                 decisionMs = RunConfig.decisionMs(difficulty),
-                gambleWinChance = AbilityRules.GAMBLE_WIN_CHANCE,
                 prelude = story.prelude != null,
                 gate = story.gate != null,
                 breachAfter = story.breachScene,
@@ -310,6 +313,10 @@ data class RunState(
     val sceneStart: SceneStart? = null,
     /** The scenes whose pick was their mini-game's result (2026-11-23): their cards never show. */
     val minigamePicks: Set<Int> = emptySet(),
+    /** The scene GUARD was called for (2026-11-28): its next pick, if it's a losing card, is caught at the flip. */
+    val guardedScene: Int? = null,
+    /** The card GUARD caught in each scene (2026-11-28): face-up as losing, and out of play when the cards are dealt again. */
+    val caught: Map<Int, String> = emptyMap(),
 ) {
     val paused: Boolean get() = pauses.isNotEmpty()
 
@@ -323,6 +330,9 @@ data class RunState(
      * replay the same runs (2026-10-20).
      */
     fun revealedCard(scene: Int): String? = if (scene in revealed) order[scene].firstOrNull { isLosing(scene, it) } else null
+
+    /** The cards that can still be picked in [scene], in the shown order: all of them but the one GUARD caught (2026-11-28). */
+    fun pickable(scene: Int): List<String> = order[scene].filterNot { it == caught[scene] }
 
     companion object {
         fun initial(setup: RunSetup, script: RunScript): RunState = RunState(setup = setup, script = script)

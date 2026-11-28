@@ -53,10 +53,8 @@
       },
       "presentation": "Captain Mara Quill flips her brass compass open and watches the needle spin. \"Lucky us,\" she says. \"Let's find some trouble.\"",
       "ability": {
-        "kind": "GAMBLE",
-        "name": "Lucky Vector",
-        "rescueLine": "Her compass needle snaps still, and she yanks you out of harm's way. \"Never doubt the needle.\"",
-        "failLine": "The needle spins and spins. For once, her luck runs out."
+        "kind": "TIME",
+        "name": "Lucky Vector"
       }
     }
   ]

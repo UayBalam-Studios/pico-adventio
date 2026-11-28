@@ -159,7 +159,20 @@ class ContentCodecTest {
     fun abilityKind_parsesKnownKinds() {
         assertEquals(AbilityKind.REVEAL, Fixtures.companion("aldric").ability.abilityKind)
         assertEquals(AbilityKind.GUARD, Fixtures.companion("rook").ability.abilityKind)
-        assertEquals(AbilityKind.GAMBLE, Fixtures.companion("mara").ability.abilityKind)
-        assertTrue(AbilityKind.GAMBLE.rescues && !AbilityKind.REVEAL.rescues)
+        assertEquals(AbilityKind.TIME, Fixtures.companion("mara").ability.abilityKind)
+        // Only GUARD rescues (2026-11-28); GAMBLE is gone.
+        assertEquals(listOf(AbilityKind.GUARD), AbilityKind.entries.filter { it.rescues })
+        assertNull(AbilityKind.parse("GAMBLE"))
+    }
+
+    /** GAMBLE's `failLine` went with its rescue (2026-11-28): a file that still has one loads, as unknown keys are ignored. */
+    @Test
+    fun anOldFailLine_stillLoads() {
+        val text =
+            """{"version":1,"companions":[{"id":"mara","name":"Mara","title":"t","backstory":"b","personality":{"tag":"g","line":"l"},""" +
+                """"equipment":{"name":"e"},"presentation":"p","ability":{"kind":"TIME","name":"Lucky Vector","failLine":"The needle spins."}}]}"""
+        val ability = ContentCodec.companions(text).single().ability
+        assertEquals(AbilityKind.TIME, ability.abilityKind)
+        assertNull(ability.rescueLine)
     }
 }
