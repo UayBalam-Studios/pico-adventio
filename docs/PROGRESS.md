@@ -4341,6 +4341,16 @@ You asked to add the new Hold the Gate mini-game after the first scenario and be
 - **Sounds:** `SoundConfigCore.BREACH_SOUNDS`, placeholders `PH_breach_ram|crack|creak|clink|knock|chop|burst.wav` from `tools/gen_placeholder_sfx.py` (after the prototype's synthesised ones), plus the gate's clunk, tick and chime.
 - **Content editor:** a Hold the Gate card (add or remove, an "after scene" select, the four texts with counters), `content_io`'s `BREACH` spec, `validate.py`'s mirror, the shot list's two rows after the `after` scene's options, `kotlin_facts` (whose enum reader no longer stops at a `;` inside a comment), tests and the README.
 - **The story:** Rukul's Wrath has a breach after `s1`, written through the editor's save (both copies identical). Its texts are Claude's draft, flagged in the story's draft note; its two clips are labelled stills (`PH_breach-offer.jpg`, `PH_breach.jpg`, drawn with `ph_still.py`) until yours arrive. The shot list has 80 rows, Rukul's Wrath 16.
+  - **Why you go to the gate** (your requests, later on 2026-11-27):
+    - **The offer** is your draft, polished, with one sentence added (the hammer): the goblins push to get through the main gate, and you rush to hold the defenses while the reinforcements gather in the courtyard.
+    - **No battering ram:** the breach's outcome and both clip briefs (and so the shot list's rows) no longer mention one, and the outcome says the gate fell before the reinforcements were ready.
+    - **The game's own lines:** the console's and the HUD's say the reinforcements are getting ready instead of the garrison coming; "Ram hit!" became "Slam!" and "The ram falls silent." became "The pounding stops.". The code still calls the blows the ram's.
+    - The draft note says what's yours.
+  - **Your clips and voices** (later on 2026-11-27, through the content editor's Clips tab):
+    - `breach-offer` is a new clip (2560×1440, 10.0 s): first-person, running across the courtyard to the gate.
+    - `breach` reuses the gate's loss clip (`gate.mp4`, 12.0 s).
+    - Their voices run 8.1 s and 10.2 s. The placeholder stills are gone, and all 16 of Rukul's Wrath's beats have a clip and a voice.
+    - `tools/clips.py check` passes. It warns that `breach` runs past the shot list's 10 s and that both clips' bitrates are over PERF-08's, which only warn.
 - **The kit (`tools/blender/build_breach_kit.py`, a helper's port of the prototype session's scratch script):** it imports the shipped `gate.glb`, measures it, and writes `minigame/breach_kit.glb` (826 KB, 18,443 triangles, one 512² JPEG) and `breach.json`, in about 4 s, byte for byte the same each run.
   - **Measured (gate barred):**
     - The plank faces lie at z −0.055 m.
@@ -4375,7 +4385,7 @@ You asked to add the new Hold the Gate mini-game after the first scenario and be
 
 ### Human checklist
 - [ ] Read Hold the Gate's texts in the content editor's Hold the Gate card (Rukul's Wrath): the offer, its clip's brief, the breach's outcome and its clip's brief are Claude's draft.
-- [ ] Supply the two clips (`breach-offer`, the ram pounding the barred gate; `breach`, the gate bursting) and their voices through the Clips tab; they replace `PH_breach-offer.jpg` and `PH_breach.jpg`.
+- [x] Supply the two clips (`breach-offer`, the goblins pounding on the barred gate, no battering ram; `breach`, the gate bursting) and their voices through the Clips tab; they replace `PH_breach-offer.jpg` and `PH_breach.jpg`. Done later on 2026-11-27.
 - [ ] On the headset, play a round: the gate's distance, how easily the ray finds the hinge pins and bolts, the difficulty (`breach_tune` changes it live), and the HUD above your line to the gate.
 - [ ] Check the upper hinges' damage reads well: those pins drop out of the bottom of their knuckles (F154).
 - [ ] Read scene 2's opening after a breach that Rook rescued: it says the troll smashes through the main gate, which the goblins have just broken.
