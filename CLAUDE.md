@@ -80,6 +80,13 @@ These are PowerShell commands, run from the repo root. pico-cli 0.6.0 uses the s
 - Build: `.\gradlew.bat :app:assembleDebug`
 - Unit tests: `.\gradlew.bat testDebugUnitTest :core:test`
 - Lint: `.\gradlew.bat :app:lintDebug`
+- Release build (2026-11-29): `.\gradlew.bat :app:assembleRelease -Padventio.versionName=X.Y.Z` writes `app\build\outputs\apk\release\app-release.apk`. It isn't debuggable, has no DBG receiver (that lives in the `debug` source set), and is signed v1 + v2 with the release key below, or left unsigned without it.
+
+**Release signing** (2026-11-29). `app/build.gradle.kts` signs release builds with Adventio's release key when all four values are set:
+- **Where:** `adventio.release.storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `local.properties` (git ignores it), or, for CI, `ADVENTIO_RELEASE_STORE_FILE`, `_STORE_PASSWORD`, `_KEY_ALIAS` and `_KEY_PASSWORD`. CI doesn't sign release builds yet.
+- **The key:** `%USERPROFILE%\.android\adventio-release.jks` on the Windows PC (PKCS12, alias `adventio`, RSA 4096, valid 10,000 days), outside the repo. In `local.properties` its path uses forward slashes, and a backslash in the password is written `\\`.
+- **Rules:** never commit the keystore, never put its password in a tracked file, and never print `local.properties`. Back up the keystore and its password together: an app published under the key can only be updated with it.
+- **Another machine** (the Mac): copy the keystore there and add the same four lines to its `local.properties`.
 
 **CI** (GitHub Actions, 2026-11-21; docs/PROGRESS.md, "CI builds"). `.github/workflows/apk.yml` runs on `ubuntu-24.04`:
 - **Every pull request and push to `main`:** `:core:test testDebugUnitTest :app:assembleDebug`, then the packaging check below. Nothing is uploaded: the debug APK (578 MB) is bigger than GitHub Free's 500 MB pool for workflow artifacts.

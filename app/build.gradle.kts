@@ -1,7 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
+}
+
+// Release signing (2026-11-29): the release key comes from local.properties (git ignores it) or, in CI, from
+// environment variables, never from source. Without all four values a release build stays unsigned. See CLAUDE.md.
+val releaseSigning: Map<String, String>? = run {
+    val local = Properties()
+    rootProject.file("local.properties").takeIf { it.isFile }?.reader(Charsets.UTF_8)?.use { local.load(it) }
+    val values = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith { key ->
+        local.getProperty("adventio.release.$key")
+            ?: System.getenv("ADVENTIO_RELEASE_" + key.replace(Regex("([A-Z])"), "_\$1").uppercase())
+    }
+    if (values.values.all { !it.isNullOrBlank() }) values.mapValues { it.value!! } else null
 }
 
 android {
@@ -21,6 +35,20 @@ android {
         ndk { abiFilters.add("arm64-v8a") }
     }
 
+    signingConfigs {
+        releaseSigning?.let { s ->
+            create("release") {
+                storeFile = file(s.getValue("storeFile"))
+                storePassword = s.getValue("storePassword")
+                keyAlias = s.getValue("keyAlias")
+                keyPassword = s.getValue("keyPassword")
+                // v1 (JAR) as well as v2: minSdk 35 needs only v2, but some store checks still read v1.
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -28,6 +56,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (releaseSigning != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
