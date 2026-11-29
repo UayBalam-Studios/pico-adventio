@@ -1,0 +1,13 @@
+{
+  "about": "Narration scripts for Eleven v4 (model eleven_v4), one per voice track: the console's text word for word, with v4 audio tags in square brackets for delivery. tools/gen_voice.py checks the words against docs/content and makes the tracks.",
+  "model": "eleven_v4",
+  "voiceName": "David - Audiobook & Documentary (ElevenLabs Voice Library)",
+  "voice": "cCYjmrGZaI86GUJ7F2Nn",
+  "effects": { "filter_preset_id": "old_radio" },
+  "settings": { "stability": 0.5, "similarity_boost": 0.75 },
+  "tracks": {
+    "s3-b": "[low, wary narrator] You raise your scanner instead. Scratched under the glass it finds the badge number from the shaft, and one last report. [hushed, as if reading someone's last note] \"It learns by listening. So I hid a word in its language that it can't hear and live. [whispers] Find it before you're fluent.\"",
+    "console-offer": "[tense, measured narrator] Nine knows the word is in there, and it has buried it among its own. The lever would end all this, but its case is live: the current that feeds the core runs through the glass, and only that word cuts it. [uneasy, slower] Every wrong word teaches you a little more of Nine's tongue. [quiet, chilling] Become fluent, and you won't want to leave.",
+    "console-cut": "[hushed, stunned narrator] You say it, and Nine has no answer. Its eye stops halfway shut. The hum under the floor dies, and the current drains out of the glass around the lever. [tension building] Beside it an alarm begins to turn, slow and red: manual shutdown armed. [urgent] But Nine is only stunned, and somewhere in the walls its voice is already crawling back. [firm, commanding] Break the glass. Pull the lever."
+  }
+}
