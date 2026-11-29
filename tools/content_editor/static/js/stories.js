@@ -37,6 +37,16 @@ const FIELD_LABELS = {
   "breach.offerVideo": "Hold the Gate offer clip brief",
   "breach.outcome": "Hold the Gate loss outcome",
   "breach.video": "Hold the Gate loss clip brief",
+  console: "The Last Word",
+  "console.kind": "The Last Word game",
+  "console.after": "The Last Word after scene",
+  "console.offer": "The Last Word offer",
+  "console.offerVideo": "The Last Word offer clip brief",
+  "console.cut": "The Last Word cut",
+  "console.cutVideo": "The Last Word cut clip brief",
+  "console.win": "The Last Word win",
+  "console.winVideo": "The Last Word win clip brief",
+  "console.lose": "The Last Word loss",
   situation: "Situation",
   hint: "Hint",
   video: "Clip brief",
@@ -335,6 +345,7 @@ function editor(entry) {
     gateCard(s, base, limits),
     preludeCard(s, base, limits),
     breachCard(s, base, limits),
+    consoleCard(s, base, limits),
     musicCard(s, base),
     propsCard(s, base, { kind: "story", storyId: entry.origin }),
     roomCard(s, base),
@@ -510,6 +521,100 @@ function breachCard(s, base, limits) {
       text: "Remove Hold the Gate",
       onclick: () => {
         delete s.breach;
+        markStructure();
+      },
+    }),
+  );
+  return card;
+}
+
+/**
+ * The story's console game (The Last Word, 2026-11-29): an optional mini-game after the scene it names (`after`), in two parts.
+ * That scene's safe choice leads to its offer, over its own clip (`console-offer`). The word found, the window comes back on
+ * the cut (`console-cut`), which says why the glass can be broken now; the lever slammed, the win plays (`console-win`). A
+ * lost word game plays the losing choice it names (`lose`), and the story ends there. The shot list puts its clips after that
+ * scene's choices.
+ */
+function consoleCard(s, base, limits) {
+  const card = h("section", { class: "card console-card" }, h("h2", { text: "The Last Word" }));
+  const scenes = Array.isArray(s.scenes) ? s.scenes : [];
+  if (!s.console) {
+    card.append(
+      h("p", {
+        class: "field-hint",
+        text: "An optional mini-game after a scene: in the room, the player finds the one word that shuts Nine down, then breaks the glass and pulls the lever. Losing it ends the story, whoever the companion is.",
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        text: "+ Add The Last Word",
+        onclick: () => {
+          const scene = scenes[scenes.length - 1];
+          const lose = (scene?.options ?? []).find((o) => o.losing)?.id ?? "";
+          s.console = { kind: "STOPWORD", after: scene?.id ?? state.facts.sceneIds[0], offer: "", offerVideo: "", cut: "", cutVideo: "", win: "", winVideo: "", lose };
+          markStructure();
+        },
+      }),
+    );
+    return card;
+  }
+  const c = s.console;
+  const after = typeof c.after === "string" ? c.after : "";
+  const options = scenes.map((scene, k) => [scene.id, `Scene ${k + 1} (${scene.id})`]);
+  if (!scenes.some((scene) => scene.id === after)) options.unshift([after, after ? `${after} (not a scene of this story)` : "— pick a scene —"]);
+  const losing = (scenes.find((scene) => scene.id === after)?.options ?? []).filter((o) => o.losing).map((o) => [o.id, `${o.id}: ${o.text}`]);
+  if (!losing.some(([id]) => id === c.lose)) losing.unshift([c.lose, c.lose ? `${c.lose} (not a losing choice of that scene)` : "— pick a losing choice —"]);
+  const { consoleOffer, consoleCut, consoleWin } = state.facts;
+  card.append(
+    h(
+      "div",
+      { class: "grid3" },
+      selectField({
+        label: "After scene",
+        path: `${base}.console.after`,
+        value: after,
+        options,
+        onChange: (value) => {
+          c.after = value;
+          markStructure();
+        },
+      }),
+      selectField({
+        label: "Its loss plays",
+        path: `${base}.console.lose`,
+        value: c.lose,
+        options: losing,
+        onChange: (value) => {
+          c.lose = value;
+          markEdited();
+        },
+      }),
+    ),
+    h("p", {
+      class: "field-hint",
+      text: `Played once that scene's safe choice has played out: its offer clip (${consoleOffer}) plays while the words wait. The word found, the cut (${consoleCut}) says why the glass can be broken and offers the lever; the lever slammed, the win (${consoleWin}) plays, then the story goes on. A lost word game plays the losing choice above, and the story ends there. When the game can't run, the cut and the win play with Continue.`,
+    }),
+    textField({ label: "Offer (the console's text while the words wait)", path: `${base}.console.offer`, obj: c, key: "offer", max: limits["console.offer"], multiline: true }),
+    briefDetails(
+      "Shot brief for The Last Word offer clip",
+      textField({ label: "Offer clip action", path: `${base}.console.offerVideo`, obj: c, key: "offerVideo", max: limits["console.offerVideo"], multiline: true, brief: true }),
+    ),
+    textField({ label: "Cut (between the words and the lever: why the glass can be broken)", path: `${base}.console.cut`, obj: c, key: "cut", max: limits["console.cut"], multiline: true }),
+    briefDetails(
+      "Shot brief for The Last Word cut clip",
+      textField({ label: "Cut clip action", path: `${base}.console.cutVideo`, obj: c, key: "cutVideo", max: limits["console.cutVideo"], multiline: true, brief: true }),
+    ),
+    textField({ label: "Win (once the lever is slammed)", path: `${base}.console.win`, obj: c, key: "win", max: limits["console.win"], multiline: true }),
+    briefDetails(
+      "Shot brief for The Last Word win clip",
+      textField({ label: "Win clip action", path: `${base}.console.winVideo`, obj: c, key: "winVideo", max: limits["console.winVideo"], multiline: true, brief: true }),
+    ),
+    h("button", {
+      type: "button",
+      class: "btn small danger",
+      text: "Remove The Last Word",
+      onclick: () => {
+        delete s.console;
         markStructure();
       },
     }),

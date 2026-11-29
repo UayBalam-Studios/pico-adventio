@@ -249,6 +249,46 @@ class ValidateTest(unittest.TestCase):
         self.assertIn("The castle gate splinters under a battering ram at dusk.", report.briefs[f"stories[{self.grove}].breach.video"])
         self.assert_error(run(video="the goblins attack the gate"), ".breach.video", "shot briefs can't use attack")
 
+    def test_console(self):
+        # A story's console game (The Last Word, 2026-11-29): optional; the STOPWORD game after one of the story's scenes, its
+        # offer, cut and win with their briefs, and a losing option of that scene for its loss.
+        console = {
+            "kind": "STOPWORD",
+            "after": "s3",
+            "offer": "The word is in there.",
+            "offerVideo": "a glowing eye opens on a console screen",
+            "cut": "It is stunned. Break the glass.",
+            "cutVideo": "the camera turns to a red lever under glass",
+            "win": "The lever slams down.",
+            "winVideo": "a red lever slams down and the lights go dark",
+            "lose": "s3-a",
+        }
+
+        def run(**fields):
+            return self.broken_story(lambda s: s.update(console=dict(console, **fields)))
+
+        def without(key):
+            return self.broken_story(lambda s: s.update(console={k: v for k, v in console.items() if k != key}))
+
+        self.assertEqual([], run().errors)
+        self.assert_error(run(kind="BREACH"), ".console.kind", "a story's console game is the STOPWORD")
+        self.assert_error(run(after="s9"), ".console.after", "must be one of the story's scenes: s1, s2, s3")
+        self.assert_error(without("after"), ".console.after", "must be one of")
+        self.assert_error(run(lose="s3-b"), ".console.lose", "s3-b is a safe option, expected a losing one")
+        self.assert_error(run(lose="s1-b"), ".console.lose", "must be one of s3's options")
+        for key in ("offer", "offerVideo", "cut", "cutVideo", "win", "winVideo"):
+            self.assert_error(run(**{key: " "}), f".console.{key}", "can't be empty")
+            self.assert_error(without(key), f".console.{key}", "is missing")
+        self.assert_error(run(offer="o" * 361), ".console.offer", "361 characters, at most 360")
+        self.assert_error(run(cut="c" * 401), ".console.cut", "401 characters, at most 400")
+        self.assert_error(run(win="w" * 301), ".console.win", "301 characters, at most 300")
+        self.assert_error(self.broken_story(lambda s: s.update(console="soon")), ".console", "must be an object")
+        breach = {"kind": "BREACH", "after": "s3", "offer": "o", "offerVideo": "a gate", "outcome": "x", "video": "a gate opens"}
+        self.assert_error(self.broken_story(lambda s: s.update(console=dict(console), breach=breach)), ".console.after", "already leads to the story's breach")
+        # Its three clips' briefs are shot briefs: previewed, and checked against the deny-list.
+        self.assertIn("The camera turns to a red lever under glass.", run().briefs[f"stories[{self.grove}].console.cutVideo"])
+        self.assert_error(run(winVideo="the cables attack"), ".console.winVideo", "shot briefs can't use attack")
+
     def test_music(self):
         # A story's score (2026-10-28): the app's MUSIC_NAME, and with the scores on disk given, one of them.
         self.assertEqual([], self.broken_story(lambda s: s.update(music="stone_against_sky")).errors)
