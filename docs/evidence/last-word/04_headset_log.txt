@@ -1,0 +1,91 @@
+11-29 11:39:54.311 23483 23483 I Adventio: EVT debug_cmd cmd=stopword arg=start
+11-29 11:39:54.315 23483 23483 I Adventio: EVT stopword_offer offered=false reason=loading moment=choose
+11-29 11:39:56.592 23483 23483 I Adventio: EVT stopword_loaded ms=2280 targets=4 shards=49 links=128 lights=4 lamp=true beacon=true ring=true
+11-29 11:39:56.592 23483 23483 I Adventio: EVT stopword_state from=idle to=offered reason=offer attempt=0
+11-29 11:39:56.592 23483 23483 I Adventio: EVT stopword_offer offered=true reason=- moment=choose
+11-29 11:39:56.592 23483 23483 I Adventio: EVT stopword_state from=offered to=starting reason=start attempt=1
+11-29 11:39:56.599 23483 23483 I Adventio: EVT room_layout_hold on=true
+11-29 11:39:56.599 23483 23483 I Adventio: EVT stopword_window action=minimize ok=true hidden=true phase=starting
+11-29 11:39:56.653 23483 23483 I Adventio: EVT stopword_place origin=-0.035,0.000,-0.943 facing_deg=3.94 eye=0.000,0.782,1.000 head=hmd window=window lever=1.386,0.000,-1.261 hud=-0.078,1.840,-1.561 tuned=-
+11-29 11:39:56.698 23483 23483 I Adventio: EVT object_sound name=a9_hum emitter=stopword state=play ok=true
+11-29 11:39:56.720 23483 23483 I Adventio: EVT stopword_show origin=-0.035,0.000,-0.943 yaw=3.9 eye=0.000,0.782,1.000
+11-29 11:39:56.720 23483 23483 I Adventio: EVT stopword_state from=starting to=running reason=ready attempt=1
+11-29 11:39:56.723 23483 23483 I Adventio: EVT stopword_start run=… seed=726833157 attempt=1 difficulty=NORMAL words=12 length=5 tries=4 time_s=0.00 stop=5 tuned=-
+11-29 11:39:56.908 23483 23483 I Adventio: EVT minigame_hud state=hung id=stopword_screen polls=1 scale=1.00
+11-29 11:39:56.908 23483 23483 I Adventio: EVT minigame_hud state=hung id=stopword_hud polls=1 scale=1.40
+11-29 11:39:57.003 23483 23483 I Adventio: EVT lifecycle container=theater state=background
+11-29 11:39:57.003 23483 23483 I Adventio: EVT stopword_lifecycle container=theater event=stop action=expected phase=running
+11-29 11:40:16.998 23483 23483 I Adventio: EVT stopword_struck words=1|9 by=scan
+11-29 11:40:17.002 23483 23483 I Adventio: EVT object_sound_loaded name=stopword_scan file=PH_stopword_scan.wav ms=3
+11-29 11:40:17.031 23483 23483 I Adventio: EVT object_sound name=stopword_scan emitter=stopword state=once ok=true
+11-29 11:40:18.897 23483 23483 I Adventio: EVT stopword_choose word=2 from=-
+11-29 11:40:18.901 23483 23483 I Adventio: EVT object_sound_loaded name=stopword_pick file=PH_stopword_pick.wav ms=4
+11-29 11:40:18.921 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:25.273 23483 23483 I Adventio: EVT stopword_choose word=7 from=2
+11-29 11:40:25.287 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:38.119 23483 23483 I Adventio: EVT stopword_choose word=3 from=7
+11-29 11:40:38.136 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:39.274 23483 23483 I Adventio: EVT stopword_wrong word=3 in_place=2 tries_left=3 cables=1 at_s=42.56
+11-29 11:40:39.283 23483 23483 I Adventio: EVT object_sound_loaded name=stopword_wrong file=PH_stopword_wrong.wav ms=3
+11-29 11:40:39.308 23483 23483 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 11:40:39.309 23483 23483 I Adventio: EVT object_sound_loaded name=stopword_cable file=PH_stopword_cable.wav ms=29
+11-29 11:40:39.334 23483 23483 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_0 state=once ok=true
+11-29 11:40:47.364 23483 23483 I Adventio: EVT stopword_choose word=2 from=-
+11-29 11:40:47.382 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:48.318 23483 23483 I Adventio: EVT stopword_wrong word=2 in_place=1 tries_left=2 cables=2 at_s=51.60
+11-29 11:40:48.347 23483 23483 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 11:40:48.370 23483 23483 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_1 state=once ok=true
+11-29 11:40:51.641 23483 23483 I Adventio: EVT stopword_choose word=8 from=-
+11-29 11:40:51.658 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:53.641 23483 23483 I Adventio: EVT stopword_choose word=10 from=8
+11-29 11:40:53.660 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:54.353 23483 23483 I Adventio: EVT stopword_choose word=7 from=10
+11-29 11:40:54.374 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:55.085 23483 23483 I Adventio: EVT stopword_choose word=8 from=7
+11-29 11:40:55.107 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:55.875 23483 23483 I Adventio: EVT stopword_choose word=4 from=8
+11-29 11:40:55.901 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:57.230 23483 23483 I Adventio: EVT stopword_choose word=8 from=4
+11-29 11:40:57.252 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:58.530 23483 23483 I Adventio: EVT stopword_choose word=11 from=8
+11-29 11:40:58.546 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:40:59.752 23483 23483 I Adventio: EVT stopword_choose word=6 from=11
+11-29 11:40:59.768 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:41:00.219 23483 23483 I Adventio: EVT stopword_choose word=0 from=6
+11-29 11:41:00.235 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:41:00.941 23483 23483 I Adventio: EVT stopword_choose word=6 from=0
+11-29 11:41:00.954 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:41:01.630 23483 23483 I Adventio: EVT stopword_wrong word=6 in_place=2 tries_left=1 cables=3 at_s=64.91
+11-29 11:41:01.645 23483 23483 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 11:41:01.665 23483 23483 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_0 state=once ok=true
+11-29 11:41:03.052 23483 23483 I Adventio: EVT stopword_choose word=8 from=-
+11-29 11:41:03.071 23483 23483 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 11:41:03.896 23483 23483 I Adventio: EVT stopword_wrong word=8 in_place=2 tries_left=0 cables=4 at_s=67.18
+11-29 11:41:03.896 23483 23483 I Adventio: EVT stopword_over result=lose at_s=67.17 tries=4 left_s=0.00 struck=2
+11-29 11:41:03.912 23483 23483 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 11:41:03.927 23483 23483 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_1 state=once ok=true
+11-29 11:41:03.931 23483 23483 I Adventio: EVT object_sound name=a9_hum emitter=stopword state=stop ok=-
+11-29 11:41:04.804 23483 23483 I Adventio: EVT object_sound_loaded name=stopword_lunge file=PH_stopword_lunge.wav ms=3
+11-29 11:41:04.821 23483 23483 I Adventio: EVT object_sound name=stopword_lunge emitter=stopword_cable_0 state=once ok=true
+11-29 11:41:04.840 23483 23483 I Adventio: EVT object_sound name=stopword_lunge emitter=stopword_cable_1 state=once ok=true
+11-29 11:41:05.999 23483 23483 I Adventio: EVT stopword_frames frames=6132 fps_real=88.54 game_per_real=1.00
+11-29 11:41:06.000 23483 23483 I Adventio: EVT stopword_end result=lose reason=fluent ms=69407
+11-29 11:41:06.000 23483 23483 I Adventio: EVT stopword_hide
+11-29 11:41:06.000 23483 23483 I Adventio: EVT stopword_state from=running to=ending reason=fluent attempt=1
+11-29 11:41:06.007 23483 23483 I Adventio: EVT stopword_window action=restore ok=true phase=ending
+11-29 11:41:06.021 23483 23483 I Adventio: EVT lifecycle container=theater state=foreground
+11-29 11:41:06.021 23483 23483 I Adventio: EVT room_layout_hold on=false
+11-29 11:41:06.021 23483 23483 I Adventio: EVT stopword_lifecycle container=theater event=start action=restored phase=ending
+11-29 11:41:06.021 23483 23483 I Adventio: EVT stopword_state from=ending to=done reason=pick attempt=1
+11-29 11:41:06.021 23483 23483 I Adventio: EVT stopword_result result=lose run=…
+11-29 11:41:07.196 23483 23483 I Adventio: EVT lifecycle container=theater state=background
+11-29 11:41:07.196 23483 23483 I Adventio: EVT run_paused run=… reason=SYSTEM
+11-29 11:41:15.921 23483 23483 I Adventio: EVT lifecycle container=theater state=foreground
+11-29 11:41:15.921 23483 23483 I Adventio: EVT run_resumed run=… reason=SYSTEM
+11-29 11:41:16.278 23483 23483 I Adventio: EVT lifecycle container=theater state=background
+11-29 11:41:16.278 23483 23483 I Adventio: EVT run_paused run=… reason=SYSTEM
+11-29 11:41:16.310 23483 23483 I Adventio: EVT run_phase run=… from=SAFE to=ABANDONED scene=0
+11-29 11:41:16.311 23483 23483 I Adventio: EVT run_abandoned run=… reason=window_closed
+11-29 11:41:16.404 23483 23483 I Adventio: EVT lifecycle container=room event=ON_PAUSE
+11-29 11:41:16.885 23483 23483 I Adventio: EVT lifecycle container=room event=ON_STOP
+11-29 11:41:16.891 23483 23483 I Adventio: EVT lifecycle container=room event=ON_DESTROY

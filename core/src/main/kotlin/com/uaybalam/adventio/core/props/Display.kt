@@ -5,11 +5,12 @@ import com.uaybalam.adventio.core.run.RunPhase
 
 /**
  * When a prop's display is on (2026-11-09: Arcology Nine's tower shows Nine's eye): always, except from a won run's
- * epilogue through its results, when Nine has been shut down. A loss never reaches the epilogue, so it leaves the
+ * epilogue through its results, when Nine has been shut down, or from its console game's win (2026-11-29; the lever's slam
+ * itself turns it off a moment sooner, StoryDirector.darken). A loss never reaches the epilogue, so it leaves the
  * display on, and a new run (Restart, Play again, Try again) turns it back on.
  */
 object DisplayMoments {
-    fun on(phase: RunPhase): Boolean = phase != RunPhase.Epilogue && phase != RunPhase.Won
+    fun on(phase: RunPhase): Boolean = phase != RunPhase.Epilogue && phase != RunPhase.Won && phase !is RunPhase.ConsoleWon
 }
 
 /** A display: [on] by the run's moment; its zoom frozen by the run's pause and held still by Reduce Motion (D-23). */

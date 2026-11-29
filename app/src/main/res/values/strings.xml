@@ -168,6 +168,15 @@
     <string name="minigame_breach_offer">Hammer the damage back until the reinforcements are ready. The window waits while you\'re there.</string>
     <string name="minigame_breach_running">You\'re at the gate. The window waits until the reinforcements are ready, or the gate gives way.</string>
     <string name="minigame_breach_ending">The pounding stops.</string>
+    <!-- The Last Word, the story's console game (2026-11-29): the console's row, for its words, then for its lever. -->
+    <string name="minigame_stopword_start">Face the console</string>
+    <string name="minigame_stopword_offer">Find the one word that stops Nine, before you\'re fluent. The window waits while you\'re there.</string>
+    <string name="minigame_stopword_preparing">Readying the console…</string>
+    <string name="minigame_stopword_running">You\'re at the console. The window waits until you\'re done.</string>
+    <string name="minigame_stopword_ending">The console goes quiet.</string>
+    <string name="minigame_lever_start">Break the glass</string>
+    <string name="minigame_lever_offer">The current is off. Break the glass, then pull the lever and hold it until it locks.</string>
+    <string name="minigame_lever_ending">The lever locks home.</string>
     <!-- Hold the Gate's HUD in the room. -->
     <string name="breach_hud_title">Hold the Gate</string>
     <string name="breach_hud_integrity">Gate integrity</string>
@@ -253,6 +262,35 @@
     </plurals>
     <string name="gate_result_win">The gate is barred!</string>
     <string name="gate_result_lose">The gate fell. The goblins are through.</string>
+    <!-- The Last Word, Arcology Nine's console game (2026-11-29): the scanner over Nine's screen. Nine's lines are what the scanner reads of its tongue. -->
+    <string name="stopword_hud_title">Find the stop word</string>
+    <string name="stopword_hud_fluency">Fluency</string>
+    <plurals name="stopword_hud_tries">
+        <item quantity="one">%1$d try left</item>
+        <item quantity="other">%1$d tries left</item>
+    </plurals>
+    <string name="stopword_scan">Scan</string>
+    <string name="stopword_scan_used">Scan used</string>
+    <string name="stopword_truth">Truthsworn</string>
+    <string name="stopword_notice_start">One of these words ends Nine. Pinch one to choose it, and again to speak it.</string>
+    <!-- Nine's line, then how many of the word's glyphs stand where the stop word's do. -->
+    <plurals name="stopword_notice_wrong">
+        <item quantity="one">%1$s %2$d of its %3$d glyphs stands in place.</item>
+        <item quantity="other">%1$s %2$d of its %3$d glyphs stand in place.</item>
+    </plurals>
+    <string name="stopword_nine_1">“Closer, researcher.”</string>
+    <string name="stopword_nine_2">“You are learning our tongue.”</string>
+    <string name="stopword_nine_3">“Almost fluent.”</string>
+    <string name="stopword_nine_4">“Fluent.”</string>
+    <string name="stopword_notice_scanned">Scratches under the glass: someone before you ruled these out.</string>
+    <string name="stopword_notice_truth">“That one is a lie.”</string>
+    <string name="stopword_notice_stopped">Nine is stunned, and the glass is only glass. Pinch it to break it.</string>
+    <string name="stopword_notice_lever">Pinch the lever and hold until it locks.</string>
+    <string name="stopword_notice_let_go">Hold it all the way down.</string>
+    <string name="stopword_notice_live">The glass is live until Nine is silent.</string>
+    <string name="stopword_notice_nothing_left">There\'s nothing left to rule out.</string>
+    <string name="stopword_result_win">The lever locks home. Nine goes dark.</string>
+    <string name="stopword_result_lose">“Fluent,” says Nine. The cables have you.</string>
     <string name="paused">Paused</string>
     <string name="paused_caption">Video and timer are frozen. Restart and Exit need a second tap.</string>
     <string name="resume">Resume</string>

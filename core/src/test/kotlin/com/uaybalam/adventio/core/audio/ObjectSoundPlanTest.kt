@@ -80,7 +80,9 @@ class ObjectSoundPlanTest {
                 // Gatehouse Lockdown's (2026-11-25).
                 setOf("gate_tick", "gate_click", "gate_clunk", "gate_latch", "gate_buzz", "gate_thud", "gate_chime", "gate_drums") +
                 // Hold the Gate's (2026-11-27).
-                setOf("breach_ram", "breach_crack", "breach_creak", "breach_clink", "breach_knock", "breach_chop", "breach_burst"),
+                setOf("breach_ram", "breach_crack", "breach_creak", "breach_clink", "breach_knock", "breach_chop", "breach_burst") +
+                // The Last Word's (2026-11-29).
+                setOf("stopword_pick", "stopword_wrong", "stopword_scan", "stopword_silence", "stopword_cable", "stopword_lunge", "stopword_glass", "stopword_slam"),
             names,
         )
         assertEquals("swing_bell.mp3", SoundConfigCore.fileFor("swing_bell", setOf("swing_bell.mp3", "PH_swing_bell.wav")))

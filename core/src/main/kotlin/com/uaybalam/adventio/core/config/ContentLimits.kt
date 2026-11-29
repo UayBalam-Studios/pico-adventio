@@ -29,6 +29,17 @@ object ContentLimits {
     const val BREACH_OUTCOME = 260
     const val BREACH_VIDEO = 170
 
+    /**
+     * A story's console game (The Last Word, 2026-11-29): its texts are beats of their own that tell the story, so they run
+     * longer than a scene's (the console scrolls); its win's is an outcome.
+     */
+    const val CONSOLE_OFFER = 360
+    const val CONSOLE_OFFER_VIDEO = 170
+    const val CONSOLE_CUT = 400
+    const val CONSOLE_CUT_VIDEO = 170
+    const val CONSOLE_WIN = 300
+    const val CONSOLE_WIN_VIDEO = 170
+
     const val SITUATION = 300
     const val SCENE_VIDEO = 170
     const val HINT = 130

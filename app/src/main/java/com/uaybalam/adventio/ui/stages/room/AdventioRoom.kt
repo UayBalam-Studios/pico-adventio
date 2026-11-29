@@ -32,6 +32,7 @@ import com.uaybalam.adventio.domain.BallistaGesture
 import com.uaybalam.adventio.core.minigame.breach.BreachTarget
 import com.uaybalam.adventio.ecs.minigame.BallistaPart
 import com.uaybalam.adventio.ecs.minigame.GateHit
+import com.uaybalam.adventio.ecs.minigame.StopWordHit
 import com.uaybalam.adventio.log.CyLog
 import com.uaybalam.adventio.platform.AdventioApp
 import com.uaybalam.adventio.ui.windows.theater.uiTheme
@@ -62,9 +63,14 @@ fun AdventioRoom() {
     val hud by viewModel.minigameHud.collectAsStateWithLifecycle()
     val gateHud by viewModel.gateHud.collectAsStateWithLifecycle()
     val breachHud by viewModel.breachHud.collectAsStateWithLifecycle()
+    val stopWordHud by viewModel.stopWordHud.collectAsStateWithLifecycle()
+    val stopWordScreen by viewModel.stopWordScreen.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     SpatialView(
-        modifier = Modifier.size(RoomConfig.SPATIAL_VIEW_DP.dp).then(minigameGestures(room, viewModel::onBallistaGesture, viewModel::onGateGesture, viewModel::onBreachGesture)),
+        modifier =
+            Modifier
+                .size(RoomConfig.SPATIAL_VIEW_DP.dp)
+                .then(minigameGestures(room, viewModel::onBallistaGesture, viewModel::onGateGesture, viewModel::onBreachGesture, viewModel::onStopWordGesture)),
         attachments = {
             hud?.let { ui ->
                 AttachmentPanel(MinigameHud.PANEL_ID) {
@@ -81,6 +87,16 @@ fun AdventioRoom() {
                     BreachHud(ui, state.uiTheme(), state.story?.pauseMenu?.exitArmed == true, viewModel::onEvent)
                 }
             }
+            stopWordHud?.let { ui ->
+                AttachmentPanel(StopWordHudPanel.PANEL_ID) {
+                    StopWordHud(ui, state.uiTheme(), state.story?.pauseMenu?.exitArmed == true, viewModel::onStopWordInput, viewModel::onEvent)
+                }
+            }
+            stopWordScreen?.let { ui ->
+                AttachmentPanel(StopWordScreenPanel.PANEL_ID) {
+                    StopWordScreen(ui, viewModel::onStopWordInput)
+                }
+            }
         },
         initial = { content, attachments ->
             room.attachments = attachments
@@ -93,7 +109,7 @@ fun AdventioRoom() {
 /**
  * The standard-input detectors on the room's SpatialView, one per pointerInput (spike S1: all three fire on one
  * gesture), aimed at the mini-games' parts only (the ballista's, the gate's parts and keys, 2026-11-25, and the breach's
- * parts, 2026-11-27): a tap, a press and its release (tracked per pointer, since a drag can end off the part), and a drag
+ * parts, 2026-11-27; The Last Word's pads, pane and lever, 2026-11-29): a tap, a press and its release (tracked per pointer, since a drag can end off the part), and a drag
  * (the ballista's), whose delta goes to Stage meters through px → dp → m with y turned up.
  */
 @Composable
@@ -102,6 +118,7 @@ private fun minigameGestures(
     onBallista: (BallistaPart, BallistaGesture) -> Unit,
     onGate: (GateHit, BallistaGesture) -> Unit,
     onBreach: (BreachTarget, BallistaGesture) -> Unit,
+    onStopWord: (StopWordHit, BallistaGesture) -> Unit,
 ): Modifier {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -109,15 +126,18 @@ private fun minigameGestures(
     val gesture by rememberUpdatedState(onBallista)
     val gateGesture by rememberUpdatedState(onGate)
     val breachGesture by rememberUpdatedState(onBreach)
+    val stopWordGesture by rememberUpdatedState(onStopWord)
     val toMeters: (Float) -> Float = { px -> converter.dpToLength(with(density) { px.toDp() }, LengthUnit.Meters) }
-    val target = TargetEntity.any { room.ballista?.partOf(it) != null || room.gate?.hitOf(it) != null || room.breach?.hitOf(it) != null }
+    val target = TargetEntity.any { room.ballista?.partOf(it) != null || room.gate?.hitOf(it) != null || room.breach?.hitOf(it) != null || room.stopword?.hitOf(it) != null }
     val pressed = remember { mutableMapOf<String, BallistaPart>() }
     val gatePressed = remember { mutableMapOf<String, GateHit>() }
     val breachPressed = remember { mutableMapOf<String, BreachTarget>() }
+    val stopWordPressed = remember { mutableMapOf<String, StopWordHit>() }
     return Modifier
         .pointerInput(Unit) {
             detectSpatialTapGesture(context, target) { v ->
-                room.breach?.hitOf(v.targetEntity)?.let { breachGesture(it, BallistaGesture.Tap) }
+                room.stopword?.hitOf(v.targetEntity)?.let { stopWordGesture(it, BallistaGesture.Tap) }
+                    ?: room.breach?.hitOf(v.targetEntity)?.let { breachGesture(it, BallistaGesture.Tap) }
                     ?: room.gate?.hitOf(v.targetEntity)?.let { gateGesture(it, BallistaGesture.Tap) }
                     ?: room.ballista?.partOf(v.targetEntity)?.let { gesture(it, BallistaGesture.Tap) }
             }
@@ -128,9 +148,13 @@ private fun minigameGestures(
                     val id = i.pointerId.toString()
                     when {
                         i.isDownEvent() -> {
-                            val part = room.breach?.hitOf(i.targetedEntity)
-                            val hit = if (part == null) room.gate?.hitOf(i.targetedEntity) else null
-                            if (part != null) {
+                            val console = room.stopword?.hitOf(i.targetedEntity)
+                            val part = if (console == null) room.breach?.hitOf(i.targetedEntity) else null
+                            val hit = if (console == null && part == null) room.gate?.hitOf(i.targetedEntity) else null
+                            if (console != null) {
+                                stopWordPressed[id] = console
+                                stopWordGesture(console, BallistaGesture.Press(true))
+                            } else if (part != null) {
                                 breachPressed[id] = part
                                 breachGesture(part, BallistaGesture.Press(true))
                             } else if (hit != null) {
@@ -144,6 +168,7 @@ private fun minigameGestures(
                             }
                         }
                         i.isUpEvent() -> {
+                            stopWordPressed.remove(id)?.let { console -> stopWordGesture(console, BallistaGesture.Press(false)) }
                             breachPressed.remove(id)?.let { part -> breachGesture(part, BallistaGesture.Press(false)) }
                             gatePressed.remove(id)?.let { hit -> gateGesture(hit, BallistaGesture.Press(false)) }
                             pressed.remove(id)?.let { part -> gesture(part, BallistaGesture.Press(false)) }

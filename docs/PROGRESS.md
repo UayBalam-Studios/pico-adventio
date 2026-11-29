@@ -4455,3 +4455,222 @@ You found the companions' abilities too strong, and found that they broke the st
 - [ ] Play Rukul's Wrath with each companion: how the new odds feel, and whether Mara's 15 s is right in both games (`RunConfig.TIME_BONUS_S`).
 - [ ] Read Rook's new rescue line (Claude's draft) in the content editor's Companions tab. Mara's name ("Lucky Vector"), backstory and line are still about luck; give her new copy there if you like.
 - [ ] Mara's type label, "Time", is my pick; rename it if you prefer (`ability_kind_time`).
+
+## The Last Word, phase 1: the rules (branch `feature/technomancer/last-word`, 2026-11-29)
+Arcology Nine's mini-game at the end of scene 3, when the player faces the console. It's a word-deduction game in Nine's tongue: find the one word that shuts Nine down before you're fluent, then break the glass and pull the lever. Code name `stopword`. The playable prototype is private: claude.ai/artifact/8NktfkvGVPypn38xNfgRre.
+
+### Human request and decisions (2026-11-28 to 2026-11-29)
+- **Request:** a hacking game for Arcology Nine only, at the very end, at the console, built like Rukul's Wrath's games. The player guesses the correct sequence from the symbols in the video, and it disables the AI. Models through Blender at the project's quality, reusing what exists. UI from the story's look.
+- **No new videos.** The existing clips are cut to fit: scene 3's clip is the offer, `s3-b` from 3.2 s (the slam) is the win, `s3-a` whole is the loss.
+- **The player** breaks the glass and pulls the lever.
+- **Rescues keep the game's own rule.** When you picked that, a rescue after a loss went straight to the ending. `main` changed the rule the day before ("Gentler companion abilities"): nobody rescues after a danger. So a lost game ends the story with every companion.
+- **The tower goes dark** as the lever slams.
+- **Start phase 1:** the rules in `:core`, with tests and simulated players. Nothing the player can see.
+
+### Done
+- **`:core` `minigame/stopword/`:**
+  - **`StopWordBoard`:** a board drawn from the run's seed. One stop word and the false ones, each sharing a set number of places with it, any two differing in at least two.
+  - **`StopWordGame`:** a pure step function. Two pinches speak a word, and the second counts no sooner than 0.35 s after the first. Also the scanner (once, strikes out two false words), a truth-teller (off by default), the glass (live until the stop word), and the lever (held down, it springs back when let go). It ends in WIN or LOSE. `StopWordClues` says which words the clues still allow.
+  - **`StopWordPoses`, `Cables`, `CableCurve`, `Shards`:** everything that moves, from the state alone: Nine's eye, the cables and their links, the lever, the lamp and the beacon, the slam's dips, and the falling glass.
+  - **`StopWordStaging`:** where the console, the lever and the scanner stand, and what the player sees in front of the screen.
+  - **`StopWordTuning`:** the knobs for phase 4's DBG `stopword_tune`.
+  - **`StopWordInfo`:** reads `nine_console.json` and `nine_glyphs.json`.
+- **`StopWordConfigCore`:** every figure. The three levels are the prototype's. Arcology Nine is Normal: 12 words of 5 glyphs, 4 tries, no clock. Hard has 120 s.
+- **Models** (made with the prototype, not in the app yet): `tools/blender/build_nine_console.py` writes the console, the lever under glass and a cable to `design/source/scifi-arcology-nine/nine_*`. `nine_glyphs.json` holds the 12 glyphs, traced from scene 3's clip.
+- **Prototype page** (private, version 6): a loss ends the story for every companion, and Mara adds 15 s on Hard.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `.\gradlew.bat :core:test testDebugUnitTest`: 677 pass (`:core` 663, `:app` 14), 78 of them new.<br>New:<ul><li>StopWordBoardTest: 1,200 seeds a level; every board is fair and the stop word stands anywhere;</li><li>StopWordGameTest: the two pinches, refusals, scanner, glass, lever, patience, and the same run playing the same;</li><li>StopWordSimTest: the balance below;</li><li>StopWordPosesTest: cables per wrong word, links a pitch apart at every moment, no cable over the words, SP-09's 3 Hz, no shard or cable at the eyes;</li><li>StopWordStagingTest, StopWordTuningTest, StopWordFilesTest</li></ul> | — |
+| Simulated players | 4,000 boards a level, share that finds the stop word:<ul><li>Easy: guessing 44.0%, careless 92.2%, deducing 99.0%, deducing and scanning 99.6%;</li><li>Normal: 31.3%, 87.9%, 98.5%, 99.1%;</li><li>Hard: 25.0%, 71.4%, 85.6%, 89.1%</li></ul>Within 2 points of the prototype's 20,000. A careless player ignores the clues on 35% of picks. Hard's clock isn't simulated | `docs/evidence/last-word/02_sim.txt` |
+| Build | Lint: 0 errors, 38 warnings. `check_apk.py`: ok | — |
+| Content editor | `serve.py --check`: passed (nothing in content changed) | — |
+| Prototype page | In the browser pane: a lost game with Rook goes to the results, Mara's Hard clock starts at 135 s, no console errors | — |
+| Emulator, headset | Not run: nothing to see yet | — |
+
+### Findings
+- **F159. The prototype's cables could hide the words' edges.** From 25 cm to the side, a reared cable's head crossed the outer 3 cm of the words. Its head now rears at 0.77 m to the side instead of 0.55 m. `theCables_neverHideTheWords` checks eyes 1.1 to 1.9 m high and 25 cm either way.
+- **F160. A cable's links bunched up halfway through rising.** Its head passed its own neck, and two links came within 0.3 of their pitch. The head now swings over the neck (`CABLE_UNCOIL_M`), and the closest is 0.86.
+- **F161. A lunging cable outran its links.** It grew past 26 links and would have floated free of its socket. It now whips straight, and up to 32 links are strung.
+- **F162. My first measure of the pedestal left out its hoses.** They make it 0.72 m wide at the back, not 0.57 m. The lever stands at 1.44 m to the side, 5 cm clear of the console's body, instead of 1.38 m. The console's own hoses still run under it on the floor.
+- **F163. Lint can crash when sources change while it runs.** One run died inside a lint detector while I was editing. The same run without edits passed.
+
+### Deviations
+- The room's lever stands 8 cm further right, 12 cm further back and turned 8° more than on the prototype's page, and the cables rear further out. The page keeps its own framing for a narrow camera.
+
+### Not done
+- Everything in the room (phase 2), the story slot, the cut clip and the fallback (phase 3), and headset tuning (phase 4).
+- Mara's 15 s and Aldric's Truthsworn in the game are phase 3's, in `AbilityRules`. Truthsworn at the console (striking out one false word for his charge) is Claude's proposal.
+- The models' triangles: the console has 46,286 and the lever 18,260. A cable's link has 636 and its head 576, so four reared cables add about 60,000. Together that is about twice PERF-06's 60,000 a story. Phase 2 measures it on the emulator and thins the links if it must.
+
+### Human checklist
+- [ ] Say whether Truthsworn should work at the console.
+- [ ] Play the private page once more with the new loss (any companion's story ends), and say if it's too harsh for the last scene.
+- [ ] Say when to start phase 2.
+
+## The Last Word, phase 2: the console in the room (branch `feature/technomancer/last-word`, 2026-11-29)
+
+### Human request and decisions (2026-11-29)
+- **Request:** start phase 2: the console, the lever and the cables in the room.
+- As Gatehouse Lockdown's phase 1 did, it's playable in a story's open room by a debug command. Phase 3 gives it scene 3.
+
+### Done
+- **Models, thinned:** the hoses, the bolts and the cables have fewer triangles, at the same shapes and textures.
+
+| Part | Phase 1 | Now |
+| --- | --- | --- |
+| Console | 46,286 | 38,252 |
+| Lever | 18,260 | 16,096 |
+| Four reared cables | about 60,000 | 25,760 |
+| Together | about 125,000 | 80,108 |
+
+  Gatehouse Lockdown's models have 68,385. A cable's links are now two pieces: one in three carries a band of light. The pedestal's lamp has a material of its own, so the app lights it apart from the beacon. The models are in `assets/minigame` (5.5 MB) with `stopword.json`, which names the nodes, the lights and the gesture boxes.
+- **`StopWordRenderer`:** stands the console, the lever's pedestal and the four cables under one holder, fading in and out. Each frame it copies the pose onto the models: every cable's links and head, the lever, the pane or its 49 shards, the lamp (red, then green, then dark), the beacon and the console's lights. A blue ring marks the glass and then the lever. A cable lying still costs nothing.
+- **`StopWordScreen`:** Nine's screen, drawn on the console's own: Nine's eye, the words, their pips, the answer line, and the bars it breaks up in. Every mark is in Nine's tongue.
+- **`StopWordHud`:** the scanner over the screen: fluency, tries, Hard's patience, what to do next, Scan, Pause and Exit story.
+- **`StopWordDirector`:** the lifecycle is `MinigameMachine`'s, as the gate's is. It minimizes the window, stands the console, steps the game, holds the end (1.65 s for a win, 2.1 s for a loss) and brings the window back.
+- **Gestures:** a pinch chooses a word and another speaks it. A press breaks the glass or uses a pad, and holding the lever brings it down.
+- **Sounds:** eight placeholders (`PH_stopword_*.wav`), each from where it happens.
+- **DBG:** `stopword`, `stopword_input`, `stopword_tune`; `dump_state` adds three fields. They're in CLAUDE.md, "The Last Word".
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `.\gradlew.bat :core:test testDebugUnitTest`: 690 pass (`:core` 676, `:app` 14), 91 of them The Last Word's. New: StopWordViewTest; StopWordFilesTest over the real models (nodes, lights, targets, triangles); the words' panel and the glass in StopWordStagingTest; the sounds in ObjectSoundPlanTest | — |
+| Build | Debug APK builds. Lint: 0 errors, 38 warnings, as before. `check_apk.py`: ok, 253 files stored, no LFS pointer | — |
+| Blender | The thinned models rendered beside each other, at the room's spots | `docs/evidence/last-word/03_thinned.jpg` |
+| Content editor, sounds | `serve.py --check`: passed. `gen_placeholder_sfx.py --self-test`: ok | — |
+| Design-style check | Not run: it comes with `pico-cli setup`, which isn't used on this machine. Sizes and colors are in `StopWordConfig` | — |
+| Headset, first game (the human's, DBG `stopword start`, Normal, 2026-11-29) | Installed over the build that was there (`--replace`). Models loaded in 2.3 s, the window hid, both panels hung. Words were pinched, chosen and spoken, the scan struck two, and all four cables and the lunge ran: 69 s at **88.5 fps**. A loss on the fourth word; the window came back. No crash. The stop word, the glass and the lever weren't reached | `docs/evidence/last-word/04_headset_log.txt` |
+| Emulator | **Not run** | — |
+
+### Findings
+- **F164. A glance can't light the glyphs.** PICO handles hover itself and doesn't tell the app where the player looks, so the shared glyphs light once a word is chosen. The first of the two pinches now does what a glance did in the prototype.
+
+- **F165. The player's eyes were at 0.78 m.** The staging is checked from 1.1 m up. From 0.78 m the scanner's middle is a meter above the eyes and 1.5 m away, about 34° up. Either the player sat low or the Stage's floor was off.
+- **F166. The first player guessed after the first clue.** The scan and the first wrong word left three words that could be the stop word (5, 7 and 8). The next two spoken, 2 and 6, were ones the clues had ruled out, and so was the last. The clue stays only as pips, and after 4.5 s the scanner's line goes back to the opening one.
+- **F167. The window went to the background 1.2 s after it came back,** and was closed 9 s later (`run_abandoned reason=window_closed`). The log doesn't say whether the player did it.
+
+### Deviations
+- Shared glyphs light on choosing, not on looking (F164).
+- The scanner is 4 cm higher and has room for three rows.
+- A cable has a band of light on every third link instead of every link.
+
+### Not checked
+- How the words read at 1.5 m, and the panels' size: a room panel is taken as 1 mm a dp, as the other HUDs are (`words_scale`, `hud_scale` move them).
+- The frame rate with four cables up: about 110 pieces move each frame, 130 in the lunge.
+- Whether the ray finds the pads, the pane and the lever, and whether the pane's target hides the lever's once it's broken.
+- The emission of the lamp and the beacon on PICO's tone mapping.
+
+### Human checklist
+- [ ] Say whether I may run it on the emulator (`PICO_6.1`).
+- [ ] On the headset: begin Arcology Nine, wait for the room, then `stopword start`. Check the words' size, the two pinches, the lever, the cables, and the comfort of the loss.
+- [ ] Say when to start phase 3.
+
+## The Last Word, phase 3: floor 999, in the story (branch `feature/technomancer/last-word`, 2026-11-29)
+
+### Human request and decisions (2026-11-29)
+After the first headset game:
+- "The game was very good", but it wasn't offered at floor 999. Rewrite the options so the last chapter leads to it.
+- It "crashed saying the rendering was too much": find out why.
+- Nothing says why the glass can be broken and the lever pulled: there should be a cut before it.
+- Extend the story there, for more context. New audio is fine, new videos aren't. Make the audio with Eleven v4.
+
+### Why it stopped (F168)
+- **It wasn't a crash.** The app's process went on. PICO OS's `MixedSpaceF2Policy` put up a graphics warning (`signal=low_fps`, dialog `gpu_warning`) 1.1 s after the window came back, and froze the window. It closed 9 s later (`window_closed`), probably from the dialog.
+- **Graphics time a frame,** against the 11.1 ms of 90 Hz (the runtime's own `PxrMetric`):
+
+| Moment | Average | Worst |
+| --- | --- | --- |
+| The room and the window, before the game | 9.7–10.4 ms | 12.1 ms |
+| The game, up to two cables | 10.5–10.6 ms | 14.5 ms (as it started) |
+| Three or four cables and the lunge | 11.9 ms | 12.8 ms |
+| The window back while the console faded | 11.8 ms, 20 late frames that second | 12.0 ms |
+
+- **What fills the room:** the story's two props have 101,807 triangles (PERF-06 allows 60,000 a story, 10,000 a prop). `scifi_towe` alone has 76,005.
+- The policy only watches while the room and the window both show, which is why the warning came then and not mid-game.
+- **Fixes:**
+  - the console fades out in the hold's last 0.75 s, before the window returns, and its cables go at once;
+  - a cable's piece is two links, so it takes half the draw calls (a reared cable: 13 pieces, 5,484 triangles);
+  - the lunge stops 0.8 m from the eyes instead of 0.45 m, so it covers less of the view;
+  - the props without a display aren't drawn while the game is on, and come back 3.5 s after it.
+- The share of each part wasn't measured apart. The fix has to be seen on the headset.
+
+### Done
+- **The story (Claude's draft, through the editor's save):** scene 3's safe option is "Search the console for a way to stop Nine", with a new outcome, hint and shot brief. Its old outcome is the console's win, word for word. The offer (309 characters) says why the glass is live. The cut (345) says Nine is stunned, the glass is dead and the shutdown is armed.
+- **The run:** `RunPhase.Console`, `ConsoleCut` and `ConsoleWon`; `RunAction.ConsoleEnded`; `StoryConsole`, its limits, clips and validation.
+- **The game in two parts,** with the cut between them in the window. The beacon is now the alarm: quiet until the shutdown is armed, as in the clip. The lamp still goes from red to green.
+- **The tower goes dark** as the lever slams, the decision of 2026-11-29.
+- **Clips:** five, cut from the story's own. `tools/clip_cut.py` copies them losslessly. The win's re-encode differs from the original by under 1 of 255 on average in five frames. Four were re-cut the same day (below, "The last chapter's clips").
+- **Voice:** `s3-b.mp3` became `console-win.mp3`, whose text it reads. The new `s3-b`, `console-offer` and `console-cut` were made on 2026-11-29 with Eleven v4, the Voice Library's "David - Audiobook & Documentary" and ElevenLabs' `old_radio` filter (the human named the voice and the filter; the preset is Claude's reading of "radio filter"). The story's 11 older tracks have that voice and that narrow radio shape. Measured against them, the new tracks are as close as they are to each other (0.19, 0.25 and 0.30, against a median of 0.19 and at most 0.33); `console-cut`, the urgent one, is 1.7 dB louder than the loudest of the others. The human heard them in the headset game and had no complaint.
+- **`s2-a`'s text follows its voice** (the human's request, 2026-11-29): the recorded voice speaks the signature last, so the text now ends "Signed with a company badge number." The voice is unchanged.
+- **Content editor:** The Last Word card, validation, shot list, facts and README.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | `.\gradlew.bat :core:test testDebugUnitTest`: 709 pass (`:core` 695, `:app` 14). New: ConsoleRunTest (12), ConsoleContentTest (6) | — |
+| Build | Debug APK builds. Lint: 0 errors, 38 warnings, as before. `check_apk.py`: ok, 259 files | — |
+| Content editor | Suite: 252 pass. `serve.py --check`: passed, with the triangles warning above | — |
+| Clips | `clips.py check --story scifi-arcology-nine`: 14 final, 0 errors. Warnings: the cut clips are shorter than the shot list's 6 s | — |
+| Voice | `gen_voice.py --self-test` and `--check`: ok, 3 tracks match the console's words | `docs/voice/scifi-arcology-nine.json` |
+| Headset | The warning's log, from phase 2's build | `docs/evidence/last-word/05_gpu_warning.txt` |
+| Headset, phase 3 | Played once on Normal and won, words and lever; "This is excellent!" One wrong word. **No graphics warning.** The window came back at 10.7 ms (after the words) and 9.5 ms (after the lever) of GPU time a frame, with no late frames; the words ran at 87.8 fps and the lever at 88.5. A game with three or four cables hasn't been played since | `docs/evidence/last-word/06_headset_phase3.txt` |
+| Emulator, phase 3 | **Not run** | — |
+
+### Deviations
+- A story's console is a new block beside the gate and the breach; PRD FR-06, FR-15, D-04, §6.2 and §6.5 don't have it.
+- `s3-b` and `console-offer` use the first part of `s3-a`, which the losing answer plays whole. `console-offer` and `console-cut` show parts of `s3` again, closer up.
+- `s1` is 13.3 s long (the human's request), past the shot list's 10 s: a warning.
+- The re-cut clips are 11 to 14 Mbps; the originals are about 10.
+
+### Human checklist
+- [x] Listen to the three new voices in the game (2026-11-29; no complaint about them).
+- [ ] Read the drafts in the content editor's The Last Word card.
+- [x] On the headset: play through floor 999. No warning in one game (2026-11-29).
+- [ ] Lose a game on the headset: do four cables and the lunge bring the warning back?
+- [ ] Say whether `scifi_towe` may be thinned from 76,005 triangles (sergio-nnz's prop).
+- [ ] Say whether Truthsworn should work at the console, and whether the scanner should spell out the clue.
+
+## The Last Word: the last chapter's clips (branch `feature/technomancer/last-word`, 2026-11-29)
+
+### Human request (2026-11-29)
+- "The video cuts don't look all that good. Can you please make sure to make the most out of them?" It's mainly the state with "Nine knows the word is in there" and the one before it. "Make the whole flow of them make more sense."
+- Floor 9's video feels too quick: slow it down by 25%.
+- `s2-a`'s text: move "signed with a company badge number" to the end, as its voice says it. No new voice.
+
+### What was wrong
+- All of floor 999's footage starts on the same frame, so `s3-b` and `console-offer` each jumped back to it.
+- Both lasted 2.5 s, then held a still through 15 to 20 s of voice, and `console-offer` repeated half of `s3`.
+
+### Done
+- **`s3`** (6.7 s, was 5): the console wakes, on to the lever, stopping before its alarm, which the cut brings.
+- **`s3-b`, the search** (7.0 s, was 2.5): it opens framed where `s3` ends. The hand reaches, the touch sends out its wave, and lines of writing fill the screen as the view closes in: the "last report".
+- **`console-offer`** (9.2 s, was 2.5): the same take goes on. Nine's line floods over the report ("it has buried it among its own") and the view draws back to show the cables rising, and stops before they take the hands. Then the lever under its glass, then Nine's open eye.
+- **`console-cut`** (8.9 s, was 5): it opens on that eye, which shrinks shut (its opening, backwards), then dissolves to the lever and its alarm.
+- **`s1`, Floor 9** (13.3 s, was 10): the whole clip at 75% speed.
+- **Slow motion:** real in-between frames from optical flow. Tested by rebuilding real frames left out (twice the real gap) in 33 places: 2 to 13 dB better than blending in 31, level in one (the fastest whip pan) and 1 dB worse in one (the burst's flash). Where the two warped neighbours disagree too much (3.5% in `s1`, where the whip pan bent the scanner in the hand; 6% elsewhere), the nearer real frame is kept: 8 of `s1`'s frames.
+- **Colours:** seven of the new clips' real frames differ from the originals by 0.8 to 1.3 of 255 on average, with no shift.
+- **Shot briefs** for `s3-b`, the offer and the cut, through the editor. Thumbnails for all five.
+- **`s2-a`'s text** ends "Signed with a company badge number." Its voice is unchanged.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Tool | `build_arcology_clips.py … self-test`: ok | — |
+| Clips | `clips.py check --story scifi-arcology-nine`: 14 final, 0 errors; only `s1`'s length is outside its range | `docs/evidence/last-word/07_clips.jpg` |
+| Unit tests | 709 pass (`:core` 695, `:app` 14) | — |
+| Build | Debug APK builds (758 MB). Lint: 0 errors, 38 warnings. `check_apk.py`: ok, 262 files; it holds the five clips and the moved text | — |
+| Content editor | Suite: 252 pass. `serve.py --check`: passed. `gen_voice.py --check`: ok | — |
+| Headset | Played with Rook on Normal, in one process; "Awesome":<ul><li>a first run lost on scene 2's losing choice;</li><li>a second run won, words and lever, with two wrong words and two cables.</li></ul>Every re-cut clip prepared in 0.2–0.5 s and played to its end. **No graphics warning and no crash.** Floor 999 ran at 90 fps by the runtime's count, 9.6 to 10.0 ms of GPU time a frame and 12.3 ms at worst. The window came back with no late frames, at 9.7 ms (after the words) and 9.9 ms (after the lever). The game's own count was 87.7 and 87.8 fps | `docs/evidence/last-word/08_headset_clips.txt` |
+| Emulator | **Not run** | — |
+
+### Findings
+- **F169. The console's and the tower's hum can fail to start.** `object_sound_missing name=a9_hum reason=prepare_failed` came three times in this session and once in each of two earlier ones. The tower's hum missed on its second standing in the same process, and then the console's in that same room. Other sounds kept playing.
+  - It's `main`'s `ObjectSounds` (unchanged here): `entity.prepareAudio` gave no controller and nothing tries again. `fireball_flight` failed the same way on 2026-11-23 ("Ballista mini-game: the bolts and their rack", "Seen in passing").
+  - The cause isn't known, and it isn't fixed here.
+
+### Human checklist
+- [x] Watch floor 9 and floor 999 through on the headset (2026-11-29: "Awesome").
+- [ ] Play a game with three or four cables: none has been played since the graphics warning's fixes.

@@ -32,6 +32,7 @@ import com.uaybalam.adventio.ecs.RoomOccluder
 import com.uaybalam.adventio.ecs.minigame.BallistaRenderer
 import com.uaybalam.adventio.ecs.minigame.BreachRenderer
 import com.uaybalam.adventio.ecs.minigame.GateRenderer
+import com.uaybalam.adventio.ecs.minigame.StopWordRenderer
 import com.uaybalam.adventio.log.CyLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -96,9 +97,17 @@ class RoomSession(
     var breach: BreachRenderer? = null
         private set
 
-    /** The SpatialView's attachments: a mini-game's HUD panel hangs on its ballista or its gate. */
+    /** Called once The Last Word's models have loaded, or failed to. */
+    var onStopWordReady: (() -> Unit)? = null
+
+    /** The Last Word's console, lever and cables (2026-11-29), loaded when its game is asked for. */
+    var stopword: StopWordRenderer? = null
+        private set
+
+    /** The SpatialView's attachments: a mini-game's HUD panel hangs on its ballista, its gate or its console. */
     var attachments: SpatialViewAttachments? = null
     private var hudJob: Job? = null
+    private var panelJob: Job? = null
 
     /** The set waiting for the window's pose to settle. */
     private var settlingKey: String? = null
@@ -159,6 +168,11 @@ class RoomSession(
             BreachRenderer(root, assets, scope, clock, sounds).also {
                 it.onReady = { onBreachReady?.invoke() }
                 it.onFailed = { onBreachReady?.invoke() }
+            }
+        stopword =
+            StopWordRenderer(root, assets, scope, clock, sounds).also {
+                it.onReady = { onStopWordReady?.invoke() }
+                it.onFailed = { onStopWordReady?.invoke() }
             }
         val origin = root.convertPositionTo(Vector3(0f, 0f, 0f), null)
         val turn = root.convertRotationTo(Quat.identity(), null).toEulerAngles()
@@ -266,6 +280,15 @@ class RoomSession(
         props?.setDisplay(next)
     }
 
+    /**
+     * While a room game is on, the props without a display aren't drawn (The Last Word, 2026-11-29: the story's second tower
+     * alone has 76,000 triangles, F168), or they are again.
+     */
+    @MainThread
+    fun hidePlainProps(on: Boolean) {
+        props?.hidePlain(on)
+    }
+
     /** DBG `display_fallback`: the room's copies placed from now on keep their model's own screens. */
     @MainThread
     fun setDisplayFallback(on: Boolean) {
@@ -330,6 +353,12 @@ class RoomSession(
         breach?.preload()
     }
 
+    /** Loads The Last Word's models ahead of its game. */
+    @MainThread
+    fun preloadStopWord() {
+        stopword?.preload()
+    }
+
     /**
      * Rukul where the mini-game has him (Stage meters) and the clip it plays (while his act is DIRECTED); his breath flares
      * toward [target] (Stage meters), where the game's fireball flies.
@@ -358,28 +387,58 @@ class RoomSession(
     ) {
         hudJob?.cancel()
         anchor ?: return
-        hudJob =
-            scope.launch {
-                repeat(BallistaConfig.HUD_POLLS) { i ->
-                    val panel = runCatching { attachments?.entity(id) }.getOrNull()
-                    if (panel != null) {
-                        runCatching { anchor.addChild(panel) }
-                        val t = panel.components.get<TransformComponent>() ?: TransformComponent().also { panel.components.set(it) }
-                        t.position = at
-                        t.quaternion = EulerAngles(0f, yawDeg, 0f).toQuat()
-                        t.scaleVector = Vector3(scale, scale, scale)
-                        CyLog.evt("minigame_hud", "state" to "hung", "polls" to i, "scale" to scale)
-                        return@launch
-                    }
-                    delay(BallistaConfig.HUD_POLL_MS)
-                }
-                CyLog.evt("minigame_hud", "state" to "missing")
+        hudJob = scope.launch { hang(id, at, yawDeg, scale, anchor, pitchDeg = 0f) }
+    }
+
+    /**
+     * Hangs a game's second attachment panel [id] (The Last Word's words, 2026-11-29) as [hangHud] does its HUD, leaning
+     * [pitchDeg] about its +x too.
+     */
+    @MainThread
+    fun hangPanel(
+        id: String,
+        at: Vector3,
+        yawDeg: Float,
+        scale: Float,
+        anchor: Entity?,
+        pitchDeg: Float,
+    ) {
+        panelJob?.cancel()
+        anchor ?: return
+        panelJob = scope.launch { hang(id, at, yawDeg, scale, anchor, pitchDeg) }
+    }
+
+    /** Waits for the SpatialView to make panel [id]'s entity, then stands it on [anchor]. */
+    private suspend fun hang(
+        id: String,
+        at: Vector3,
+        yawDeg: Float,
+        scale: Float,
+        anchor: Entity,
+        pitchDeg: Float,
+    ) {
+        repeat(BallistaConfig.HUD_POLLS) { i ->
+            val panel = runCatching { attachments?.entity(id) }.getOrNull()
+            if (panel != null) {
+                runCatching { anchor.addChild(panel) }
+                val t = panel.components.get<TransformComponent>() ?: TransformComponent().also { panel.components.set(it) }
+                t.position = at
+                t.quaternion = EulerAngles(pitchDeg, yawDeg, 0f).toQuat()
+                t.scaleVector = Vector3(scale, scale, scale)
+                CyLog.evt("minigame_hud", "state" to "hung", "id" to id, "polls" to i, "scale" to scale)
+                return
             }
+            delay(BallistaConfig.HUD_POLL_MS)
+        }
+        CyLog.evt("minigame_hud", "state" to "missing", "id" to id)
     }
 
     @MainThread
     fun dispose() {
         hudJob?.cancel()
+        panelJob?.cancel()
+        stopword?.dispose()
+        stopword = null
         ballista?.dispose()
         ballista = null
         breach?.dispose()

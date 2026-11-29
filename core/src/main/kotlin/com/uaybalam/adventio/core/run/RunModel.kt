@@ -59,6 +59,28 @@ sealed interface RunPhase {
     }
 
     /**
+     * A story's console game (The Last Word, 2026-11-29): the run waits here after scene [scene] (0-based), the one the
+     * console follows, while its words are offered and played. Its result ([RunAction.ConsoleEnded]) goes on to the cut, or
+     * plays a loss from DANGER. Like the breach it has no Continue and it's never saved.
+     */
+    data class Console(override val scene: Int) : RunPhase {
+        override val label = "CONSOLE"
+    }
+
+    /**
+     * The cut between the console's words and its lever (2026-11-29): the window is back with the cut's clip and text, and
+     * the run waits on the lever's part. [skipped]: the game can't run (or its lever can't), so Continue goes on instead.
+     */
+    data class ConsoleCut(override val scene: Int, val skipped: Boolean = false) : RunPhase {
+        override val label = "CONSOLE_CUT"
+    }
+
+    /** The console's game is won (2026-11-29): its outcome, played like a safe option's; Continue goes on to the story. */
+    data class ConsoleWon(override val scene: Int) : RunPhase {
+        override val label = "CONSOLE_WON"
+    }
+
+    /**
      * A story's prelude (2026-11-25): a beat between the intro and scene 1, played like the intro (its clip looped,
      * Continue after the intro's minimum, never saved).
      */
@@ -158,6 +180,14 @@ sealed interface RunAction {
         override val label = "breach"
     }
 
+    /**
+     * A part of the story's console game is over (The Last Word, 2026-11-29): in CONSOLE its words (the stop word found, lost,
+     * or skipped when the game couldn't run), in CONSOLE_CUT its lever (slammed, or skipped). Only there.
+     */
+    data class ConsoleEnded(val outcome: GateOutcome, override val nowMs: Long) : RunAction {
+        override val label = "console"
+    }
+
     data class Pause(val reason: PauseReason, override val nowMs: Long) : RunAction {
         override val label = "pause"
     }
@@ -198,6 +228,9 @@ val RunPhase.atBreach: Boolean
             is RunPhase.Lost -> optionId == ClipIds.BREACH
             else -> false
         }
+
+/** Whether this phase is one of the console game's own (2026-11-29): its words, its cut or its win. Its loss is a losing option's. */
+val RunPhase.atConsole: Boolean get() = this is RunPhase.Console || this is RunPhase.ConsoleCut || this is RunPhase.ConsoleWon
 
 /**
  * Where a pick came from (`choice_made by=`): a card, the Hard countdown running out (FR-09), or a scene's mini-game
@@ -260,6 +293,9 @@ data class RunScript(
     val gate: Boolean = false,
     /** The scene the story's breach follows (2026-11-27), 0-based: that scene's Continue leads to it. Null without one. */
     val breachAfter: Int? = null,
+    /** The scene the story's console game follows (2026-11-29), 0-based, and the losing option its loss plays. Null without one. */
+    val consoleAfter: Int? = null,
+    val consoleLose: String? = null,
 ) {
     companion object {
         /** [story] has passed FR-21, so its difficulty is a known one. */
@@ -282,6 +318,8 @@ data class RunScript(
                 prelude = story.prelude != null,
                 gate = story.gate != null,
                 breachAfter = story.breachScene,
+                consoleAfter = story.consoleScene,
+                consoleLose = story.console?.lose,
             )
         }
     }
@@ -321,6 +359,21 @@ data class RunState(
     val paused: Boolean get() = pauses.isNotEmpty()
 
     val finished: Boolean get() = phase is RunPhase.Won || phase is RunPhase.Lost || phase is RunPhase.Abandoned
+
+    /**
+     * The console game's loss (2026-11-29): DANGER or LOST with the losing option it names, which isn't the card the player
+     * picked in that scene (that one led to the console).
+     */
+    val consoleLost: Boolean
+        get() {
+            val lost =
+                when (val p = phase) {
+                    is RunPhase.Danger -> p.scene to p.optionId
+                    is RunPhase.Lost -> p.scene to p.optionId
+                    else -> return false
+                }
+            return script.consoleAfter != null && lost.first == script.consoleAfter && lost.second == script.consoleLose && chosen[script.consoleAfter] != lost.second
+        }
 
     fun isLosing(scene: Int, optionId: String): Boolean = optionId in script.scenes[scene].losingIds
 

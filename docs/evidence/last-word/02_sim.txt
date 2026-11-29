@@ -1,0 +1,12 @@
+The Last Word, HARD, GUESSER: 25.0%
+The Last Word, HARD, CARELESS: 71.4%
+The Last Word, HARD, DEDUCER: 85.6%
+The Last Word, HARD, SCANNER: 89.1%
+The Last Word, NORMAL, GUESSER: 31.3%
+The Last Word, NORMAL, CARELESS: 87.9%
+The Last Word, NORMAL, DEDUCER: 98.5%
+The Last Word, NORMAL, SCANNER: 99.1%
+The Last Word, EASY, GUESSER: 44.0%
+The Last Word, EASY, CARELESS: 92.2%
+The Last Word, EASY, DEDUCER: 99.0%
+The Last Word, EASY, SCANNER: 99.6%

@@ -69,6 +69,9 @@ class RunDriver(
     /** The story's breach ends with [outcome] (2026-11-27). */
     fun breach(outcome: GateOutcome): RunDriver = apply { act(RunAction.BreachEnded(outcome, now)) }
 
+    /** A part of the story's console game ends with [outcome] (2026-11-29). */
+    fun console(outcome: GateOutcome): RunDriver = apply { act(RunAction.ConsoleEnded(outcome, now)) }
+
     fun pause(reason: PauseReason): RunDriver = apply { act(RunAction.Pause(reason, now)) }
 
     fun resume(reason: PauseReason): RunDriver = apply { act(RunAction.Resume(reason, now)) }

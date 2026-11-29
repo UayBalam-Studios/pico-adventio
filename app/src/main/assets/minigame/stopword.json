@@ -1,0 +1,190 @@
+{
+  "version": 2,
+  "frame": "glTF: meters, y up, the player at +z; each model's pivot on the floor under its middle",
+  "files": {
+    "console": "nine_console.glb",
+    "lever": "nine_lever.glb",
+    "cable": "nine_cable.glb",
+    "glyphs": "nine_glyphs.json"
+  },
+  "nodes": {
+    "screen": "Screen",
+    "padL": "PadL",
+    "padR": "PadR",
+    "lever": "Lever",
+    "lamp": "Lamp",
+    "beacon": "BeaconCore",
+    "pane": "Pane",
+    "link": "CableLink",
+    "linkLit": "CableLinkLit",
+    "head": "CableHead"
+  },
+  "lights": [
+    "nine_glow_cyan",
+    "nine_glow_amber",
+    "nine_glow_tray",
+    "nine_pad"
+  ],
+  "shards": [
+    "Shard_00",
+    "Shard_01",
+    "Shard_02",
+    "Shard_03",
+    "Shard_04",
+    "Shard_05",
+    "Shard_06",
+    "Shard_07",
+    "Shard_08",
+    "Shard_09",
+    "Shard_10",
+    "Shard_11",
+    "Shard_12",
+    "Shard_13",
+    "Shard_14",
+    "Shard_15",
+    "Shard_16",
+    "Shard_17",
+    "Shard_18",
+    "Shard_19",
+    "Shard_20",
+    "Shard_21",
+    "Shard_22",
+    "Shard_23",
+    "Shard_24",
+    "Shard_25",
+    "Shard_26",
+    "Shard_27",
+    "Shard_28",
+    "Shard_29",
+    "Shard_30",
+    "Shard_31",
+    "Shard_32",
+    "Shard_33",
+    "Shard_34",
+    "Shard_35",
+    "Shard_36",
+    "Shard_37",
+    "Shard_38",
+    "Shard_39",
+    "Shard_40",
+    "Shard_41",
+    "Shard_42",
+    "Shard_43",
+    "Shard_44",
+    "Shard_45",
+    "Shard_46",
+    "Shard_47",
+    "Shard_48"
+  ],
+  "targets": {
+    "padL": {
+      "center": [
+        -0.615,
+        0.8069,
+        -0.1444
+      ],
+      "size": [
+        0.29,
+        0.06,
+        0.222
+      ]
+    },
+    "padR": {
+      "center": [
+        0.615,
+        0.8069,
+        -0.1444
+      ],
+      "size": [
+        0.29,
+        0.06,
+        0.222
+      ]
+    },
+    "pane": {
+      "center": [
+        0.0,
+        0.888,
+        0.225
+      ],
+      "size": [
+        0.43,
+        0.448,
+        0.0
+      ]
+    },
+    "lever": {
+      "center": [
+        0.0,
+        0.1123,
+        -0.0
+      ],
+      "size": [
+        0.176,
+        0.2765,
+        0.057
+      ]
+    }
+  },
+  "screen": {
+    "center": [
+      0.0,
+      1.1622,
+      -0.5703
+    ],
+    "size": [
+      1.18,
+      0.52
+    ],
+    "leanDeg": 28.0,
+    "cut": 0.055
+  },
+  "pads": {
+    "size": [
+      0.29,
+      0.222
+    ],
+    "left": [
+      -0.615,
+      0.8069,
+      -0.1444
+    ],
+    "right": [
+      0.615,
+      0.8069,
+      -0.1444
+    ]
+  },
+  "lever": {
+    "axle": [
+      0.035,
+      0.742,
+      -0.0
+    ],
+    "restDeg": 8.0,
+    "throwDeg": 92.0,
+    "handle": [
+      0.035,
+      0.964,
+      -0.0
+    ],
+    "strike": [
+      0.045,
+      0.9,
+      0.225
+    ]
+  },
+  "cable": {
+    "pitch": 0.124,
+    "headLength": 0.156
+  },
+  "triangles": {
+    "console": 38252,
+    "lever": 16096,
+    "cable": {
+      "CableLink": 352,
+      "CableLinkLit": 412,
+      "CableHead": 488
+    }
+  }
+}

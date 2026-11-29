@@ -48,6 +48,11 @@ GATE = Obj(("kind", None), ("offer", None), ("offerVideo", None), ("outcome", No
 # A story's breach (Hold the Gate, 2026-11-27): its mini-game between two scenes, laid out as the gate: the game, the
 # scene it follows, the console's offer and its own clip's shot brief, the loss's outcome and that clip's shot brief.
 BREACH = Obj(("kind", None), ("after", None), ("offer", None), ("offerVideo", None), ("outcome", None), ("video", None))
+# A story's console game (The Last Word, 2026-11-29): its mini-game after a scene, in two parts: the scene, the console's
+# offer, the cut between the parts and the win (each with its clip's shot brief), and the losing option its loss plays.
+CONSOLE = Obj(
+    ("kind", None), ("after", None), ("offer", None), ("offerVideo", None), ("cut", None), ("cutVideo", None), ("win", None), ("winVideo", None), ("lose", None),
+)
 STORY = Obj(
     ("version", None),
     ("draft", None),
@@ -62,6 +67,7 @@ STORY = Obj(
     ("gate", GATE),
     ("prelude", PRELUDE),
     ("breach", BREACH),
+    ("console", CONSOLE),
     ("props", ListOf(PROP)),
     ("swingDuring", None),
     # The story's score (2026-10-28): the name of `music/<name>.mp3`, left out for none.

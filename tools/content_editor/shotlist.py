@@ -165,6 +165,17 @@ def story_rows(story, style):
             ("breach", "DANGER", "breach.video", _s(b.get("video"))),
         ]
         after = _s(b.get("after"))
+    # A story's console game (The Last Word, 2026-11-29): its offer's clip and the cut's, framed and timed as a scene's, and
+    # its win's as a safe choice's, after the options of the scene it follows.
+    console, console_after = [], ""
+    if "console" in story:
+        c = _dict(story.get("console"))
+        console = [
+            ("console-offer", "SCENARIO", "console.offerVideo", _s(c.get("offerVideo"))),
+            ("console-cut", "SCENARIO", "console.cutVideo", _s(c.get("cutVideo"))),
+            ("console-win", "SAFE", "console.winVideo", _s(c.get("winVideo"))),
+        ]
+        console_after = _s(c.get("after"))
     for k, scene in enumerate(_list(story.get("scenes"))):
         scene = _dict(scene)
         add(_s(scene.get("id")), "SCENARIO", f"scenes[{k}].video", _s(scene.get("video")))
@@ -176,7 +187,11 @@ def story_rows(story, style):
             for row in breach:
                 add(*row)
             breach = []
-    for row in breach:
+        if console_after and scene.get("id") == console_after:
+            for row in console:
+                add(*row)
+            console = []
+    for row in breach + console:
         add(*row)
     add("epilogue", "EPILOGUE", "epilogue.video", _s(_dict(story.get("epilogue")).get("video")))
     return rows

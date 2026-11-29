@@ -34,9 +34,9 @@ enum class RunOutcome { WON, LOST }
 /**
  * A mini-game's console row: a scene's (2026-11-23), in place of its cards while the game is on offer, or the story's gate
  * (2026-11-25) while the run waits on it. The game, where it stands, and whether its button takes a press (the run
- * waiting on it, unpaused, offered).
+ * waiting on it, unpaused, offered). [lever]: the console game's second part (2026-11-29), after its cut.
  */
-data class MinigameUi(val kind: MinigameKind, val status: MinigameStatus, val enabled: Boolean)
+data class MinigameUi(val kind: MinigameKind, val status: MinigameStatus, val enabled: Boolean, val lever: Boolean = false)
 
 /**
  * The console projection (UI-09, UI-12), pure. Text comes straight from the content; the app wraps it in its
@@ -91,11 +91,13 @@ object RunUiProjection {
         gate: MinigameStatus? = null,
         voiceHolds: Boolean = false,
         breach: MinigameStatus? = null,
+        console: MinigameStatus? = null,
     ): RunUi {
         val phase = state.phase
         val scene = phase.scene
-        val atBreach = phase.atBreach
-        val game = minigameUi(state, minigame) ?: gateUi(state, gate) ?: breachUi(state, breach)
+        // The breach and the console's game carry the scene before them, but show none of its cards.
+        val atBreach = phase.atBreach || phase.atConsole || state.consoleLost
+        val game = minigameUi(state, minigame) ?: gateUi(state, gate) ?: breachUi(state, breach) ?: consoleUi(state, console)
         val sceneData = scene?.let { story.scene(it) }
         val chosenOption = scene?.let { state.chosen[it] }?.let { story.option(it) }
         val effectiveNow = state.pausedAtMs ?: nowMs
@@ -105,6 +107,9 @@ object RunUiProjection {
                 RunPhase.Idle, RunPhase.Intro, is RunPhase.Abandoned -> story.setting.intro
                 RunPhase.Gate -> story.gate?.offer.orEmpty()
                 is RunPhase.Breach -> story.breach?.offer.orEmpty()
+                is RunPhase.Console -> story.console?.offer.orEmpty()
+                is RunPhase.ConsoleCut -> story.console?.cut.orEmpty()
+                is RunPhase.ConsoleWon -> story.console?.win.orEmpty()
                 RunPhase.Prelude -> story.prelude?.text.orEmpty()
                 is RunPhase.Present, is RunPhase.Choose, is RunPhase.Flip -> sceneData?.situation.orEmpty()
                 is RunPhase.Safe -> chosenOption?.outcome.orEmpty()
@@ -182,6 +187,16 @@ object RunUiProjection {
     ): MinigameUi? {
         if (status == null || state.phase !is RunPhase.Breach) return null
         return MinigameUi(MinigameKind.BREACH, status, enabled = !state.paused && status == MinigameStatus.OFFERED)
+    }
+
+    /** The console game's row (2026-11-29): while the run waits on its words, then on its lever ([status] given), its button live when offered. */
+    private fun consoleUi(
+        state: RunState,
+        status: MinigameStatus?,
+    ): MinigameUi? {
+        val phase = state.phase
+        if (status == null || !(phase is RunPhase.Console || phase is RunPhase.ConsoleCut && !phase.skipped)) return null
+        return MinigameUi(MinigameKind.STOPWORD, status, enabled = !state.paused && status == MinigameStatus.OFFERED, lever = phase is RunPhase.ConsoleCut)
     }
 
     /** A loss's outcome text: the losing option's, the gate's ([scene] null, 2026-11-25) or the breach's (2026-11-27). */

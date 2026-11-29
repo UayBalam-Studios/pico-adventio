@@ -110,6 +110,21 @@ class ShotlistTest(unittest.TestCase):
             self.assertEqual(["s3-c", "breach-offer", "breach", "epilogue"], names[-4:], after)
             self.assertEqual(1, names.count("breach"), after)
 
+    def test_the_consoles_three_rows_follow_its_scenes_choices(self):
+        # A story's console game (The Last Word, 2026-11-29): its offer and its cut like a scene's, its win like a safe choice's.
+        story = copy.deepcopy(next(s for s in self.stories if s["id"] == "fantasy-sunlit-grove"))
+        story["console"] = {
+            "kind": "STOPWORD", "after": "s3", "offer": "o", "offerVideo": "a glowing eye opens", "cut": "c",
+            "cutVideo": "the camera turns to a red lever", "win": "w", "winVideo": "a red lever slams down", "lose": "s3-a",
+        }
+        rows = shotlist.rows_for([story], self.genres)
+        self.assertEqual(["s3-c", "console-offer", "console-cut", "console-win", "epilogue"], [row.name for row in rows][-5:])
+        offer, cut, win = rows[-4:-1]
+        self.assertEqual(["SCENARIO", "SCENARIO", "SAFE"], [offer.beat, cut.beat, win.beat])
+        self.assertEqual(["console.offerVideo", "console.cutVideo", "console.winVideo"], [offer.action_path, cut.action_path, win.action_path])
+        story["console"]["after"] = "s1"
+        self.assertEqual(["s1-c", "console-offer", "console-cut", "console-win", "s2"], [row.name for row in shotlist.rows_for([story], self.genres)][4:9])
+
     def test_a_two_choice_scene_has_one_row_less(self):
         # core's flexible fixture: s1 keeps s1-b (losing) and s1-c, and s2 has two losing cards (2026-10-20).
         flexible = helpers.load_json(helpers.FIXTURES / "variants" / "fantasy-flexible.json")

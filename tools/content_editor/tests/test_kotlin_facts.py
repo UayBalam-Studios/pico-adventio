@@ -21,8 +21,8 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual((["EASY", "NORMAL", "HARD"], "NORMAL"), (facts.difficulties, facts.default_difficulty))
         # The mini-games: a scene's, one scene a story (2026-11-23), a story's gate (2026-11-25), whose loss clip is `gate`,
         # and its breach between two scenes (Hold the Gate, 2026-11-27), whose loss clip is `breach`.
-        self.assertEqual((["BALLISTA", "GATE", "BREACH"], 1), (facts.minigame_kinds, facts.max_minigames))
-        self.assertEqual((["BALLISTA", "GATE", "BREACH"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
+        self.assertEqual((["BALLISTA", "GATE", "BREACH", "STOPWORD"], 1), (facts.minigame_kinds, facts.max_minigames))
+        self.assertEqual((["BALLISTA", "GATE", "BREACH", "STOPWORD"], 1), (facts.to_json()["minigameKinds"], facts.to_json()["maxMinigames"]))
         self.assertEqual(("gate", "gate"), (facts.gate, facts.to_json()["gate"]))
         # Its offer's own clip (2026-11-25), which plays while the gate waits.
         self.assertEqual(("gate-offer", "gate-offer"), (facts.gate_offer, facts.to_json()["gateOffer"]))
@@ -32,6 +32,10 @@ class KotlinFactsTest(unittest.TestCase):
         self.assertEqual(("breach-offer", "breach-offer"), (facts.breach_offer, facts.to_json()["breachOffer"]))
         self.assertEqual((300, 170, 260, 170), tuple(facts.story_limits[f"breach.{k}"] for k in ("offer", "offerVideo", "outcome", "video")))
         self.assertEqual(170, facts.to_json()["storyLimits"]["breach.offerVideo"])
+        # The console game's three clips and its limits (The Last Word, 2026-11-29).
+        self.assertEqual(("console-offer", "console-cut", "console-win"), (facts.console_offer, facts.console_cut, facts.console_win))
+        self.assertEqual("console-cut", facts.to_json()["consoleCut"])
+        self.assertEqual((360, 400, 300), tuple(facts.story_limits[f"console.{k}"] for k in ("offer", "cut", "win")))
         self.assertEqual(["LEFT_FLANK", "RIGHT_FLANK", "LEFT_OUTER", "RIGHT_OUTER", "LEFT_FRONT", "RIGHT_FRONT"], facts.slots)
         # The abilities since 2026-11-28: only GUARD rescues, so only it has a rescue line; GAMBLE and its fail line are gone.
         self.assertEqual(["REVEAL", "GUARD", "TIME"], facts.kinds)

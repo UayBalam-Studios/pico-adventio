@@ -40,6 +40,8 @@ class Report:
 GATE_KIND = "GATE"
 # The game a story's breach plays between two scenes (MinigameKind.BREACH, Hold the Gate, 2026-11-27): never a scene's.
 BREACH_KIND = "BREACH"
+# The game a story's console plays after a scene (MinigameKind.STOPWORD, The Last Word, 2026-11-29): never a scene's.
+CONSOLE_KIND = "STOPWORD"
 
 
 def _is_number(value):
@@ -219,6 +221,9 @@ def validate_story(report, index, story, genre_ids, catalog_ids, facts, music_id
     # A story's breach (Hold the Gate, 2026-11-27): optional; its mini-game after one of its scenes.
     if "breach" in s:
         validate_breach(report, base, s.get("breach"), scenes, facts)
+    # A story's console game (The Last Word, 2026-11-29): optional; its mini-game after one of its scenes.
+    if "console" in s:
+        validate_console(report, base, s.get("console"), s, facts)
     epilogue = _object(report, f"{base}.epilogue", s.get("epilogue"))
     for key in ("text", "video"):
         _text(report, f"{base}.epilogue.{key}", epilogue.get(key), limits[f"epilogue.{key}"])
@@ -249,6 +254,33 @@ def validate_breach(report, base, breach, scenes, facts):
         report.error(f"{path}.after", f"must be one of the story's scenes: {', '.join(str(i) for i in scene_ids)}")
     for key in ("offer", "offerVideo", "outcome", "video"):
         _text(report, f"{path}.{key}", b.get(key), facts.story_limits.get(f"breach.{key}"))
+
+
+def validate_console(report, base, console, story, facts):
+    """A story's console game (The Last Word, 2026-11-29; the app's ContentValidator.console): the STOPWORD game after one of
+    the story's scenes (not its breach's, nor one played as a mini-game), with its offer, its cut and its win, each with its
+    clip's shot brief and none of them blank, and a losing option of that scene for its loss."""
+    path = f"{base}.console"
+    c = _object(report, path, console)
+    if c.get("kind") != CONSOLE_KIND:
+        report.error(f"{path}.kind", f"a story's console game is the {CONSOLE_KIND}")
+    scenes = [sc for sc in story.get("scenes") or [] if isinstance(sc, dict)] if isinstance(story.get("scenes"), list) else []
+    scene = next((sc for sc in scenes if sc.get("id") == c.get("after")), None)
+    if scene is None:
+        report.error(f"{path}.after", f"must be one of the story's scenes: {', '.join(str(sc.get('id')) for sc in scenes)}")
+    else:
+        breach = story.get("breach")
+        if isinstance(breach, dict) and breach.get("after") == c.get("after"):
+            report.error(f"{path}.after", f"{c.get('after')} already leads to the story's breach")
+        if "minigame" in scene:
+            report.error(f"{path}.after", f"{c.get('after')} is played as a mini-game, and the console follows a scene's cards")
+        options = {o["id"]: bool(o.get("losing")) for o in scene.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
+        if c.get("lose") not in options:
+            report.error(f"{path}.lose", f"must be one of {scene.get('id')}'s options ({', '.join(options)})")
+        elif not options[c["lose"]]:
+            report.error(f"{path}.lose", f"{c['lose']} is a safe option, expected a losing one")
+    for key in ("offer", "offerVideo", "cut", "cutVideo", "win", "winVideo"):
+        _text(report, f"{path}.{key}", c.get(key), facts.story_limits.get(f"console.{key}"))
 
 
 def validate_briefs(report, stories, genres):
@@ -418,6 +450,8 @@ def validate_minigames(report, base, scenes, creature, facts):
             report.error(f"{path}.kind", f"the {GATE_KIND} is a story's opening game (its gate), never a scene's")
         elif kind == BREACH_KIND:
             report.error(f"{path}.kind", f"the {BREACH_KIND} is a story's game between two scenes (its breach), never a scene's")
+        elif kind == CONSOLE_KIND:
+            report.error(f"{path}.kind", f"the {CONSOLE_KIND} is a story's console game, never a scene's")
         options = {o["id"]: bool(o.get("losing")) for o in scene.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
         for key, wants_losing in (("win", False), ("lose", True)):
             option_id = game.get(key)

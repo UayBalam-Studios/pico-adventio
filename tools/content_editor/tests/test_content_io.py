@@ -44,6 +44,13 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["id", "setting", "gate", "prelude"], list(out))
         self.assertEqual(["kind", "offer", "offerVideo", "outcome", "video"], list(out["gate"]))
 
+    def test_a_console_follows_the_breach(self):
+        # A story's console game (The Last Word, 2026-11-29), in StoryConsole's order.
+        console = {"lose": "s3-a", "winVideo": "wv", "win": "w", "cutVideo": "cv", "cut": "c", "offerVideo": "ov", "offer": "o", "after": "s3", "kind": "STOPWORD"}
+        out = content_io.normalize({"props": [], "console": console, "breach": {"kind": "BREACH"}, "id": "x"}, content_io.STORY)
+        self.assertEqual(["id", "breach", "console", "props"], list(out))
+        self.assertEqual(["kind", "after", "offer", "offerVideo", "cut", "cutVideo", "win", "winVideo", "lose"], list(out["console"]))
+
     def test_a_breach_follows_the_prelude(self):
         # A story's breach (Hold the Gate, 2026-11-27): after the prelude, before the props, as the app's files write it;
         # in StoryBreach's order.
@@ -54,7 +61,7 @@ class ContentIoTest(unittest.TestCase):
         self.assertEqual(["kind", "after", "offer", "offerVideo", "outcome", "video"], list(out["breach"]))
         # The whole order the app's Story keeps (Story.kt's KDoc: breach written after prelude).
         self.assertEqual(
-            ["version", "draft", "id", "genre", "difficulty", "hidden", "title", "logline", "setting", "gate", "prelude", "breach", "props",
+            ["version", "draft", "id", "genre", "difficulty", "hidden", "title", "logline", "setting", "gate", "prelude", "breach", "console", "props",
              "swingDuring", "music", "openingMusic", "creature", "scenes", "epilogue"],
             content_io.STORY.keys,
         )

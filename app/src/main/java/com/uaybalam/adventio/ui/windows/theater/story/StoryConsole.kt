@@ -501,7 +501,7 @@ private fun MinigameRow(
     onEvent: (TheaterEvent) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.CONSOLE_GAP_DP.dp)) {
-        val words = rowWords(game.kind)
+        val words = rowWords(game)
         val note =
             when (game.status) {
                 MinigameStatus.OFFERED -> words.offer
@@ -528,14 +528,20 @@ private fun MinigameRow(
 /** A game row's words: its button, and its note while on offer, readied, played and ending. */
 private class RowWords(val start: Int, val offer: Int, val preparing: Int, val running: Int, val ending: Int)
 
-private fun rowWords(kind: MinigameKind): RowWords =
-    when (kind) {
+private fun rowWords(game: MinigameUi): RowWords =
+    when (game.kind) {
         MinigameKind.BALLISTA ->
             RowWords(R.string.minigame_ballista_start, R.string.minigame_ballista_offer, R.string.minigame_preparing, R.string.minigame_running, R.string.minigame_ending)
         MinigameKind.GATE ->
             RowWords(R.string.minigame_gate_start, R.string.minigame_gate_offer, R.string.minigame_gate_preparing, R.string.minigame_gate_running, R.string.minigame_gate_ending)
         MinigameKind.BREACH ->
             RowWords(R.string.minigame_breach_start, R.string.minigame_breach_offer, R.string.minigame_gate_preparing, R.string.minigame_breach_running, R.string.minigame_breach_ending)
+        MinigameKind.STOPWORD ->
+            if (game.lever) {
+                RowWords(R.string.minigame_lever_start, R.string.minigame_lever_offer, R.string.minigame_stopword_preparing, R.string.minigame_stopword_running, R.string.minigame_lever_ending)
+            } else {
+                RowWords(R.string.minigame_stopword_start, R.string.minigame_stopword_offer, R.string.minigame_stopword_preparing, R.string.minigame_stopword_running, R.string.minigame_stopword_ending)
+            }
     }
 
 /** The companion's rescue line: body role, bold (UI-09), at the Text size like the narration it ends. */

@@ -39,6 +39,7 @@ object RunEngine {
             is RunAction.UseAbility -> step.guarded(action) { useAbility() }
             is RunAction.GateEnded -> step.guarded(action) { gateEnded(action.outcome, action.nowMs) }
             is RunAction.BreachEnded -> step.guarded(action) { breachEnded(action.outcome, action.nowMs) }
+            is RunAction.ConsoleEnded -> step.guarded(action) { consoleEnded(action.outcome, action.nowMs) }
         }
         return RunStep(step.state, step.effects)
     }
@@ -47,7 +48,9 @@ object RunEngine {
     fun minContinueMs(phase: RunPhase): Long? =
         when (phase) {
             RunPhase.Intro, RunPhase.Prelude -> RunConfig.INTRO_MIN_MS
-            is RunPhase.Safe, is RunPhase.Rescue -> RunConfig.BEAT_MIN_MS
+            is RunPhase.Safe, is RunPhase.Rescue, is RunPhase.ConsoleWon -> RunConfig.BEAT_MIN_MS
+            // The cut waits on the lever; only a game that can't run leaves it to Continue.
+            is RunPhase.ConsoleCut -> if (phase.skipped) RunConfig.BEAT_MIN_MS else null
             RunPhase.Epilogue -> RunConfig.EPILOGUE_MIN_MS
             else -> null
         }
@@ -120,6 +123,8 @@ private class Reduction(var state: RunState) {
             RunPhase.Prelude -> enter(RunPhase.Present(0), now)
             is RunPhase.Safe -> afterScene(phase.scene, now)
             is RunPhase.Rescue -> dealAgain(phase, now)
+            is RunPhase.ConsoleCut -> enter(RunPhase.ConsoleWon(phase.scene), now)
+            is RunPhase.ConsoleWon -> next(phase.scene, now)
             RunPhase.Epilogue -> enter(RunPhase.Won, now)
             else -> return false
         }
@@ -178,6 +183,28 @@ private class Reduction(var state: RunState) {
         when (outcome) {
             GateOutcome.WIN, GateOutcome.SKIPPED -> next(phase.scene, now)
             GateOutcome.LOSE -> enter(RunPhase.Danger(phase.scene, ClipIds.BREACH), now)
+        }
+        return true
+    }
+
+    /**
+     * A part of the story's console game is over (The Last Word, 2026-11-29), only while the run waits on it. The words: found,
+     * they lead to the cut; lost, the story ends as the losing option the console names does; a game that couldn't run plays
+     * its cut with Continue. The lever: slammed, its win follows; skipped, Continue goes on from the cut.
+     */
+    fun consoleEnded(outcome: GateOutcome, now: Long): Boolean {
+        val phase = state.phase
+        val scene = phase.scene ?: return false
+        val part = if (phase is RunPhase.Console) "words" else "lever"
+        if (phase !is RunPhase.Console && !(phase is RunPhase.ConsoleCut && !phase.skipped)) return false
+        // The lever can't be lost: it has no clock and no wrong move.
+        if (phase is RunPhase.ConsoleCut && outcome == GateOutcome.LOSE) return false
+        log("console_ended", "run" to run, "scene" to scene, "part" to part, "outcome" to outcome.name.lowercase())
+        when {
+            outcome == GateOutcome.LOSE -> enter(RunPhase.Danger(scene, requireNotNull(state.script.consoleLose)), now)
+            outcome == GateOutcome.SKIPPED -> enter(RunPhase.ConsoleCut(scene, skipped = true), now)
+            phase is RunPhase.Console -> enter(RunPhase.ConsoleCut(scene), now)
+            else -> enter(RunPhase.ConsoleWon(scene), now)
         }
         return true
     }
@@ -295,9 +322,13 @@ private class Reduction(var state: RunState) {
     /** Where the story itself starts: its prelude, or scene 1. */
     private fun storyStart(): RunPhase = if (state.script.prelude) RunPhase.Prelude else RunPhase.Present(0)
 
-    /** Out of [scene] (its safe outcome): to the story's breach when it follows that scene, else on. */
+    /** Out of [scene] (its safe outcome): to the story's breach or its console game when it follows that scene, else on. */
     private fun afterScene(scene: Int, now: Long) {
-        if (scene == state.script.breachAfter) enter(RunPhase.Breach(scene), now) else next(scene, now)
+        when (scene) {
+            state.script.breachAfter -> enter(RunPhase.Breach(scene), now)
+            state.script.consoleAfter -> enter(RunPhase.Console(scene), now)
+            else -> next(scene, now)
+        }
     }
 
     /** After [scene], the next scene, or the epilogue after the last. */
@@ -317,6 +348,13 @@ private class Reduction(var state: RunState) {
             RunPhase.Gate -> effects += RunEffect.Cue(Beat(BeatKind.GATE))
             // The breach (2026-11-27) waits on its game as the gate does; the run stays saved as its scene began.
             is RunPhase.Breach -> effects += RunEffect.Cue(Beat(BeatKind.BREACH, phase.scene))
+            // The console's game (2026-11-29) waits on its words, then on its lever; the run stays saved as its scene began.
+            is RunPhase.Console -> effects += RunEffect.Cue(Beat(BeatKind.CONSOLE, phase.scene))
+            is RunPhase.ConsoleCut -> {
+                effects += RunEffect.Cue(Beat(BeatKind.CONSOLE_CUT, phase.scene))
+                if (phase.skipped) deadline(now + RunConfig.BEAT_MIN_MS)
+            }
+            is RunPhase.ConsoleWon -> cueWithDeadline(Beat(BeatKind.CONSOLE_WON, phase.scene), now + RunConfig.BEAT_MIN_MS)
             // Like the intro, the prelude comes before PRESENT(0), so it's never saved: Resume starts at a scene.
             RunPhase.Prelude -> cueWithDeadline(Beat(BeatKind.PRELUDE), now + RunConfig.INTRO_MIN_MS)
             is RunPhase.Present -> {

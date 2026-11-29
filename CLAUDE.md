@@ -430,3 +430,36 @@ When the Editor opens the project it rewrites `ModelView` (its last scene) and t
 - Don't install machine-wide dev tools (Python, ffmpeg, …) ahead of need. When a phase needs one, ask the human; they may supply the generated files instead (docs/placeholder-assets.md).
 
 Definition of done: the app builds, unit tests pass, it installs and launches on the emulator without a crash or ANR, the evidence is saved, docs/PROGRESS.md is updated, and the human checklist is printed.
+
+## The Last Word (Arcology Nine's console game; branch `feature/technomancer/last-word`, 2026-11-29)
+Scene 3's mini-game (docs/PROGRESS.md, "The Last Word"). Code name `stopword`. The player finds the one word of Nine's tongue that shuts Nine down, breaks the glass and pulls the lever. Private prototype: claude.ai/artifact/8NktfkvGVPypn38xNfgRre. The human's constraints: no new videos, and the artifact stays private.
+- **Phases:** 1, the rules in `:core` (done). 2, playable in the room (done). 3, the story's slot (done). 4, headset tuning.
+- **In the story:** a story may have `"console": {"kind": "STOPWORD", "after", "offer", "offerVideo", "cut", "cutVideo", "win", "winVideo", "lose"}` after `breach` (`StoryConsole`; `ContentLimits.CONSOLE_*`; the content editor's The Last Word card). The safe card of scene `after` leads to it, and it's played in two parts, each with its own window minimize and restore:
+  - `RunPhase.Console`: the offer (clip and voice `console-offer`), "Face the console", the words. Lost, `Danger` with the losing option `lose` (`RunState.consoleLost`: no cards, no "A losing choice" note). No companion rescues it.
+  - `RunPhase.ConsoleCut`: the window is back with the cut (`console-cut`), which says why the glass can be broken, and "Break the glass", the lever.
+  - `RunPhase.ConsoleWon`: the win (`console-win`), Continue, then the story. The slam itself darkens the props' displays (`StoryDirector.darken`).
+  - A part that can't run is skipped (`stopword_skipped run part reason`): the cut and the win then play with Continue (`ConsoleCut(skipped = true)`).
+  - It's never saved: Resume replays its scene. Mara's 15 s count only on Hard. Autoplay gives both results.
+- **Its clips are parts of Arcology Nine's own** (no new videos), re-cut on 2026-11-29 with `tools/blender/build_arcology_clips.py` (the edit is its `SHOTS` and `CLIPS`; it needs the originals from git at f78edc9, and its `self-test` checks it). It retimes with real in-between frames (optical flow), crops and dissolves, and encodes at 2K. `s3-b` and `console-offer` are one take of `s3-a`, the second starting in the first's last framing, and `console-cut` starts in `console-offer`'s last framing: keep those joins. `s1` (Floor 9) is the whole original at 75% speed, 13.3 s, so `clips.py` warns about its length. `console-win` is the old `s3-b` from 3.2 s. `tools/clip_cut.py` cuts losslessly at keyframes and puts a file's index first.
+- **Voices:** made with ElevenLabs' Eleven v4 (the human's pick, 2026-11-29). `docs/voice/<storyId>.json` holds the tagged scripts, word for word the console's texts, and `tools/gen_voice.py` checks them and makes the missing tracks. It reads `ELEVENLABS_API_KEY` from the environment or the repo root's `.env`, which git ignores and `elevenlabs onboard init` writes. Never open or print `.env`, and never put the key in a tracked file. A script also names its Voice Library voice (`voice`) and `effects`. Arcology Nine's narrator is "David - Audiobook & Documentary" through the `old_radio` filter. `--voices` lists the account's voices, and `--narrator` finds which of them read a story before.
+- **Models:** `tools/blender/build_nine_console.py` in Blender 5.2, in the background (`blender --background --factory-startup --python tools/blender/build_nine_console.py`, about two minutes with OptiX).
+  - It writes `assets/minigame/nine_console.glb`, `nine_lever.glb`, `nine_cable.glb`, `stopword.json` (StopWordInfo) and a copy of `nine_glyphs.json`, and the editable `design/source/scifi-arcology-nine/nine_console.blend`.
+  - The glyphs' source is `design/source/scifi-arcology-nine/nine_glyphs.json`, traced from scene 3's clip.
+  - `StopWordFilesTest` checks the nodes, the measures against `StopWordConfigCore`, and the triangles (76,284 with four cables up; at most 85,000).
+- **Code:**
+  - **`:core` `minigame/stopword/`:** `StopWordBoard`, `StopWordGame`, `StopWordPoses` (with `Cables` and `Shards`), `StopWordStaging`, `StopWordView` (what Nine's screen shows), `StopWordTuning`, `StopWordInfo`; figures in `StopWordConfigCore`.
+  - **App:** `StopWordDirector` (`domain`), `StopWordRenderer` (`ecs/minigame`, owned by `RoomSession`), `StopWordScreen` (the words, on the screen's face) and `StopWordHud` (the scanner) in `ui/stages/room`; `StopWordConfig`.
+  - Two attachment panels hang on the console: `RoomSession.hangHud` hangs the scanner, `hangPanel` the words (it can lean).
+- **Rules to keep:**
+  - Nine's screen never shows a Latin letter; the scanner has the player's words.
+  - PICO doesn't tell the app where the player looks, so shared glyphs light once a word is chosen, not on a glance.
+  - Nothing flashes faster than 3 Hz (PRD SP-09; `StopWordPosesTest`).
+  - The console is gone before the window comes back (`FADE_BEFORE_END_S`), and the room's props without a display aren't drawn while it's on (`RoomSession.hidePlainProps`): drawing them together raised PICO's graphics warning (F168).
+  - The words stay readable: no cable covers them from any eye height (`theCables_neverHideTheWords`).
+- **DBG** (debug builds; the story's room must be open; nothing is saved):
+  - `stopword start|stop|win|lose`: start presses the console's button while the run waits on the words or the lever. Win and lose end that part as playing would, without its hold (the lever can't be lost). Stop ends it without a result, and it's offered again.
+  - `stopword_input word:<n>|speak|stop|scan|truth|glass|lever:hold|lever:release|lever:<degrees>`: words count from 0, and `stop` chooses and speaks the stop word.
+  - `stopword_tune key=value[,key=value…]|reset|show`: the next game's figures. Knobs (`StopWordTunings.knobs`): `time`, `tries`, `scans`, `scan_strikes`, `confirm`, `lever_speed`, `ahead`, `lever_x`, `lever_z`, `lever_yaw`, `hud_x`, `hud_y`, `hud_z`, `hud_scale`, `words_scale`, `target_grow`, `target_min`. A rule left alone keeps the story's difficulty's.
+  - `dump_state` adds `stopword=` (with the stop word's number), `stopword_model=` and `stopword_tune=`.
+- **Sounds:** `SoundConfigCore.STOPWORD_SOUNDS`, placeholders `PH_stopword_*.wav`; the console hums with `a9_hum`, and the slam plays `a9_power_down`.
+- **Events:** `stopword_loaded`, `stopword_missing`, `stopword_place`, `stopword_show`, `stopword_hide`, `stopword_start`, `stopword_choose`, `stopword_wrong`, `stopword_struck`, `stopword_stopped`, `stopword_glass`, `stopword_lever state=let_go|slam`, `stopword_over`, `stopword_skipped`, `props_hidden`, the run's `console_ended run scene part outcome`, `stopword_frames`, `stopword_result`, `stopword_rejected`, `stopword_tune`, `stopword_tune_rejected`, `stopword_aim`, and the lifecycle's `stopword_state`, `stopword_offer`, `stopword_window`, `stopword_end`.

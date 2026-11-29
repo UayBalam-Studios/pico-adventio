@@ -36,13 +36,17 @@ MINIGAME_SOUNDS = ["ballista_click", "ballista_lock", "ballista_load", "ballista
 GATE_SOUNDS = ["gate_tick", "gate_click", "gate_clunk", "gate_latch", "gate_buzz", "gate_thud", "gate_chime", "gate_drums"]
 # Hold the Gate, the breach mini-game (2026-11-27; SoundConfigCore.BREACH_SOUNDS), after the web prototype's synthesised ones.
 BREACH_SOUNDS = ["breach_ram", "breach_crack", "breach_creak", "breach_clink", "breach_knock", "breach_chop", "breach_burst"]
+# The Last Word, Arcology Nine's console game (2026-11-29; SoundConfigCore.STOPWORD_SOUNDS).
+STOPWORD_SOUNDS = [
+    "stopword_pick", "stopword_wrong", "stopword_scan", "stopword_silence", "stopword_cable", "stopword_lunge", "stopword_glass", "stopword_slam",
+]
 
 # Loops start and end near silence, or repeat whole cycles, so they repeat without a click.
 LOOPS = {"wings", "fire", "swing_bell", "fireflies", "a9_hum", "fireball_flight", "gate_drums"}
 
 
 def names():
-    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS
+    return [f"{model}_{kind}" for model in CREATURES for kind in CREATURE_KINDS] + PROP_SOUNDS + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS + STOPWORD_SOUNDS
 
 
 def seconds(n):
@@ -453,6 +457,112 @@ def breach_burst(rng):
     return out
 
 
+def stopword_pick(rng):
+    """A word chosen on Nine's screen: two soft glassy notes."""
+    n = seconds(0.32)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        late = t - 0.06
+        out.append(math.sin(2 * math.pi * 880 * t) * math.exp(-t / 0.04) + (0.8 * math.sin(2 * math.pi * 1320 * late) * math.exp(-late / 0.05) if late > 0 else 0.0))
+    return out
+
+
+def stopword_wrong(rng):
+    """Nine learns from a wrong word: a low voice-like growl sliding down under a shimmer."""
+    n = seconds(1.1)
+    grit = lowpass(noise(rng, n), 600)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        phase = sweep(150.0, 62.0, t, 0.9)
+        saw = sum(math.sin(k * phase) / k for k in range(1, 9))
+        env = math.sin(math.pi * min(1.0, t / 1.1)) ** 0.7
+        out.append(0.6 * saw * env * (0.75 + 0.25 * math.sin(2 * math.pi * 27 * t)) + grit[i] * 0.5 * env + 0.12 * math.sin(2 * math.pi * 1760 * t) * math.exp(-t / 0.3))
+    return out
+
+
+def stopword_scan(rng):
+    """The scanner finding scratches under the glass: a rising sweep, then two scrapes."""
+    n = seconds(0.9)
+    scrape = highpass(noise(rng, n), 2200)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        rise = 0.6 * math.sin(sweep(400.0, 1400.0, t, 0.4)) * max(0.0, 1.0 - t / 0.45)
+        cut = sum(math.exp(-((t - at) / 0.045) ** 2) for at in (0.55, 0.74))
+        out.append(rise + scrape[i] * cut)
+    return out
+
+
+def stopword_silence(rng):
+    """The stop word: the console's current whining down to nothing, with a dull final thump."""
+    n = seconds(1.6)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        phase = sweep(520.0, 40.0, t, 1.3)
+        whine = (math.sin(phase) + 0.4 * math.sin(2 * phase)) * max(0.0, 1.0 - t / 1.3)
+        late = t - 1.2
+        out.append(0.7 * whine + (math.sin(2 * math.pi * 52 * late) * math.exp(-late / 0.1) if late > 0 else 0.0))
+    return out
+
+
+def stopword_cable(rng):
+    """One of Nine's cables rearing up: a servo's climbing whirr over metal links clicking past."""
+    n = seconds(1.8)
+    click = highpass(noise(rng, n), 1600)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        phase = sweep(70.0, 190.0, t, 1.8)
+        servo = sum(math.sin(k * phase) / k for k in range(1, 6))
+        beat = (t * (9.0 + 5.0 * t)) % 1.0
+        env = math.sin(math.pi * min(1.0, t / 1.8))
+        out.append(0.45 * servo * env + click[i] * 0.9 * math.exp(-beat / 0.08) * env)
+    return out
+
+
+def stopword_lunge(rng):
+    """The cables lunging: a rush of air and a hard metallic stop."""
+    n = seconds(1.0)
+    rush = lowpass(noise(rng, n), 1500)
+    hit = highpass(noise(rng, n), 900)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        late = t - 0.5
+        out.append(rush[i] * 2.0 * math.exp(-((t - 0.42) / 0.16) ** 2) + ((math.sin(2 * math.pi * 74 * late) + hit[i] * 0.8) * math.exp(-late / 0.09) if late > 0 else 0.0))
+    return out
+
+
+def stopword_glass(rng):
+    """The case's front pane breaking: a sharp crack and falling splinters."""
+    n = seconds(1.2)
+    bright = highpass(noise(rng, n), 2600)
+    tinkles = [(rng.uniform(0.05, 0.8), rng.uniform(2400, 6200), rng.uniform(0.02, 0.07)) for _ in range(34)]
+    out = []
+    for i in range(n):
+        t = i / RATE
+        ring = sum(math.sin(2 * math.pi * f * (t - at)) * math.exp(-(t - at) / d) for at, f, d in tinkles if t > at)
+        out.append(bright[i] * 1.6 * math.exp(-t / 0.05) + 0.28 * ring + bright[i] * 0.2 * math.exp(-t / 0.35))
+    return out
+
+
+def stopword_slam(rng):
+    """The lever slammed home: a heavy iron bang, then sparks."""
+    n = seconds(1.3)
+    grit = lowpass(noise(rng, n), 2200)
+    spark = highpass(noise(rng, n), 3000)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        bang = math.sin(sweep(120.0, 48.0, t, 0.4)) * math.exp(-t / 0.14) + grit[i] * 1.4 * math.exp(-t / 0.03)
+        buzz = spark[i] * 0.5 * math.exp(-t / 0.4) * (1.0 if math.sin(2 * math.pi * 31 * t + 3 * math.sin(2 * math.pi * 7 * t)) > 0.3 else 0.15)
+        out.append(bang + buzz)
+    return out
+
+
 MAKERS = {
     "wings": wings,
     "roar": roar,
@@ -485,6 +595,14 @@ MAKERS = {
     "breach_knock": breach_knock,
     "breach_chop": breach_chop,
     "breach_burst": breach_burst,
+    "stopword_pick": stopword_pick,
+    "stopword_wrong": stopword_wrong,
+    "stopword_scan": stopword_scan,
+    "stopword_silence": stopword_silence,
+    "stopword_cable": stopword_cable,
+    "stopword_lunge": stopword_lunge,
+    "stopword_glass": stopword_glass,
+    "stopword_slam": stopword_slam,
 }
 
 

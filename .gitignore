@@ -60,3 +60,6 @@ editor-asset/*.provenance.json
 
 # Phase evidence is always tracked
 !docs/evidence/**
+
+# The ElevenLabs key for tools/gen_voice.py (`elevenlabs onboard init`)
+.env

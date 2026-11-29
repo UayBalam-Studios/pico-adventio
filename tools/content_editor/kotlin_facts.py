@@ -18,7 +18,7 @@
 - AbilityKind.kt: the kinds, and the one that rescues, so it has a rescue line (GUARD since 2026-11-28: REVEAL and TIME
   have none).
 - Difficulty.kt and Story.kt: the difficulty names, and the one a story without `difficulty` gets; Story.kt also the
-  mini-games (MinigameKind, 2026-11-23): a scene's, a story's gate and its breach.
+  mini-games (MinigameKind, 2026-11-23): a scene's, a story's gate and its breach, and its console game.
 - VideoConfig.kt: the clip paths the debug probe opens directly.
 - RoomConfigCore.kt and the app's RoomConfig.kt (branch room-stage-props, 2026-10-26): each slot's default room spot,
   the spots' limits, where the user is taken to stand, and the size props stand at in the room.
@@ -48,6 +48,13 @@ STORY_LIMITS = {
     "breach.offerVideo": "BREACH_OFFER_VIDEO",
     "breach.outcome": "BREACH_OUTCOME",
     "breach.video": "BREACH_VIDEO",
+    # A story's console game (The Last Word, 2026-11-29): its texts are beats of their own, so they run longer.
+    "console.offer": "CONSOLE_OFFER",
+    "console.offerVideo": "CONSOLE_OFFER_VIDEO",
+    "console.cut": "CONSOLE_CUT",
+    "console.cutVideo": "CONSOLE_CUT_VIDEO",
+    "console.win": "CONSOLE_WIN",
+    "console.winVideo": "CONSOLE_WIN_VIDEO",
     "scene.situation": "SITUATION",
     "scene.video": "SCENE_VIDEO",
     "scene.hint": "HINT",
@@ -113,6 +120,10 @@ class Facts:
     # plays while the game waits.
     breach: str = ""
     breach_offer: str = ""
+    # A story's console game (The Last Word, 2026-11-29): its offer's clip name, the cut's between its two parts, its win's.
+    console_offer: str = ""
+    console_cut: str = ""
+    console_win: str = ""
     epilogue: str = ""
     slots: list = field(default_factory=list)
     kinds: list = field(default_factory=list)
@@ -172,6 +183,9 @@ class Facts:
             "gateOffer": self.gate_offer,
             "breach": self.breach,
             "breachOffer": self.breach_offer,
+            "consoleOffer": self.console_offer,
+            "consoleCut": self.console_cut,
+            "consoleWin": self.console_win,
             "epilogue": self.epilogue,
             "slots": self.slots,
             "kinds": self.kinds,
@@ -472,6 +486,9 @@ def load(root):
     facts.gate_offer = _string_const(clip_ids_text, "GATE_OFFER", config.CLIP_IDS_KT)
     facts.breach = _string_const(clip_ids_text, "BREACH", config.CLIP_IDS_KT)
     facts.breach_offer = _string_const(clip_ids_text, "BREACH_OFFER", config.CLIP_IDS_KT)
+    facts.console_offer = _string_const(clip_ids_text, "CONSOLE_OFFER", config.CLIP_IDS_KT)
+    facts.console_cut = _string_const(clip_ids_text, "CONSOLE_CUT", config.CLIP_IDS_KT)
+    facts.console_win = _string_const(clip_ids_text, "CONSOLE_WIN", config.CLIP_IDS_KT)
     facts.epilogue = _string_const(clip_ids_text, "EPILOGUE", config.CLIP_IDS_KT)
 
     video_text = _read(root, config.VIDEO_CONFIG_KT)
