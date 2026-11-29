@@ -53,6 +53,10 @@ import com.uaybalam.adventio.core.minigame.breach.BreachTunings
 import com.uaybalam.adventio.core.minigame.gate.GateTune
 import com.uaybalam.adventio.core.minigame.gate.GateTuning
 import com.uaybalam.adventio.core.minigame.gate.GateTunings
+import com.uaybalam.adventio.core.minigame.stopword.StopWordInput
+import com.uaybalam.adventio.core.minigame.stopword.StopWordTune
+import com.uaybalam.adventio.core.minigame.stopword.StopWordTuning
+import com.uaybalam.adventio.core.minigame.stopword.StopWordTunings
 import com.uaybalam.adventio.domain.BallistaGesture
 import com.uaybalam.adventio.domain.BreachDirector
 import com.uaybalam.adventio.domain.BreachHudUi
@@ -66,6 +70,11 @@ import com.uaybalam.adventio.domain.GateDirector
 import com.uaybalam.adventio.domain.GateHudUi
 import com.uaybalam.adventio.domain.GateInputs
 import com.uaybalam.adventio.ecs.minigame.GateHit
+import com.uaybalam.adventio.ecs.minigame.StopWordHit
+import com.uaybalam.adventio.domain.StopWordDirector
+import com.uaybalam.adventio.domain.StopWordHudUi
+import com.uaybalam.adventio.domain.StopWordInputs
+import com.uaybalam.adventio.domain.StopWordScreenUi
 import com.uaybalam.adventio.domain.MinimizeMode
 import com.uaybalam.adventio.ecs.RoomMeshSettings
 import com.uaybalam.adventio.log.CyLog
@@ -170,6 +179,21 @@ class TheaterViewModel(private val container: AppContainer) {
 
     /** The breach's HUD while its game is on (the room composes its attachment panel from it). */
     val breachHud: StateFlow<BreachHudUi?> = _breachHud.asStateFlow()
+
+    /**
+     * The Last Word (2026-11-29): the run's console game, for a story with one, offered while the run waits on its words, then
+     * on its lever, and started by the console's button. Like the gate it hides the window while it's played.
+     */
+    private var stopword: StopWordDirector? = null
+    private val _stopWordHud = MutableStateFlow<StopWordHudUi?>(null)
+    private val _stopWordScreen = MutableStateFlow<StopWordScreenUi?>(null)
+
+    /** DBG `stopword_tune`'s figures for the next game (not saved): StopWordConfigCore's and the story's until tuned. */
+    private var stopWordTuning = StopWordTuning.DEFAULT
+
+    /** The scanner and Nine's screen while the game is on (the room composes their attachment panels from them). */
+    val stopWordHud: StateFlow<StopWordHudUi?> = _stopWordHud.asStateFlow()
+    val stopWordScreen: StateFlow<StopWordScreenUi?> = _stopWordScreen.asStateFlow()
     private var directorJob: Job? = null
     private val resetArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
     private val restartArm = ConfirmArm(UiConfig.CONFIRM_ARM_MS)
@@ -225,6 +249,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 minigame?.refresh()
                 gate?.refresh()
                 breach?.refresh()
+                stopword?.refresh()
             }
         }
         // The UI theme on screen (2026-10-23): the video panel takes its screen corner.
@@ -293,8 +318,10 @@ class TheaterViewModel(private val container: AppContainer) {
         this.room = room
         room.setMesh(roomMesh)
         room.onBallistaReady = { minigame?.refresh() }
+        if (stopword != null) room.preloadStopWord()
         room.onGateReady = { gate?.refresh() }
         room.onBreachReady = { breach?.refresh() }
+        room.onStopWordReady = { stopword?.refresh() }
         if (minigame != null) room.preloadBallista()
         if (gate != null) room.preloadGate()
         if (breach != null) room.preloadBreach()
@@ -356,6 +383,7 @@ class TheaterViewModel(private val container: AppContainer) {
         minigame?.refresh()
         gate?.refresh()
         breach?.refresh()
+        stopword?.refresh()
     }
 
     fun onWindowShown() {
@@ -378,6 +406,7 @@ class TheaterViewModel(private val container: AppContainer) {
         CyLog.evt("lifecycle", "container" to "theater", "state" to if (foreground) "foreground" else "background")
         if (gate?.onWindow(foreground) == true) return
         if (breach?.onWindow(foreground) == true) return
+        if (stopword?.onWindow(foreground) == true) return
         if (minigame?.onWindow(foreground) == true) return
         val run = director ?: return
         if (run.finished) return
@@ -408,10 +437,24 @@ class TheaterViewModel(private val container: AppContainer) {
         breach?.onGesture(target, gesture)
     }
 
+    /** A gesture on one of The Last Word's parts in the room (2026-11-29). */
+    fun onStopWordGesture(
+        hit: StopWordHit,
+        gesture: BallistaGesture,
+    ) {
+        stopword?.onGesture(hit, gesture)
+    }
+
+    /** A word pinched on Nine's screen, or a button on the scanner. */
+    fun onStopWordInput(input: StopWordInput) {
+        stopword?.input(input)
+    }
+
     /** The room Stage's ON_START and ON_STOP (2026-11-23): while a mini-game hides the window, they pause and resume the run. */
     fun onRoomLifecycle(foreground: Boolean) {
         gate?.onRoom(foreground)
         breach?.onRoom(foreground)
+        stopword?.onRoom(foreground)
         minigame?.onRoom(foreground)
     }
 
@@ -438,6 +481,7 @@ class TheaterViewModel(private val container: AppContainer) {
                 when (director?.phase) {
                     RunPhase.Gate -> gate?.start()
                     is RunPhase.Breach -> breach?.start()
+                    is RunPhase.Console, is RunPhase.ConsoleCut -> stopword?.start()
                     else -> minigame?.start()
                 }
             TheaterEvent.UseAbility -> director?.useAbility()
@@ -700,6 +744,8 @@ class TheaterViewModel(private val container: AppContainer) {
         breach?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
         breach = null
         _breachHud.value = null
+        stopword?.dispose(if (previousRunId != null) STOP_RESTART else MinigameMachine.STOP_EXIT)
+        stopword = null
         directorJob?.cancel()
         director?.dispose()
         val setup =
@@ -732,11 +778,14 @@ class TheaterViewModel(private val container: AppContainer) {
         if (gate != null) room?.preloadGate()
         breach = breachFor(run)
         if (breach != null) room?.preloadBreach()
+        stopword = stopWordFor(run)
+        if (stopword != null) room?.preloadStopWord()
         // The run's every step reaches its mini-games: the ballista's scene, the gate (DBG, phase 1) and the breach.
         run.onStep = {
             minigame?.refresh()
             gate?.refresh()
             breach?.refresh()
+            stopword?.refresh()
         }
         previousRunId?.let { CyLog.evt("run_restarted", "old" to it, "new" to setup.runId) }
         restartArm.reset()
@@ -842,6 +891,8 @@ class TheaterViewModel(private val container: AppContainer) {
         breach?.dispose(MinigameMachine.STOP_EXIT)
         breach = null
         _breachHud.value = null
+        stopword?.dispose(MinigameMachine.STOP_EXIT)
+        stopword = null
         directorJob?.cancel()
         director?.dispose()
         director = null
@@ -968,6 +1019,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "breach" -> breachCommand(arg)
             "breach_input" -> breachInput(arg)
             "breach_tune" -> breachTune(arg)
+            "stopword" -> stopWordCommand(arg)
+            "stopword_input" -> stopWordInput(arg)
+            "stopword_tune" -> stopWordTune(arg)
             "ui_theme" -> uiTheme(arg)
             "hover_card" -> hoverCard(arg)
             "run_difficulty" -> runDifficulty(arg)
@@ -1341,6 +1395,77 @@ class TheaterViewModel(private val container: AppContainer) {
         }
     }
 
+    /**
+     * DBG `stopword start|stop|win|lose` (The Last Word, 2026-11-29), as `breach` does for the breach: start presses the console's
+     * button while the run waits on the words or the lever; win and lose end that part the way playing it would; stop ends it
+     * without a result (it's offered again).
+     */
+    private fun stopWordCommand(arg: String) {
+        when (arg.lowercase()) {
+            "start" -> stopword?.start() ?: CyLog.evt("stopword_rejected", "action" to arg, "reason" to "no_game")
+            "win" -> stopword?.end(MinigameResult.WIN) ?: CyLog.evt("stopword_rejected", "action" to arg, "reason" to "no_game")
+            "lose" -> stopword?.end(MinigameResult.LOSE) ?: CyLog.evt("stopword_rejected", "action" to arg, "reason" to "no_game")
+            "stop" -> stopword?.stop(MinigameMachine.STOP_USER) ?: CyLog.evt("stopword_rejected", "action" to arg, "reason" to "no_game")
+            else -> CyLog.evt("stopword_rejected", "action" to arg, "reason" to "bad_arg")
+        }
+    }
+
+    /** DBG `stopword_input word:<n>|speak|stop|scan|truth|glass|lever:hold|lever:release|lever:<degrees>` (StopWordInputs). */
+    private fun stopWordInput(arg: String) {
+        val game = stopword ?: return CyLog.evt("stopword_rejected", "action" to "input", "reason" to "no_game")
+        if (arg.trim().equals("stop", ignoreCase = true)) return game.solve()
+        if (StopWordInputs.parse(arg)?.let(game::input) == null) CyLog.evt("stopword_rejected", "action" to "input", "reason" to "bad_arg", "arg" to arg)
+    }
+
+    /**
+     * DBG `stopword_tune key=value[,key=value…]|reset|show` (2026-11-29): the game's figures for its next game
+     * (StopWordTuning's knobs; not saved). It logs `stopword_tune changed tuned all`, or `stopword_tune_rejected`.
+     */
+    private fun stopWordTune(arg: String) {
+        when (val tune = StopWordTunings.parse(stopWordTuning, arg)) {
+            is StopWordTune.Applied -> {
+                stopWordTuning = tune.tuning
+                CyLog.evt(
+                    "stopword_tune",
+                    "changed" to tune.changed.joinToString("|").ifEmpty { StopWordTunings.NONE },
+                    "tuned" to StopWordTunings.describe(stopWordTuning, onlyTuned = true),
+                    "all" to StopWordTunings.describe(stopWordTuning),
+                )
+            }
+            is StopWordTune.Refused -> CyLog.evt("stopword_tune_rejected", "arg" to arg, "reason" to tune.reason, "key" to tune.key)
+        }
+    }
+
+    /** The run's console game, when its story has one (2026-11-29): it follows the run's every step, as the breach's does. */
+    private fun stopWordFor(run: StoryDirector): StopWordDirector? {
+        if (run.story.console == null) return null
+        return StopWordDirector(
+            run = run,
+            scope = scope,
+            clock = clock,
+            door = door,
+            blocked = ::stopWordBlock,
+            minimizeMode = { minimizeMode },
+            windowPose = { room?.lastPose },
+            holdLayout = { on -> room?.holdLayout(on) },
+            room = { room },
+            hud = _stopWordHud,
+            screen = _stopWordScreen,
+            tuning = { stopWordTuning },
+        )
+    }
+
+    /** What keeps The Last Word from starting now: the gate's reasons, with its own models. */
+    private fun stopWordBlock(): GateBlock? =
+        when {
+            _state.value.settings.reduceMotion -> GateBlock(MinigameMachine.BLOCK_REDUCE_MOTION, final = true)
+            roomStage.space == StoryPropsSpace.HOLD -> GateBlock(BLOCK_ROOM_OPENING, final = false)
+            roomStage.space != StoryPropsSpace.ROOM || room == null -> GateBlock(MinigameMachine.BLOCK_NO_ROOM, final = true)
+            room?.stopword?.failed == true -> GateBlock(BLOCK_UNAVAILABLE, final = true)
+            room?.stopword?.ready != true -> GateBlock(MinigameMachine.BLOCK_LOADING, final = false)
+            else -> null
+        }
+
     /** The run's breach, when its story has one (2026-11-27): it follows the run's every step, as the gate's does. */
     private fun breachFor(run: StoryDirector): BreachDirector? {
         if (run.story.breach == null) return null
@@ -1532,6 +1657,9 @@ class TheaterViewModel(private val container: AppContainer) {
             "breach" to (breach?.summary ?: NO_MINIGAME),
             "breach_model" to room?.breach?.summary,
             "breach_tune" to BreachTunings.describe(breachTuning, onlyTuned = true),
+            "stopword" to (stopword?.summary ?: NO_MINIGAME),
+            "stopword_model" to room?.stopword?.summary,
+            "stopword_tune" to StopWordTunings.describe(stopWordTuning, onlyTuned = true),
         )
     }
 

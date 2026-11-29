@@ -66,6 +66,10 @@ class PropRenderer(
 ) {
     private val templates = LinkedHashMap<String, Entity>(TheaterConfig.PROP_CACHE_MAX, 0.75f, true)
     private val placed = mutableListOf<Entity>()
+
+    /** The placed copies without a display, which a room game may hide while it's on ([hidePlain]). */
+    private val plain = mutableListOf<Entity>()
+    private var plainHidden = false
     private val rigs = mutableListOf<SwingRig>()
     private var swing = SwingState()
     private val effects = mutableListOf<PropEffect>()
@@ -198,6 +202,10 @@ class PropRenderer(
                     logBounds(asset, placement, entity)
                     entities += entity
                     placed += entity
+                    if (asset.display == null) {
+                        plain += entity
+                        if (plainHidden) entity.enabled = false
+                    }
                     val rig = asset.swing?.let { rig(asset, placement, model, it, swinging.size) }
                     rig?.let {
                         swinging += it
@@ -264,6 +272,15 @@ class PropRenderer(
         voice.emitter.loop(voice.plan.display, ObjectSoundPlan.hum(display))
     }
 
+    /** While a room game is on ([on]), the copies without a display aren't drawn (2026-11-29, F168): a game and the story's props together can overrun the frame. */
+    @MainThread
+    fun hidePlain(on: Boolean) {
+        if (on == plainHidden) return
+        plainHidden = on
+        plain.forEach { it.enabled = !on }
+        CyLog.evt("props_hidden", "on" to on, "count" to plain.size)
+    }
+
     /**
      * The props' displays (TheaterSession, 2026-11-09): on by the run's moment, the zoom frozen by its pause and held
      * by Reduce Motion. Every placed display follows; a set still loading joins the state as it's placed.
@@ -300,6 +317,7 @@ class PropRenderer(
             entity.destroy()
         }
         placed.clear()
+        plain.clear()
         // The effects' scenes went with their holders, and the displays' materials with their models.
         effects.clear()
         displays.clear()

@@ -107,6 +107,9 @@ class StoryDirector(
      */
     private var breach = MinigameView()
 
+    /** The story's console game as StopWordDirector last said (The Last Word, 2026-11-29), its own slot as the breach's. */
+    private var console = MinigameView()
+
     /** The voice the run asked the player for; declared before [_ui], whose first projection reads it (NarrationGate). */
     private var narrated = NarrationState()
     private val _ui = MutableStateFlow(project())
@@ -125,6 +128,9 @@ class StoryDirector(
     private var creatureAct = CreatureAct.NONE
     private var creatureOverride: CreatureAct? = null
     private var displayOn = true
+
+    /** The console's lever is slammed (2026-11-29): the props' displays are off from then on, whatever the moment. */
+    private var darkened = false
     private var displayOverride: Boolean? = null
 
     /** Called after every run step (the mini-game's director follows the run's moment and pause). */
@@ -229,6 +235,15 @@ class StoryDirector(
     /** The story's breach is over (BreachDirector, 2026-11-27): held, breached, or skipped when it couldn't run. */
     fun breachEnded(outcome: GateOutcome) = dispatch(RunAction.BreachEnded(outcome, clock()))
 
+    /** A part of the story's console game is over (StopWordDirector, 2026-11-29): won, lost, or skipped when it couldn't run. */
+    fun consoleEnded(outcome: GateOutcome) = dispatch(RunAction.ConsoleEnded(outcome, clock()))
+
+    /** The console's lever slams (2026-11-29): the props' displays go dark at once, before the run hears of the win. */
+    fun darken() {
+        darkened = true
+        updateDisplay()
+    }
+
     fun pause(reason: PauseReason) = dispatch(RunAction.Pause(reason, clock()))
 
     fun resume(reason: PauseReason) = dispatch(RunAction.Resume(reason, clock()))
@@ -309,11 +324,26 @@ class StoryDirector(
         publish()
     }
 
+    /**
+     * Where the story's console game stands (StopWordDirector, 2026-11-29), as [setBreach] does for the breach: the console's row
+     * while the run waits on its words or its lever, and whether it holds the window (and the narration while it's played).
+     */
+    fun setConsole(next: MinigameView) {
+        if (next == console) return
+        val before = console
+        val heldBefore = narrationHeld()
+        console = next
+        if (next.holdsWindow != before.holdsWindow) session?.holdClip(holdsWindow())
+        val held = narrationHeld()
+        if (held != heldBefore) updateNarration(if (held) NarrationControl.REASON_MINIGAME else NarrationControl.REASON_NEXT)
+        publish()
+    }
+
     /** Whether a game holds the window (the hidden screen's clip waits). */
-    private fun holdsWindow(): Boolean = minigame.holdsWindow || gate.holdsWindow || breach.holdsWindow
+    private fun holdsWindow(): Boolean = minigame.holdsWindow || gate.holdsWindow || breach.holdsWindow || console.holdsWindow
 
     /** The narration waits while a game is played, and after a game's result until the run hears it (NarrationHold). */
-    private fun narrationHeld(): Boolean = NarrationHold.held(minigame, gate, state.phase, breach)
+    private fun narrationHeld(): Boolean = NarrationHold.held(minigame, gate, state.phase, breach, console)
 
     /** The Narration setting: off stops the voice; on plays the current text's track from its beginning. */
     fun setNarration(on: Boolean) {
@@ -424,7 +454,7 @@ class StoryDirector(
 
     /** Tells the window when the run's moment turns the props' displays on or off (DisplayMoments), or DBG `display`. */
     private fun updateDisplay() {
-        val on = displayOverride ?: DisplayMoments.on(state.phase)
+        val on = displayOverride ?: (!darkened && DisplayMoments.on(state.phase))
         if (on == displayOn) return
         displayOn = on
         CyLog.evt("prop_display_moment", "run" to setup.runId, "phase" to state.phase.label, "on" to on)
@@ -480,6 +510,7 @@ class StoryDirector(
                 is AutoplayMove.Continue -> if (voiceHolds()) awaitingVoice = true else continueRun()
                 is AutoplayMove.Gate -> gateEnded(move.outcome)
                 is AutoplayMove.Breach -> breachEnded(move.outcome)
+                is AutoplayMove.Console -> consoleEnded(move.outcome)
             }
         }
     }
@@ -524,7 +555,7 @@ class StoryDirector(
     }
 
     private fun project(holds: Boolean = voiceHolds()): RunUi =
-        RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status, holds, breach = breach.status)
+        RunUiProjection.project(state, story, companion, clock(), minigame.status, gate.status, holds, breach = breach.status, console = console.status)
 }
 
 private const val RUN_IGNORED = "run_ignored"
