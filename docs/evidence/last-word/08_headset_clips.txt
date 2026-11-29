@@ -1,0 +1,538 @@
+Headset game on the re-cut clips, 2026-11-29 (headset time, UTC+8): Arcology Nine with Rook on Normal. The first run ended
+on scene 2's losing choice; the second was won, words and lever. No 'F2 dialog requested' line (PICO's graphics warning), no crash.
+The room scan and the book are left out; PxrMetric lines are floor 999 only.
+
+11-29 18:36:27.310 17764 17764 I Adventio: EVT theater_open_requested story=scifi-arcology-nine companion=rook difficulty=NORMAL
+11-29 18:36:27.310 17764 17764 I Adventio: EVT lobby_route from=COMPANION to=RUN
+11-29 18:36:27.313 17764 17764 I Adventio: EVT room_stage state=opening attempt=2 reason=begin
+11-29 18:36:27.313 17764 17792 I Adventio: EVT snapshot_cleared reason=new_run
+11-29 18:36:27.313 17764 17764 I Adventio: EVT video_fade dir=in ms=900
+11-29 18:36:27.317 17764 17764 I Adventio: EVT run_started run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine companion=rook difficulty=NORMAL seed=807383154
+11-29 18:36:27.317 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=IDLE to=INTRO scene=-
+11-29 18:36:27.318 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=SETTING clip=scifi-arcology-nine/intro loop=false
+11-29 18:36:27.319 17764 17764 I Adventio: EVT narration_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=intro paused=false
+11-29 18:36:27.332 17764 17764 I Adventio: EVT music_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=beneath_the_thousand_screens paused=false from=-
+11-29 18:36:27.339 17764 17764 I Adventio: EVT ui_theme theme=SCIFI genre=SCIFI fallback=false override=false corner_dp=9.00
+11-29 18:36:27.353 17764 17764 I Adventio: EVT video_panel_corner theme=SCIFI corner_dp=9.00 ok=true
+11-29 18:36:27.428 17764 17764 I Adventio: EVT narration_started track=intro ms=109 duration_ms=48118 paused=false
+11-29 18:36:27.429 17764 17764 I Adventio: EVT music_started track=beneath_the_thousand_screens ms=97 duration_ms=177267 paused=false volume=0.18
+11-29 18:36:27.430 17764 17764 I Adventio: EVT room_open_result result=allowed forced=false ms=117 space=full_space hands=visible
+11-29 18:36:27.445 17764 17764 I Adventio: EVT theater_opened ms=135
+11-29 18:36:27.456 17764 17764 I Adventio: EVT lifecycle container=room event=ON_CREATE
+11-29 18:36:27.456 17764 17764 I Adventio: EVT lifecycle container=room event=ON_START
+11-29 18:36:27.456 17764 17764 I Adventio: EVT lifecycle container=room event=ON_RESUME
+11-29 18:36:27.471 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=1
+11-29 18:36:27.475 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/intro ms=156
+11-29 18:36:27.483 17764 17764 I Adventio: EVT room_root origin=-0.512,0.288,0.256 pitch_yaw_roll=-0.0,0.0,0.0
+11-29 18:36:27.485 17764 17764 I Adventio: EVT room_ready space=full_space
+11-29 18:36:27.485 17764 17764 I Adventio: EVT room_stage state=open attempt=2 ms=172
+11-29 18:36:27.641 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/intro ms=322
+11-29 18:36:28.257  3778  4436 I MixedSpaceF2Policy: F2 scene=mode=2 source=17764:102 target=17764:101 etOn2D=true
+11-29 18:36:29.082 17764 17764 I Adventio: EVT room_theater source=window reason=- settled=true ms=1588 center=-0.310,0.769,-1.694 facing=0.166,0.986
+11-29 18:36:29.559 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/intro.mp4 ms=1917 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=74
+11-29 18:36:29.915 17764 17764 I Adventio: EVT stopword_loaded ms=2430 targets=4 shards=49 links=64 lights=4 lamp=true beacon=true ring=true
+11-29 18:36:29.920 17764 17764 I Adventio: EVT prop_loaded asset=a9_tower file=a9_tower.glb root=A9Tower children= size=0.583,1.000,0.553 min_y=0.000
+11-29 18:36:29.922 17764 17764 I Adventio: EVT prop_bounds asset=a9_tower slot=ROOM_1 min=-4.076,0.000,-4.007 max=-1.256,3.600,-1.224 space=room
+11-29 18:36:29.927 17764 17764 I Adventio: EVT prop_display_bundle display=a9_display file=a9_display.bundle
+11-29 18:36:30.009 17764 17764 I Adventio: EVT prop_display asset=a9_tower slot=ROOM_1 display=a9_display surface=shader entity=A9Tower index=1 params=uv_scale|glow|power|lift driver=tween glow=shader load_ms=88 space=room
+11-29 18:36:30.010 17764 17764 I Adventio: EVT object_sound_missing name=a9_hum emitter=a9_tower/ROOM_1 reason=prepare_failed
+11-29 18:36:32.075 17764 17764 I Adventio: EVT prop_loaded asset=scifi_towe file=scifi_towe.glb root=tripo_node_09675271-8472-4590-a986-841c989f25bc children= size=0.389,1.000,0.353 min_y=0.000
+11-29 18:36:32.077 17764 17764 I Adventio: EVT prop_bounds asset=scifi_towe slot=ROOM_2 min=0.397,0.000,-3.930 max=1.458,2.400,-2.939 space=room
+11-29 18:36:32.077 17764 17764 I Adventio: EVT props_placed set=story space=room run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 count=2 skipped=0 moved=0 spots=2/2 scale=2.50 pose=window blocked=0 instancing=clone appear=each first_ms=927 ms=2993
+11-29 18:36:37.675 17764 17764 I Adventio: EVT video_end via=callback load=1
+11-29 18:36:37.676 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/intro via=callback gray=on
+11-29 18:37:15.695 17764 17764 I Adventio: EVT narration_finished track=intro duration_ms=48118
+11-29 18:37:15.696 17764 17764 I Adventio: EVT continue_ready run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 phase=INTRO by=voice ms=48379
+11-29 18:37:16.143 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=INTRO to=PRESENT scene=0
+11-29 18:37:16.143 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=SCENARIO clip=scifi-arcology-nine/s1 loop=false
+11-29 18:37:16.372 17764 17764 I Adventio: EVT options_shown run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 order=s1-a,s1-b
+11-29 18:37:16.374 17764 17764 I Adventio: EVT narration_stopped track=intro reason=continue pos_ms=48118 state=finished
+11-29 18:37:16.377 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 ms=3
+11-29 18:37:16.378 17764 17764 I Adventio: EVT narration_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=s1 paused=false
+11-29 18:37:16.467 17764 17764 I Adventio: EVT narration_started track=s1 ms=88 duration_ms=22518 paused=false
+11-29 18:37:16.555 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=2
+11-29 18:37:16.601 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s1 ms=457
+11-29 18:37:16.654 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s1 ms=510
+11-29 18:37:17.648 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s1.mp4 ms=993 size=2560x1440 decoder=c2.android.avc.decoder frames=42 range=limited luma=50
+11-29 18:37:18.644 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=PRESENT to=CHOOSE scene=0
+11-29 18:37:18.648 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 ms=4
+11-29 18:37:30.072 17764 17764 I Adventio: EVT video_end via=callback load=2
+11-29 18:37:30.074 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s1 via=callback gray=on
+11-29 18:37:39.129 17764 17764 I Adventio: EVT narration_finished track=s1 duration_ms=22518
+11-29 18:37:40.153 17764 17764 I Adventio: EVT choice_made run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 option=s1-b losing=false by=user
+11-29 18:37:40.153 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=CHOOSE to=FLIP scene=0
+11-29 18:37:40.153 17764 17764 I Adventio: EVT narration_stopped track=s1 reason=choice pos_ms=22518 state=finished
+11-29 18:37:40.163 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 ms=9
+11-29 18:37:41.063 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=FLIP to=SAFE scene=0
+11-29 18:37:41.063 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=SAFE clip=scifi-arcology-nine/s1-b loop=false
+11-29 18:37:41.227 17764 17764 I Adventio: EVT narration_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=s1-b paused=false
+11-29 18:37:41.231 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=0 ms=4
+11-29 18:37:41.282 17764 17764 I Adventio: EVT narration_started track=s1-b ms=55 duration_ms=18207 paused=false
+11-29 18:37:41.306 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=3
+11-29 18:37:41.355 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s1-b ms=291
+11-29 18:37:41.458 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s1-b ms=394
+11-29 18:37:42.641 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s1-b.mp4 ms=1183 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=65
+11-29 18:37:51.470 17764 17764 I Adventio: EVT video_end via=callback load=3
+11-29 18:37:51.470 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s1-b via=callback gray=on
+11-29 18:37:59.609 17764 17764 I Adventio: EVT narration_finished track=s1-b duration_ms=18207
+11-29 18:37:59.610 17764 17764 I Adventio: EVT continue_ready run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 phase=SAFE by=voice ms=18548
+11-29 18:38:00.743 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=SAFE to=PRESENT scene=1
+11-29 18:38:00.743 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=SCENARIO clip=scifi-arcology-nine/s2 loop=false
+11-29 18:38:00.932 17764 17764 I Adventio: EVT options_shown run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 order=s2-b,s2-a
+11-29 18:38:00.933 17764 17764 I Adventio: EVT narration_stopped track=s1-b reason=continue pos_ms=18207 state=finished
+11-29 18:38:00.938 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 ms=5
+11-29 18:38:00.941 17764 17764 I Adventio: EVT narration_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=s2 paused=false
+11-29 18:38:01.007 17764 17764 I Adventio: EVT narration_started track=s2 ms=65 duration_ms=22909 paused=false
+11-29 18:38:01.066 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=4
+11-29 18:38:01.121 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s2 ms=378
+11-29 18:38:01.229 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s2 ms=486
+11-29 18:38:02.498 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s2.mp4 ms=1269 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=66
+11-29 18:38:03.243 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=PRESENT to=CHOOSE scene=1
+11-29 18:38:03.245 17764 18342 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 ms=2
+11-29 18:38:11.042 17764 17764 I Adventio: EVT choice_made run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 option=s2-b losing=true by=user
+11-29 18:38:11.042 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=CHOOSE to=FLIP scene=1
+11-29 18:38:11.043 17764 17764 I Adventio: EVT narration_stopped track=s2 reason=choice pos_ms=9909 state=playing
+11-29 18:38:11.047 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 ms=3
+11-29 18:38:11.240 17764 17764 I Adventio: EVT video_end via=callback load=4
+11-29 18:38:11.242 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s2 via=callback gray=on
+11-29 18:38:11.952 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=FLIP to=DANGER scene=1
+11-29 18:38:11.952 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=DANGER clip=scifi-arcology-nine/s2-b loop=false
+11-29 18:38:12.188 17764 17764 I Adventio: EVT narration_play run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine track=s2-b paused=false
+11-29 18:38:12.193 17764 17793 I Adventio: EVT snapshot_saved run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 scene=1 ms=4
+11-29 18:38:12.231 17764 17764 I Adventio: EVT narration_started track=s2-b ms=43 duration_ms=17554 paused=false
+11-29 18:38:12.273 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=5
+11-29 18:38:12.322 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s2-b ms=370
+11-29 18:38:12.427 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s2-b ms=474
+11-29 18:38:13.584 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s2-b.mp4 ms=1156 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=68
+11-29 18:38:15.454 17764 17764 I Adventio: EVT run_phase run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 from=DANGER to=LOST scene=1
+11-29 18:38:15.454 17764 17764 I Adventio: EVT clip_cued run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 beat=LOSS clip=scifi-arcology-nine/s2-b loop=false
+11-29 18:38:15.454 17764 17764 I Adventio: EVT run_lost run=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 story=scifi-arcology-nine scene=1 ms=108136
+11-29 18:38:15.455 17764 17793 I Adventio: EVT snapshot_cleared reason=lost
+11-29 18:38:15.460 17764 18343 I Adventio: EVT progress_saved runs=6 completed=2 ms=6
+11-29 18:38:22.433 17764 17764 I Adventio: EVT video_end via=callback load=5
+11-29 18:38:22.435 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s2-b via=callback gray=on
+11-29 18:38:26.177 17764 17764 I Adventio: EVT narration_stopped track=s2-b reason=run_ended pos_ms=13843 state=playing
+11-29 18:38:26.197 17764 17764 I Adventio: EVT music_stopped track=beneath_the_thousand_screens reason=run_ended pos_ms=118621 state=playing
+11-29 18:38:26.199 17764 17764 I Adventio: EVT run_restarted old=8b89c1a0-4c1f-451d-9e04-b9ce45c56255 new=d6fd44df-c4e5-478f-abef-a8e1af46c67a
+11-29 18:38:26.200 17764 17764 I Adventio: EVT run_started run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine companion=rook difficulty=NORMAL seed=1347571524
+11-29 18:38:26.200 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=IDLE to=INTRO scene=-
+11-29 18:38:26.201 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SETTING clip=scifi-arcology-nine/intro loop=false
+11-29 18:38:26.383 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=intro paused=false
+11-29 18:38:26.393 17764 17764 I Adventio: EVT music_kept run=d6fd44df-c4e5-478f-abef-a8e1af46c67a track=beneath_the_thousand_screens state=stopping pos_ms=118816
+11-29 18:38:26.445 17764 17764 I Adventio: EVT narration_started track=intro ms=62 duration_ms=48118 paused=false
+11-29 18:38:26.482 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=6
+11-29 18:38:26.534 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/intro ms=332
+11-29 18:38:26.692 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/intro ms=490
+11-29 18:38:27.894 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/intro.mp4 ms=1203 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=74
+11-29 18:38:30.201 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=INTRO by=time ms=4001
+11-29 18:38:31.802 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=INTRO to=PRESENT scene=0
+11-29 18:38:31.802 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SCENARIO clip=scifi-arcology-nine/s1 loop=false
+11-29 18:38:31.843 17764 17764 I Adventio: EVT options_shown run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 order=s1-a,s1-b
+11-29 18:38:31.844 17764 17764 I Adventio: EVT narration_stopped track=intro reason=continue pos_ms=5206 state=playing
+11-29 18:38:31.853 17764 18343 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 ms=10
+11-29 18:38:31.888 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s1 paused=false
+11-29 18:38:31.969 17764 17764 I Adventio: EVT narration_started track=s1 ms=81 duration_ms=22518 paused=false
+11-29 18:38:31.985 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=7
+11-29 18:38:31.997 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s1 ms=192
+11-29 18:38:32.049 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s1 ms=247
+11-29 18:38:33.094 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s1.mp4 ms=1044 size=2560x1440 decoder=c2.android.avc.decoder frames=42 range=limited luma=50
+11-29 18:38:34.307 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=PRESENT to=CHOOSE scene=0
+11-29 18:38:34.310 17764 18343 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 ms=3
+11-29 18:38:45.440 17764 17764 I Adventio: EVT video_end via=callback load=7
+11-29 18:38:45.442 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s1 via=callback gray=on
+11-29 18:38:46.853 17764 17764 I Adventio: EVT choice_made run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 option=s1-b losing=false by=user
+11-29 18:38:46.853 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CHOOSE to=FLIP scene=0
+11-29 18:38:46.853 17764 17764 I Adventio: EVT narration_stopped track=s1 reason=choice pos_ms=14765 state=playing
+11-29 18:38:46.856 17764 17793 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 ms=3
+11-29 18:38:47.765 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=FLIP to=SAFE scene=0
+11-29 18:38:47.765 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SAFE clip=scifi-arcology-nine/s1-b loop=false
+11-29 18:38:47.991 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s1-b paused=false
+11-29 18:38:47.993 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=0 ms=2
+11-29 18:38:48.040 17764 17764 I Adventio: EVT narration_started track=s1-b ms=48 duration_ms=18207 paused=false
+11-29 18:38:48.078 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=8
+11-29 18:38:48.110 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s1-b ms=344
+11-29 18:38:48.213 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s1-b ms=447
+11-29 18:38:49.463 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s1-b.mp4 ms=1250 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=65
+11-29 18:38:50.266 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=SAFE by=time ms=2501
+11-29 18:38:51.186 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=SAFE to=PRESENT scene=1
+11-29 18:38:51.186 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SCENARIO clip=scifi-arcology-nine/s2 loop=false
+11-29 18:38:51.227 17764 17764 I Adventio: EVT options_shown run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 order=s2-b,s2-a
+11-29 18:38:51.228 17764 17764 I Adventio: EVT narration_stopped track=s1-b reason=continue pos_ms=3086 state=playing
+11-29 18:38:51.236 17764 17786 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 ms=6
+11-29 18:38:51.252 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s2 paused=false
+11-29 18:38:51.325 17764 17764 I Adventio: EVT narration_started track=s2 ms=72 duration_ms=22909 paused=false
+11-29 18:38:51.417 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=9
+11-29 18:38:51.463 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s2 ms=275
+11-29 18:38:51.572 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s2 ms=386
+11-29 18:38:52.749 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s2.mp4 ms=1177 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=66
+11-29 18:38:53.697 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=PRESENT to=CHOOSE scene=1
+11-29 18:38:53.704 17764 17786 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 ms=6
+11-29 18:38:54.452 17764 17764 I Adventio: EVT choice_made run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 option=s2-a losing=false by=user
+11-29 18:38:54.452 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CHOOSE to=FLIP scene=1
+11-29 18:38:54.453 17764 17764 I Adventio: EVT narration_stopped track=s2 reason=choice pos_ms=2984 state=playing
+11-29 18:38:54.455 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 ms=1
+11-29 18:38:55.355 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=FLIP to=SAFE scene=1
+11-29 18:38:55.355 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SAFE clip=scifi-arcology-nine/s2-a loop=false
+11-29 18:38:55.454 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s2-a paused=false
+11-29 18:38:55.457 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=1 ms=3
+11-29 18:38:55.493 17764 17764 I Adventio: EVT narration_started track=s2-a ms=38 duration_ms=16927 paused=false
+11-29 18:38:55.519 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=10
+11-29 18:38:55.565 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s2-a ms=209
+11-29 18:38:55.674 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s2-a ms=319
+11-29 18:38:57.015 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s2-a.mp4 ms=1341 size=2560x1440 decoder=c2.android.avc.decoder frames=60 range=limited luma=57
+11-29 18:39:05.694 17764 17764 I Adventio: EVT video_end via=callback load=10
+11-29 18:39:05.695 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s2-a via=callback gray=on
+11-29 18:39:12.013  5249  5545 I PxrMetric: FPS=90/90,MTP=31.26ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.03ms,FrmGpu=9.43ms,FrmTime=18.21ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=535889,Skip=0
+11-29 18:39:12.515 17764 17764 I Adventio: EVT narration_finished track=s2-a duration_ms=16927
+11-29 18:39:12.516 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=SAFE by=voice ms=17162
+11-29 18:39:12.964 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=SAFE to=PRESENT scene=2
+11-29 18:39:12.965 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SCENARIO clip=scifi-arcology-nine/s3 loop=false
+11-29 18:39:13.023  5249  5545 I PxrMetric: FPS=90/90,MTP=32.88ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.52ms,FrmGpu=8.83ms,FrmTime=18.92ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=60%/826Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=535980,Skip=0
+11-29 18:39:13.149 17764 17764 I Adventio: EVT options_shown run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 order=s3-a,s3-b
+11-29 18:39:13.150 17764 17764 I Adventio: EVT narration_stopped track=s2-a reason=continue pos_ms=16927 state=finished
+11-29 18:39:13.156 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s3 paused=false
+11-29 18:39:13.158 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=8
+11-29 18:39:13.210 17764 17764 I Adventio: EVT narration_started track=s3 ms=54 duration_ms=23641 paused=false
+11-29 18:39:13.234 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=11
+11-29 18:39:13.319 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s3 ms=353
+11-29 18:39:13.373 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s3 ms=407
+11-29 18:39:14.034  5249  5545 I PxrMetric: FPS=90/90,MTP=31.47ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=3.05ms,FrmGpu=9.75ms,FrmTime=19.66ms,ATWGPU=1.50ms,VsyncDelay=2,GPU=76%/826Mhz,GPUTemp=52.7C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536071,Skip=0
+11-29 18:39:14.650 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s3.mp4 ms=1276 size=2560x1440 decoder=c2.android.avc.decoder frames=41 range=limited luma=57
+11-29 18:39:15.035  5249  5545 I PxrMetric: FPS=90/90,MTP=32.05ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.62ms,FrmGpu=10.12ms,FrmTime=18.74ms,ATWGPU=1.32ms,VsyncDelay=2,GPU=72%/902Mhz,GPUTemp=52.7C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536161,Skip=0
+11-29 18:39:15.475 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=PRESENT to=CHOOSE scene=2
+11-29 18:39:15.481 17764 17786 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=6
+11-29 18:39:16.037  5249  5545 I PxrMetric: FPS=90/90,MTP=31.30ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.67ms,FrmGpu=11.05ms,FrmTime=19.38ms,ATWGPU=1.54ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536251,Skip=0
+11-29 18:39:17.046  5249  5545 I PxrMetric: FPS=90/90,MTP=31.48ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.65ms,FrmGpu=9.59ms,FrmTime=17.98ms,ATWGPU=1.49ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536342,Skip=0
+11-29 18:39:18.047  5249  5545 I PxrMetric: FPS=90/90,MTP=29.48ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.12ms,FrmGpu=10.40ms,FrmTime=19.25ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=64%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536432,Skip=0
+11-29 18:39:19.058  5249  5545 I PxrMetric: FPS=90/90,MTP=31.47ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.71ms,FrmGpu=10.24ms,FrmTime=19.01ms,ATWGPU=1.71ms,VsyncDelay=2,GPU=70%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536523,Skip=0
+11-29 18:39:20.043 17764 17764 I Adventio: EVT video_end via=callback load=11
+11-29 18:39:20.043 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s3 via=callback gray=on
+11-29 18:39:20.059  5249  5545 I PxrMetric: FPS=90/90,MTP=29.52ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.87ms,FrmGpu=9.81ms,FrmTime=18.53ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536613,Skip=0
+11-29 18:39:21.068  5249  5545 I PxrMetric: FPS=90/90,MTP=31.32ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.66ms,FrmGpu=9.66ms,FrmTime=17.88ms,ATWGPU=1.57ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536704,Skip=0
+11-29 18:39:22.069  5249  5545 I PxrMetric: FPS=90/90,MTP=31.03ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.77ms,FrmGpu=9.85ms,FrmTime=18.10ms,ATWGPU=1.40ms,VsyncDelay=2,GPU=74%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536794,Skip=0
+11-29 18:39:23.078  5249  5545 I PxrMetric: FPS=90/90,MTP=29.34ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.15ms,FrmGpu=8.17ms,FrmTime=16.64ms,ATWGPU=1.52ms,VsyncDelay=2,GPU=63%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536885,Skip=0
+11-29 18:39:24.078  5249  5545 I PxrMetric: FPS=90/90,MTP=31.13ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=2.99ms,FrmGpu=9.15ms,FrmTime=18.06ms,ATWGPU=1.47ms,VsyncDelay=2,GPU=67%/902Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=536975,Skip=0
+11-29 18:39:25.079  5249  5545 I PxrMetric: FPS=90/90,MTP=31.00ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.63ms,FrmGpu=9.89ms,FrmTime=18.38ms,ATWGPU=1.47ms,VsyncDelay=2,GPU=67%/902Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537065,Skip=0
+11-29 18:39:26.080  5249  5545 I PxrMetric: FPS=90/90,MTP=31.01ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.04ms,FrmGpu=10.80ms,FrmTime=19.16ms,ATWGPU=1.53ms,VsyncDelay=2,GPU=74%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537155,Skip=0
+11-29 18:39:27.091  5249  5545 I PxrMetric: FPS=90/90,MTP=32.41ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.65ms,FrmGpu=11.13ms,FrmTime=19.10ms,ATWGPU=2.03ms,VsyncDelay=2,GPU=67%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537246,Skip=0
+11-29 18:39:28.092  5249  5545 I PxrMetric: FPS=90/90,MTP=31.01ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.91ms,FrmGpu=9.94ms,FrmTime=18.72ms,ATWGPU=1.76ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537336,Skip=0
+11-29 18:39:29.102  5249  5545 I PxrMetric: FPS=90/90,MTP=30.84ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.03ms,FrmGpu=9.46ms,FrmTime=18.43ms,ATWGPU=1.53ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537427,Skip=0
+11-29 18:39:30.102  5249  5545 I PxrMetric: FPS=90/90,MTP=31.57ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.80ms,FrmGpu=10.04ms,FrmTime=18.38ms,ATWGPU=2.21ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537517,Skip=0
+11-29 18:39:31.113  5249  5545 I PxrMetric: FPS=90/90,MTP=29.98ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.93ms,FrmGpu=9.33ms,FrmTime=17.94ms,ATWGPU=1.52ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537608,Skip=0
+11-29 18:39:32.113  5249  5545 I PxrMetric: FPS=90/90,MTP=29.27ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.95ms,FrmGpu=9.41ms,FrmTime=18.09ms,ATWGPU=1.49ms,VsyncDelay=2,GPU=72%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537698,Skip=0
+11-29 18:39:33.123  5249  5545 I PxrMetric: FPS=90/90,MTP=34.55ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=2.60ms,FrmGpu=10.74ms,FrmTime=19.23ms,ATWGPU=1.54ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537789,Skip=0
+11-29 18:39:33.127 17764 17764 I Adventio: EVT choice_made run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 option=s3-b losing=false by=user
+11-29 18:39:33.127 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CHOOSE to=FLIP scene=2
+11-29 18:39:33.128 17764 17764 I Adventio: EVT narration_stopped track=s3 reason=choice pos_ms=19760 state=playing
+11-29 18:39:33.132 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=4
+11-29 18:39:34.032 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=FLIP to=SAFE scene=2
+11-29 18:39:34.032 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=SAFE clip=scifi-arcology-nine/s3-b loop=false
+11-29 18:39:34.124  5249  5545 I PxrMetric: FPS=90/90,MTP=32.17ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=2.26ms,FrmGpu=11.66ms,FrmTime=18.85ms,ATWGPU=1.40ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537878,Skip=0
+11-29 18:39:34.211 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=s3-b paused=false
+11-29 18:39:34.213 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=3
+11-29 18:39:34.254 17764 17764 I Adventio: EVT narration_started track=s3-b ms=43 duration_ms=15229 paused=false
+11-29 18:39:34.285 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=12
+11-29 18:39:34.321 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/s3-b ms=289
+11-29 18:39:34.375 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/s3-b ms=342
+11-29 18:39:35.125  5249  5545 I PxrMetric: FPS=89/90,MTP=30.60ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.83ms,FrmGpu=9.94ms,FrmTime=19.29ms,ATWGPU=1.54ms,VsyncDelay=2,GPU=74%/726Mhz,GPUTemp=52.7C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=537968,Skip=0
+11-29 18:39:35.646 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/s3-b.mp4 ms=1271 size=2560x1440 decoder=c2.android.avc.decoder frames=49 range=limited luma=69
+11-29 18:39:36.137  5249  5545 I PxrMetric: FPS=90/90,MTP=29.50ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=10.98ms,FrmTime=19.44ms,ATWGPU=1.62ms,VsyncDelay=2,GPU=69%/726Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538059,Skip=0
+11-29 18:39:37.146  5249  5545 I PxrMetric: FPS=90/90,MTP=30.90ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.64ms,FrmGpu=9.78ms,FrmTime=18.32ms,ATWGPU=1.43ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538150,Skip=0
+11-29 18:39:38.148  5249  5545 I PxrMetric: FPS=90/90,MTP=28.54ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.83ms,FrmGpu=10.72ms,FrmTime=19.40ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=65%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538240,Skip=0
+11-29 18:39:39.158  5249  5545 I PxrMetric: FPS=90/90,MTP=30.77ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.93ms,FrmGpu=9.84ms,FrmTime=18.46ms,ATWGPU=1.93ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538331,Skip=0
+11-29 18:39:40.158  5249  5545 I PxrMetric: FPS=90/90,MTP=31.60ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.88ms,FrmGpu=10.40ms,FrmTime=18.88ms,ATWGPU=1.78ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538421,Skip=0
+11-29 18:39:41.169  5249  5545 I PxrMetric: FPS=90/90,MTP=31.22ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.86ms,FrmGpu=9.82ms,FrmTime=18.31ms,ATWGPU=1.75ms,VsyncDelay=2,GPU=65%/902Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538512,Skip=0
+11-29 18:39:41.431 17764 17764 I Adventio: EVT video_end via=callback load=12
+11-29 18:39:41.432 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/s3-b via=callback gray=on
+11-29 18:39:42.180  5249  5545 I PxrMetric: FPS=90/90,MTP=29.68ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.58ms,FrmGpu=9.86ms,FrmTime=18.34ms,ATWGPU=1.75ms,VsyncDelay=2,GPU=65%/902Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538603,Skip=0
+11-29 18:39:43.180  5249  5545 I PxrMetric: FPS=90/90,MTP=28.42ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=9.55ms,FrmTime=18.20ms,ATWGPU=1.72ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538693,Skip=0
+11-29 18:39:44.190  5249  5545 I PxrMetric: FPS=90/90,MTP=31.11ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.81ms,FrmGpu=8.69ms,FrmTime=17.85ms,ATWGPU=1.52ms,VsyncDelay=2,GPU=74%/902Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538784,Skip=0
+11-29 18:39:45.191  5249  5545 I PxrMetric: FPS=90/90,MTP=31.58ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.51ms,FrmGpu=9.33ms,FrmTime=18.17ms,ATWGPU=1.43ms,VsyncDelay=2,GPU=69%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538874,Skip=0
+11-29 18:39:46.202  5249  5545 I PxrMetric: FPS=90/90,MTP=31.10ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.63ms,FrmGpu=9.58ms,FrmTime=18.25ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=52.3C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=538965,Skip=0
+11-29 18:39:47.213  5249  5545 I PxrMetric: FPS=90/90,MTP=30.01ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.87ms,FrmGpu=9.33ms,FrmTime=17.92ms,ATWGPU=1.55ms,VsyncDelay=2,GPU=72%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539056,Skip=0
+11-29 18:39:48.214  5249  5545 I PxrMetric: FPS=90/90,MTP=27.90ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.02ms,FrmGpu=9.10ms,FrmTime=18.42ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=62%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539146,Skip=0
+11-29 18:39:49.225  5249  5545 I PxrMetric: FPS=90/90,MTP=30.13ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.03ms,FrmGpu=9.74ms,FrmTime=18.52ms,ATWGPU=1.94ms,VsyncDelay=2,GPU=70%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539237,Skip=0
+11-29 18:39:49.552 17764 17764 I Adventio: EVT narration_finished track=s3-b duration_ms=15229
+11-29 18:39:49.553 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=SAFE by=voice ms=15521
+11-29 18:39:50.152 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=SAFE to=CONSOLE scene=2
+11-29 18:39:50.152 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=CONSOLE clip=scifi-arcology-nine/console-offer loop=false
+11-29 18:39:50.233  5249  5545 I PxrMetric: FPS=90/90,MTP=35.39ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.33ms,FrmGpu=11.54ms,FrmTime=20.60ms,ATWGPU=1.77ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539327,Skip=0
+11-29 18:39:50.381 17764 17764 I Adventio: EVT narration_stopped track=s3-b reason=continue pos_ms=15229 state=finished
+11-29 18:39:50.385 17764 17786 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=3
+11-29 18:39:50.387 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=console-offer paused=false
+11-29 18:39:50.398 17764 17764 I Adventio: EVT stopword_state from=idle to=offered reason=offer attempt=0
+11-29 18:39:50.398 17764 17764 I Adventio: EVT stopword_offer offered=true reason=- moment=choose
+11-29 18:39:50.443 17764 17764 I Adventio: EVT narration_started track=console-offer ms=56 duration_ms=20506 paused=false
+11-29 18:39:50.455 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=13
+11-29 18:39:50.499 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/console-offer ms=346
+11-29 18:39:50.550 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/console-offer ms=397
+11-29 18:39:51.235  5249  5545 I PxrMetric: FPS=89/90,MTP=30.75ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=2.71ms,FrmGpu=9.47ms,FrmTime=18.68ms,ATWGPU=1.36ms,VsyncDelay=2,GPU=75%/826Mhz,GPUTemp=52.7C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539417,Skip=0
+11-29 18:39:51.529 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/console-offer.mp4 ms=978 size=2560x1440 decoder=c2.android.avc.decoder frames=41 range=limited luma=83
+11-29 18:39:52.245  5249  5545 I PxrMetric: FPS=90/90,MTP=31.16ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.62ms,FrmGpu=9.86ms,FrmTime=18.05ms,ATWGPU=2.07ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539508,Skip=0
+11-29 18:39:53.247  5249  5545 I PxrMetric: FPS=90/90,MTP=31.22ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.89ms,FrmGpu=10.63ms,FrmTime=19.09ms,ATWGPU=1.50ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539598,Skip=0
+11-29 18:39:54.257  5249  5545 I PxrMetric: FPS=90/90,MTP=31.28ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.77ms,FrmGpu=9.86ms,FrmTime=18.34ms,ATWGPU=1.63ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539689,Skip=0
+11-29 18:39:55.257  5249  5545 I PxrMetric: FPS=90/90,MTP=31.47ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=10.16ms,FrmTime=18.52ms,ATWGPU=1.47ms,VsyncDelay=2,GPU=64%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539779,Skip=0
+11-29 18:39:56.269  5249  5545 I PxrMetric: FPS=90/90,MTP=30.40ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.69ms,FrmGpu=9.77ms,FrmTime=18.22ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=75%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539870,Skip=0
+11-29 18:39:57.269  5249  5545 I PxrMetric: FPS=90/90,MTP=31.56ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=2.89ms,FrmGpu=10.30ms,FrmTime=18.82ms,ATWGPU=1.98ms,VsyncDelay=2,GPU=73%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=539960,Skip=0
+11-29 18:39:58.269  5249  5545 I PxrMetric: FPS=90/90,MTP=31.85ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.58ms,FrmGpu=10.65ms,FrmTime=19.17ms,ATWGPU=2.01ms,VsyncDelay=2,GPU=69%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540050,Skip=0
+11-29 18:39:59.280  5249  5545 I PxrMetric: FPS=90/90,MTP=30.28ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.88ms,FrmGpu=10.09ms,FrmTime=18.63ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540141,Skip=0
+11-29 18:39:59.830 17764 17764 I Adventio: EVT video_end via=callback load=13
+11-29 18:39:59.832 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/console-offer via=callback gray=on
+11-29 18:40:00.291  5249  5545 I PxrMetric: FPS=90/90,MTP=31.05ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.51ms,FrmGpu=10.22ms,FrmTime=18.25ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540232,Skip=0
+11-29 18:40:01.301  5249  5545 I PxrMetric: FPS=90/90,MTP=31.54ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.63ms,FrmGpu=9.33ms,FrmTime=17.55ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=73%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540323,Skip=0
+11-29 18:40:02.301  5249  5545 I PxrMetric: FPS=90/90,MTP=32.57ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.56ms,FrmGpu=9.69ms,FrmTime=17.83ms,ATWGPU=1.45ms,VsyncDelay=2,GPU=74%/902Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540413,Skip=0
+11-29 18:40:03.310  5249  5545 I PxrMetric: FPS=90/90,MTP=30.28ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=6.28ms,FrmTime=14.99ms,ATWGPU=1.33ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540504,Skip=0
+11-29 18:40:04.313  5249  5545 I PxrMetric: FPS=90/90,MTP=29.85ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.47ms,FrmGpu=10.35ms,FrmTime=18.40ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=68%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540594,Skip=0
+11-29 18:40:04.607 17764 17764 I Adventio: EVT narration_stopped track=console-offer reason=minigame pos_ms=14049 state=playing
+11-29 18:40:04.630 17764 17764 I Adventio: EVT stopword_state from=offered to=starting reason=start attempt=1
+11-29 18:40:04.639 17764 17764 I Adventio: EVT room_layout_hold on=true
+11-29 18:40:04.639 17764 17764 I Adventio: EVT video_hold on=true run_paused=false
+11-29 18:40:04.640 17764 17764 I Adventio: EVT stopword_window action=minimize ok=true hidden=true phase=starting
+11-29 18:40:04.690 17764 17764 I Adventio: EVT head_pose result=ok polls=2 pos=-0.047,1.039,0.250
+11-29 18:40:04.694 17764 17764 I Adventio: EVT stopword_place origin=-0.181,0.000,-0.741 facing_deg=7.70 eye=0.000,1.039,1.000 head=hmd window=window lever=1.216,0.000,-1.152 hud=-0.264,1.840,-1.356 tuned=-
+11-29 18:40:04.694 17764 17764 I Adventio: EVT props_hidden on=true count=1
+11-29 18:40:04.716 17764 17764 I Adventio: EVT object_sound_missing name=a9_hum emitter=stopword reason=prepare_failed
+11-29 18:40:04.724 17764 17764 I Adventio: EVT stopword_show origin=-0.181,0.000,-0.741 yaw=7.7 eye=0.000,1.039,1.000
+11-29 18:40:04.725 17764 17764 I Adventio: EVT stopword_state from=starting to=running reason=ready attempt=1
+11-29 18:40:04.727 17764 17764 I Adventio: EVT stopword_start run=d6fd44df-c4e5-478f-abef-a8e1af46c67a part=words seed=1347571524 attempt=1 difficulty=NORMAL words=12 length=5 tries=4 time_s=0.00 stop=1 tuned=-
+11-29 18:40:04.887 17764 17764 I Adventio: EVT minigame_hud state=hung id=stopword_screen polls=1 scale=1.00
+11-29 18:40:04.887 17764 17764 I Adventio: EVT minigame_hud state=hung id=stopword_hud polls=1 scale=1.40
+11-29 18:40:04.962  3778  4436 I MixedSpaceF2Policy: F2 scene=none
+11-29 18:40:04.978 17764 17764 I Adventio: EVT lifecycle container=theater state=background
+11-29 18:40:04.978 17764 17764 I Adventio: EVT stopword_lifecycle container=theater event=stop action=expected phase=running
+11-29 18:40:05.324  5249  5545 I PxrMetric: FPS=90/90,MTP=31.90ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.19ms,FrmGpu=10.34ms,FrmTime=18.46ms,ATWGPU=1.44ms,VsyncDelay=2,GPU=81%/726Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540684,Skip=0
+11-29 18:40:06.335  5249  5545 I PxrMetric: FPS=89/90,MTP=30.82ms,AppSW=off,FrmEarly=0,FrmLate=3,FrmCpu=3.42ms,FrmGpu=8.25ms,FrmTime=17.43ms,ATWGPU=1.57ms,VsyncDelay=2,GPU=69%/902Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540775,Skip=0
+11-29 18:40:07.347  5249  5545 I PxrMetric: FPS=90/90,MTP=30.57ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.05ms,FrmGpu=10.04ms,FrmTime=19.02ms,ATWGPU=1.53ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540866,Skip=0
+11-29 18:40:07.409 17764 17764 I Adventio: EVT stopword_struck words=3|5 by=scan
+11-29 18:40:07.413 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_scan file=PH_stopword_scan.wav ms=3
+11-29 18:40:07.442 17764 17764 I Adventio: EVT object_sound name=stopword_scan emitter=stopword state=once ok=true
+11-29 18:40:08.241 17764 17764 I Adventio: EVT stopword_choose word=4 from=-
+11-29 18:40:08.244 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_pick file=PH_stopword_pick.wav ms=2
+11-29 18:40:08.273 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:08.357  5249  5545 I PxrMetric: FPS=90/90,MTP=31.57ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.15ms,FrmGpu=9.54ms,FrmTime=18.45ms,ATWGPU=1.82ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=540957,Skip=0
+11-29 18:40:09.358  5249  5545 I PxrMetric: FPS=90/90,MTP=30.13ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.37ms,FrmGpu=9.96ms,FrmTime=18.79ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=75%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541047,Skip=0
+11-29 18:40:10.231 17764 17764 I Adventio: EVT stopword_wrong word=4 in_place=2 tries_left=3 cables=1 at_s=5.51
+11-29 18:40:10.239 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_wrong file=PH_stopword_wrong.wav ms=3
+11-29 18:40:10.263 17764 17764 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 18:40:10.264 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_cable file=PH_stopword_cable.wav ms=28
+11-29 18:40:10.292 17764 17764 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_0 state=once ok=true
+11-29 18:40:10.369  5249  5545 I PxrMetric: FPS=90/90,MTP=26.62ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.84ms,FrmGpu=8.18ms,FrmTime=18.75ms,ATWGPU=1.53ms,VsyncDelay=2,GPU=71%/902Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541138,Skip=0
+11-29 18:40:11.295 17764 17764 I Adventio: EVT stopword_choose word=11 from=-
+11-29 18:40:11.314 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:11.379  5249  5545 I PxrMetric: FPS=90/90,MTP=33.38ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=2.64ms,FrmGpu=12.31ms,FrmTime=20.63ms,ATWGPU=1.74ms,VsyncDelay=2,GPU=69%/902Mhz,GPUTemp=52.3C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541229,Skip=0
+11-29 18:40:12.380  5249  5545 I PxrMetric: FPS=90/90,MTP=31.42ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.75ms,FrmGpu=11.29ms,FrmTime=19.43ms,ATWGPU=1.53ms,VsyncDelay=2,GPU=72%/826Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541319,Skip=0
+11-29 18:40:13.343 17764 17764 I Adventio: EVT stopword_choose word=10 from=11
+11-29 18:40:13.358 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:13.381  5249  5545 I PxrMetric: FPS=90/90,MTP=29.11ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.08ms,FrmGpu=10.00ms,FrmTime=19.00ms,ATWGPU=1.71ms,VsyncDelay=2,GPU=73%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541409,Skip=0
+11-29 18:40:14.391  5249  5545 I PxrMetric: FPS=90/90,MTP=30.51ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.07ms,FrmGpu=10.14ms,FrmTime=18.58ms,ATWGPU=1.43ms,VsyncDelay=2,GPU=72%/826Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541500,Skip=0
+11-29 18:40:15.403  5249  5545 I PxrMetric: FPS=90/90,MTP=28.09ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.11ms,FrmGpu=9.78ms,FrmTime=18.54ms,ATWGPU=1.43ms,VsyncDelay=2,GPU=72%/902Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541591,Skip=0
+11-29 18:40:15.777 17764 17764 I Adventio: EVT stopword_wrong word=10 in_place=2 tries_left=2 cables=2 at_s=11.06
+11-29 18:40:15.794 17764 17764 I Adventio: EVT object_sound name=stopword_wrong emitter=stopword state=once ok=true
+11-29 18:40:15.816 17764 17764 I Adventio: EVT object_sound name=stopword_cable emitter=stopword_cable_1 state=once ok=true
+11-29 18:40:16.413  5249  5545 I PxrMetric: FPS=90/90,MTP=30.83ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.95ms,FrmGpu=10.21ms,FrmTime=18.43ms,ATWGPU=1.34ms,VsyncDelay=2,GPU=68%/902Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541682,Skip=0
+11-29 18:40:17.414  5249  5545 I PxrMetric: FPS=90/90,MTP=28.67ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.02ms,FrmGpu=10.14ms,FrmTime=18.98ms,ATWGPU=1.69ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541772,Skip=0
+11-29 18:40:18.053 17764 17764 I Adventio: EVT stopword_choose word=9 from=-
+11-29 18:40:18.070 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:18.425  5249  5545 I PxrMetric: FPS=90/90,MTP=30.94ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.89ms,FrmGpu=10.40ms,FrmTime=18.70ms,ATWGPU=1.69ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541863,Skip=0
+11-29 18:40:19.436  5249  5545 I PxrMetric: FPS=90/90,MTP=31.61ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.05ms,FrmGpu=9.90ms,FrmTime=18.40ms,ATWGPU=1.54ms,VsyncDelay=2,GPU=74%/826Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=541954,Skip=0
+11-29 18:40:19.908 17764 17764 I Adventio: EVT stopword_choose word=8 from=9
+11-29 18:40:19.927 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:20.436  5249  5545 I PxrMetric: FPS=90/90,MTP=30.91ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.03ms,FrmGpu=10.32ms,FrmTime=18.75ms,ATWGPU=1.34ms,VsyncDelay=2,GPU=71%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542044,Skip=0
+11-29 18:40:20.898 17764 17764 I Adventio: EVT stopword_choose word=7 from=8
+11-29 18:40:20.917 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:21.447  5249  5545 I PxrMetric: FPS=90/90,MTP=30.90ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.95ms,FrmGpu=10.05ms,FrmTime=18.26ms,ATWGPU=1.71ms,VsyncDelay=2,GPU=73%/826Mhz,GPUTemp=52.3C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542135,Skip=0
+11-29 18:40:21.975 17764 17764 I Adventio: EVT stopword_choose word=11 from=7
+11-29 18:40:21.991 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:22.447  5249  5545 I PxrMetric: FPS=90/90,MTP=31.06ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.98ms,FrmGpu=10.42ms,FrmTime=18.61ms,ATWGPU=1.36ms,VsyncDelay=2,GPU=69%/902Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542225,Skip=0
+11-29 18:40:23.458  5249  5545 I PxrMetric: FPS=90/90,MTP=31.58ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.37ms,FrmGpu=9.85ms,FrmTime=18.53ms,ATWGPU=1.46ms,VsyncDelay=2,GPU=72%/902Mhz,GPUTemp=52.3C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542316,Skip=0
+11-29 18:40:24.458  5249  5545 I PxrMetric: FPS=90/90,MTP=30.65ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.06ms,FrmGpu=10.22ms,FrmTime=18.69ms,ATWGPU=1.36ms,VsyncDelay=2,GPU=65%/826Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542406,Skip=0
+11-29 18:40:25.469  5249  5545 I PxrMetric: FPS=90/90,MTP=31.42ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.85ms,FrmGpu=10.58ms,FrmTime=18.90ms,ATWGPU=1.58ms,VsyncDelay=2,GPU=67%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542497,Skip=0
+11-29 18:40:25.586 17764 17764 I Adventio: EVT stopword_choose word=2 from=11
+11-29 18:40:25.603 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:26.364 17764 17764 I Adventio: EVT stopword_choose word=1 from=2
+11-29 18:40:26.381 17764 17764 I Adventio: EVT object_sound name=stopword_pick emitter=stopword state=once ok=true
+11-29 18:40:26.480  5249  5545 I PxrMetric: FPS=90/90,MTP=30.31ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=9.32ms,FrmTime=18.12ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=74%/826Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542588,Skip=0
+11-29 18:40:27.480  5249  5545 I PxrMetric: FPS=90/90,MTP=29.61ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.87ms,FrmGpu=9.95ms,FrmTime=18.72ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542678,Skip=0
+11-29 18:40:28.491  5249  5545 I PxrMetric: FPS=90/90,MTP=30.86ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.96ms,FrmGpu=10.15ms,FrmTime=18.39ms,ATWGPU=1.40ms,VsyncDelay=2,GPU=69%/902Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542769,Skip=0
+11-29 18:40:29.309 17764 17764 I Adventio: EVT stopword_stopped word=1 tries=3 at_s=24.59
+11-29 18:40:29.318 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_silence file=PH_stopword_silence.wav ms=4
+11-29 18:40:29.348 17764 17764 I Adventio: EVT object_sound name=stopword_silence emitter=stopword state=once ok=true
+11-29 18:40:29.492  5249  5545 I PxrMetric: FPS=90/90,MTP=31.19ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.81ms,FrmGpu=10.40ms,FrmTime=18.64ms,ATWGPU=1.55ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542859,Skip=0
+11-29 18:40:30.500  5249  5545 I PxrMetric: FPS=90/90,MTP=31.35ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=2.44ms,FrmGpu=8.59ms,FrmTime=16.55ms,ATWGPU=1.43ms,VsyncDelay=2,GPU=71%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=542950,Skip=0
+11-29 18:40:31.154 17764 17764 I Adventio: EVT stopword_hide
+11-29 18:40:31.501  5249  5545 I PxrMetric: FPS=90/90,MTP=31.26ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.62ms,FrmGpu=9.21ms,FrmTime=16.79ms,ATWGPU=1.35ms,VsyncDelay=2,GPU=48%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543040,Skip=0
+11-29 18:40:31.907 17764 17764 I Adventio: EVT stopword_frames frames=2382 fps_real=87.68 game_per_real=1.00
+11-29 18:40:31.908 17764 17764 I Adventio: EVT stopword_end result=win reason=found ms=27300
+11-29 18:40:31.908 17764 17764 I Adventio: EVT stopword_state from=running to=ending reason=found attempt=1
+11-29 18:40:31.916 17764 17764 I Adventio: EVT stopword_window action=restore ok=true phase=ending
+11-29 18:40:31.922 17764 17764 I Adventio: EVT lifecycle container=theater state=foreground
+11-29 18:40:31.922 17764 17764 I Adventio: EVT room_layout_hold on=false
+11-29 18:40:31.922 17764 17764 I Adventio: EVT video_hold on=false run_paused=false
+11-29 18:40:31.922 17764 17764 I Adventio: EVT stopword_lifecycle container=theater event=start action=restored phase=ending
+11-29 18:40:31.922 17764 17764 I Adventio: EVT stopword_state from=ending to=done reason=pick attempt=1
+11-29 18:40:31.922 17764 17764 I Adventio: EVT stopword_result part=words result=win run=d6fd44df-c4e5-478f-abef-a8e1af46c67a
+11-29 18:40:31.923 17764 17764 I Adventio: EVT console_ended run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 part=words outcome=win
+11-29 18:40:31.923 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CONSOLE to=CONSOLE_CUT scene=2
+11-29 18:40:31.923 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=CONSOLE_CUT clip=scifi-arcology-nine/console-cut loop=false
+11-29 18:40:31.925  3778  4436 I MixedSpaceF2Policy: F2 scene=mode=2 source=17764:102 target=17764:101 etOn2D=true
+11-29 18:40:32.109 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=console-cut paused=false
+11-29 18:40:32.111 17764 18340 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=3
+11-29 18:40:32.119 17764 17764 I Adventio: EVT stopword_state from=idle to=offered reason=offer attempt=1
+11-29 18:40:32.119 17764 17764 I Adventio: EVT stopword_offer offered=true reason=- moment=choose
+11-29 18:40:32.184 17764 17764 I Adventio: EVT narration_started track=console-cut ms=74 duration_ms=23171 paused=false
+11-29 18:40:32.197 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=14
+11-29 18:40:32.209 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/console-cut ms=285
+11-29 18:40:32.260 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/console-cut ms=337
+11-29 18:40:32.501  5249  5545 I PxrMetric: FPS=90/90,MTP=30.22ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.31ms,FrmGpu=8.54ms,FrmTime=17.07ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=48%/902Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543130,Skip=0
+11-29 18:40:33.442 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/console-cut.mp4 ms=1181 size=2560x1440 decoder=c2.android.avc.decoder frames=53 range=limited luma=64
+11-29 18:40:33.501  5249  5545 I PxrMetric: FPS=90/90,MTP=31.56ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.38ms,FrmGpu=9.50ms,FrmTime=17.37ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=56%/826Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543220,Skip=0
+11-29 18:40:34.502  5249  5545 I PxrMetric: FPS=90/90,MTP=31.55ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.83ms,FrmGpu=10.14ms,FrmTime=18.79ms,ATWGPU=1.65ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543310,Skip=0
+11-29 18:40:34.656 17764 17764 I Adventio: EVT props_hidden on=false count=1
+11-29 18:40:35.502  5249  5545 I PxrMetric: FPS=90/90,MTP=31.25ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.72ms,FrmGpu=10.51ms,FrmTime=18.88ms,ATWGPU=1.65ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543400,Skip=0
+11-29 18:40:36.502  5249  5545 I PxrMetric: FPS=90/90,MTP=29.61ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.74ms,FrmGpu=9.09ms,FrmTime=18.43ms,ATWGPU=1.62ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543490,Skip=0
+11-29 18:40:37.503  5249  5545 I PxrMetric: FPS=90/90,MTP=32.02ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.93ms,FrmGpu=10.75ms,FrmTime=19.37ms,ATWGPU=1.42ms,VsyncDelay=2,GPU=63%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543580,Skip=0
+11-29 18:40:38.513  5249  5545 I PxrMetric: FPS=90/90,MTP=30.86ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.23ms,FrmGpu=9.58ms,FrmTime=18.68ms,ATWGPU=1.95ms,VsyncDelay=2,GPU=68%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543671,Skip=0
+11-29 18:40:39.513  5249  5545 I PxrMetric: FPS=90/90,MTP=30.58ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.85ms,FrmGpu=9.72ms,FrmTime=18.36ms,ATWGPU=1.44ms,VsyncDelay=2,GPU=66%/902Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543761,Skip=0
+11-29 18:40:40.513  5249  5545 I PxrMetric: FPS=90/90,MTP=30.07ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.89ms,FrmGpu=9.93ms,FrmTime=18.61ms,ATWGPU=2.03ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543851,Skip=0
+11-29 18:40:41.209 17764 17764 I Adventio: EVT video_end via=callback load=14
+11-29 18:40:41.210 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/console-cut via=callback gray=on
+11-29 18:40:41.513  5249  5545 I PxrMetric: FPS=90/90,MTP=29.98ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.57ms,FrmGpu=10.69ms,FrmTime=18.98ms,ATWGPU=1.50ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=543941,Skip=0
+11-29 18:40:42.525  5249  5545 I PxrMetric: FPS=90/90,MTP=30.77ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.53ms,FrmGpu=9.61ms,FrmTime=17.81ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=75%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544032,Skip=0
+11-29 18:40:43.535  5249  5545 I PxrMetric: FPS=90/90,MTP=29.47ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.54ms,FrmGpu=9.20ms,FrmTime=18.07ms,ATWGPU=1.36ms,VsyncDelay=2,GPU=70%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544123,Skip=0
+11-29 18:40:44.537  5249  5545 I PxrMetric: FPS=90/90,MTP=28.10ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.78ms,FrmGpu=10.38ms,FrmTime=19.28ms,ATWGPU=1.34ms,VsyncDelay=2,GPU=71%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544213,Skip=0
+11-29 18:40:45.545  5249  5545 I PxrMetric: FPS=90/90,MTP=31.30ms,AppSW=off,FrmEarly=0,FrmLate=2,FrmCpu=2.68ms,FrmGpu=9.45ms,FrmTime=18.02ms,ATWGPU=1.65ms,VsyncDelay=2,GPU=75%/902Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544304,Skip=0
+11-29 18:40:46.545  5249  5545 I PxrMetric: FPS=90/90,MTP=28.98ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.75ms,FrmGpu=7.32ms,FrmTime=16.19ms,ATWGPU=1.42ms,VsyncDelay=2,GPU=65%/902Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544394,Skip=0
+11-29 18:40:47.545  5249  5545 I PxrMetric: FPS=90/90,MTP=28.79ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.82ms,FrmGpu=7.35ms,FrmTime=15.92ms,ATWGPU=1.52ms,VsyncDelay=2,GPU=46%/726Mhz,GPUTemp=48.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544484,Skip=0
+11-29 18:40:48.548  5249  5545 I PxrMetric: FPS=90/90,MTP=28.91ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.23ms,FrmGpu=9.64ms,FrmTime=19.47ms,ATWGPU=1.58ms,VsyncDelay=2,GPU=54%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544574,Skip=0
+11-29 18:40:49.164 17764 17764 I Adventio: EVT narration_stopped track=console-cut reason=minigame pos_ms=16924 state=playing
+11-29 18:40:49.188 17764 17764 I Adventio: EVT stopword_state from=offered to=starting reason=start attempt=2
+11-29 18:40:49.191 17764 17764 I Adventio: EVT room_layout_hold on=true
+11-29 18:40:49.191 17764 17764 I Adventio: EVT video_hold on=true run_paused=false
+11-29 18:40:49.191 17764 17764 I Adventio: EVT stopword_window action=minimize ok=true hidden=true phase=starting
+11-29 18:40:49.242 17764 17764 I Adventio: EVT head_pose result=ok polls=2 pos=-0.035,1.071,0.359
+11-29 18:40:49.243 17764 17764 I Adventio: EVT stopword_place origin=-0.168,0.000,-0.632 facing_deg=7.64 eye=0.000,1.071,1.000 head=hmd window=window lever=1.230,0.000,-1.042 hud=-0.250,1.840,-1.247 tuned=-
+11-29 18:40:49.243 17764 17764 I Adventio: EVT props_hidden on=true count=1
+11-29 18:40:49.258 17764 17764 I Adventio: EVT stopword_show origin=-0.168,0.000,-0.632 yaw=7.6 eye=0.000,1.071,1.000
+11-29 18:40:49.259 17764 17764 I Adventio: EVT stopword_state from=starting to=running reason=ready attempt=2
+11-29 18:40:49.259 17764 17764 I Adventio: EVT stopword_start run=d6fd44df-c4e5-478f-abef-a8e1af46c67a part=lever seed=1347571524 attempt=2 difficulty=NORMAL words=12 length=5 tries=4 time_s=0.00 stop=1 tuned=-
+11-29 18:40:49.378 17764 17764 I Adventio: EVT minigame_hud state=hung id=stopword_screen polls=1 scale=1.00
+11-29 18:40:49.380 17764 17764 I Adventio: EVT minigame_hud state=hung id=stopword_hud polls=1 scale=1.40
+11-29 18:40:49.514  3778  4436 I MixedSpaceF2Policy: F2 scene=none
+11-29 18:40:49.517 17764 17764 I Adventio: EVT lifecycle container=theater state=background
+11-29 18:40:49.517 17764 17764 I Adventio: EVT stopword_lifecycle container=theater event=stop action=expected phase=running
+11-29 18:40:49.554  5249  5545 I PxrMetric: FPS=90/90,MTP=32.01ms,AppSW=off,FrmEarly=0,FrmLate=13,FrmCpu=3.35ms,FrmGpu=9.31ms,FrmTime=20.90ms,ATWGPU=1.62ms,VsyncDelay=2,GPU=71%/902Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544661,Skip=0
+11-29 18:40:50.557  5249  5545 I PxrMetric: FPS=86/90,MTP=31.66ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=3.43ms,FrmGpu=10.00ms,FrmTime=18.54ms,ATWGPU=1.57ms,VsyncDelay=2,GPU=67%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544751,Skip=0
+11-29 18:40:51.558  5249  5545 I PxrMetric: FPS=90/90,MTP=32.22ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.92ms,FrmGpu=10.87ms,FrmTime=19.52ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=61%/726Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544841,Skip=0
+11-29 18:40:52.559  5249  5545 I PxrMetric: FPS=90/90,MTP=31.06ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.29ms,FrmGpu=10.33ms,FrmTime=19.47ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=61%/726Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=544931,Skip=0
+11-29 18:40:53.568  5249  5545 I PxrMetric: FPS=90/90,MTP=30.77ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.94ms,FrmGpu=10.04ms,FrmTime=18.13ms,ATWGPU=1.77ms,VsyncDelay=2,GPU=72%/826Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545022,Skip=0
+11-29 18:40:54.568  5249  5545 I PxrMetric: FPS=90/90,MTP=32.44ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.23ms,FrmGpu=9.50ms,FrmTime=18.04ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=65%/902Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545112,Skip=0
+11-29 18:40:55.569  5249  5545 I PxrMetric: FPS=90/90,MTP=31.43ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.14ms,FrmGpu=10.28ms,FrmTime=18.94ms,ATWGPU=1.72ms,VsyncDelay=2,GPU=59%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545202,Skip=0
+11-29 18:40:56.580  5249  5545 I PxrMetric: FPS=90/90,MTP=31.46ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.10ms,FrmGpu=10.09ms,FrmTime=19.09ms,ATWGPU=1.83ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=51.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545293,Skip=0
+11-29 18:40:57.581  5249  5545 I PxrMetric: FPS=90/90,MTP=29.07ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=3.08ms,FrmGpu=10.57ms,FrmTime=19.31ms,ATWGPU=1.70ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545383,Skip=0
+11-29 18:40:58.590  5249  5545 I PxrMetric: FPS=90/90,MTP=31.64ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.49ms,FrmGpu=8.25ms,FrmTime=17.28ms,ATWGPU=1.87ms,VsyncDelay=2,GPU=69%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545474,Skip=0
+11-29 18:40:58.671 17764 17764 I Adventio: EVT stopword_glass at_s=36.59
+11-29 18:40:58.685 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_glass file=PH_stopword_glass.wav ms=8
+11-29 18:40:58.710 17764 17764 I Adventio: EVT object_sound name=stopword_glass emitter=stopword_lever state=once ok=true
+11-29 18:40:59.601  5249  5545 I PxrMetric: FPS=90/90,MTP=31.64ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.14ms,FrmGpu=9.02ms,FrmTime=17.77ms,ATWGPU=1.54ms,VsyncDelay=2,GPU=61%/726Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545565,Skip=0
+11-29 18:41:00.431 17764 17764 I Adventio: EVT prop_display_moment run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=CONSOLE_CUT on=false
+11-29 18:41:00.432 17764 17764 I Adventio: EVT prop_display state=zoom_pause+off:flicker_off count=1 paused=false reduce_motion=false space=room
+11-29 18:41:00.432 17764 17764 I Adventio: EVT stopword_lever state=slam at_s=38.35
+11-29 18:41:00.432 17764 17764 I Adventio: EVT stopword_over result=win at_s=38.35 tries=3 left_s=0.00 struck=2
+11-29 18:41:00.437 17764 17764 I Adventio: EVT object_sound_loaded name=a9_power_down file=PH_a9_power_down.wav ms=4
+11-29 18:41:00.461 17764 17764 I Adventio: EVT object_sound name=a9_power_down emitter=a9_tower/ROOM_1 state=once ok=true
+11-29 18:41:00.487 17764 17764 I Adventio: EVT object_sound name=a9_power_down emitter=stopword state=once ok=true
+11-29 18:41:00.487 17764 17764 I Adventio: EVT object_sound_loaded name=stopword_slam file=PH_stopword_slam.wav ms=52
+11-29 18:41:00.522 17764 17764 I Adventio: EVT object_sound name=stopword_slam emitter=stopword_lever state=once ok=true
+11-29 18:41:00.601  5249  5545 I PxrMetric: FPS=90/90,MTP=29.87ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.83ms,FrmGpu=8.22ms,FrmTime=17.70ms,ATWGPU=1.58ms,VsyncDelay=2,GPU=58%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545655,Skip=0
+11-29 18:41:01.452 17764 17764 I Adventio: EVT prop_display_power curve=flicker_off power=0.00 ms=1020 count=1 space=room
+11-29 18:41:01.602  5249  5545 I PxrMetric: FPS=90/90,MTP=31.21ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.63ms,FrmGpu=9.72ms,FrmTime=18.76ms,ATWGPU=1.80ms,VsyncDelay=2,GPU=62%/902Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545745,Skip=0
+11-29 18:41:01.889 17764 17764 I Adventio: EVT stopword_hide
+11-29 18:41:02.610  5249  5545 I PxrMetric: FPS=90/90,MTP=31.80ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.56ms,FrmGpu=9.91ms,FrmTime=17.30ms,ATWGPU=1.70ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545836,Skip=0
+11-29 18:41:02.629 17764 17764 I Adventio: EVT stopword_frames frames=1173 fps_real=87.83 game_per_real=1.00
+11-29 18:41:02.630 17764 17764 I Adventio: EVT stopword_end result=win reason=slammed ms=13465
+11-29 18:41:02.630 17764 17764 I Adventio: EVT stopword_state from=running to=ending reason=slammed attempt=2
+11-29 18:41:02.638 17764 17764 I Adventio: EVT stopword_window action=restore ok=true phase=ending
+11-29 18:41:02.646  3778  4436 I MixedSpaceF2Policy: F2 scene=mode=2 source=17764:102 target=17764:101 etOn2D=true
+11-29 18:41:02.647 17764 17764 I Adventio: EVT lifecycle container=theater state=foreground
+11-29 18:41:02.647 17764 17764 I Adventio: EVT room_layout_hold on=false
+11-29 18:41:02.647 17764 17764 I Adventio: EVT video_hold on=false run_paused=false
+11-29 18:41:02.648 17764 17764 I Adventio: EVT stopword_lifecycle container=theater event=start action=restored phase=ending
+11-29 18:41:02.648 17764 17764 I Adventio: EVT stopword_state from=ending to=done reason=pick attempt=2
+11-29 18:41:02.648 17764 17764 I Adventio: EVT stopword_result part=lever result=win run=d6fd44df-c4e5-478f-abef-a8e1af46c67a
+11-29 18:41:02.648 17764 17764 I Adventio: EVT console_ended run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 part=lever outcome=win
+11-29 18:41:02.648 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CONSOLE_CUT to=CONSOLE_WON scene=2
+11-29 18:41:02.648 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=CONSOLE_WON clip=scifi-arcology-nine/console-win loop=false
+11-29 18:41:02.879 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=console-win paused=false
+11-29 18:41:02.882 17764 18342 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=2
+11-29 18:41:02.959 17764 17764 I Adventio: EVT narration_started track=console-win ms=79 duration_ms=21551 paused=false
+11-29 18:41:02.971 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=15
+11-29 18:41:02.987 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/console-win ms=337
+11-29 18:41:03.038 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/console-win ms=390
+11-29 18:41:03.612  5249  5545 I PxrMetric: FPS=90/90,MTP=31.25ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.68ms,FrmGpu=8.80ms,FrmTime=17.19ms,ATWGPU=1.38ms,VsyncDelay=2,GPU=52%/902Mhz,GPUTemp=51.9C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=545926,Skip=0
+11-29 18:41:04.042 17764 17764 I Adventio: EVT clip_last_frame path=video/scifi-arcology-nine/console-win.mp4 ms=1004 size=2560x1440 decoder=c2.android.avc.decoder frames=43 range=limited luma=44
+11-29 18:41:04.613  5249  5545 I PxrMetric: FPS=90/90,MTP=31.42ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.03ms,FrmGpu=9.78ms,FrmTime=18.66ms,ATWGPU=1.67ms,VsyncDelay=2,GPU=55%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546016,Skip=0
+11-29 18:41:05.391 17764 17764 I Adventio: EVT props_hidden on=false count=1
+11-29 18:41:05.613  5249  5545 I PxrMetric: FPS=90/90,MTP=32.35ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.08ms,FrmGpu=10.91ms,FrmTime=19.25ms,ATWGPU=1.91ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546106,Skip=0
+11-29 18:41:06.614  5249  5545 I PxrMetric: FPS=90/90,MTP=28.25ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.10ms,FrmGpu=10.04ms,FrmTime=19.03ms,ATWGPU=1.55ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546196,Skip=0
+11-29 18:41:07.624  5249  5545 I PxrMetric: FPS=90/90,MTP=31.59ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.11ms,FrmGpu=9.86ms,FrmTime=18.53ms,ATWGPU=1.78ms,VsyncDelay=2,GPU=70%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546287,Skip=0
+11-29 18:41:08.635  5249  5545 I PxrMetric: FPS=90/90,MTP=31.10ms,AppSW=off,FrmEarly=0,FrmLate=2,FrmCpu=3.04ms,FrmGpu=9.54ms,FrmTime=18.33ms,ATWGPU=1.84ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546378,Skip=0
+11-29 18:41:09.636  5249  5545 I PxrMetric: FPS=90/90,MTP=32.27ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.12ms,FrmGpu=10.74ms,FrmTime=19.10ms,ATWGPU=1.84ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546468,Skip=0
+11-29 18:41:09.915 17764 17764 I Adventio: EVT video_end via=callback load=15
+11-29 18:41:09.916 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/console-win via=callback gray=on
+11-29 18:41:10.647  5249  5545 I PxrMetric: FPS=90/90,MTP=30.85ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.86ms,FrmGpu=10.30ms,FrmTime=18.93ms,ATWGPU=1.75ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546559,Skip=0
+11-29 18:41:11.658  5249  5545 I PxrMetric: FPS=90/90,MTP=30.37ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.84ms,FrmGpu=9.74ms,FrmTime=18.20ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=72%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546650,Skip=0
+11-29 18:41:12.668  5249  5545 I PxrMetric: FPS=90/90,MTP=30.16ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.61ms,FrmGpu=9.46ms,FrmTime=18.13ms,ATWGPU=1.68ms,VsyncDelay=2,GPU=73%/726Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546741,Skip=0
+11-29 18:41:13.680  5249  5545 I PxrMetric: FPS=90/90,MTP=28.78ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=7.53ms,FrmTime=16.45ms,ATWGPU=1.48ms,VsyncDelay=2,GPU=72%/902Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546832,Skip=0
+11-29 18:41:14.691  5249  5545 I PxrMetric: FPS=90/90,MTP=31.81ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.76ms,FrmGpu=10.59ms,FrmTime=18.85ms,ATWGPU=1.80ms,VsyncDelay=2,GPU=68%/826Mhz,GPUTemp=50.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=546923,Skip=0
+11-29 18:41:15.702  5249  5545 I PxrMetric: FPS=90/90,MTP=31.42ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.09ms,FrmGpu=8.93ms,FrmTime=17.95ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=73%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547014,Skip=0
+11-29 18:41:16.703  5249  5545 I PxrMetric: FPS=90/90,MTP=31.35ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=3.30ms,FrmGpu=10.45ms,FrmTime=19.20ms,ATWGPU=1.36ms,VsyncDelay=2,GPU=60%/826Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547104,Skip=0
+11-29 18:41:17.713  5249  5545 I PxrMetric: FPS=90/90,MTP=30.85ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.88ms,FrmGpu=9.82ms,FrmTime=18.42ms,ATWGPU=1.78ms,VsyncDelay=2,GPU=67%/726Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547195,Skip=0
+11-29 18:41:18.713  5249  5545 I PxrMetric: FPS=90/90,MTP=30.77ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.85ms,FrmGpu=9.95ms,FrmTime=18.44ms,ATWGPU=1.96ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=50.0C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547285,Skip=0
+11-29 18:41:19.714  5249  5545 I PxrMetric: FPS=90/90,MTP=30.22ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.65ms,FrmGpu=10.13ms,FrmTime=18.94ms,ATWGPU=1.56ms,VsyncDelay=2,GPU=66%/726Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547375,Skip=0
+11-29 18:41:20.725  5249  5545 I PxrMetric: FPS=90/90,MTP=31.31ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.68ms,FrmGpu=10.38ms,FrmTime=18.93ms,ATWGPU=1.55ms,VsyncDelay=2,GPU=66%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547466,Skip=0
+11-29 18:41:21.726  5249  5545 I PxrMetric: FPS=90/90,MTP=30.92ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.77ms,FrmGpu=10.32ms,FrmTime=18.92ms,ATWGPU=1.55ms,VsyncDelay=2,GPU=66%/826Mhz,GPUTemp=48.8C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547556,Skip=0
+11-29 18:41:22.734  5249  5545 I PxrMetric: FPS=90/90,MTP=29.65ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.62ms,FrmGpu=9.43ms,FrmTime=18.04ms,ATWGPU=1.69ms,VsyncDelay=2,GPU=65%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547647,Skip=0
+11-29 18:41:23.736  5249  5545 I PxrMetric: FPS=90/90,MTP=29.18ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.96ms,FrmGpu=9.35ms,FrmTime=18.50ms,ATWGPU=1.60ms,VsyncDelay=2,GPU=65%/826Mhz,GPUTemp=49.2C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547737,Skip=0
+11-29 18:41:24.616 17764 17764 I Adventio: EVT narration_finished track=console-win duration_ms=21551
+11-29 18:41:24.622 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=CONSOLE_WON by=voice ms=21974
+11-29 18:41:24.746  5249  5545 I PxrMetric: FPS=90/90,MTP=31.19ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.92ms,FrmGpu=10.09ms,FrmTime=18.46ms,ATWGPU=1.69ms,VsyncDelay=2,GPU=65%/726Mhz,GPUTemp=49.6C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547828,Skip=0
+11-29 18:41:25.632 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=CONSOLE_WON to=EPILOGUE scene=-
+11-29 18:41:25.632 17764 17764 I Adventio: EVT clip_cued run=d6fd44df-c4e5-478f-abef-a8e1af46c67a beat=EPILOGUE clip=scifi-arcology-nine/epilogue loop=false
+11-29 18:41:25.756  5249  5545 I PxrMetric: FPS=90/90,MTP=35.04ms,AppSW=off,FrmEarly=0,FrmLate=1,FrmCpu=2.36ms,FrmGpu=10.27ms,FrmTime=20.12ms,ATWGPU=1.63ms,VsyncDelay=2,GPU=65%/902Mhz,GPUTemp=51.5C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=547918,Skip=0
+11-29 18:41:25.789 17764 17764 I Adventio: EVT narration_stopped track=console-win reason=continue pos_ms=21551 state=finished
+11-29 18:41:25.795 17764 18340 I Adventio: EVT snapshot_saved run=d6fd44df-c4e5-478f-abef-a8e1af46c67a scene=2 ms=4
+11-29 18:41:25.799 17764 17764 I Adventio: EVT narration_play run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine track=epilogue paused=false
+11-29 18:41:25.854 17764 17764 I Adventio: EVT narration_started track=epilogue ms=55 duration_ms=22831 paused=false
+11-29 18:41:25.886 17764 17764 I Adventio: EVT video_size w=2560 h=1440 load=16
+11-29 18:41:25.937 17764 17764 I Adventio: EVT clip_prepared clip=scifi-arcology-nine/epilogue ms=303
+11-29 18:41:26.039 17764 17764 I Adventio: EVT clip_first_frame clip=scifi-arcology-nine/epilogue ms=406
+11-29 18:41:26.756  5249  5545 I PxrMetric: FPS=89/90,MTP=33.48ms,AppSW=off,FrmEarly=0,FrmLate=4,FrmCpu=2.20ms,FrmGpu=12.20ms,FrmTime=20.36ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=75%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=548008,Skip=0
+11-29 18:41:27.758  5249  5545 I PxrMetric: FPS=90/90,MTP=28.99ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=2.63ms,FrmGpu=8.81ms,FrmTime=17.99ms,ATWGPU=1.51ms,VsyncDelay=2,GPU=75%/826Mhz,GPUTemp=50.4C,LayerCnt=1,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=548098,Skip=0
+11-29 18:41:36.087 17764 17764 I Adventio: EVT video_end via=callback load=16
+11-29 18:41:36.088 17764 17764 I Adventio: EVT clip_held clip=scifi-arcology-nine/epilogue via=callback gray=off
+11-29 18:41:48.820 17764 17764 I Adventio: EVT narration_finished track=epilogue duration_ms=22831
+11-29 18:41:48.826 17764 17764 I Adventio: EVT continue_ready run=d6fd44df-c4e5-478f-abef-a8e1af46c67a phase=EPILOGUE by=voice ms=23195
+11-29 18:41:53.800 17764 17764 I Adventio: EVT run_phase run=d6fd44df-c4e5-478f-abef-a8e1af46c67a from=EPILOGUE to=WON scene=-
+11-29 18:41:53.800 17764 17764 I Adventio: EVT run_won run=d6fd44df-c4e5-478f-abef-a8e1af46c67a story=scifi-arcology-nine ms=207599
+11-29 18:41:53.800 17764 17764 I Adventio: EVT narration_stopped track=epilogue reason=continue pos_ms=22831 state=finished
+11-29 18:41:53.803 17764 18343 I Adventio: EVT snapshot_cleared reason=won
+11-29 18:41:53.803 17764 17793 I Adventio: EVT story_completed id=scifi-arcology-nine first=false difficulty=NORMAL
+11-29 18:41:53.808 17764 17793 I Adventio: EVT progress_saved runs=7 completed=2 ms=4
+11-29 18:41:55.266 17764 17764 I Adventio: EVT music_stopped track=beneath_the_thousand_screens reason=run_ended pos_ms=150302 state=playing
+11-29 18:41:55.266 17764 17764 I Adventio: EVT video_fade dir=out ms=500
+11-29 18:41:55.267 17764 17764 I Adventio: EVT prop_display state=on+zoom_resume count=1 paused=false reduce_motion=false space=room
+11-29 18:41:55.267 17764 17764 I Adventio: EVT object_sound_missing name=a9_hum emitter=a9_tower/ROOM_1 reason=prepare_failed
+11-29 18:41:55.282 17764 17764 I Adventio: EVT room_close_result ok=true error=- ms=9 space=shared_space
+11-29 18:41:55.282 17764 17764 I Adventio: EVT room_stage state=closing attempt=2 reason=end
+11-29 18:41:55.283 17764 17764 I Adventio: EVT room_stage state=closed attempt=2 by=app
+11-29 18:41:55.283 17764 17764 I Adventio: EVT ui_theme theme=LOBBY genre=- fallback=false override=false corner_dp=43.00
+11-29 18:41:55.302 17764 17764 I Adventio: EVT video_panel_corner theme=LOBBY corner_dp=43.00 ok=true
+11-29 18:41:55.302 17764 17764 I Adventio: EVT lobby_route from=RUN to=TITLE
+11-29 18:41:55.302 17764 17764 I Adventio: EVT theater_closed reason=end
+11-29 18:41:55.310 17764 17764 I Adventio: EVT props_placed set=lobby run=- count=2 skipped=0 moved=2 front_allowed=true behind_allowed=false screen=MEDIUM instancing=clone appear=all ms=6
+11-29 18:41:55.369 17764 17764 I Adventio: EVT lifecycle container=room event=ON_PAUSE
+11-29 18:41:55.680 17764 17764 I Adventio: EVT prop_display_power curve=fade_in power=1.00 ms=414 count=0 space=room
+11-29 18:41:55.838  3778  4436 I MixedSpaceF2Policy: F2 scene=none
+11-29 18:41:55.847 17764 17764 I Adventio: EVT lifecycle container=room event=ON_STOP
+11-29 18:41:55.848 17764 17764 I Adventio: EVT lifecycle container=room event=ON_DESTROY
+11-29 18:41:56.665 17764 17764 I Adventio: EVT music_released track=beneath_the_thousand_screens reason=run_ended
