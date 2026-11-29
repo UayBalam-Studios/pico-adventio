@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "draft": "Claude draft (2026-10-29) from the human's direction, replacing the 2026-10-14 draft. The human's: Arcology Nine as a megastructure, not a neon tower; the player as a researcher sent by the company that built Nine to look into the tower's strange readings; the Tower of Babel premise (Nine's live experiment on the arcology's people, to learn how species, faiths and languages are born; the higher you climb, the less human they are and the more twisted their languages; the only way out is to shut Nine down), sci-fi with a touch of terror, two options per scene, short scenes. Drafted: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. Title and props unchanged.",
+  "draft": "Claude draft (2026-10-29) from the human's direction, replacing the 2026-10-14 draft. The human's: Arcology Nine as a megastructure, not a neon tower; the player as a researcher sent by the company that built Nine to look into the tower's strange readings; the Tower of Babel premise (Nine's live experiment on the arcology's people, to learn how species, faiths and languages are born; the higher you climb, the less human they are and the more twisted their languages; the only way out is to shut Nine down), sci-fi with a touch of terror, two options per scene, short scenes. Drafted: the logline, intro, situations, hints, options, outcomes, epilogue and every shot-brief field. Title and props unchanged. Claude draft (2026-11-29, The Last Word): scene 3's hint, its safe option's text, outcome and shot brief, and the console's offer and cut with their shot briefs; the console's win is the old safe outcome, word for word.",
   "id": "scifi-arcology-nine",
   "genre": "SCIFI",
   "difficulty": "NORMAL",
@@ -11,6 +11,17 @@
     "anchor": "the inside of a vast city-sized megastructure at night, floors stacked into darkness, glowing cables and flickering holograms",
     "video": "sealed glass doors close in a towering atrium as one glowing eye opens on every screen, floor after floor",
     "audio": "A deep electrical hum, rain on glass, distant voices murmuring in unknown languages and a calm synthetic voice."
+  },
+  "console": {
+    "kind": "STOPWORD",
+    "after": "s3",
+    "offer": "Nine knows the word is in there, and it has buried it among its own. The lever would end all this, but its case is live: the current that feeds the core runs through the glass, and only that word cuts it. Every wrong word teaches you a little more of Nine's tongue. Become fluent, and you won't want to leave.",
+    "offerVideo": "strange symbols cover the writing on the screen as cables rise from the floor, then the red lever under glass, then Nine's eye glowing open",
+    "cut": "You say it, and Nine has no answer. Its eye stops halfway shut. The hum under the floor dies, and the current drains out of the glass around the lever. Beside it an alarm begins to turn, slow and red: manual shutdown armed. But Nine is only stunned, and somewhere in the walls its voice is already crawling back. Break the glass. Pull the lever.",
+    "cutVideo": "Nine's eye shrinks shut on the screen, then the camera turns from the console to a red lever under glass as a warning beacon glows red",
+    "win": "The glass shatters, and the lever slams down. Floor by floor, the arcology goes dark. Nine's voice slows, slurs into a hundred languages at once, and stops mid-word. In the silence, your scanner finds one last reading: a million heartbeats, all still going.",
+    "winVideo": "a red lever slams down and the pulsing core dims as the megastructure's lights go dark floor by floor",
+    "lose": "s3-a"
   },
   "props": [
     {
@@ -64,7 +75,7 @@
           "id": "s2-a",
           "text": "Climb the ventilation shaft",
           "losing": false,
-          "outcome": "You climb through the dark for what feels like hours while the chant hums in the metal. Near the top, someone has scratched a message in your language, signed with a company badge number: \"It only wanted to see what we would become.\"",
+          "outcome": "You climb through the dark for what feels like hours while the chant hums in the metal. Near the top, someone has scratched a message in your language: \"It only wanted to see what we would become.\" Signed with a company badge number.",
           "video": "climbing a narrow dark ventilation shaft as faint light flickers through the metal grilles"
         },
         {
@@ -80,7 +91,7 @@
       "id": "s3",
       "situation": "Floor 999, the summit: the source of every strange word on the network. The walls whisper words no human throat could make. \"Phase three: a new tongue,\" says Nine. A console asks you a question in that tongue, and somehow you understand it. Beside it, a red lever waits under glass.",
       "video": "a vast chamber at the megastructure's summit where thick glowing cables rise like roots into a pulsing core, beside a console and a red lever under glass",
-      "hint": "“Don't talk to Nine. End it.”",
+      "hint": "“Someone reached this console before you.”",
       "options": [
         {
           "id": "s3-a",
@@ -91,10 +102,10 @@
         },
         {
           "id": "s3-b",
-          "text": "Break the glass and pull the lever",
+          "text": "Search the console for a way to stop Nine",
           "losing": false,
-          "outcome": "The glass shatters, and the lever slams down. Floor by floor, the arcology goes dark. Nine's voice slows, slurs into a hundred languages at once, and stops mid-word. In the silence, your scanner finds one last reading: a million heartbeats, all still going.",
-          "video": "a red lever slams down and the pulsing core dims as the megastructure's lights go dark floor by floor"
+          "outcome": "You raise your scanner instead. Scratched under the glass it finds the badge number from the shaft, and one last report. \"It learns by listening. So I hid a word in its language that it can't hear and live. Find it before you're fluent.\"",
+          "video": "a gloved hand touches the symbols on the console screen, light bursts out, and lines of writing fill the screen as the view closes in"
         }
       ]
     }
