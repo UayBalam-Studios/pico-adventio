@@ -5,6 +5,7 @@ import com.uaybalam.adventio.core.config.RunConfig
 import com.uaybalam.adventio.core.content.AbilityKind
 import com.uaybalam.adventio.core.minigame.breach.BreachRules
 import com.uaybalam.adventio.core.minigame.gate.GateRules
+import com.uaybalam.adventio.core.minigame.stopword.StopWordRules
 import kotlin.math.max
 
 /**
@@ -61,4 +62,10 @@ object AbilityRules {
         rules: BreachRules,
         kind: AbilityKind,
     ): BreachRules = if (kind == AbilityKind.TIME) rules.copy(timeS = max(BreachConfigCore.MIN_TIME_S, rules.timeS - timeBonusS(kind))) else rules
+
+    /** The console game's rules for a game played with [kind]: TIME adds its seconds to Nine's patience, where there's a clock (Hard). */
+    fun stopWordRules(
+        rules: StopWordRules,
+        kind: AbilityKind,
+    ): StopWordRules = if (kind == AbilityKind.TIME && rules.timed) rules.copy(timeS = rules.timeS + timeBonusS(kind)) else rules
 }

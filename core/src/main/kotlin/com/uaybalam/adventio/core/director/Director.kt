@@ -9,9 +9,10 @@ import com.uaybalam.adventio.core.content.ClipIds
  * story's prelude, between its intro and scene 1 (2026-11-25). GATE is the run waiting at a story's gate: its offer's
  * clip plays like a scene's (2026-11-25); the gate's loss is a DANGER beat with the option id `gate`. BREACH is the run
  * waiting at a story's breach between two scenes (2026-11-27), as at the gate; its loss is a DANGER beat with the option
- * id `breach`.
+ * id `breach`. CONSOLE, CONSOLE_CUT and CONSOLE_WON are the console game's (The Last Word, 2026-11-29): the run waiting on
+ * its words, the cut before its lever, and its win; its loss is a losing option's DANGER.
  */
-enum class BeatKind { SETTING, GATE, PRELUDE, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE, BREACH }
+enum class BeatKind { SETTING, GATE, PRELUDE, SCENARIO, SAFE, DANGER, LOSS, EPILOGUE, BREACH, CONSOLE, CONSOLE_CUT, CONSOLE_WON }
 
 /** A beat of the run; [scene] is 0-based, [optionId] is set for SAFE, DANGER and LOSS. */
 data class Beat(val kind: BeatKind, val scene: Int? = null, val optionId: String? = null)
@@ -29,6 +30,9 @@ object Director {
             BeatKind.SETTING -> ClipCue(ClipIds.storyClip(storyId, ClipIds.INTRO), loop = false)
             BeatKind.GATE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.GATE_OFFER), loop = false)
             BeatKind.BREACH -> ClipCue(ClipIds.storyClip(storyId, ClipIds.BREACH_OFFER), loop = false)
+            BeatKind.CONSOLE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.CONSOLE_OFFER), loop = false)
+            BeatKind.CONSOLE_CUT -> ClipCue(ClipIds.storyClip(storyId, ClipIds.CONSOLE_CUT), loop = false)
+            BeatKind.CONSOLE_WON -> ClipCue(ClipIds.storyClip(storyId, ClipIds.CONSOLE_WIN), loop = false)
             BeatKind.PRELUDE -> ClipCue(ClipIds.storyClip(storyId, ClipIds.PRELUDE), loop = false)
             BeatKind.SCENARIO -> ClipCue(ClipIds.storyClip(storyId, "s${requireNotNull(beat.scene) + 1}"), loop = false)
             BeatKind.SAFE -> ClipCue(ClipIds.storyClip(storyId, requireNotNull(beat.optionId)), loop = false)

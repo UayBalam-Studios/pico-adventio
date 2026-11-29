@@ -78,6 +78,25 @@ object SoundConfigCore {
     const val BREACH_BURST = "breach_burst"
     val BREACH_SOUNDS = listOf(BREACH_RAM, BREACH_CRACK, BREACH_CREAK, BREACH_CLINK, BREACH_KNOCK, BREACH_CHOP, BREACH_BURST)
 
+    /**
+     * The Last Word's own sounds (2026-11-29): a word chosen on Nine's screen, a wrong one, the scanner's scratches, the
+     * stop word cutting the current, a cable rearing up, the cables lunging, the pane breaking and the lever slammed home.
+     * The console hums with the tower's hum, the slam powers it down with the tower's sound, and Nine's patience ticks with
+     * the gate's.
+     */
+    const val STOPWORD_PICK = "stopword_pick"
+    const val STOPWORD_WRONG = "stopword_wrong"
+    const val STOPWORD_SCAN = "stopword_scan"
+    const val STOPWORD_SILENCE = "stopword_silence"
+    const val STOPWORD_CABLE = "stopword_cable"
+    const val STOPWORD_LUNGE = "stopword_lunge"
+    const val STOPWORD_GLASS = "stopword_glass"
+    const val STOPWORD_SLAM = "stopword_slam"
+    const val STOPWORD_HUM = "a9_hum"
+    const val STOPWORD_POWER_DOWN = "a9_power_down"
+    val STOPWORD_SOUNDS =
+        listOf(STOPWORD_PICK, STOPWORD_WRONG, STOPWORD_SCAN, STOPWORD_SILENCE, STOPWORD_CABLE, STOPWORD_LUNGE, STOPWORD_GLASS, STOPWORD_SLAM)
+
     fun creatureSound(
         model: String,
         kind: String,
@@ -86,7 +105,8 @@ object SoundConfigCore {
     /** Every sound the app plays for [creatureModels], the props and the mini-games. */
     fun names(creatureModels: Collection<String>): Set<String> =
         creatureModels.flatMap { model -> CREATURE_KINDS.map { creatureSound(model, it) } }.toSet() +
-            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS
+            SWING_BELL + EFFECT_SOUNDS.values + DISPLAY_SOUNDS.values + DISPLAY_OFF_SOUNDS.values + MINIGAME_SOUNDS + GATE_SOUNDS + BREACH_SOUNDS +
+            STOPWORD_SOUNDS
 
     /** A sound's file among [files] (the folder's names): the final one first, then its placeholder; null for none. */
     fun fileFor(

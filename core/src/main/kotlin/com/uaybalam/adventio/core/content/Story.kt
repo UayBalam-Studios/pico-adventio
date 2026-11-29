@@ -34,6 +34,10 @@ import kotlinx.serialization.Serializable
  * [breach] is an optional mini-game between two scenes (Hold the Gate, the human's request, 2026-11-27): after the scene
  * it names, the run waits on it; win it and the next scene starts, lose it and its outcome plays like a losing pick's.
  * It comes after [hidden] for the same reason; the files write it after `prelude`.
+ *
+ * [console] is an optional mini-game at the end of a scene (The Last Word, the human's request, 2026-11-29): the scene's
+ * safe outcome leads to it, in two parts with a cut between them; win it and its own outcome follows, lose it and a losing
+ * option's plays. The files write it after `breach`.
  */
 @Serializable
 data class Story(
@@ -54,17 +58,21 @@ data class Story(
     val epilogue: Epilogue,
     val hidden: Boolean = false,
     val breach: StoryBreach? = null,
+    val console: StoryConsole? = null,
 ) {
     val level: Difficulty? get() = Difficulty.entries.firstOrNull { it.name == difficulty }
 
     /** The 0-based index of the scene the story's [breach] follows, or null without one (or one naming no scene). */
     val breachScene: Int? get() = breach?.let { breach -> scenes.indexOfFirst { it.id == breach.after }.takeIf { it >= 0 } }
 
+    /** The 0-based index of the scene the story's [console] follows, or null without one (or one naming no scene). */
+    val consoleScene: Int? get() = console?.let { console -> scenes.indexOfFirst { it.id == console.after }.takeIf { it >= 0 } }
+
     /**
-     * Whether the story has a timed mini-game, where a TIME companion's bonus counts (2026-11-28): the gate's countdown
-     * or the breach's hold. A scene's ballista isn't timed.
+     * Whether the story has a timed mini-game, where a TIME companion's bonus counts (2026-11-28): the gate's countdown,
+     * the breach's hold, or the console's words on Hard. A scene's ballista isn't timed.
      */
-    val hasTimedGame: Boolean get() = gate != null || breach != null
+    val hasTimedGame: Boolean get() = gate != null || breach != null || (console != null && level == Difficulty.HARD)
 
     fun scene(index: Int): Scene = scenes[index]
 
@@ -133,7 +141,31 @@ data class SceneMinigame(val kind: String, val win: String, val lose: String) {
     val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
 }
 
-/** The mini-games: a scene can play the ballista, a story can open with the gate, and hold it between two scenes. */
+/**
+ * The story's console game, after a scene (The Last Word, 2026-11-29): [kind] names the game (STOPWORD) and [after] the id of
+ * the scene it follows. It's played in two parts. [offer] is the console's text while the words are on offer, over their
+ * clip (`console-offer`, brief [offerVideo]). Once the stop word is spoken the window comes back with the cut: [cut] over its
+ * clip (`console-cut`, [cutVideo]), which says why the glass can be broken now and offers the lever. The lever slammed,
+ * [win] follows over its clip (`console-win`, [winVideo]), then the story. Lost, the story ends as the losing option [lose]
+ * of that scene does: its outcome, its clip and its voice. A game that can't run plays its texts with Continue instead.
+ * [kind] stays a string so an unknown game is a validation error; [game] is null then.
+ */
+@Serializable
+data class StoryConsole(
+    val kind: String,
+    val after: String,
+    val offer: String,
+    val offerVideo: String,
+    val cut: String,
+    val cutVideo: String,
+    val win: String,
+    val winVideo: String,
+    val lose: String,
+) {
+    val game: MinigameKind? get() = MinigameKind.entries.firstOrNull { it.name == kind }
+}
+
+/** The mini-games: a scene can play the ballista, a story can open with the gate, hold it between two scenes, and end at a console. */
 enum class MinigameKind {
     /** Shoot the story's creature down with a ballista: three head hits win, his fifth fireball loses. */
     BALLISTA,
@@ -146,6 +178,9 @@ enum class MinigameKind {
      * story's game between two scenes, never a scene's).
      */
     BREACH,
+
+    /** Find the word that shuts Nine down, then break the glass and pull the lever (The Last Word, 2026-11-29; a story's console game, never a scene's). */
+    STOPWORD,
 }
 
 @Serializable

@@ -147,6 +147,7 @@ object ContentValidator {
             }
             story.gate?.let { addAll(gate(id, it)) }
             story.breach?.let { addAll(breach(story, it)) }
+            story.console?.let { addAll(console(story, it)) }
             listOf("music" to story.music, "openingMusic" to story.openingMusic).forEach { (field, music) ->
                 if (music != null && !MUSIC_NAME.matches(music)) add(ValidationError(id, field, "$music: expected a lower-case name of letters, digits and underscores"))
             }
@@ -271,6 +272,39 @@ object ContentValidator {
         }
 
     /**
+     * A story's console game (The Last Word, 2026-11-29): the STOPWORD, after one of its scenes (not the one its breach
+     * follows), with its three texts and their shot briefs, and a losing option of that scene for its loss.
+     */
+    private fun console(
+        story: Story,
+        console: StoryConsole,
+    ): List<ValidationError> =
+        buildList {
+            val id = story.id
+            if (console.game != MinigameKind.STOPWORD) add(ValidationError(id, "console.kind", "${console.kind}: a story's console game is the ${MinigameKind.STOPWORD}"))
+            val scenes = story.scenes.map { it.id }
+            val scene = story.scenes.firstOrNull { it.id == console.after }
+            if (scene == null) add(ValidationError(id, "console.after", "${console.after}: expected one of ${scenes.joinToString()}"))
+            if (scene != null && story.breach?.after == console.after) add(ValidationError(id, "console.after", "${console.after} already leads to the story's breach"))
+            if (scene?.minigame != null) add(ValidationError(id, "console.after", "${console.after} is played as a mini-game, and the console follows a scene's cards"))
+            for ((field, text) in listOf("offer" to console.offer, "cut" to console.cut, "win" to console.win)) {
+                if (text.isBlank()) add(ValidationError(id, "console.$field", "empty: the console's text"))
+            }
+            length(id, "console.offer", console.offer, ContentLimits.CONSOLE_OFFER)
+            length(id, "console.cut", console.cut, ContentLimits.CONSOLE_CUT)
+            length(id, "console.win", console.win, ContentLimits.CONSOLE_WIN)
+            length(id, "console.offerVideo", console.offerVideo, ContentLimits.CONSOLE_OFFER_VIDEO)
+            length(id, "console.cutVideo", console.cutVideo, ContentLimits.CONSOLE_CUT_VIDEO)
+            length(id, "console.winVideo", console.winVideo, ContentLimits.CONSOLE_WIN_VIDEO)
+            for ((field, brief) in listOf("offerVideo" to console.offerVideo, "cutVideo" to console.cutVideo, "winVideo" to console.winVideo)) {
+                if (brief.isBlank()) add(ValidationError(id, "console.$field", "empty shot brief"))
+            }
+            val lose = scene?.options?.firstOrNull { it.id == console.lose }
+            if (scene != null && lose == null) add(ValidationError(id, "console.lose", "${console.lose} is not an option of ${scene.id}"))
+            if (lose != null && !lose.losing) add(ValidationError(id, "console.lose", "${console.lose} is a safe option, expected a losing one"))
+        }
+
+    /**
      * A story's breach (Hold the Gate, 2026-11-27): the BREACH game after one of the story's scenes, with its offer and
      * that clip's shot brief, its loss's outcome and that clip's shot brief, none of them blank (a story without one
      * leaves the key out).
@@ -340,6 +374,7 @@ object ContentValidator {
                 val field = "${scene.id}.minigame"
                 if (game.game == null) add(ValidationError(id, "$field.kind", "unknown mini-game ${game.kind}, expected one of ${MinigameKind.entries.joinToString()}"))
                 if (game.game == MinigameKind.GATE) add(ValidationError(id, "$field.kind", "the ${MinigameKind.GATE} is a story's opening game (its gate), never a scene's"))
+                if (game.game == MinigameKind.STOPWORD) add(ValidationError(id, "$field.kind", "the ${MinigameKind.STOPWORD} is a story's console game, never a scene's"))
                 if (game.game == MinigameKind.BREACH) add(ValidationError(id, "$field.kind", "the ${MinigameKind.BREACH} is a story's game between two scenes (its breach), never a scene's"))
                 for ((key, optionId, losing) in listOf(Triple("win", game.win, false), Triple("lose", game.lose, true))) {
                     val option = scene.options.firstOrNull { it.id == optionId }
