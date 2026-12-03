@@ -1,0 +1,34 @@
+Room mesh off by default (2026-12-02), checked on the emulator
+==============================================================
+
+Build: debug APK from branch sergio/vibelab-submission with RoomMeshConfig.MODE = OFF (752.7 MB).
+Emulator: Pico_Emulator_6_1 (PICO OS 6.1), cold boot, load average 4.39 before launch.
+Unit tests: 709 pass, 0 failures (testDebugUnitTest :core:test).
+
+1. Launch, then DBG genre FANTASY, story fantasy-castle-defense, companion rook, begin.
+   launch_window_shown elapsed_ms=7237
+   room_open_result result=allowed forced=false ms=94 space=shared_space hands=visible
+   dump_state: phase=INTRO space=full_space room=open props_space=room
+               room_mesh=off,furniture,-,0,0/0 room_hands=visible
+   No room_mesh_mode, room_mesh state, room_mesh_bundle or room_mesh_anchor event: tracking never started.
+
+2. Continue to the gate, DBG gate start (01_gate_mesh_off.jpg, 8 s later).
+   gate=running,hidden=true,wind,... gate_model=ready,shown,beacons=1
+   room_mesh=off,furniture,-,0,0/0
+   The whole gate, the windlass and the start of the HUD draw over the emulator's simulated bedroom.
+
+3. DBG room_mesh occlude, 30 s later (02_mesh_on_lamp_hides_tower.jpg).
+   room_mesh_mode mode=occlude labels=furniture
+   room_mesh state=running tracking=true start=started after_ms=12 anchors=0 kept=0
+   room_mesh_bundle file=room_occluder.bundle
+   76 room_mesh_anchor events
+   dump_state: room_mesh=occlude,furniture,running,48,35306/96358
+   (The gate's 90 s had run out meanwhile, so the capture shows the loss's results. The room's floor
+   lamp draws in front of the left bell tower: occlusion at work.)
+
+4. DBG room_mesh off.
+   room_mesh_mode mode=off labels=furniture
+   room_mesh state=stopped tracking=false start=- after_ms=72573 anchors=0 kept=0
+   dump_state: room_mesh=off,furniture,stopped,0,0/0
+
+5. DBG exit_story: route=TITLE, the room closed.

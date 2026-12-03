@@ -4674,3 +4674,29 @@ After the first headset game:
 ### Human checklist
 - [x] Watch floor 9 and floor 999 through on the headset (2026-11-29: "Awesome").
 - [ ] Play a game with three or four cables: none has been played since the graphics warning's fixes.
+
+## Room mesh off by default (branch `sergio/vibelab-submission`, 2026-12-02)
+The human's report from the headset: the room's scene mesh (Room occlusion, 2026-11-18) hid the mini-games' interactable parts and HUDs, which hurt play. Their decision: turn it off for now and keep the code.
+
+### Done
+- **`RoomMeshConfig.MODE`** is `RoomMeshMode.OFF` (was `OCCLUDE`). `RoomMeshSettings()` starts from it, so `RoomOccluder.set` finds nothing to change when a room opens:
+  - PICO's mesh tracking never starts;
+  - `room_occluder.bundle` isn't loaded;
+  - no mesh entity is built, and nothing hides the room's content.
+- **Still available:** DBG `room_mesh occlude` (or `wire`) turns it back on for testing, and `room_mesh off` stops it. The user's hands still draw in the room (`RoomConfig.UPPER_LIMB`).
+- **CLAUDE.md** says so in Room occlusion and the `room_mesh` command.
+- **`docs/SUBMISSION.md`:** the description no longer says real furniture can hide the props (439 words now), and the MR note says the mesh is off.
+- **The 1.0.0 release APK** in the submission is rebuilt from `bf77da2` with the mesh off (SHA-256 `4910b4d9…cf08a0b9`), and fields 2 and 18 point at it.
+
+### Checks
+| Step | Result | Files |
+| --- | --- | --- |
+| Unit tests | 709 pass, 0 failures | — |
+| Build | Debug APK builds (752.7 MB) | — |
+| Emulator, mesh off | Rukul's Wrath begun with DBG: the room opens in Full Space, `room_mesh=off,furniture,-,0,0/0`. No `room_mesh` mode, state, bundle or anchor event, so tracking never started. Gatehouse Lockdown starts, and the whole gate draws over the simulated bedroom | `docs/evidence/mesh-off/01_gate_mesh_off.jpg`, `03_checks.txt` |
+| Emulator, the switch | DBG `room_mesh occlude`: tracking starts, the bundle loads, 48 anchors and 35,306 occluding triangles of 96,358 in 30 s, and the room's lamp draws in front of a bell tower. DBG `room_mesh off`: tracking stops, 0 anchors | `docs/evidence/mesh-off/02_mesh_on_lamp_hides_tower.jpg`, `03_checks.txt` |
+| Release | `assembleRelease` at `bf77da2`: 1.0.0, not debuggable, v1 + v2 with the release key, `check_apk.py` ok. It installs and launches on the emulator (window in 6.1 s) with no crash, ANR or app error | — |
+| Headset | **Not run** | — |
+
+### Human checklist
+- [ ] On the headset, play Gatehouse Lockdown, Hold the Gate, the ballista and The Last Word: no part or HUD should be hidden now.
