@@ -2,8 +2,8 @@
 
 Answers for the VibeLab submission form, field by field, in the form's order. Paste the text in each code block as it is, or upload the file at the full path given. The *Internal* notes hold the evidence, the limit and the risks; they don't go in the form.
 
-- **Build described:** `app-release.apk`, versionName 1.0.0, a release build signed with Adventio's release key, made 2026-11-29 14:23 (UTC−8) from the code of commit `bc57ae4` (field 18), SHA-256 `287ae61782c2b185…3c33138e`.
-- **Checked:** 2026-11-29, against the APK (aapt2, apksigner), the content files, the code and the git history. Where the docs disagree with the build, the build wins; the notes say where.
+- **Build described:** `app-release.apk`, versionName 1.0.0, a release build signed with Adventio's release key, with the room mesh off, made 2026-12-02 17:55 (UTC−8) from commit `bf77da2` (field 18), SHA-256 `4910b4d9acb2f2ce…cf08a0b9`.
+- **Checked:** 2026-11-29, and again on 2026-12-02 for the mesh change, against the APK (aapt2, apksigner), the content files, the code and the git history. Where the docs disagree with the build, the build wins; the notes say where.
 - **Reference:** the Neon Marimba file (`D:\UayBalamStudios\Repos\PICOXR-NeonMarimba\docs\SUBMISSION.md`) isn't on this PC (there's no D: drive), so this file follows the structure in the submission prompt.
 
 ## Answers
@@ -17,7 +17,7 @@ Answers for the VibeLab submission form, field by field, in the form's order. Pa
 | 5 | Version Number * | 1.0.0 | Ready |
 | 6 | Version description * | Section 6 (879 of 1000 characters) | Ready |
 | 7 | One-Sentence Description * | Filmed adventures where you pick the next scene, and a wrong pick can end it. (77 of 80) | Ready; no contract line was given |
-| 8 | Description * | Section 8 (445 words) | Ready |
+| 8 | Description * | Section 8 (439 words) | Ready |
 | 9 | Icon * | `docs\submission\icon.jpg` (1024×1024 JPEG, 42 KB) | Ready |
 | 10 | App Poster * | `docs\submission\poster.jpg` (2560×1440 JPEG, 0.67 MB) | Ready (approved 2026-11-29) |
 | 11 | Screenshots * | `docs\submission\screenshot-1-storybook.jpg` to `screenshot-7-arcology-nine.jpg` (seven, 2560×1440 JPEG, 0.39–0.60 MB each) | Ready (approved 2026-11-29) |
@@ -27,7 +27,7 @@ Answers for the VibeLab submission form, field by field, in the form's order. Pa
 | 15 | AI IDE Tools * | Claude Code | Waiting: the option list |
 | 16 | AI Model * | Claude Opus | Ready |
 | 17 | Repository Permissions * | Private | Ready |
-| 18 | Commit ID or Git Tag * | bc57ae45bd7011c705de70228a19a4e216b2a679 | Ready |
+| 18 | Commit ID or Git Tag * | bf77da26dcac4c2cb1a903dce89c1e6abf9e02e7 | Ready |
 
 ## 1. Name *
 
@@ -47,21 +47,26 @@ C:\Users\sergi\Git-Hub-Projects\Pico\pico-adventio\app\build\outputs\apk\release
 
 *Internal:*
 - **What it is:** a release build. App name Adventio, package `com.uaybalam.adventio`, versionName 1.0.0, versionCode 1, minSdk and targetSdk 35, arm64-v8a only. minSdk 35 means it installs only on PICO OS 6.
-- **File:** 745,173,873 bytes (745.2 MB), built 2026-11-29 14:23:20 (UTC−8) by `:app:assembleRelease -Padventio.versionName=1.0.0`, the project's own version property (the one CI uses for tags).
-- **SHA-256:** `287ae61782c2b185d8c07ad2a40f6c5fc8427a10565b5f26b8292bfb3c33138e`. Check it before uploading: another release build overwrites this file (a debug build doesn't).
+- **File:** 745,173,860 bytes (745.2 MB), built 2026-12-02 17:55:05 (UTC−8) by `:app:assembleRelease -Padventio.versionName=1.0.0`, the project's own version property (the one CI uses for tags).
+- **SHA-256:** `4910b4d9acb2f2ceaaa6c01867c20e01d7fa6db069f5a6548d3131bccf08a0b9`. Check it before uploading: another release build overwrites this file (a debug build doesn't).
 - **Debuggable:** no. The debug-only tools live in the `debug` source set (the DBG command receiver and its manifest entry), and aapt2 finds no debug receiver in this APK. R8 is off (`isMinifyEnabled = false`), as in every build of the project.
 - **Signing:**
   - Signed v1 (JAR) and v2 with Adventio's release key: certificate `CN=Uay Balam Studios, O=Uay Balam Studios, C=UK`, SHA-256 `bb7984f1876057fc7e955f13176d8711b96481579eb5e57679543f2f42425342`, RSA 4096, valid until 2054-04-16.
   - `apksigner` verifies it. It reports v1 only when checking as if for older Android (`--min-sdk-version 18`), since minSdk 35 needs only v2.
   - The keystore is `%USERPROFILE%\.android\adventio-release.jks`, outside the repo. The build reads it from `local.properties` (CLAUDE.md, "Release signing").
   - This is the store key: back up the keystore and its password together.
-- **Commit:** built from the code of `bc57ae45bd7011c705de70228a19a4e216b2a679` (field 18). That's `a1817fd`'s app plus the release signing config, which was in the working tree at build time and was committed unchanged.
+- **Commit:** built from `bf77da26dcac4c2cb1a903dce89c1e6abf9e02e7` (field 18). The only uncommitted file was this one. That commit is `main` (with the submission and the release signing config, merged in pull request 24) plus the room mesh turned off.
 - **Checks:**
   - Android lint's release checks (`lintVitalRelease`) passed.
   - `tools/ci/check_apk.py` passed: 297 assets, the 262 of stored types all uncompressed, no Git LFS pointer packed.
   - All 44 clips of the three shown stories are final (`clips_indexed final=44 ph=0 missing=0`).
-- **Emulator:** this exact file was installed fresh on Pico_Emulator_6_1 (PICO OS 6.1 emulator) at 14:32, after uninstalling the debug-key copy, which cleared the app's saved progress there. It launched cleanly: window in 11.7 s on its first start, content in 102 ms, the Title showing "Stories won 0 of 3", and no crash, ANR or app error. It wasn't played through, and DBG commands don't work on a release build.
-- **Replaces:** the same release signed with the debug key (SHA-256 `eabba9aa…4c4d35ab`), and the debug build (`app-debug.apk`, versionName 1.0, SHA-256 `87641048…6c387de27d`). The screenshots come from the debug build, which has the same content plus the debug tools.
+- **Emulator:**
+  - This exact file was installed fresh on Pico_Emulator_6_1 (PICO OS 6.1 emulator) on 2026-12-02 at 17:56 and launched cleanly: window in 6.1 s, content in 97 ms, all 44 clips final, and no crash, ANR or app error. It wasn't played through, and DBG commands don't work on a release build.
+  - The mesh-off checks ran on the debug build of the same commit: the room opens with no mesh tracking, and the gate draws whole (`docs/evidence/mesh-off/`).
+- **Replaces:**
+  - The 2026-11-29 release with the room mesh on (SHA-256 `287ae617…3c33138e`, commit `bc57ae4`).
+  - Before that, the copy signed with the debug key (`eabba9aa…4c4d35ab`) and the debug build (`app-debug.apk`, versionName 1.0, SHA-256 `87641048…6c387de27d`).
+  - The screenshots come from that debug build, which had the mesh on. None of the seven shows any occlusion.
 - **Headset:** no play-through of this exact file is recorded. `docs/PROGRESS.md` records the human watching Arcology Nine's floor 9 and floor 999 on the headset on 2026-11-29 ("Awesome") with an earlier build, and several headset checks are still open: Gatehouse Lockdown's tuning, Hold the Gate, the HUDs beside the gate, Rook's catch, the gray fade and Continue waiting for the narration.
 - **Risks:**
   - **PICO Store blocker:**
@@ -140,7 +145,7 @@ YOUR COMPANION
 Sir Aldric, the Oathbound Knight, can mark a losing choice. Call Rook Alvarez, the Stuntman, before you pick: if it's wrong, he takes the fall and you choose again. Captain Mara Quill, the Smuggler Pilot, buys you extra time when the clock is running.
 
 MAIN FEATURES
-Every scene is a 1440p film with its own narration, and each story has its own music. The lobby is a 3D storybook whose pages turn as you choose. When a story begins, its props stand on your floor in passthrough, and real furniture can hide them. Four hands-on challenges come to your room, from barring a castle gate before the drums arrive to finding the one word that stops a rogue AI.
+Every scene is a 1440p film with its own narration, and each story has its own music. The lobby is a 3D storybook whose pages turn as you choose. When a story begins, its props stand on your floor in passthrough. Four hands-on challenges come to your room, from barring a castle gate before the drums arrive to finding the one word that stops a rogue AI.
 
 CASUAL AND PUZZLE
 Stories are short and easy to pick up. Every choice is a small puzzle: the film, the narration and the hint all hold clues to the safe path. Lose, and you can try again at once or take another companion.
@@ -159,13 +164,13 @@ Some scenes show fire, glowing lights and brief flickering screens. If you are s
 ```
 
 *Internal:*
-- **Limit:** 445 words (prompt: about 350–450; form: 200–1000), 2,464 characters, plain ASCII, no Markdown. It opens with the one-sentence description. The form also takes images; the approved poster and screenshots can go in too.
+- **Limit:** 439 words (prompt: about 350–450; form: 200–1000), 2,430 characters, plain ASCII, no Markdown. It opens with the one-sentence description. The form also takes images; the approved poster and screenshots can go in too.
 - **Where each claim comes from:**
   - Loglines: the story files, word for word. Companions: `companions.json` and the 2026-11-28 ability rework.
   - Rook is called before the pick, and Mara's extra time applies to Rukul's Wrath's two timed games.
   - Settings: the Settings page's own strings (Sound effects, Narration, Music, Text size 100/125/150%, Reduce motion "Fades instead of page turns and card flips", Screen size Small/Medium/Large, "Saved on this headset").
   - "Look at a button, then pinch to choose it." is the console's own hint.
-  - Room occlusion: furniture hides room content through PICO's spatial mesh (`RoomOccluder`). It was seen on the emulator's simulated apartment, not yet in a real room.
+  - Props in passthrough: each story's props stand on the floor in the room (`RoomConfig.ENABLED`). The room's mesh occlusion has been off since 2026-12-02 (`RoomMeshConfig.MODE`), so the description no longer says furniture can hide them.
 - **Left out on purpose:**
   - Controllers: the system maps controller rays onto gaze and pinch, but no headset test with a controller is recorded.
   - Chinese: the build is English only and the Language setting is hidden.
@@ -260,7 +265,7 @@ MR
 ```
 
 *Internal:*
-- **MR:** while a story runs, the app opens a Full Space Stage in passthrough (`openStage(..., StageStyle.Mixed, ...)`, `platform/RoomStageDoor.kt:59`). It also tracks the room's mesh so furniture hides its content (`MeshTrackingManager`, `ecs/RoomOccluder.kt`), and it shows the player's hands in the room (`RoomConfig.UPPER_LIMB = UpperLimbRenderMode.Visible`).
+- **MR:** while a story runs, the app opens a Full Space Stage in passthrough (`openStage(..., StageStyle.Mixed, ...)`, `platform/RoomStageDoor.kt:59`). It shows the player's hands in the room (`RoomConfig.UPPER_LIMB = UpperLimbRenderMode.Visible`). Its scene-mesh occlusion (`MeshTrackingManager`, `ecs/RoomOccluder.kt`) has been off by default since 2026-12-02 (`RoomMeshConfig.MODE`), because it hid the games' interactable parts.
 - **Not ticked:**
   - Hand Tracking and Eye Tracking: the app plays on the system's standard gaze-and-pinch input and reads no hand or eye data. The progress notes say: "Only the standard spatial input: gaze + pinch … There is no controller tracking." Tick them only if the client counts system input.
   - Controller: no controller tracking, and no headset test with one.
@@ -302,25 +307,25 @@ Private
 ## 18. Commit ID or Git Tag *
 
 ```text
-bc57ae45bd7011c705de70228a19a4e216b2a679
+bf77da26dcac4c2cb1a903dce89c1e6abf9e02e7
 ```
 
 *Internal:*
-- **The commit:** `bc57ae4`, "Sign release builds with the release key from local.properties", on branch `sergio/vibelab-submission`.
-- **What it holds:** `a1817fd` (the merge of pull request 23, The Last Word, on `main`) plus the release signing config in `app/build.gradle.kts` and its notes in `CLAUDE.md`. Those changes were in the working tree when the release APK was built and went into this commit unchanged, so the APK's code is this commit's.
-- **This file:** committed right after it, in a commit that adds only documents and images.
-- **On GitHub:** the branch is pushed. If it's merged with a merge commit, as earlier pull requests were, this hash stays in `main`'s history; a squash merge would replace it.
+- **The commit:** `bf77da2`, "Turn the room's scene mesh off by default", on branch `sergio/vibelab-submission`.
+- **What it holds:** `main` at `fb0b4f7` (pull request 24 merged the submission and the release signing config) plus `RoomMeshConfig.MODE = OFF`, its notes and its evidence. The release APK was built from this commit with only this file uncommitted, so the APK's code is this commit's.
+- **This file:** committed right after it, in a commit that changes only documents.
+- **On GitHub:** the branch is pushed. Merge it with a merge commit, as earlier pull requests were, not a squash, so this hash stays in `main`'s history.
 - **The screenshots:** their debug build was made at `a1817fd`, with no changes.
 - **Tags:** none exists.
 
 ## Still needs you
 
 1. **PICO Store blocker (field 2):** PICO's own design library declares the experimental-API flag that the Store rejects. Nothing in the code seems to need it; stripping it is a one-line manifest change, then a test run on the emulator and the headset. Tell the client either way.
-2. **Pull request:** the signing config and this submission are on branch `sergio/vibelab-submission`. Merge it with a merge commit, not a squash, so field 18's hash stays in `main`'s history.
+2. **Pull request:** the room mesh change and this update are on branch `sergio/vibelab-submission` (pull request 24 merged the first part). Open a new pull request, and merge it with a merge commit, not a squash, so field 18's hash stays in `main`'s history.
 3. **Option lists:** Tech Stack (only Unity seen), AI IDE Tools (not seen), and the full Tag list if it has Adventure.
 4. **One-sentence description (field 7):** the contract's line, if there is one.
 5. **With the client:** Game as the category, China's game licensing, the APK's size, and repository access.
-6. **On the headset:** a play-through of this exact APK (SHA-256 above); none is recorded.
+6. **On the headset:** a play-through of this exact APK (SHA-256 above), checking that the games' parts and HUDs are no longer hidden; none is recorded.
 7. **Sound effects:** all 39 are placeholders. Decide whether to submit with them.
 8. **Video (field 12):** whether you want one. The poster and screenshots are approved.
 9. **Release key:** back up `%USERPROFILE%\.android\adventio-release.jks` and its password together.
@@ -328,7 +333,7 @@ bc57ae45bd7011c705de70228a19a4e216b2a679
 ## Couldn't verify
 
 - The repository's visibility field itself (no GitHub CLI): inferred from the anonymous 404.
-- Controller input, and room occlusion in a real room (seen only on the emulator's simulated apartment).
+- Controller input.
 - Whether PICO's runtime needs the experimental-API flag for anything the app uses. A static check found nothing; it needs a run without the flag.
 - The release-key APK on a headset. It has only launched on the emulator.
 - The Neon Marimba reference file (no D: drive).
@@ -337,5 +342,10 @@ bc57ae45bd7011c705de70228a19a4e216b2a679
 
 - Added: `docs/SUBMISSION.md`, and in `docs/submission/`: `icon.jpg`, `poster.jpg` and `screenshot-1-storybook.jpg` to `screenshot-7-arcology-nine.jpg`.
 - Claude Design canvas "Adventio store art" (private): https://claude.ai/artifact/CM9FRjfzHiwLVyEt3wz7nQ.
-- Changed: `app/build.gradle.kts` (release signing read from `local.properties`) and `CLAUDE.md` (its notes), committed as `bc57ae4`. The release key is outside the repo.
-- On branch `sergio/vibelab-submission`: `bc57ae4`, then the commit with this file and the images. Nothing tagged or uploaded to the form, and the APK stays where Gradle wrote it, out of git.
+- Changed:
+  - `app/build.gradle.kts` (release signing read from `local.properties`) and `CLAUDE.md` (its notes), committed as `bc57ae4`. The release key is outside the repo.
+  - `RoomMeshConfig.kt` (the room mesh off), with its notes and evidence, committed as `bf77da2`.
+- On branch `sergio/vibelab-submission`:
+  - `bc57ae4` and the commit with this file and the images, merged in pull request 24;
+  - then `bf77da2` and the commit with this update.
+- Nothing tagged or uploaded to the form, and the APK stays where Gradle wrote it, out of git.
