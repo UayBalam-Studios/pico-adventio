@@ -9,8 +9,13 @@ import com.uaybalam.adventio.core.room.RoomMeshMode
  * Spatial Editor's Occlusion Surface so that real furniture and people hide the story's props and creature behind them.
  */
 object RoomMeshConfig {
-    /** What the mesh does when a room opens, and which surfaces hide content (DBG `room_mesh`, `room_mesh_labels`). */
-    val MODE = RoomMeshMode.OCCLUDE
+    /**
+     * What the mesh does when a room opens, and which surfaces hide content (DBG `room_mesh`, `room_mesh_labels`).
+     * Off since 2026-12-02 (the human's decision): on the headset the mesh hid the mini-games' interactable parts and
+     * HUDs. With it off, PICO's mesh tracking never starts and nothing hides the room's content; DBG `room_mesh occlude`
+     * turns it back on for testing.
+     */
+    val MODE = RoomMeshMode.OFF
     val LABELS = RoomMeshLabels.FURNITURE
 
     /**
